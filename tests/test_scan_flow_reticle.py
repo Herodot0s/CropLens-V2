@@ -18,8 +18,8 @@ Validates:
 4. Out-of-Distribution (OOD) rejection state:
    - Ark UI Dialog / warning modal
    - Structured reason & recapture checklist in active language
-5. Offline capture fallback wiring:
-   - enqueueScan & IndexedDB diversion
+5. Offline capture handling wiring:
+   - Online-required error notification when attempting offline
    - Toast notification contract via toaster.create
 """
 
@@ -281,16 +281,16 @@ def test_scan_page_ood_dialog_contract(scan_page_source: str, i18n_source: str):
 
 
 # =========================================================================
-# 6. Offline Fallback & IndexedDB Diversion Contract Tests
+# 6. Offline Fallback & Online-Required Notification Contract Tests
 # =========================================================================
 
-def test_scan_page_offline_capture_diversion(scan_page_source: str):
+def test_scan_page_offline_online_required_notice(scan_page_source: str):
     """
-    Captures taken while offline or encountering network errors must divert
-    into local IndexedDB pending queue with toast notification.
+    Captures attempted while offline or encountering network errors must display
+    a clear online-required toaster notification instead of offline queue diversion.
     """
-    assert "enqueueScan" in scan_page_source
-    assert "@/lib/offline-queue" in scan_page_source
+    assert "enqueueScan" not in scan_page_source
+    assert "@/lib/offline-queue" not in scan_page_source
     assert "toaster" in scan_page_source
     assert "toaster.create" in scan_page_source
 

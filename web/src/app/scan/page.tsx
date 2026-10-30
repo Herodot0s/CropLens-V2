@@ -38,7 +38,6 @@ import { PhotographyGuidelines } from "@/components/photography-guidelines";
 import { PhasedRemediation } from "@/components/phased-remediation";
 import { PrescriptionCardDialog } from "@/components/prescription-card-dialog";
 import { useLanguage } from "@/components/language-provider";
-import { enqueueScan } from "@/lib/offline-queue";
 import { formatPercent, cn } from "@/lib/utils";
 import {
   Camera,
@@ -299,32 +298,21 @@ export default function ScanPage() {
     // Check if device is offline before attempting network request
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       clearTimeout(timer);
-      try {
-        const compressedBlob = await compressImage(imageFile);
-        await enqueueScan({
-          imageBlob: compressedBlob,
-          cropContext: selectedCrop,
-          previewUrl: imagePreview || undefined,
-        });
-        toaster.create({
-          title: t("queue.offlineNoticeTitle", "Offline Mode Activated"),
-          description: t(
-            "queue.offlineNoticeDesc",
-            "Leaf capture saved locally in IndexedDB. Will sync when reconnected."
-          ),
-          type: "info",
-        });
-        setErrorMsg(
+      toaster.create({
+        title: language === "fil" ? "Kailangan ng Internet Connection" : "Internet Connection Required",
+        description:
           language === "fil"
-            ? "Kasalukuyan kang offline. Ligtas na nai-save ang iyong scan sa offline queue at awtomatikong magsi-sync kapag nagkaroon ng koneksyon."
-            : "You are currently offline. Your scan has been saved to the offline queue and will automatically synchronize when connection is restored."
-        );
-      } catch (e: any) {
-        setErrorMsg("Failed to stage scan locally: " + e.message);
-      } finally {
-        setLoading(false);
-        setLongWait(false);
-      }
+            ? "Ang CropLens V2 ay nangangailangan ng aktibong internet upang masuri ang dahon. Pakisubukang muli kapag may koneksyon na."
+            : "CropLens V2 requires an active internet connection to run foliar diagnosis. Please connect to the internet and try again.",
+        type: "error",
+      });
+      setErrorMsg(
+        language === "fil"
+          ? "Walang koneksyon sa internet. Kailangan ng online access para sa pagsusuri ng CropLens V2."
+          : "Internet connection required. CropLens V2 requires active internet connectivity to perform foliar diagnosis."
+      );
+      setLoading(false);
+      setLongWait(false);
       return;
     }
 
@@ -375,30 +363,20 @@ export default function ScanPage() {
         err?.message?.includes("NetworkError") ||
         err?.name === "TypeError";
 
-      if (isNetworkError && imageFile) {
-        try {
-          const compressedBlob = await compressImage(imageFile);
-          await enqueueScan({
-            imageBlob: compressedBlob,
-            cropContext: selectedCrop,
-            previewUrl: imagePreview || undefined,
-            errorMessage: err?.message,
-          });
-          toaster.create({
-            title: language === "fil" ? "Nai-save sa Offline Queue" : "Network Error - Queued Offline",
-            description: language === "fil"
-              ? "Nai-save ang larawan sa IndexedDB para sa awtomatikong pag-sync."
-              : "Diagnostic scan staged in local IndexedDB queue.",
-            type: "warning",
-          });
-          setErrorMsg(
+      if (isNetworkError) {
+        toaster.create({
+          title: language === "fil" ? "Problema sa Koneksyon" : "Network Connection Error",
+          description:
             language === "fil"
-              ? "Nagkaroon ng problema sa network. Ang iyong scan ay naitago sa offline queue para sa auto-sync."
-              : "Network error encountered. Your scan has been preserved in the offline queue for auto-sync."
-          );
-        } catch {
-          setErrorMsg(err.message || "Failed to analyze leaf. Check your connection and retry.");
-        }
+              ? "Hindi maabot ang diagnostic server. Pakisuri ang iyong koneksyon sa internet at subukan muli."
+              : "Unable to reach the diagnostic server. Please check your internet connection and try again.",
+          type: "error",
+        });
+        setErrorMsg(
+          language === "fil"
+            ? "Problema sa koneksyon sa internet. Pakisubukang muli kapag matatag na ang network."
+            : "Network connection error. Please verify your internet connection and try again."
+        );
       } else {
         setErrorMsg(err.message || "Failed to analyze leaf. Check your connection and retry.");
       }

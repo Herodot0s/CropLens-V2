@@ -9,14 +9,7 @@ import { Badge } from "./ui/badge";
 import { CropLensLogo } from "./brand-logo";
 import { useLanguage } from "./language-provider";
 import { cn } from "@/lib/utils";
-import { History, LayoutDashboard, LogIn, LogOut, Camera, Shield, WifiOff, CloudUpload } from "lucide-react";
-import { toaster } from "./ui/toast";
-import { OfflineQueueDrawer } from "./offline-queue-drawer";
-import {
-  getPendingCount,
-  syncAllPending,
-  subscribeToOfflineQueue,
-} from "@/lib/offline-queue";
+import { History, LayoutDashboard, LogIn, LogOut, Camera, Shield } from "lucide-react";
 
 interface UserProfile {
   id: string;
@@ -31,105 +24,6 @@ export function Navbar() {
   const { language, setLanguage, t } = useLanguage();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
-
-  // Ambient network connectivity and offline queue state
-  const [isOnline, setIsOnline] = useState<boolean>(true);
-  const [pendingCount, setPendingCount] = useState<number>(0);
-  const [queueDrawerOpen, setQueueDrawerOpen] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    setIsOnline(navigator.onLine);
-
-    const refreshCount = async () => {
-      try {
-        const count = await getPendingCount();
-        setPendingCount(count);
-      } catch (err) {
-        console.error("Failed to read pending count:", err);
-      }
-    };
-
-    refreshCount();
-
-    const unsubQueue = subscribeToOfflineQueue(() => {
-      refreshCount();
-    });
-
-    const handleOnline = async () => {
-      setIsOnline(true);
-      const count = await getPendingCount();
-      setPendingCount(count);
-
-      if (count > 0) {
-        toaster.create({
-          title: t("queue.reconnectTitle", "Connection Restored"),
-          description: t(
-            "queue.reconnectDesc",
-            "Internet connection restored. Synchronizing queued foliar diagnoses..."
-          ),
-          type: "info",
-        });
-
-        try {
-          const res = await syncAllPending();
-          if (res.synced > 0) {
-            toaster.create({
-              title: t("queue.syncSuccessTitle", "Batch Sync Complete"),
-              description: t(
-                "queue.syncSuccessDesc",
-                "Successfully synchronized pending diagnostic scans."
-              ),
-              type: "success",
-            });
-          }
-          if (res.failed > 0) {
-            toaster.create({
-              title: t("queue.syncFailedTitle", "Sync Warning"),
-              description: t(
-                "queue.syncFailedDesc",
-                "Scans failed to sync. Tap to inspect or retry."
-              ),
-              type: "error",
-            });
-          }
-        } catch (syncErr) {
-          console.error("Auto-sync error on reconnect:", syncErr);
-        } finally {
-          const finalCount = await getPendingCount();
-          setPendingCount(finalCount);
-        }
-      } else {
-        toaster.create({
-          title: t("queue.reconnectTitle", "Connection Restored"),
-          description: t("queue.badgeOnline", "Online"),
-          type: "info",
-        });
-      }
-    };
-
-    const handleOffline = () => {
-      setIsOnline(false);
-      toaster.create({
-        title: t("queue.offlineNoticeTitle", "Offline Mode Activated"),
-        description: t(
-          "queue.offlineNoticeDesc",
-          "Internet disconnected. New scans will be safely preserved in local IndexedDB storage."
-        ),
-        type: "warning",
-      });
-    };
-
-    window.addEventListener("online", handleOnline);
-    window.addEventListener("offline", handleOffline);
-
-    return () => {
-      window.removeEventListener("online", handleOnline);
-      window.removeEventListener("offline", handleOffline);
-      unsubQueue();
-    };
-  }, [t]);
 
   useEffect(() => {
     async function loadUser() {
@@ -189,8 +83,7 @@ export function Navbar() {
   };
 
   return (
-    <>
-      <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5 font-bold tracking-tight">
@@ -241,54 +134,6 @@ export function Navbar() {
               </Button>
             </Link>
           )}
-
-          {/* Ambient Network Status Badge */}
-          <button
-            type="button"
-            onClick={() => setQueueDrawerOpen(true)}
-            title={
-              isOnline && pendingCount === 0
-                ? t("queue.badgeOnline", "Online")
-                : `${t("queue.badgeOffline", "Offline")} (${pendingCount})`
-            }
-            aria-label={
-              isOnline && pendingCount === 0
-                ? "Network status: Online"
-                : `Offline queue: ${pendingCount} pending scans`
-            }
-            className={cn(
-              "relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 min-h-[36px] sm:min-h-0 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer",
-              isOnline && pendingCount === 0
-                ? "bg-emerald-50 text-emerald-800 border border-emerald-200/80 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800"
-                : "bg-amber-50 text-amber-900 border border-amber-300 shadow-sm hover:bg-amber-100 dark:bg-amber-950 dark:text-amber-200 dark:border-amber-700 animate-pulse"
-            )}
-          >
-            {isOnline && pendingCount === 0 ? (
-              <>
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                </span>
-                <span className="hidden md:inline text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                  {t("queue.badgeOnline", "Online")}
-                </span>
-              </>
-            ) : !isOnline ? (
-              <>
-                <WifiOff className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                <span className="font-bold text-[11px] text-amber-900 dark:text-amber-200">
-                  {pendingCount}
-                </span>
-              </>
-            ) : (
-              <>
-                <CloudUpload className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0 animate-pulse" />
-                <span className="font-bold text-[11px] text-amber-900 dark:text-amber-200">
-                  {pendingCount}
-                </span>
-              </>
-            )}
-          </button>
 
           {/* Accessible EN | FIL Bilingual Toggle Pill */}
           <div
@@ -369,12 +214,5 @@ export function Navbar() {
         </nav>
       </div>
     </header>
-
-    {/* Offline Staging & Sync Queue Slide-over Drawer */}
-    <OfflineQueueDrawer
-      open={queueDrawerOpen}
-      onOpenChange={setQueueDrawerOpen}
-    />
-  </>
-);
+  );
 }

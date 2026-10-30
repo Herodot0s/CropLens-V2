@@ -10,10 +10,9 @@ Validates high-level system boundaries and behavioral contracts across CropLens 
 2. i18n Localization Key Parity Contract:
    - Verifies web/src/lib/i18n.ts has 100% key parity between en and fil dictionaries.
    - Zero missing keys, zero untranslated/empty values, and mandatory domain namespaces.
-3. IndexedDB Queue & Offline Staging Contract:
-   - Verifies QueuedScan interface, schema constraints, and TypeScript contracts in offline-queue.ts.
-   - Verifies queue state transitions: pending -> syncing -> completed / failed -> retry.
-   - Verifies SSR safety guards ensuring clean isomorphic rendering without browser runtime errors.
+3. Online Connectivity & Offline Queue Architectural Removal Contract:
+   - Verifies complete removal of offline-queue.ts and offline-queue-drawer.tsx.
+   - Verifies navbar and scan page are clean of queue/sync references and enforce online connectivity.
 4. Phased Remediation Parsing & Advisory Coverage Contract:
    - Verifies parseDirectives algorithm extracting discrete actionable tasks.
    - Verifies realistic advisories.json entries across all 24 classes extract Cultural Sanitation,
@@ -67,13 +66,6 @@ def manifest_data() -> dict[str, Any]:
 def i18n_source() -> str:
     path = LIB_DIR / "i18n.ts"
     assert path.exists(), f"i18n.ts missing at {path}"
-    return path.read_text(encoding="utf-8")
-
-
-@pytest.fixture(scope="module")
-def offline_queue_source() -> str:
-    path = LIB_DIR / "offline-queue.ts"
-    assert path.exists(), f"offline-queue.ts missing at {path}"
     return path.read_text(encoding="utf-8")
 
 
@@ -177,66 +169,6 @@ def parse_directives(text: str | None = None, fallback: str | None = None) -> li
     return [content]
 
 
-@dataclass
-class QueuedScanRecord:
-    """Python simulation model representing the QueuedScan schema contract."""
-    id: str
-    previewUrl: str
-    cropContext: str
-    createdAt: int
-    syncStatus: str
-    retryCount: int
-    imageBlob: Any = None
-    errorMessage: str | None = None
-
-    def validate(self) -> None:
-        if not self.id or not isinstance(self.id, str):
-            raise ValueError("id must be a non-empty string")
-        if self.cropContext not in ("auto", "tomato", "eggplant", "okra"):
-            raise ValueError(f"Invalid cropContext: {self.cropContext}")
-        if not isinstance(self.createdAt, (int, float)) or self.createdAt <= 0:
-            raise ValueError("createdAt must be a positive timestamp")
-        if self.syncStatus not in ("pending", "syncing", "completed", "failed"):
-            raise ValueError(f"Invalid syncStatus: {self.syncStatus}")
-        if not isinstance(self.retryCount, int) or self.retryCount < 0:
-            raise ValueError("retryCount must be a non-negative integer")
-
-
-class OfflineQueueStateMachine:
-    """Python state machine simulating offline-queue.ts state transitions."""
-    VALID_STATUSES = {"pending", "syncing", "completed", "failed"}
-
-    def __init__(self, initial_status: str = "pending", retry_count: int = 0):
-        if initial_status not in self.VALID_STATUSES:
-            raise ValueError(f"Invalid initial status: {initial_status}")
-        self.status = initial_status
-        self.retry_count = retry_count
-        self.error_message: str | None = None
-
-    def mark_syncing(self) -> None:
-        if self.status not in ("pending", "failed"):
-            raise ValueError(f"Cannot transition to syncing from {self.status}")
-        self.status = "syncing"
-
-    def mark_completed(self) -> None:
-        if self.status != "syncing":
-            raise ValueError(f"Cannot transition to completed from {self.status}")
-        self.status = "completed"
-        self.error_message = None
-
-    def mark_failed(self, error: str) -> None:
-        if self.status != "syncing":
-            raise ValueError(f"Cannot transition to failed from {self.status}")
-        self.status = "failed"
-        self.error_message = error
-        self.retry_count += 1
-
-    def retry(self) -> None:
-        if self.status != "failed":
-            raise ValueError(f"Can only retry from failed state, currently {self.status}")
-        self.status = "syncing"
-
-
 # =========================================================================
 # 1. PWA Manifest Schema & Brand Assets Contract Tests
 # =========================================================================
@@ -332,8 +264,8 @@ class TestI18nKeyParityContract:
         en_keys = set(en_dict.keys())
         fil_keys = set(fil_dict.keys())
 
-        assert len(en_keys) >= 200, f"English dictionary too small: {len(en_keys)} keys"
-        assert len(fil_keys) >= 200, f"Filipino dictionary too small: {len(fil_keys)} keys"
+        assert len(en_keys) >= 180, f"English dictionary too small: {len(en_keys)} keys"
+        assert len(fil_keys) >= 180, f"Filipino dictionary too small: {len(fil_keys)} keys"
 
         missing_in_fil = en_keys - fil_keys
         extra_in_fil = fil_keys - en_keys
@@ -386,7 +318,6 @@ class TestI18nKeyParityContract:
             "ipm.sanitationTitle", "ipm.organicTitle", "ipm.chemicalTitle",
             "ipm.urgencyImmediate", "ipm.urgencyMedium", "ipm.urgencyControlled",
             "rx.title", "rx.subtitle", "rx.printButton", "rx.confidenceScore", "rx.modelVerifier", "rx.notes",
-            "queue.title", "queue.statusPending", "queue.syncAll", "queue.emptyTitle",
             "history.title", "history.allCrops",
             "admin.title", "admin.exportCsv", "admin.recordsTitle",
         ]
@@ -399,130 +330,40 @@ class TestI18nKeyParityContract:
 
 
 # =========================================================================
-# 3. IndexedDB Offline Queue Contract Tests
+# 3. Online Connectivity & Offline Queue Architectural Removal Contract Tests
 # =========================================================================
 
-class TestIndexedDBQueueContract:
-    """Contract tests verifying offline-queue.ts schema, state transitions, and SSR safety."""
+class TestOnlineConnectivityContract:
+    """Contract tests verifying offline-queue removal and online-only connectivity enforcement."""
 
-    def test_queued_scan_typescript_interface(self, offline_queue_source: str):
-        """Verifies QueuedScan interface includes all required fields and types."""
-        match = re.search(r"export\s+interface\s+QueuedScan\s*\{([^}]+)\}", offline_queue_source, re.DOTALL)
-        assert match, "QueuedScan interface not found in offline-queue.ts"
-        fields = match.group(1)
+    def test_offline_queue_files_removed(self):
+        """Verifies offline-queue.ts and offline-queue-drawer.tsx are completely removed."""
+        assert not (LIB_DIR / "offline-queue.ts").exists()
+        assert not (COMPONENTS_DIR / "offline-queue-drawer.tsx").exists()
 
-        contract_expectations = [
-            ("id", r"id\s*:\s*string"),
-            ("imageBlob", r"imageBlob\s*:\s*Blob"),
-            ("previewUrl", r"previewUrl\s*:\s*string"),
-            ("cropContext", r"cropContext\s*:\s*string"),
-            ("createdAt", r"createdAt\s*:\s*number"),
-            ("syncStatus", r"syncStatus\s*:\s*SyncStatus"),
-            ("errorMessage", r"errorMessage\??\s*:\s*string"),
-            ("retryCount", r"retryCount\s*:\s*number"),
-        ]
+    def test_navbar_cleaned_of_offline_queue(self):
+        """Verifies navbar.tsx contains no offline queue drawer, badges, or sync handlers."""
+        navbar_source = (COMPONENTS_DIR / "navbar.tsx").read_text(encoding="utf-8")
+        assert "OfflineQueueDrawer" not in navbar_source
+        assert "offline-queue" not in navbar_source
+        assert "pendingCount" not in navbar_source
+        assert "getPendingCount" not in navbar_source
+        assert "syncAllPending" not in navbar_source
 
-        for field_name, regex in contract_expectations:
-            assert re.search(regex, fields), f"QueuedScan missing contract field: {field_name}"
+    def test_scan_page_cleaned_of_enqueue_scan(self):
+        """Verifies scan/page.tsx does not import or invoke enqueueScan."""
+        scan_source = (APP_DIR / "scan" / "page.tsx").read_text(encoding="utf-8")
+        assert "enqueueScan" not in scan_source
+        assert "@/lib/offline-queue" not in scan_source
+        assert "navigator.onLine" in scan_source
+        assert "toaster" in scan_source
 
-    def test_sync_status_union_types(self, offline_queue_source: str):
-        """Verifies SyncStatus union includes pending, syncing, completed, and failed."""
-        assert 'export type SyncStatus = "pending" | "syncing" | "completed" | "failed";' in offline_queue_source
-
-    def test_indexeddb_storage_constants(self, offline_queue_source: str):
-        """Verifies DB name 'croplens_offline_db', store 'pending_scans', and keyPath 'id'."""
-        assert 'OFFLINE_DB_NAME = "croplens_offline_db"' in offline_queue_source
-        assert 'PENDING_STORE_NAME = "pending_scans"' in offline_queue_source
-        assert 'keyPath: "id"' in offline_queue_source
-
-    def test_ssr_safety_guards(self, offline_queue_source: str):
-        """Verifies isBrowser() helper and SSR safety guards across all export functions."""
-        assert "export function isBrowser(): boolean" in offline_queue_source
-        assert 'typeof window !== "undefined"' in offline_queue_source
-        assert 'typeof indexedDB !== "undefined"' in offline_queue_source
-
-        guarded_functions = [
-            "getPendingScans",
-            "getPendingCount",
-            "markSyncing",
-            "markCompleted",
-            "markFailed",
-            "deleteScan",
-            "syncSingleScan",
-        ]
-        for fn in guarded_functions:
-            fn_block_match = re.search(rf"export async function {fn}[^{{]+\{{([^}}]+)\}}", offline_queue_source)
-            if fn_block_match:
-                fn_body = fn_block_match.group(1)
-                assert "!isBrowser()" in fn_body or "isBrowser()" in fn_body, (
-                    f"Function {fn} lacks SSR guard"
-                )
-
-    def test_queued_scan_record_validation(self):
-        """Tests QueuedScan validation logic under Python model contract."""
-        valid_record = QueuedScanRecord(
-            id="scan-12345",
-            previewUrl="blob:http://localhost/123",
-            cropContext="tomato",
-            createdAt=1730000000000,
-            syncStatus="pending",
-            retryCount=0,
-        )
-        valid_record.validate()
-
-        # Missing id
-        with pytest.raises(ValueError, match="id must be a non-empty string"):
-            QueuedScanRecord("", "blob:", "tomato", 1730000000, "pending", 0).validate()
-
-        # Invalid cropContext
-        with pytest.raises(ValueError, match="Invalid cropContext"):
-            QueuedScanRecord("id", "blob:", "corn", 1730000000, "pending", 0).validate()
-
-        # Invalid syncStatus
-        with pytest.raises(ValueError, match="Invalid syncStatus"):
-            QueuedScanRecord("id", "blob:", "okra", 1730000000, "in_progress", 0).validate()
-
-        # Negative retry count
-        with pytest.raises(ValueError, match="retryCount must be a non-negative integer"):
-            QueuedScanRecord("id", "blob:", "okra", 1730000000, "pending", -1).validate()
-
-    def test_queue_state_transitions_lifecycle(self, offline_queue_source: str):
-        """
-        Tests queue lifecycle state transitions:
-        pending -> syncing -> completed / failed -> retry
-        """
-        # Verify in source code
-        assert 'record.syncStatus = "syncing"' in offline_queue_source
-        assert 'record.syncStatus = "completed"' in offline_queue_source
-        assert 'record.syncStatus = "failed"' in offline_queue_source
-        assert "record.retryCount = (record.retryCount || 0) + 1" in offline_queue_source
-
-        # Test state machine transition simulation: Happy path
-        sm = OfflineQueueStateMachine("pending")
-        assert sm.status == "pending"
-        sm.mark_syncing()
-        assert sm.status == "syncing"
-        sm.mark_completed()
-        assert sm.status == "completed"
-
-        # Test state machine transition simulation: Failure & Retry path
-        sm_fail = OfflineQueueStateMachine("pending")
-        sm_fail.mark_syncing()
-        sm_fail.mark_failed("Network timeout on campus garden plot")
-        assert sm_fail.status == "failed"
-        assert sm_fail.retry_count == 1
-        assert "timeout" in (sm_fail.error_message or "")
-
-        # Retry transitions back to syncing
-        sm_fail.retry()
-        assert sm_fail.status == "syncing"
-        sm_fail.mark_completed()
-        assert sm_fail.status == "completed"
-        assert sm_fail.error_message is None
-
-        # Invalid transitions raise ValueError
-        with pytest.raises(ValueError, match="Cannot transition to completed"):
-            OfflineQueueStateMachine("pending").mark_completed()
+    def test_i18n_no_queue_keys_present(self, i18n_source: str):
+        """Verifies zero queue.* keys remain in i18n dictionaries."""
+        en_dict = parse_typescript_object(i18n_source, "en")
+        fil_dict = parse_typescript_object(i18n_source, "fil")
+        assert not any(k.startswith("queue.") for k in en_dict)
+        assert not any(k.startswith("queue.") for k in fil_dict)
 
 
 # =========================================================================
