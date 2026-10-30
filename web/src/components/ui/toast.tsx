@@ -11,6 +11,12 @@ import { cn } from "@/lib/utils";
 
 export { createToaster };
 
+export const toaster = createToaster({
+  placement: "bottom-end",
+  gap: 16,
+  overlap: true,
+});
+
 export type ToastRootProps = ArkToast.RootProps;
 export type ToastTitleProps = ArkToast.TitleProps;
 export type ToastDescriptionProps = ArkToast.DescriptionProps;
@@ -18,7 +24,8 @@ export type ToastCloseTriggerProps = ArkToast.CloseTriggerProps;
 export type ToastActionTriggerProps = ArkToast.ActionTriggerProps;
 
 export interface ToasterProps
-  extends Omit<React.ComponentPropsWithoutRef<typeof ArkToaster>, "children"> {
+  extends Omit<React.ComponentPropsWithoutRef<typeof ArkToaster>, "children" | "toaster"> {
+  toaster?: any;
   children?: (toast: any) => React.ReactNode;
 }
 
@@ -94,11 +101,12 @@ const ToastActionTrigger = React.forwardRef<HTMLButtonElement, ToastActionTrigge
 ToastActionTrigger.displayName = "ToastActionTrigger";
 
 const Toaster = React.forwardRef<HTMLDivElement, ToasterProps>(
-  ({ children, className, toaster, ...props }, ref) => {
+  ({ children, className, toaster: toasterProp, ...props }, ref) => {
+    const activeToaster = toasterProp || toaster;
     return (
       <ArkToaster
         ref={ref}
-        toaster={toaster}
+        toaster={activeToaster}
         className={cn("z-[100]", className)}
         {...props}
       >

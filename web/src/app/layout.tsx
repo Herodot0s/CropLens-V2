@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Navbar } from "@/components/navbar";
 import { LanguageProvider } from "@/components/language-provider";
+import { Toaster } from "@/components/ui/toast";
 
 export const metadata: Metadata = {
   title: "CropLens V2 - QCU Urban Farming Foliar Diagnostic",
@@ -34,6 +35,7 @@ export default function RootLayout({
               CropLens V2 &bull; Quezon City University Urban Farming Program &bull; Proof of Concept
             </div>
           </footer>
+          <Toaster />
         </LanguageProvider>
       </body>
     </html>

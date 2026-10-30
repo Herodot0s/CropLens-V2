@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { toaster } from "@/components/ui/toast";
+import { enqueueScan } from "@/lib/offline-queue";
 import { formatPercent } from "@/lib/utils";
 import {
   Camera,
@@ -141,6 +143,31 @@ export default function ScanPage() {
       setLongWait(true);
     }, 6000);
 
+    // Check if device is offline before attempting network request
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      clearTimeout(timer);
+      try {
+        const compressedBlob = await compressImage(imageFile);
+        await enqueueScan({
+          imageBlob: compressedBlob,
+          cropContext: selectedCrop,
+          previewUrl: imagePreview || undefined,
+        });
+        toaster.create({
+          title: "Saved to Offline Queue",
+          description: "Leaf capture saved locally in IndexedDB. Will sync when reconnected.",
+          type: "info",
+        });
+        setErrorMsg("You are currently offline. Your scan has been saved to the offline queue and will automatically synchronize when connection is restored.");
+      } catch (e: any) {
+        setErrorMsg("Failed to stage scan locally: " + e.message);
+      } finally {
+        setLoading(false);
+        setLongWait(false);
+      }
+      return;
+    }
+
     try {
       const compressedBlob = await compressImage(imageFile);
       const formData = new FormData();
@@ -175,7 +202,33 @@ export default function ScanPage() {
       setActiveRemediationTab("cultural");
     } catch (err: any) {
       clearTimeout(timer);
-      setErrorMsg(err.message || "Failed to analyze leaf. Check your connection and retry.");
+      const isNetworkError =
+        (typeof navigator !== "undefined" && !navigator.onLine) ||
+        err?.message?.includes("Failed to fetch") ||
+        err?.message?.includes("NetworkError") ||
+        err?.name === "TypeError";
+
+      if (isNetworkError && imageFile) {
+        try {
+          const compressedBlob = await compressImage(imageFile);
+          await enqueueScan({
+            imageBlob: compressedBlob,
+            cropContext: selectedCrop,
+            previewUrl: imagePreview || undefined,
+            errorMessage: err?.message,
+          });
+          toaster.create({
+            title: "Network Error - Queued Offline",
+            description: "Diagnostic scan staged in local IndexedDB queue.",
+            type: "warning",
+          });
+          setErrorMsg("Network error encountered. Your scan has been preserved in the offline queue for auto-sync.");
+        } catch {
+          setErrorMsg(err.message || "Failed to analyze leaf. Check your connection and retry.");
+        }
+      } else {
+        setErrorMsg(err.message || "Failed to analyze leaf. Check your connection and retry.");
+      }
     } finally {
       setLoading(false);
       setLongWait(false);

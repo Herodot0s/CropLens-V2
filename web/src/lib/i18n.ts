@@ -310,7 +310,33 @@ export const en = {
   "common.cancel": "Cancel",
   "common.offline": "Offline - Queued locally",
   "common.online": "Online",
-} as const;
+
+  // Offline Diagnosis Queue & Sync
+  "queue.title": "Offline Diagnosis Queue",
+  "queue.subtitle": "Diagnoses captured without internet connection, stored locally on your device.",
+  "queue.syncAll": "Sync All Now",
+  "queue.syncing": "Syncing...",
+  "queue.syncProgress": "Syncing batch in progress...",
+  "queue.emptyTitle": "Offline Queue is Empty",
+  "queue.emptyDesc": "Foliar captures snapped while offline will be stored locally and queued for ambient synchronization.",
+  "queue.statusPending": "Pending Sync",
+  "queue.statusSyncing": "Syncing Now",
+  "queue.statusCompleted": "Synced to Cloud",
+  "queue.statusFailed": "Sync Failed",
+  "queue.retry": "Retry Sync",
+  "queue.delete": "Delete Capture",
+  "queue.retries": "Multiple retry attempts",
+  "queue.badgeOnline": "Online",
+  "queue.badgeOffline": "Offline - Queued",
+  "queue.reconnectTitle": "Connection Restored",
+  "queue.reconnectDesc": "Internet connection restored. Synchronizing queued foliar diagnoses...",
+  "queue.offlineNoticeTitle": "Offline Mode Activated",
+  "queue.offlineNoticeDesc": "Internet disconnected. New scans will be safely preserved in local IndexedDB storage.",
+  "queue.syncSuccessTitle": "Batch Sync Complete",
+  "queue.syncSuccessDesc": "Successfully synchronized pending diagnostic scans.",
+  "queue.syncFailedTitle": "Sync Warning",
+  "queue.syncFailedDesc": "Scans failed to sync. Tap to inspect or retry.",
+};
 
 /**
  * Filipino / Tagalog Dictionary (100% Key Parity with English)
@@ -432,6 +458,32 @@ export const fil: Record<keyof typeof en, string> = {
   "common.cancel": "Kanselahin",
   "common.offline": "Offline - Naka-pila nang lokal",
   "common.online": "Online",
+
+  // Offline Diagnosis Queue & Sync
+  "queue.title": "Pila ng Offline na Diagnosis",
+  "queue.subtitle": "Mga pagsusuring kinuha nang walang internet, ligtas na nakatago sa iyong device.",
+  "queue.syncAll": "I-sync Lahat Ngayon",
+  "queue.syncing": "Sinasabay...",
+  "queue.syncProgress": "Sinasabay ang batch ng mga scan...",
+  "queue.emptyTitle": "Walang Naka-pila sa Offline Queue",
+  "queue.emptyDesc": "Ang mga larawang kinunan habang offline ay ligtas na maiimbak dito para sa awtomatikong pag-sync.",
+  "queue.statusPending": "Naka-pila",
+  "queue.statusSyncing": "Kasalukuyang Sinasabay",
+  "queue.statusCompleted": "Nai-sync sa Cloud",
+  "queue.statusFailed": "Pumalyang I-sync",
+  "queue.retry": "Subukan Muling I-sync",
+  "queue.delete": "Burahin ang Kuha",
+  "queue.retries": "Ilang ulit na sinubukan",
+  "queue.badgeOnline": "Online",
+  "queue.badgeOffline": "Offline - Naka-pila",
+  "queue.reconnectTitle": "Nagbalik ang Koneksyon",
+  "queue.reconnectDesc": "May internet na muli. Awtomatikong sinasabay ang mga nakapilang pagsusuri...",
+  "queue.offlineNoticeTitle": "Aktibo ang Offline Mode",
+  "queue.offlineNoticeDesc": "Nawalan ng koneksyon. Ang mga bagong scan ay ligtas na itatabi sa IndexedDB.",
+  "queue.syncSuccessTitle": "Tapos na ang Batch Sync",
+  "queue.syncSuccessDesc": "Matagumpay na nai-sync ang mga nakapilang pagsusuri sa cloud.",
+  "queue.syncFailedTitle": "Babala sa Pag-sync",
+  "queue.syncFailedDesc": "May mga scan na pumalyang mai-sync. Pindutin upang suriin o subukan muli.",
 };
 
 export type TranslationKey = keyof typeof en;
