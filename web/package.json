@@ -9,6 +9,7 @@
     "lint": "next lint",
     "postinstall": "prisma generate",
     "db:verify": "node scripts/verify-db.js",
+    "i18n:verify": "node scripts/verify-i18n.js",
     "reset-admin": "tsx scripts/reset-admin.ts"
   },
   "dependencies": {

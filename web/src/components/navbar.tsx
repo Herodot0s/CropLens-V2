@@ -7,6 +7,8 @@ import { supabase } from "@/lib/supabase";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { CropLensLogo } from "./brand-logo";
+import { useLanguage } from "./language-provider";
+import { cn } from "@/lib/utils";
 import { History, LayoutDashboard, LogIn, LogOut, Camera, Shield } from "lucide-react";
 
 interface UserProfile {
@@ -19,6 +21,7 @@ interface UserProfile {
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
+  const { language, setLanguage, t } = useLanguage();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -90,7 +93,7 @@ export function Navbar() {
               CropLens <span className="text-primary font-bold">V2</span>
             </span>
             <span className="text-[10px] text-muted-foreground font-medium">
-              QCU Urban Farming Diagnostic
+              {t("nav.tagline")}
             </span>
           </div>
         </Link>
@@ -104,7 +107,7 @@ export function Navbar() {
               className="gap-1.5"
             >
               <Camera className="h-4 w-4" />
-              <span className="hidden sm:inline">Scan Leaf</span>
+              <span className="hidden sm:inline">{t("nav.scan")}</span>
             </Button>
           </Link>
 
@@ -115,7 +118,7 @@ export function Navbar() {
               className="gap-1.5"
             >
               <History className="h-4 w-4" />
-              <span className="hidden sm:inline">History</span>
+              <span className="hidden sm:inline">{t("nav.history")}</span>
             </Button>
           </Link>
 
@@ -127,13 +130,49 @@ export function Navbar() {
                 className="gap-1.5 border border-primary/20 bg-primary/10 text-primary hover:bg-primary/20"
               >
                 <LayoutDashboard className="h-4 w-4" />
-                <span className="hidden sm:inline">Admin</span>
+                <span className="hidden sm:inline">{t("nav.admin")}</span>
               </Button>
             </Link>
           )}
 
+          {/* Accessible EN | FIL Bilingual Toggle Pill */}
+          <div
+            role="group"
+            aria-label="Language selector"
+            className="relative inline-flex items-center rounded-full bg-slate-100 p-0.5 border border-slate-200/90 shadow-inner dark:bg-slate-800 dark:border-slate-700"
+          >
+            <button
+              type="button"
+              onClick={() => setLanguage("en")}
+              aria-pressed={language === "en"}
+              aria-label="Switch language to English"
+              className={cn(
+                "relative z-10 flex h-7 items-center justify-center rounded-full px-2.5 text-[11px] font-bold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                language === "en"
+                  ? "bg-white text-primary shadow-sm dark:bg-slate-900"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => setLanguage("fil")}
+              aria-pressed={language === "fil"}
+              aria-label="Lumipat sa wikang Filipino"
+              className={cn(
+                "relative z-10 flex h-7 items-center justify-center rounded-full px-2.5 text-[11px] font-bold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                language === "fil"
+                  ? "bg-white text-primary shadow-sm dark:bg-slate-900"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              FIL
+            </button>
+          </div>
+
           {/* User profile / login actions */}
-          <div className="ml-2 flex items-center gap-2 border-l pl-2">
+          <div className="ml-1 sm:ml-2 flex items-center gap-2 border-l pl-1.5 sm:pl-2">
             {!loading && profile ? (
               <div className="flex items-center gap-2">
                 <div className="hidden flex-col items-end sm:flex">
@@ -156,7 +195,8 @@ export function Navbar() {
                   variant="ghost"
                   size="icon"
                   onClick={handleSignOut}
-                  title="Sign out"
+                  title={t("nav.logout")}
+                  aria-label={t("nav.logout")}
                   className="text-muted-foreground hover:text-destructive"
                 >
                   <LogOut className="h-4 w-4" />
@@ -166,7 +206,7 @@ export function Navbar() {
               <Link href="/auth/login">
                 <Button variant="outline" size="sm" className="gap-1.5">
                   <LogIn className="h-4 w-4" />
-                  <span>Sign In</span>
+                  <span>{t("nav.login")}</span>
                 </Button>
               </Link>
             ) : null}
