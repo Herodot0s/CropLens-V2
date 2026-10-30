@@ -187,11 +187,11 @@ class TestManifestSchemaContract:
         assert manifest_data.get("display") == "standalone", (
             f"Expected display 'standalone', got {manifest_data.get('display')}"
         )
-        assert manifest_data.get("theme_color") == "#15803d", (
-            f"Expected theme_color '#15803d' (QCU agricultural green), got {manifest_data.get('theme_color')}"
+        assert manifest_data.get("theme_color") == "#16a34a", (
+            f"Expected theme_color '#16a34a' (canonical botanical emerald), got {manifest_data.get('theme_color')}"
         )
-        assert manifest_data.get("background_color") == "#f8faf9", (
-            f"Expected background_color '#f8faf9', got {manifest_data.get('background_color')}"
+        assert manifest_data.get("background_color") == "#09130d", (
+            f"Expected background_color '#09130d' (dark baseline), got {manifest_data.get('background_color')}"
         )
         assert manifest_data.get("start_url") == "/", "Expected start_url '/'"
         assert manifest_data.get("orientation") == "portrait", "Expected orientation 'portrait'"
@@ -246,7 +246,72 @@ class TestManifestSchemaContract:
         assert layout_path.exists()
         content = layout_path.read_text(encoding="utf-8")
         assert "manifest.json" in content or "manifest: '/manifest.json'" in content
-        assert "#15803d" in content, "Root layout must declare themeColor '#15803d'"
+        assert "#16a34a" in content, "Root layout must declare themeColor '#16a34a'"
+
+
+# =========================================================================
+# 1.1 BrandMark & PWA Vector Asset Contract Tests (Ticket #24)
+# =========================================================================
+
+class TestBrandMarkAndPwaAssetContract:
+    """Contract tests verifying Ticket #24 pure monoline brandmark and PWA asset synchronization."""
+
+    def test_brand_logo_component_purges_skeuomorphism(self):
+        """Verifies brand-logo.tsx has zero shutter polygons, gradients, drop shadows, or flare dots."""
+        logo_path = COMPONENTS_DIR / "brand-logo.tsx"
+        assert logo_path.exists(), f"brand-logo.tsx missing at {logo_path}"
+        code = logo_path.read_text(encoding="utf-8")
+
+        # Purged artifacts check
+        assert "<polygon" not in code, "brand-logo.tsx must not contain shutter polygons"
+        assert "<linearGradient" not in code, "brand-logo.tsx must not contain linear gradients"
+        assert "<radialGradient" not in code, "brand-logo.tsx must not contain radial gradients"
+        assert "<feDropShadow" not in code, "brand-logo.tsx must not contain drop shadows"
+        assert "feDropShadow" not in code
+
+        # Monoline vector styling check
+        assert "#16a34a" in code, "brand-logo.tsx must use canonical botanical emerald #16a34a"
+        assert "#4ade80" in code, "brand-logo.tsx must use mint #4ade80"
+        assert "strokeWidth" in code or "stroke-width" in code
+        assert 'strokeLinecap="round"' in code
+        assert 'strokeLinejoin="round"' in code
+        assert 'fill="none"' in code
+
+        # Exports check
+        assert "export function CropLensLogo" in code
+        assert "export function BrandLogo" in code
+        assert "export default CropLensLogo" in code
+
+    def test_brand_logo_supports_size_variants(self):
+        """Verifies CropLensLogo and BrandLogo declare 'sm', 'md', 'lg' variant support."""
+        logo_path = COMPONENTS_DIR / "brand-logo.tsx"
+        code = logo_path.read_text(encoding="utf-8")
+        assert '"sm"' in code and '"md"' in code and '"lg"' in code
+
+    def test_pwa_asset_binary_signatures(self):
+        """Verifies binary assets in web/public match valid PNG, ICO, and SVG signatures."""
+        png_sig = b"\x89PNG\r\n\x1a\n"
+        ico_sig = b"\x00\x00\x01\x00"
+
+        for png_name in ("icon-192.png", "icon-512.png", "apple-touch-icon.png"):
+            path = PUBLIC_DIR / png_name
+            assert path.exists(), f"{png_name} does not exist"
+            data = path.read_bytes()
+            assert data.startswith(png_sig), f"{png_name} does not have valid PNG signature"
+            assert len(data) > 1024, f"{png_name} unexpectedly tiny ({len(data)} bytes)"
+
+        ico_path = PUBLIC_DIR / "favicon.ico"
+        assert ico_path.exists(), "favicon.ico does not exist"
+        ico_data = ico_path.read_bytes()
+        assert ico_data.startswith(ico_sig), "favicon.ico does not have valid ICO signature"
+
+        svg_path = PUBLIC_DIR / "favicon.svg"
+        assert svg_path.exists(), "favicon.svg does not exist"
+        svg_text = svg_path.read_text(encoding="utf-8")
+        assert svg_text.startswith("<svg"), "favicon.svg must start with <svg root element"
+        assert "#16a34a" in svg_text, "favicon.svg must contain botanical emerald #16a34a"
+        assert "#4ade80" in svg_text, "favicon.svg must contain mint #4ade80"
+        assert "<polygon" not in svg_text, "favicon.svg must not contain shutter polygons"
 
 
 # =========================================================================

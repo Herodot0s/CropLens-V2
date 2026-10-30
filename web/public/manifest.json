@@ -6,8 +6,8 @@
   "id": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f8faf9",
-  "theme_color": "#15803d",
+  "background_color": "#09130d",
+  "theme_color": "#16a34a",
   "icons": [
     {
       "src": "/favicon.ico",

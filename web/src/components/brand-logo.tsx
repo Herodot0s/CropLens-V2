@@ -1,12 +1,42 @@
 import React from "react";
+import { cn } from "@/lib/utils";
+
+export type LogoSize = "sm" | "md" | "lg" | number | string;
 
 export interface CropLensLogoProps extends React.SVGProps<SVGSVGElement> {
-  size?: number | string;
+  size?: LogoSize;
   variant?: "badge" | "mark";
   showBackground?: boolean;
   className?: string;
 }
 
+const SIZE_MAP: Record<"sm" | "md" | "lg", number> = {
+  sm: 24,
+  md: 36,
+  lg: 48,
+};
+
+function resolveSize(size?: LogoSize, fallback?: number | string): { width: number | string; height: number | string } {
+  if (typeof size === "number") {
+    return { width: size, height: size };
+  }
+  if (typeof size === "string") {
+    if (size in SIZE_MAP) {
+      const val = SIZE_MAP[size as "sm" | "md" | "lg"];
+      return { width: val, height: val };
+    }
+    return { width: size, height: size };
+  }
+  const defaultVal = fallback ?? 36;
+  return { width: defaultVal, height: defaultVal };
+}
+
+/**
+ * CropLens pure monoline geometric brandmark.
+ *
+ * Features an interlocking foliar leaf contour (#16a34a) and optical lens
+ * aperture focal arc (#4ade80) rendered with pure SVG paths.
+ */
 export function CropLensLogo({
   size,
   variant = "badge",
@@ -16,15 +46,15 @@ export function CropLensLogo({
   height,
   ...props
 }: CropLensLogoProps) {
-  // If showBackground is explicitly provided, respect it; otherwise use variant === "badge"
   const renderBackground = showBackground !== undefined ? showBackground : variant === "badge";
-  const displayWidth = size ?? width ?? "100%";
-  const displayHeight = size ?? height ?? "100%";
+  const resolved = resolveSize(size, width ?? height ?? 36);
+  const displayWidth = width ?? resolved.width;
+  const displayHeight = height ?? resolved.height;
 
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 512 512"
+      viewBox="0 0 48 48"
       width={displayWidth}
       height={displayHeight}
       className={className}
@@ -32,171 +62,156 @@ export function CropLensLogo({
       role="img"
       {...props}
     >
-      <defs>
-        {/* Background Gradient (Deep Botanical Dark Forest) */}
-        <linearGradient id="cl-bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#041f0f" />
-          <stop offset="50%" stopColor="#06381a" />
-          <stop offset="100%" stopColor="#02180b" />
-        </linearGradient>
-
-        {/* Leaf Left Gradient (Sharp Botanical Deep Green #15803d) */}
-        <linearGradient id="cl-leafLeftGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#16a34a" />
-          <stop offset="45%" stopColor="#15803d" />
-          <stop offset="100%" stopColor="#0f5125" />
-        </linearGradient>
-
-        {/* Leaf Right Gradient (Vibrant Chlorophyll Emerald #22c55e) */}
-        <linearGradient id="cl-leafRightGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#4ade80" />
-          <stop offset="40%" stopColor="#22c55e" />
-          <stop offset="100%" stopColor="#15803d" />
-        </linearGradient>
-
-        {/* Aperture Blade Metallic Forest Gradient */}
-        <linearGradient id="cl-bladeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#0f4a25" />
-          <stop offset="100%" stopColor="#062813" />
-        </linearGradient>
-
-        {/* Optical Depth Shadow */}
-        <filter id="cl-shadow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="0" dy="4" stdDeviation="6" floodColor="#000000" floodOpacity="0.45" />
-        </filter>
-      </defs>
-
-      {/* Container Squircle Badge (Rendered when badge mode or showBackground is enabled) */}
+      {/* Squircle Dark Botanical Baseline (#09130d) rendered for badge variant */}
       {renderBackground && (
         <rect
-          x="20"
-          y="20"
-          width="472"
-          height="472"
-          rx="108"
-          fill="url(#cl-bgGrad)"
-          stroke="#22c55e"
-          strokeWidth="3"
-          strokeOpacity="0.3"
+          x="1"
+          y="1"
+          width="46"
+          height="46"
+          rx="10"
+          fill="#09130d"
+          stroke="#16a34a"
+          strokeWidth="1.2"
+          strokeOpacity="0.8"
         />
       )}
 
-      {/* Outer Camera Lens Barrel */}
-      <circle cx="256" cy="256" r="172" fill="none" stroke="#15803d" strokeWidth="2.5" strokeOpacity="0.4" />
-      <circle cx="256" cy="256" r="162" fill="none" stroke="#22c55e" strokeWidth="2" strokeOpacity="0.5" />
-      <circle
-        cx="256"
-        cy="256"
-        r="144"
+      {/* Optical Lens Aperture Ring (Mint #4ade80) */}
+      <path
+        d="M 7 24 A 17 17 0 1 1 41 24 A 17 17 0 1 1 7 24"
         fill="none"
-        stroke="#86efac"
-        strokeWidth="1.8"
-        strokeOpacity="0.55"
-        strokeDasharray="6 8"
+        stroke="#4ade80"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
       />
 
-      {/* Camera Aperture Iris Blades (8-Blade Shutter Mechanism) */}
-      <g stroke="#22c55e" strokeWidth="1.5" strokeOpacity="0.45" fill="url(#cl-bladeGrad)">
-        <polygon points="156.4,364.5 308.3,308.3 370.4,370.4 256.0,418.0 147.6,370.4 156.4,364.5" />
-        <polygon points="147.5,156.4 203.7,308.3 141.6,370.4 94.0,256.0 141.6,147.6 147.5,156.4" />
-        <polygon points="355.6,147.5 203.7,203.7 141.6,141.6 256.0,94.0 364.4,141.6 355.6,147.5" />
-        <polygon points="364.5,355.6 308.3,203.7 370.4,141.6 418.0,256.0 370.4,364.4 364.5,355.6" />
-        <polygon points="256.0,418.0 330.0,256.0 418.0,256.0 395.0,345.0 320.0,400.0 256.0,418.0" />
-        <polygon points="94.0,256.0 256.0,330.0 256.0,418.0 167.0,395.0 112.0,320.0 94.0,256.0" />
-        <polygon points="256.0,94.0 182.0,256.0 94.0,256.0 117.0,167.0 192.0,112.0 256.0,94.0" />
-        <polygon points="418.0,256.0 256.0,182.0 256.0,94.0 345.0,117.0 400.0,192.0 418.0,256.0" />
-      </g>
+      {/* Viewfinder Reticle Horizontal Alignment Ticks (Mint #4ade80) */}
+      <path
+        d="M 3 24 H 7 M 41 24 H 45"
+        fill="none"
+        stroke="#4ade80"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
 
-      {/* Viewfinder Reticle Framing Brackets (4 corners) */}
-      <g stroke="#22c55e" strokeWidth="14" strokeLinecap="round" strokeLinejoin="round" fill="none" filter="url(#cl-shadow)">
-        <path d="M 68 132 L 68 68 L 132 68" />
-        <path d="M 380 68 L 444 68 L 444 132" />
-        <path d="M 444 380 L 444 444 L 380 444" />
-        <path d="M 132 444 L 68 444 L 68 380" />
-      </g>
+      {/* Optical Lens Center Focal Ring (Mint #4ade80) */}
+      <path
+        d="M 16.5 24 A 7.5 7.5 0 1 1 31.5 24 A 7.5 7.5 0 1 1 16.5 24"
+        fill="none"
+        stroke="#4ade80"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
 
-      {/* Precision Optical Reticle Crosshairs (Cardinal Ticks) */}
-      <g stroke="#4ade80" strokeWidth="5" strokeLinecap="round">
-        <line x1="256" y1="68" x2="256" y2="102" />
-        <line x1="256" y1="410" x2="256" y2="444" />
-        <line x1="68" y1="256" x2="102" y2="256" />
-        <line x1="410" y1="256" x2="444" y2="256" />
-      </g>
+      {/* Foliar Leaf Contour (Canonical Botanical Emerald #16a34a) */}
+      <path
+        d="M 24 42 C 10.5 31 10.5 17 24 6 C 37.5 17 37.5 31 24 42 Z"
+        fill="none"
+        stroke="#16a34a"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
 
-      {/* Central Foliar Leaf Blade (Dual Toned Botanical Green & Vibrant Emerald) */}
-      <g filter="url(#cl-shadow)">
-        {/* Left Leaf Blade (Sharp Botanical Green #15803d) */}
-        <path
-          d="M 256 112 C 194 148 166 218 166 274 C 166 332 218 376 256 392 L 256 112 Z"
-          fill="url(#cl-leafLeftGrad)"
-        />
+      {/* Foliar Diagnostic Midrib Vein (Emerald #16a34a) */}
+      <path
+        d="M 24 42 V 11"
+        fill="none"
+        stroke="#16a34a"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
 
-        {/* Right Leaf Blade (Vibrant Chlorophyll Emerald #22c55e) */}
-        <path
-          d="M 256 112 C 318 148 346 218 346 274 C 346 332 294 376 256 392 L 256 112 Z"
-          fill="url(#cl-leafRightGrad)"
-        />
-
-        {/* Foliar Veins (Diagnostic Scanlines - Left Side) */}
-        <g stroke="#86efac" strokeWidth="3" strokeLinecap="round" strokeOpacity="0.85">
-          <line x1="256" y1="175" x2="212" y2="145" />
-          <line x1="256" y1="225" x2="188" y2="195" />
-          <line x1="256" y1="275" x2="178" y2="250" />
-          <line x1="256" y1="325" x2="195" y2="305" />
-        </g>
-
-        {/* Foliar Veins (Diagnostic Scanlines - Right Side) */}
-        <g stroke="#bbf7d0" strokeWidth="3" strokeLinecap="round" strokeOpacity="0.95">
-          <line x1="256" y1="175" x2="300" y2="145" />
-          <line x1="256" y1="225" x2="324" y2="195" />
-          <line x1="256" y1="275" x2="334" y2="250" />
-          <line x1="256" y1="325" x2="317" y2="305" />
-        </g>
-
-        {/* Central Midrib / Diagnostic Laser Axis */}
-        <line x1="256" y1="112" x2="256" y2="392" stroke="#f0fdf4" strokeWidth="4.5" strokeLinecap="round" />
-      </g>
-
-      {/* Center Diagnostic Reticle & Optical Target */}
-      <g>
-        {/* Outer Focus Reticle Ring */}
-        <circle
-          cx="256"
-          cy="256"
-          r="40"
-          fill="none"
-          stroke="#ffffff"
-          strokeWidth="3"
-          strokeDasharray="10 6"
-          strokeOpacity="0.9"
-        />
-        {/* Inner Precision Optics Ring */}
-        <circle cx="256" cy="256" r="20" fill="none" stroke="#22c55e" strokeWidth="2.5" strokeOpacity="0.95" />
-        {/* Micro Crosshairs */}
-        <line
-          x1="256"
-          y1="238"
-          x2="256"
-          y2="274"
-          stroke="#ffffff"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeOpacity="0.9"
-        />
-        <line
-          x1="238"
-          y1="256"
-          x2="274"
-          y2="256"
-          stroke="#ffffff"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeOpacity="0.9"
-        />
-        {/* Central Focal Bullseye Dot */}
-        <circle cx="256" cy="256" r="6" fill="#4ade80" />
-      </g>
+      {/* Foliar Diagnostic Lateral Veins (Emerald #16a34a) */}
+      <path
+        d="M 17 23.5 L 24 29 L 31 23.5"
+        fill="none"
+        stroke="#16a34a"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
+  );
+}
+
+export interface BrandLogoProps extends React.HTMLAttributes<HTMLDivElement> {
+  size?: "sm" | "md" | "lg";
+  variant?: "badge" | "mark";
+  showBackground?: boolean;
+  showTagline?: boolean;
+  tagline?: string;
+  versionBadge?: string;
+  className?: string;
+}
+
+const BRAND_CONFIGS = {
+  sm: {
+    logoSize: 24 as const,
+    gap: "gap-2",
+    titleSize: "text-sm font-bold tracking-tight",
+    taglineSize: "text-[9px]",
+  },
+  md: {
+    logoSize: 36 as const,
+    gap: "gap-2.5",
+    titleSize: "text-base font-extrabold tracking-tight",
+    taglineSize: "text-[10px]",
+  },
+  lg: {
+    logoSize: 48 as const,
+    gap: "gap-3",
+    titleSize: "text-xl sm:text-2xl font-black tracking-tight",
+    taglineSize: "text-xs",
+  },
+} as const;
+
+/**
+ * BrandLogo pairs the monoline geometric mark with clean sans typography:
+ * "Crop" in foreground and "Lens" in canonical emerald (#16a34a).
+ */
+export function BrandLogo({
+  size = "md",
+  variant = "badge",
+  showBackground,
+  showTagline = false,
+  tagline,
+  versionBadge,
+  className,
+  ...props
+}: BrandLogoProps) {
+  const config = BRAND_CONFIGS[size] ?? BRAND_CONFIGS.md;
+
+  return (
+    <div className={cn("inline-flex items-center", config.gap, className)} {...props}>
+      <CropLensLogo
+        size={config.logoSize}
+        variant={variant}
+        showBackground={showBackground}
+        className="shrink-0"
+      />
+      <div className="flex flex-col leading-none">
+        <span className={cn("font-sans leading-none tracking-tight", config.titleSize)}>
+          <span className="text-foreground">Crop</span>
+          <span className="text-[#16a34a]">Lens</span>
+          {versionBadge && (
+            <span className="ml-1.5 text-[0.65em] font-bold text-[#16a34a] bg-[#16a34a]/10 px-1.5 py-0.5 rounded-full border border-[#16a34a]/20 align-middle">
+              {versionBadge}
+            </span>
+          )}
+        </span>
+        {showTagline && tagline && (
+          <span className={cn("text-muted-foreground font-medium mt-0.5", config.taglineSize)}>
+            {tagline}
+          </span>
+        )}
+      </div>
+    </div>
   );
 }
 
