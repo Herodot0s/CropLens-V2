@@ -1,0 +1,9 @@
+# Strand-Inspired Diagnostic Command Center and Foliar Saliency Visualization
+
+Agricultural diagnostic interfaces frequently suffer from either generic "AI-slop" aesthetics or clunky, unresponsive mobile layouts that fail to convey actionable pathology evidence to urban farmers under outdoor lighting conditions. We decided to overhaul the CropLens UX/UI inspired by Strand's dark, high-density technical command center while strictly preserving our existing botanical emerald color system (`hsl(152, 75%, 34%)`) and high-glare sunlight contrast tokens.
+
+Key architectural decisions:
+1. **Monoline Vector Brand Identity**: Purged the multi-gradient, skeuomorphic 8-blade camera shutter badge in favor of an ultra-clean, geometric monoline leaf contour intersecting an optical lens aperture arc, rendering sharply across all viewport scales and PWA public icons (`favicon.svg`, `icon-192.png`, `icon-512.png`).
+2. **Strand-Style Diagnostic Command Center**: Restructured the landing hero into a high-impact console featuring a 3-step botanical pipeline ribbon (`1. Optical Alignment`, `2. DINOv3 ViT-B Representation`, `3. Phased IPM Remediation`), an interactive dropzone, and one-click field leaf demo chips (`[Tomato Septoria]`, `[Tomato Bacterial Spot]`, `[Eggplant Blight]`) for instant zero-friction evaluation.
+3. **Hardware-Accelerated Foliar Saliency Split-Curtain**: Implemented an HTML5 canvas overlay with an interactive 50/50 split-curtain slider to visualize DINOv3 16x16 to 32x32 vision transformer patch activations directly over leaf lesions, alongside an ArcMargin angular separation indicator ($\Delta \theta$).
+4. **Dual-Mode Split-Plane Responsive Shell**: Configured mobile viewports (<768px) with edge-to-edge camera viewfinders, sticky bottom action docks ($\ge 48\text{px}$ touch targets), and Ark UI bottom sheets, while expanding desktop viewports ($\ge 768\text{px}$) into side-by-side analytical workstations with pinned leaf inspection.

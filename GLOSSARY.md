@@ -108,6 +108,10 @@ _Avoid_: Camera box, crosshair, photo frame
 A bilingual presentation capability allowing instantaneous toggling between English and Filipino (Tagalog) across agronomic terminology and remediation directives while preserving canonical botanical and pathological taxonomy.
 _Avoid_: Multi-language translation, Tagalog hack, bilingual patch
 
+**Foliar Saliency Map**:
+A spatial activation grid (16x16 to 32x32 patch resolution) mapped onto foliar imagery indicating the high-weight DINOv3 Vision Transformer attention patches that drove the diagnostic classification.
+_Avoid_: Heatmap filter, attention blur, AI vision glow
 
-
-
+**Angular Separation Margin**:
+The geodesic distance (Delta theta) on the unit hypersphere between the primary diagnostic embedding and the nearest competing diagnostic class center, quantifying classification certainty under ArcMargin metric projection.
+_Avoid_: Margin score, distance gap, softmax diff

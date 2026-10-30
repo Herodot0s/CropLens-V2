@@ -1,0 +1,51 @@
+<!-- DSH-IDEMPOTENCY-KEY: deck-0a4b4942-5977988 -->
+<!-- DSH-ISSUE-KIND: ticket -->
+<!-- parentKey: 23 -->
+<!-- created: 2026-10-30T21:41:22.965Z -->
+# ArcMargin Angular Separation Meter, Differential Telemetry & Symptom Contrast Matrix
+
+## Parent
+
+Spec #23: Strand-Inspired Diagnostic Command Center, Monoline Brand Identity, and Foliar Saliency Visualization
+
+## What to build
+
+Build rich diagnostic telemetry components for the diagnostic scan results (`web/src/app/scan/page.tsx`), highlighting the metric head properties of DINOv3 ViT-B trained with Sub-Center ArcMargin loss.
+
+1. **ArcMargin Angular Separation Meter ($\Delta \theta$)**:
+   - Compute and display the geodesic angular separation $\Delta \theta = \arccos(\text{cosine\_sim})$ on the unit hypersphere between the primary candidate and the second candidate.
+   - Categorize metric confidence into explicit agronomic tiers:
+     - `High Separation` (>0.25 rad): Distinct pathological cluster.
+     - `Moderate Separation` (0.15–0.25 rad): Definite diagnosis with overlapping symptoms.
+     - `Borderline Separation` (<0.15 rad): Close morphological lookalikes requiring microscopic or laboratory confirmation.
+2. **Top-3 Differential Confidence Telemetry**:
+   - Calibrated horizontal comparison bars displaying softmax probabilities for all Top-3 candidates with scientific binomials and vernacular Tagalog names.
+3. **Botanical Symptom Contrast Matrix**:
+   - A structured comparison table contrasting key physical symptoms across the Top-3 candidates (e.g. *Spot Diameter*, *Chlorotic Halo*, *Concentric Rings*, *Sporulation*, *Leaf Texture*).
+4. **Phased IPM Checklist Integration**:
+   - Add interactive completion checkboxes to the Cultural (Immediate), Organic (24-48h), and Chemical (Action Threshold) remediation cards, allowing field handlers to mark tasks finished.
+
+## Acceptance criteria
+
+- [ ] Telemetry displays the Angular Separation Margin ($\Delta \theta$) in radians and degrees between Top-1 and Top-2 diagnoses with an accessible visual arc meter.
+- [ ] Metric separation certainty is clearly badged as High, Moderate, or Borderline based on angular thresholds.
+- [ ] Top-3 differential candidates render calibrated comparative confidence meters with binomial and vernacular nomenclature.
+- [ ] Botanical Symptom Contrast Matrix clearly differentiates physical lesion traits between the competing candidates.
+- [ ] Phased IPM cards include interactive completion state saved to local storage so farmers can check off sanitation measures.
+- [ ] Full bilingual support (English/Tagalog) is preserved across all telemetry metrics and contrast descriptors.
+
+## Blocked by
+
+- Spec-Ticket #26: Hardware-Accelerated Foliar Saliency HTML5 Canvas & Split-Curtain Controller
+
+## 进度
+
+Status: ready-for-agent
+Blocked by: #26
+Labels: ready-for-agent
+
+## Comments
+
+
+## Answer
+
