@@ -47,11 +47,30 @@ Expand and run the automated behavioral test suite in `tests/test_web_pwa_arkui.
 
 ## 进度
 
-Status: ready-for-agent
+- 进度：100%（2026-10-31T07:07:23+08:00）：Executed full test suite (220/220 passed) and production build (all 11 pages compiled cleanly)
+- 进度：10%（2026-10-31T07:05:36+08:00）：Executing complete PWA & UI contract test suite and production build verification
+
+Status: resolved
+Assignees: lead, Frontend Developer
 Blocked by: #24, #25, #26, #27, #28
 Labels: ready-for-agent
 
 ## Comments
+
+
+### local — 2026-10-30T23:07:24.084Z
+Completed Ticket #29: Automated PWA & UI Contract Test Suite and Production Build Verification
+1. Expanded `tests/test_web_pwa_arkui.py` to 59 tests covering:
+   - Monoline vector brandmark purity (no 8-blade shutter polygons, gradients, or drop shadows)
+   - Public PWA asset existence and binary headers (favicon.svg, favicon.ico, apple-touch-icon.png, icon-192.png, icon-512.png, manifest.json)
+   - Strand-inspired Command Center, 3-step botanical value ribbon, and field leaf sample tray
+   - Hardware-accelerated foliar saliency split-curtain ARIA attributes and opacity controls
+   - ArcMargin delta theta angular separation meter, top-3 differential bars, and botanical symptom contrast matrix
+   - Mobile bottom action dock (>=48px touch targets, 56px central camera shutter) and Ark UI bottom sheet
+   - 100k-lux sunlight contrast mode tokens, navbar toggle, and zero-reload English/Tagalog key parity
+2. Verified test pass rate: `pytest tests/test_web_pwa_arkui.py` passed 59/59 in 0.08s; entire repository `pytest tests/ -q` passed 220/220 in 66.07s.
+3. Verified i18n key parity: `npm run i18n:verify` confirmed 285 en keys / 285 fil keys (100% parity).
+4. Verified Next.js production compilation: `cd web && npm run build` generated all 11 static and dynamic pages with exit code 0.
 
 
 ## Answer
