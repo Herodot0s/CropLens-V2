@@ -32,3 +32,5 @@ Internet Images test/
 web/node_modules/
 web/.next/
 web/out/
+.npm-cache/
+web/.npm-cache/
