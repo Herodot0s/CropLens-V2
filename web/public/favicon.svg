@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <!-- Background Gradient (Deep Botanical Dark Forest) -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#041f0f" />
+      <stop offset="50%" stop-color="#06381a" />
+      <stop offset="100%" stop-color="#02180b" />
+    </linearGradient>
+
+    <!-- Leaf Left Gradient (Sharp Botanical Deep Green #15803d) -->
+    <linearGradient id="leafLeftGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#16a34a" />
+      <stop offset="45%" stop-color="#15803d" />
+      <stop offset="100%" stop-color="#0f5125" />
+    </linearGradient>
+
+    <!-- Leaf Right Gradient (Vibrant Chlorophyll Emerald #22c55e) -->
+    <linearGradient id="leafRightGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4ade80" />
+      <stop offset="40%" stop-color="#22c55e" />
+      <stop offset="100%" stop-color="#15803d" />
+    </linearGradient>
+
+    <!-- Aperture Blade Metallic Forest Gradient -->
+    <linearGradient id="bladeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f4a25" />
+      <stop offset="100%" stop-color="#062813" />
+    </linearGradient>
+
+    <!-- Reticle Glow -->
+    <filter id="reticleShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.5" />
+    </filter>
+  </defs>
+
+  <!-- Container Squircle Badge -->
+  <rect x="20" y="20" width="472" height="472" rx="108" fill="url(#bgGrad)" stroke="#22c55e" stroke-width="3" stroke-opacity="0.3" />
+
+  <!-- Outer Camera Lens Barrel -->
+  <circle cx="256" cy="256" r="172" fill="none" stroke="#15803d" stroke-width="2.5" stroke-opacity="0.4" />
+  <circle cx="256" cy="256" r="162" fill="none" stroke="#22c55e" stroke-width="2" stroke-opacity="0.5" />
+  <circle cx="256" cy="256" r="144" fill="none" stroke="#86efac" stroke-width="1.8" stroke-opacity="0.55" stroke-dasharray="6 8" />
+
+  <!-- Camera Aperture Iris Blades (8-Blade Shutter Mechanism) -->
+  <g stroke="#22c55e" stroke-width="1.5" stroke-opacity="0.45" fill="url(#bladeGrad)">
+    <polygon points="330.0,400.1 330.0,256.0 330.0,400.1 300.5,411.8 269.2,417.5 237.5,416.9 206.4,410.2" />
+    <polygon points="206.4,410.2 308.3,308.3 206.4,410.2 177.3,397.6 151.2,379.5 129.1,356.7 111.9,330.0" />
+    <polygon points="111.9,330.0 256.0,330.0 111.9,330.0 100.2,300.5 94.5,269.2 95.1,237.5 101.8,206.4" />
+    <polygon points="101.8,206.4 203.7,308.3 101.8,206.4 114.4,177.3 132.5,151.2 155.3,129.1 182.0,111.9" />
+    <polygon points="182.0,111.9 182.0,256.0 182.0,111.9 211.5,100.2 242.8,94.5 274.5,95.1 305.6,101.8" />
+    <polygon points="305.6,101.8 203.7,203.7 305.6,101.8 334.7,114.4 360.8,132.5 382.9,155.3 400.1,182.0" />
+    <polygon points="400.1,182.0 256.0,182.0 400.1,182.0 411.8,211.5 417.5,242.8 416.9,274.5 410.2,305.6" />
+    <polygon points="410.2,305.6 308.3,203.7 410.2,305.6 397.6,334.7 379.5,360.8 356.7,382.9 330.0,400.1" />
+  </g>
+
+  <!-- Viewfinder Reticle Framing Brackets (4 corners) -->
+  <g stroke="#22c55e" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none" filter="url(#reticleShadow)">
+    <!-- Top-Left -->
+    <path d="M 68 132 L 68 68 L 132 68" />
+    <!-- Top-Right -->
+    <path d="M 380 68 L 444 68 L 444 132" />
+    <!-- Bottom-Right -->
+    <path d="M 444 380 L 444 444 L 380 444" />
+    <!-- Bottom-Left -->
+    <path d="M 132 444 L 68 444 L 68 380" />
+  </g>
+
+  <!-- Precision Optical Reticle Crosshairs (Cardinal Ticks) -->
+  <g stroke="#4ade80" stroke-width="5" stroke-linecap="round">
+    <line x1="256" y1="68" x2="256" y2="102" />
+    <line x1="256" y1="410" x2="256" y2="444" />
+    <line x1="68" y1="256" x2="102" y2="256" />
+    <line x1="410" y1="256" x2="444" y2="256" />
+  </g>
+
+  <!-- Central Foliar Leaf Blade (Dual Toned Botanical Green & Vibrant Emerald) -->
+  <g filter="url(#reticleShadow)">
+    <!-- Left Leaf Blade (Sharp Botanical Green #15803d) -->
+    <path d="M 256 112 C 194 148 166 218 166 274 C 166 332 218 376 256 392 L 256 112 Z" 
+          fill="url(#leafLeftGrad)" />
+
+    <!-- Right Leaf Blade (Vibrant Chlorophyll Emerald #22c55e) -->
+    <path d="M 256 112 C 318 148 346 218 346 274 C 346 332 294 376 256 392 L 256 112 Z" 
+          fill="url(#leafRightGrad)" />
+
+    <!-- Foliar Veins (Diagnostic Scanlines - Left Side, ascending ~35°) -->
+    <g stroke="#86efac" stroke-width="3" stroke-linecap="round" stroke-opacity="0.85">
+      <line x1="256" y1="175" x2="212" y2="145" />
+      <line x1="256" y1="225" x2="188" y2="195" />
+      <line x1="256" y1="275" x2="178" y2="250" />
+      <line x1="256" y1="325" x2="195" y2="305" />
+    </g>
+
+    <!-- Foliar Veins (Diagnostic Scanlines - Right Side, ascending ~35°) -->
+    <g stroke="#bbf7d0" stroke-width="3" stroke-linecap="round" stroke-opacity="0.95">
+      <line x1="256" y1="175" x2="300" y2="145" />
+      <line x1="256" y1="225" x2="324" y2="195" />
+      <line x1="256" y1="275" x2="334" y2="250" />
+      <line x1="256" y1="325" x2="317" y2="305" />
+    </g>
+
+    <!-- Central Midrib / Diagnostic Laser Axis -->
+    <line x1="256" y1="112" x2="256" y2="392" stroke="#f0fdf4" stroke-width="4.5" stroke-linecap="round" />
+  </g>
+
+  <!-- Center Diagnostic Reticle & Optical Target -->
+  <g>
+    <!-- Outer Focus Reticle Ring -->
+    <circle cx="256" cy="256" r="40" fill="none" stroke="#ffffff" stroke-width="3" stroke-dasharray="10 6" stroke-opacity="0.9" />
+    <!-- Inner Precision Optics Ring -->
+    <circle cx="256" cy="256" r="20" fill="none" stroke="#22c55e" stroke-width="2.5" stroke-opacity="0.95" />
+    <!-- Micro Crosshairs -->
+    <line x1="256" y1="238" x2="256" y2="274" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-opacity="0.9" />
+    <line x1="238" y1="256" x2="274" y2="256" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-opacity="0.9" />
+    <!-- Central Focal Bullseye Dot -->
+    <circle cx="256" cy="256" r="6" fill="#4ade80" />
+  </g>
+</svg>

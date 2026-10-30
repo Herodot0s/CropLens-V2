@@ -6,7 +6,8 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
-import { Sprout, History, LayoutDashboard, LogIn, LogOut, Camera, Shield } from "lucide-react";
+import { CropLensLogo } from "./brand-logo";
+import { History, LayoutDashboard, LogIn, LogOut, Camera, Shield } from "lucide-react";
 
 interface UserProfile {
   id: string;
@@ -83,9 +84,7 @@ export function Navbar() {
       <div className="container flex h-16 items-center justify-between">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5 font-bold tracking-tight">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <Sprout className="h-5 w-5" />
-          </div>
+          <CropLensLogo className="h-9 w-9 shadow-sm rounded-xl shrink-0" />
           <div className="flex flex-col">
             <span className="text-base font-extrabold leading-none tracking-tight text-foreground">
               CropLens <span className="text-primary font-bold">V2</span>

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Navbar } from "@/components/navbar";
 
@@ -6,6 +6,16 @@ export const metadata: Metadata = {
   title: "CropLens V2 - QCU Urban Farming Foliar Diagnostic",
   description:
     "Foliar pathology diagnostic web application for Quezon City University urban farming community. Powered by DINOv3 deep vision.",
+  manifest: "/manifest.json",
+  themeColor: "#15803d",
+  icons: {
+    icon: ["/favicon.ico", "/favicon.svg"],
+    apple: "/apple-touch-icon.png",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#15803d",
 };
 
 export default function RootLayout({
