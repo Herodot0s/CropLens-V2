@@ -38,6 +38,8 @@ import { PhotographyGuidelines } from "@/components/photography-guidelines";
 import { PhasedRemediation } from "@/components/phased-remediation";
 import { PrescriptionCardDialog } from "@/components/prescription-card-dialog";
 import { FoliarSaliencyCurtain } from "@/components/foliar-saliency-curtain";
+import { ArcMarginMeter, DifferentialBars } from "@/components/arcmargin-meter";
+import { SymptomContrastMatrix } from "@/components/symptom-contrast-matrix";
 import { useLanguage } from "@/components/language-provider";
 import { formatPercent, cn } from "@/lib/utils";
 import {
@@ -910,82 +912,7 @@ export default function ScanPage() {
                 />
               )}
 
-              {/* ArcMargin Delta Theta Telemetry Banner */}
-              {result.delta_theta && (
-                <div
-                  data-testid="arcmargin-telemetry-badge"
-                  className="rounded-2xl border border-emerald-500/30 bg-emerald-950/30 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs"
-                >
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="outline" className="border-emerald-400/50 text-emerald-300 text-[10px] font-mono font-bold">
-                        Sub-Center ArcMargin Δθ
-                      </Badge>
-                      <Badge className="bg-emerald-500/20 text-emerald-200 border-emerald-400/30 text-[10px] font-bold">
-                        {language === "fil"
-                          ? result.delta_theta.tier_tagalog || result.delta_theta.tier
-                          : result.delta_theta.tier}
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Geodesic angular separation from closest differential candidate:{" "}
-                      <span className="font-mono text-emerald-400 font-bold">
-                        {result.delta_theta.radians.toFixed(3)} rad ({result.delta_theta.degrees.toFixed(1)}°)
-                      </span>{" "}
-                      ({result.delta_theta.threshold_label})
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* Primary Header Summary Card */}
-              <Card className="border-emerald-200 bg-emerald-50/50 dark:bg-emerald-950/20 shadow-sm overflow-hidden">
-                <div className="p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border-b border-emerald-100 dark:border-emerald-900 bg-card">
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <Badge variant="success" className="text-xs font-bold">
-                        {result.crop}
-                      </Badge>
-                      {result.verifier_used && (
-                        <Badge variant="secondary" className="text-[10px] font-bold">
-                          Cloud Verified
-                        </Badge>
-                      )}
-                    </div>
-                    <h2 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
-                      {result.condition}
-                    </h2>
-                    {result.vernacular_name && (
-                      <p className="text-xs text-emerald-800 dark:text-emerald-400 font-medium italic">
-                        Tagalog: {result.vernacular_name}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                    <div className="flex flex-col items-start sm:items-end bg-emerald-100/60 dark:bg-emerald-900/40 rounded-xl px-4 py-2 border border-emerald-200/60 dark:border-emerald-800">
-                      <span className="text-[10px] text-emerald-800 dark:text-emerald-300 uppercase font-bold tracking-wider">
-                        {t("rx.confidenceScore", "Diagnostic Confidence")}
-                      </span>
-                      <span className="text-2xl font-black text-emerald-900 dark:text-emerald-100 tabular-nums">
-                        {formatPercent(result.confidence)}
-                      </span>
-                    </div>
-
-                    <Button
-                      type="button"
-                      onClick={() => setIsPrescriptionDialogOpen(true)}
-                      size="default"
-                      className="gap-2 bg-primary text-white hover:bg-primary/90 font-bold field-touch-target min-h-[48px] shadow-md"
-                    >
-                      <FileCheck2 className="h-4 w-4" />
-                      <span>{t("rx.title", "Prescription Card")}</span>
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-
-              {/* Top-3 Differential Diagnosis Candidates via Accessible Ark UI Tabs */}
+              {/* Top-3 Differential Candidates & Metric Telemetry */}
               {(() => {
                 const candidates =
                   result.top_diagnoses && result.top_diagnoses.length > 0
@@ -1001,11 +928,82 @@ export default function ScanPage() {
                       ];
 
                 return (
-                  <TabsRoot
-                    value={String(activeCandidateIndex)}
-                    onValueChange={(details) => setActiveCandidateIndex(Number(details.value))}
-                    className="w-full space-y-4"
-                  >
+                  <div className="space-y-6">
+                    {/* ArcMargin Delta Theta Angular Separation Meter (Ticket #27) */}
+                    <div data-testid="arcmargin-telemetry-badge">
+                      <ArcMarginMeter
+                        deltaTheta={result.delta_theta}
+                        candidateA={candidates[0]}
+                        candidateB={candidates[1]}
+                      />
+                    </div>
+
+                    {/* Primary Header Summary Card */}
+                    <Card className="border-emerald-200 bg-emerald-50/50 dark:bg-emerald-950/20 shadow-sm overflow-hidden">
+                      <div className="p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border-b border-emerald-100 dark:border-emerald-900 bg-card">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <Badge variant="success" className="text-xs font-bold">
+                              {result.crop}
+                            </Badge>
+                            {result.verifier_used && (
+                              <Badge variant="secondary" className="text-[10px] font-bold">
+                                Cloud Verified
+                              </Badge>
+                            )}
+                          </div>
+                          <h2 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
+                            {result.condition}
+                          </h2>
+                          {result.vernacular_name && (
+                            <p className="text-xs text-emerald-800 dark:text-emerald-400 font-medium italic">
+                              Tagalog: {result.vernacular_name}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                          <div className="flex flex-col items-start sm:items-end bg-emerald-100/60 dark:bg-emerald-900/40 rounded-xl px-4 py-2 border border-emerald-200/60 dark:border-emerald-800">
+                            <span className="text-[10px] text-emerald-800 dark:text-emerald-300 uppercase font-bold tracking-wider">
+                              {t("rx.confidenceScore", "Diagnostic Confidence")}
+                            </span>
+                            <span className="text-2xl font-black text-emerald-900 dark:text-emerald-100 tabular-nums">
+                              {formatPercent(result.confidence)}
+                            </span>
+                          </div>
+
+                          <Button
+                            type="button"
+                            onClick={() => setIsPrescriptionDialogOpen(true)}
+                            size="default"
+                            className="gap-2 bg-primary text-white hover:bg-primary/90 font-bold field-touch-target min-h-[48px] shadow-md"
+                          >
+                            <FileCheck2 className="h-4 w-4" />
+                            <span>{t("rx.title", "Prescription Card")}</span>
+                          </Button>
+                        </div>
+                      </div>
+                    </Card>
+
+                    {/* Top-3 Differential Confidence Telemetry Bars (Ticket #27) */}
+                    <DifferentialBars
+                      candidates={candidates}
+                      selectedIndex={activeCandidateIndex}
+                      onSelectCandidate={(idx) => setActiveCandidateIndex(idx)}
+                    />
+
+                    {/* Botanical Symptom Contrast Matrix (Ticket #27) */}
+                    <SymptomContrastMatrix
+                      candidates={candidates}
+                      primaryCondition={result.condition}
+                    />
+
+                    {/* Top-3 Differential Diagnosis Candidates via Accessible Ark UI Tabs */}
+                    <TabsRoot
+                      value={String(activeCandidateIndex)}
+                      onValueChange={(details) => setActiveCandidateIndex(Number(details.value))}
+                      className="w-full space-y-4"
+                    >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
                         <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
@@ -1153,6 +1151,7 @@ export default function ScanPage() {
                       </TabsContent>
                     ))}
                   </TabsRoot>
+                  </div>
                 );
               })()}
             </div>

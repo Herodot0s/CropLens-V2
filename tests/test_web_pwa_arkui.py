@@ -976,3 +976,183 @@ class TestFoliarSaliencyCurtainContract:
             assert len(fil_dict[key].strip()) > 0, f"Key {key} has empty value in Filipino"
 
 
+# =========================================================================
+# 9. ArcMargin Angular Separation Meter, Differential Telemetry & Symptom Contrast Matrix (Ticket #27)
+# =========================================================================
+
+class TestArcMarginDifferentialAndSymptomMatrixContract:
+    """Contract tests verifying Ticket #27 ArcMargin Angular Separation Meter, Differential Telemetry & Symptom Contrast Matrix."""
+
+    def test_arcmargin_meter_component_contract(self):
+        """Verifies arcmargin-meter.tsx exports ArcMarginMeter, computes angular separation, and has ARIA meter semantics."""
+        meter_path = COMPONENTS_DIR / "arcmargin-meter.tsx"
+        assert meter_path.exists(), f"arcmargin-meter.tsx missing at {meter_path}"
+        code = meter_path.read_text(encoding="utf-8")
+
+        # Client component directive
+        assert '"use client"' in code or "'use client'" in code
+
+        # Component exports
+        assert "export function ArcMarginMeter" in code
+        assert "export function computeAngularSeparation" in code
+        assert "export function getArcMarginTier" in code
+        assert "export function DifferentialBars" in code or "export const DifferentialTelemetryBars" in code
+
+        # ARIA meter accessibility
+        assert 'data-testid="arcmargin-meter"' in code
+        assert 'role="meter"' in code
+        assert "aria-valuenow=" in code
+        assert "aria-valuemin=" in code
+        assert "aria-valuemax=" in code
+        assert "aria-label=" in code
+
+        # Mathematical and visual representation: radians, degrees, and SVG arc
+        assert "Math.acos" in code or "arccos" in code
+        assert "radians" in code and "degrees" in code
+        assert "<svg" in code and "<path" in code
+
+        # Agronomic classification tiers: High, Moderate, Borderline
+        assert "0.25" in code  # High threshold (>0.25 rad)
+        assert "0.15" in code  # Moderate threshold (0.15-0.25 rad)
+        assert "high" in code and "moderate" in code and "borderline" in code
+
+    def test_differential_bars_contract(self):
+        """Verifies Top-3 differential bars render calibrated horizontal bars with binomials and Tagalog names."""
+        meter_path = COMPONENTS_DIR / "arcmargin-meter.tsx"
+        code = meter_path.read_text(encoding="utf-8")
+
+        # Test ID and container
+        assert 'data-testid="differential-bars"' in code
+        assert 'data-testid={`differential-bar-${idx}`}' in code or "differential-bar-" in code
+
+        # Taxonomy and nomenclature integration
+        assert "scientific_name" in code or "getScientificName" in code
+        assert "vernacular_name" in code or "getVernacularTitle" in code
+        assert "BOTANICAL_TAXONOMY" in code
+
+        # Calibrated horizontal comparison progress bar
+        assert "<Progress" in code
+        assert "confidence" in code
+
+    def test_symptom_contrast_matrix_contract(self):
+        """Verifies symptom-contrast-matrix.tsx renders structured comparison table for 5 physical symptoms."""
+        matrix_path = COMPONENTS_DIR / "symptom-contrast-matrix.tsx"
+        assert matrix_path.exists(), f"symptom-contrast-matrix.tsx missing at {matrix_path}"
+        code = matrix_path.read_text(encoding="utf-8")
+
+        # Client component directive
+        assert '"use client"' in code or "'use client'" in code
+
+        # Component exports
+        assert "export function SymptomContrastMatrix" in code
+        assert "export const SYMPTOM_DEFINITIONS" in code
+        assert "export const BOTANICAL_SYMPTOM_CATALOG" in code
+        assert "export function getBotanicalSymptoms" in code
+
+        # Accessible table structure
+        assert 'data-testid="symptom-contrast-matrix"' in code
+        assert 'role="table"' in code
+        assert "<table" in code
+        assert "<thead" in code
+        assert "<tbody" in code
+        assert 'scope="col"' in code
+        assert 'scope="row"' in code
+
+        # Five canonical physical botanical symptoms
+        assert "spot_diameter" in code
+        assert "chlorotic_halo" in code
+        assert "concentric_rings" in code
+        assert "sporulation" in code
+        assert "leaf_texture" in code
+
+    def test_phased_remediation_localstorage_persistence(self):
+        """Verifies phased-remediation.tsx persists checklist completion state in localStorage across reloads."""
+        remediation_path = COMPONENTS_DIR / "phased-remediation.tsx"
+        assert remediation_path.exists(), f"phased-remediation.tsx missing at {remediation_path}"
+        code = remediation_path.read_text(encoding="utf-8")
+
+        # Client-side localStorage persistence APIs
+        assert "localStorage.getItem" in code
+        assert "localStorage.setItem" in code
+        assert "localStorage.removeItem" in code or "localStorage.clear" in code
+
+        # Deterministic or scoped storage key logic
+        assert "croplens_remediation_" in code or "storageKey" in code
+
+        # Hydration safety and lifecycle synchronization
+        assert "useEffect" in code
+        assert 'typeof window !== "undefined"' in code or "typeof window" in code
+
+        # Interactive checklist elements
+        assert "remediation-checkbox" in code
+        assert "toggleItem" in code
+        assert "resetAll" in code
+
+    def test_scan_page_telemetry_and_matrix_integration(self):
+        """Verifies web/src/app/scan/page.tsx integrates ArcMarginMeter, DifferentialBars, and SymptomContrastMatrix."""
+        scan_page_path = APP_DIR / "scan" / "page.tsx"
+        assert scan_page_path.exists()
+        code = scan_page_path.read_text(encoding="utf-8")
+
+        # Component imports
+        assert "ArcMarginMeter" in code
+        assert "DifferentialBars" in code
+        assert "SymptomContrastMatrix" in code
+
+        # Component usages in diagnosis view
+        assert "<ArcMarginMeter" in code
+        assert "<DifferentialBars" in code
+        assert "<SymptomContrastMatrix" in code
+
+    def test_i18n_telemetry_and_matrix_keys_parity_and_authenticity(self, i18n_source: str):
+        """Verifies telemetry and symptom matrix i18n keys exist in both en and fil with non-empty authentic Tagalog."""
+        en_dict = parse_typescript_object(i18n_source, "en")
+        fil_dict = parse_typescript_object(i18n_source, "fil")
+
+        required_telemetry_and_matrix_keys = [
+            "telemetry.arcmarginTitle",
+            "telemetry.arcmarginSubtitle",
+            "telemetry.radians",
+            "telemetry.degrees",
+            "telemetry.tierHigh",
+            "telemetry.tierModerate",
+            "telemetry.tierBorderline",
+            "telemetry.descHigh",
+            "telemetry.descModerate",
+            "telemetry.descBorderline",
+            "telemetry.formulaLabel",
+            "telemetry.hypersphereSpace",
+            "telemetry.confidenceArc",
+            "telemetry.differentialTitle",
+            "telemetry.differentialSubtitle",
+            "telemetry.primaryCandidate",
+            "telemetry.differentialCandidate",
+            "telemetry.evaluatedCount",
+            "telemetry.selectToInspect",
+            "matrix.title",
+            "matrix.subtitle",
+            "matrix.feature",
+            "matrix.spotDiameter",
+            "matrix.spotDiameterDesc",
+            "matrix.chloroticHalo",
+            "matrix.chloroticHaloDesc",
+            "matrix.concentricRings",
+            "matrix.concentricRingsDesc",
+            "matrix.sporulation",
+            "matrix.sporulationDesc",
+            "matrix.leafTexture",
+            "matrix.leafTextureDesc",
+        ]
+
+        for key in required_telemetry_and_matrix_keys:
+            assert key in en_dict, f"Key {key} missing in English dictionary"
+            assert key in fil_dict, f"Key {key} missing in Filipino dictionary"
+            assert len(en_dict[key].strip()) > 0, f"Key {key} has empty value in English"
+            assert len(fil_dict[key].strip()) > 0, f"Key {key} has empty value in Filipino"
+            # Ensure genuine non-identical Tagalog translation
+            assert en_dict[key] != fil_dict[key], (
+                f"Key {key} has untranslated English text in Filipino dictionary: {en_dict[key]!r}"
+            )
+
+
+

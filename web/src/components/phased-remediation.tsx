@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -27,6 +27,7 @@ export interface PhasedRemediationProps {
   crop?: string;
   className?: string;
   showProgressSummary?: boolean;
+  storageKey?: string;
 }
 
 interface PhaseConfig {
@@ -80,6 +81,7 @@ export function PhasedRemediation({
   crop,
   className,
   showProgressSummary = true,
+  storageKey,
 }: PhasedRemediationProps) {
   const { t, language } = useLanguage();
 
@@ -144,8 +146,35 @@ export function PhasedRemediation({
     });
   }, [phases, remediation]);
 
+  // Scoped localStorage persistence key for survival across page reloads
+  const resolvedStorageKey = useMemo(() => {
+    if (storageKey) return storageKey;
+    const safeCrop = (crop || "crop").toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    const safeCond = (condition || "general").toLowerCase().replace(/[^a-z0-9]+/g, "_");
+    return `croplens_remediation_checklist_${safeCrop}_${safeCond}`;
+  }, [storageKey, crop, condition]);
+
   // Track checked state for each actionable item (phase.id + index)
   const [checkedState, setCheckedState] = useState<Record<string, boolean>>({});
+
+  // Restore checked items from localStorage on client mount or when condition/crop changes
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const stored = localStorage.getItem(resolvedStorageKey);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        if (parsed && typeof parsed === "object") {
+          setCheckedState(parsed);
+          return;
+        }
+      }
+      setCheckedState({});
+    } catch (err) {
+      console.warn("Unable to load remediation checklist from localStorage:", err);
+      setCheckedState({});
+    }
+  }, [resolvedStorageKey]);
 
   const totalItemsCount = useMemo(() => {
     return parsedPhases.reduce((acc, p) => acc + p.items.length, 0);
@@ -156,14 +185,31 @@ export function PhasedRemediation({
   }, [checkedState]);
 
   const toggleItem = (itemId: string) => {
-    setCheckedState((prev) => ({
-      ...prev,
-      [itemId]: !prev[itemId],
-    }));
+    setCheckedState((prev) => {
+      const next = {
+        ...prev,
+        [itemId]: !prev[itemId],
+      };
+      try {
+        if (typeof window !== "undefined") {
+          localStorage.setItem(resolvedStorageKey, JSON.stringify(next));
+        }
+      } catch (err) {
+        console.warn("Unable to persist remediation checklist to localStorage:", err);
+      }
+      return next;
+    });
   };
 
   const resetAll = () => {
     setCheckedState({});
+    try {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem(resolvedStorageKey);
+      }
+    } catch (err) {
+      console.warn("Unable to clear remediation checklist from localStorage:", err);
+    }
   };
 
   return (
