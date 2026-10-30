@@ -189,7 +189,8 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <>
+      <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
         {/* Brand */}
         <Link href="/" className="flex items-center gap-2.5 font-bold tracking-tight">
@@ -256,7 +257,7 @@ export function Navbar() {
                 : `Offline queue: ${pendingCount} pending scans`
             }
             className={cn(
-              "relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer",
+              "relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 min-h-[36px] sm:min-h-0 text-xs font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer",
               isOnline && pendingCount === 0
                 ? "bg-emerald-50 text-emerald-800 border border-emerald-200/80 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800"
                 : "bg-amber-50 text-amber-900 border border-amber-300 shadow-sm hover:bg-amber-100 dark:bg-amber-950 dark:text-amber-200 dark:border-amber-700 animate-pulse"
@@ -367,12 +368,13 @@ export function Navbar() {
           </div>
         </nav>
       </div>
-
-      {/* Offline Staging & Sync Queue Slide-over Drawer */}
-      <OfflineQueueDrawer
-        open={queueDrawerOpen}
-        onOpenChange={setQueueDrawerOpen}
-      />
     </header>
-  );
+
+    {/* Offline Staging & Sync Queue Slide-over Drawer */}
+    <OfflineQueueDrawer
+      open={queueDrawerOpen}
+      onOpenChange={setQueueDrawerOpen}
+    />
+  </>
+);
 }

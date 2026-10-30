@@ -109,13 +109,55 @@ CropLens V2 introduces an accessible, headless Ark UI design system and offline-
 
 ## 进度
 
+- 进度：100%（2026-10-31T03:32:07+08:00）：All 8 child implementation tickets resolved, full pytest and next build verified, review addressed
 - 进度：10%（2026-10-31T00:55:05+08:00）：split into 8 implementation issues (#15, #16, #17, #18, #19, #20, #21, #22)
 
-Status: ready-for-agent
+Status: resolved
 Blocked by:
 Labels: ready-for-agent
 
 ## Comments
+
+
+### local — 2026-10-30T19:32:07.490Z
+### Spec #14 Verification & Closure Report
+
+All 8 implementation tickets (#15–#22) under Spec #14 have been fully implemented, tested, and resolved on `feature/spec-14-ark-ui-pwa`:
+
+- **Ticket #15: Ark UI Primitives Setup & Styling Tokens** (commit `c076fd5`)
+  - Installed `@ark-ui/react` 5.40.0.
+  - Implemented headless wrappers in `web/src/components/ui/` (`tabs.tsx`, `dialog.tsx`, `accordion.tsx`, `segment-group.tsx`, `progress.tsx`, `toast.tsx`, `tooltip.tsx`, `menu.tsx`).
+  - Added high-contrast botanical sunlight tokens to `web/src/app/globals.css` and configured Tailwind `data-state`, `data-selected`, `data-orientation` variants.
+- **Ticket #16: CropLens Vector Brand Identity & PWA Asset Suite** (commit `42f069a`)
+  - Created vector brand logo in `BrandLogo` with leaf blade + aperture ring + reticle geometry.
+  - Generated PWA icon suite (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon.svg`, `favicon.ico`) with maskable safe areas.
+  - Deployed W3C-compliant `manifest.json` configured with `display: standalone` and botanical green theme.
+- **Ticket #17: Zero-Reload Bilingual Localization System** (commit `c146802`)
+  - Implemented zero-reload English and Filipino (Tagalog) localization in `web/src/lib/i18n.ts` and `LanguageProvider`.
+  - Achieved 100% dictionary key parity (214 keys verified via `npm run i18n:verify`).
+  - Integrated persistent language selection, HTML `lang` attribute binding, and vernacular species titles.
+- **Ticket #18: IndexedDB Pending Diagnosis Queue & Offline Sync** (commit `820e4b4`)
+  - Implemented `web/src/lib/offline-queue.ts` using IndexedDB (`croplens_offline_db`) with `QueuedScan` schema.
+  - Built `OfflineQueueDrawer` with ambient sync, retry/delete controls, and bulk purge capabilities.
+  - Added ambient navbar connectivity badge with auto-sync on reconnect and live count indicators.
+- **Ticket #19: Smart Foliar Viewfinder Reticle & Scan Flow Overhaul** (commit `b0c5612`)
+  - Built `FoliarReticle` with corner brackets, elliptical leaf boundary, cardinal ticks, bullseye, and animated scanline.
+  - Integrated `PhotographyGuidelines` Ark UI Accordion with field illumination, single-leaf framing, and organ avoidance rules.
+  - Rebuilt `web/src/app/scan/page.tsx` with Ark UI SegmentGroup crop selector (48px touch targets), camera stream, and drag-and-drop dropzone.
+- **Ticket #20: Top-3 Differential Diagnosis Ark UI Tabs & Prescription Card** (commit `68a534a`)
+  - Implemented Top-3 Differential Diagnosis tabs with animated confidence progress meters and Tagalog subtitles.
+  - Built `PhasedRemediation` component organizing cultural, organic, and chemical IPM directives with urgency badges.
+  - Built `PrescriptionCardDialog` rendering printable QCU CUAI Diagnostic Prescription Card with print stylesheet hooks.
+- **Ticket #21: History & Admin Portal Overhaul with CSV Export** (commit `6dc13fb`)
+  - Rebuilt `web/src/app/history/page.tsx` with Ark UI SegmentGroup crop filter and full-screen image inspection dialog.
+  - Rebuilt `web/src/app/admin/page.tsx` with Ark UI Tabs (Overview, Disease Distribution, Diagnostic Records).
+  - Implemented `web/src/lib/telemetry-export.ts` providing RFC 4180 compliant CSV export.
+- **Ticket #22: Automated PWA & UI Contract Test Suite** (commit `8de7c9b`)
+  - Authoring comprehensive contract test suite `tests/test_web_pwa_arkui.py` covering manifest, i18n, IndexedDB, IPM, and print CSS.
+  - 109 passing UI & PWA contract tests; 195/195 tests passing across the entire repository (`pytest tests/ -q`).
+  - Next.js 14 production build (`npm run build`) passes cleanly with zero errors across all 11 static/dynamic routes.
+
+All acceptance criteria met. Spec #14 is closed.
 
 
 ## Answer

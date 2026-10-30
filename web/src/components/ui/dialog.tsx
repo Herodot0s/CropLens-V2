@@ -1,15 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { Dialog as ArkDialog } from "@ark-ui/react";
+import { Dialog as ArkDialog, Portal } from "@ark-ui/react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type DialogRootProps = ArkDialog.RootProps;
 export type DialogTriggerProps = ArkDialog.TriggerProps;
 export type DialogBackdropProps = ArkDialog.BackdropProps;
-export type DialogPositionerProps = ArkDialog.PositionerProps;
-export type DialogContentProps = ArkDialog.ContentProps;
+export type DialogPositionerProps = ArkDialog.PositionerProps & {
+  variant?: "default" | "drawer";
+};
+export type DialogContentProps = ArkDialog.ContentProps & {
+  variant?: "default" | "drawer";
+};
 export type DialogTitleProps = ArkDialog.TitleProps;
 export type DialogDescriptionProps = ArkDialog.DescriptionProps;
 export type DialogCloseTriggerProps = ArkDialog.CloseTriggerProps;
@@ -43,36 +47,50 @@ const DialogBackdrop = React.forwardRef<HTMLDivElement, DialogBackdropProps>(
 DialogBackdrop.displayName = "DialogBackdrop";
 
 const DialogPositioner = React.forwardRef<HTMLDivElement, DialogPositionerProps>(
-  ({ className, ...props }, ref) => (
-    <ArkDialog.Positioner
-      ref={ref}
-      className={cn(
-        "fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto",
-        className
-      )}
-      {...props}
-    />
-  )
+  ({ className, variant, ...props }, ref) => {
+    const isDrawer =
+      variant === "drawer" ||
+      className?.includes("justify-end") ||
+      className?.includes("items-stretch");
+
+    return (
+      <ArkDialog.Positioner
+        ref={ref}
+        className={cn(
+          "fixed inset-0 z-50",
+          isDrawer
+            ? "flex justify-end p-0 sm:p-0 overflow-hidden items-stretch"
+            : "flex items-center justify-center p-4 sm:p-6 overflow-y-auto",
+          className
+        )}
+        {...props}
+      />
+    );
+  }
 );
 DialogPositioner.displayName = "DialogPositioner";
 
 const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
-  ({ className, children, ...props }, ref) => (
-    <ArkDialog.Content
-      ref={ref}
-      className={cn(
-        "relative z-50 w-full max-w-lg rounded-xl border border-border bg-card p-6 shadow-xl",
-        "text-card-foreground",
-        "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95",
-        "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
-        "focus-visible:outline-none",
-        className
-      )}
-      {...props}
-    >
-      {children}
-    </ArkDialog.Content>
-  )
+  ({ className, variant, children, ...props }, ref) => {
+    const isDrawer =
+      variant === "drawer" || className?.includes("slide-in-from-right");
+
+    return (
+      <ArkDialog.Content
+        ref={ref}
+        className={cn(
+          "relative z-50 bg-card text-card-foreground shadow-2xl focus-visible:outline-none",
+          isDrawer
+            ? "h-full h-[100dvh] w-full max-w-full sm:max-w-md border-l border-border p-6 flex flex-col rounded-none sm:rounded-l-2xl data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right duration-300"
+            : "w-full max-w-lg rounded-xl border border-border p-6 shadow-xl data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
+          className
+        )}
+        {...props}
+      >
+        {children}
+      </ArkDialog.Content>
+    );
+  }
 );
 DialogContent.displayName = "DialogContent";
 
@@ -126,6 +144,7 @@ const Dialog = Object.assign(DialogRoot, {
   Title: DialogTitle,
   Description: DialogDescription,
   CloseTrigger: DialogCloseTrigger,
+  Portal: Portal,
   Context: ArkDialog.Context,
 });
 
@@ -139,4 +158,6 @@ export {
   DialogTitle,
   DialogDescription,
   DialogCloseTrigger,
+  Portal,
+  Portal as DialogPortal,
 };
