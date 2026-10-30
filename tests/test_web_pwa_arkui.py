@@ -821,3 +821,158 @@ class TestStrandCommandCenterAndDemoTrayContract:
         assert "demo-session-banner" in content or "scan.demoBadge" in content
         assert "arcmargin-telemetry-badge" in content or "delta_theta" in content
 
+
+# =========================================================================
+# 8. Foliar Saliency HTML5 Canvas & Split-Curtain Controller Contract Tests (Ticket #26)
+# =========================================================================
+
+class TestFoliarSaliencyCurtainContract:
+    """Contract tests verifying Ticket #26 Hardware-Accelerated Foliar Saliency HTML5 Canvas & Split-Curtain Controller."""
+
+    def test_foliar_saliency_curtain_component_exists_and_exports(self):
+        """Verifies foliar-saliency-curtain.tsx exists and exports FoliarSaliencyCurtain and getBotanicalColor."""
+        curtain_path = COMPONENTS_DIR / "foliar-saliency-curtain.tsx"
+        assert curtain_path.exists(), f"foliar-saliency-curtain.tsx missing at {curtain_path}"
+        code = curtain_path.read_text(encoding="utf-8")
+
+        assert "export function FoliarSaliencyCurtain" in code
+        assert "export function getBotanicalColor" in code
+        assert "export default FoliarSaliencyCurtain" in code
+
+    def test_canvas_projection_512x512_and_dpr_scaling(self):
+        """Verifies HTML5 canvas rendering projects 512x512 coordinates with devicePixelRatio scaling."""
+        curtain_path = COMPONENTS_DIR / "foliar-saliency-curtain.tsx"
+        code = curtain_path.read_text(encoding="utf-8")
+
+        # HTML5 canvas element with responsive aspect ratio
+        assert "<canvas" in code
+        assert "aspect-square" in code
+
+        # Hardware-accelerated 512x512 projection and devicePixelRatio scaling
+        assert "devicePixelRatio" in code
+        assert "512" in code
+        assert "imageSmoothingEnabled" in code
+
+    def test_split_curtain_aria_roles_and_slider_contract(self):
+        """Verifies interactive split-curtain divider has strict ARIA slider roles and keyboard navigation."""
+        curtain_path = COMPONENTS_DIR / "foliar-saliency-curtain.tsx"
+        code = curtain_path.read_text(encoding="utf-8")
+
+        # Strict ARIA slider requirements
+        assert 'role="slider"' in code
+        assert 'aria-label="Foliar Saliency Curtain"' in code
+        assert "aria-valuenow=" in code
+        assert 'aria-valuemin={0}' in code or 'aria-valuemin="0"' in code
+        assert 'aria-valuemax={100}' in code or 'aria-valuemax="100"' in code
+
+        # Keyboard ergonomics (Arrow keys in 5% increments)
+        assert "ArrowLeft" in code and "ArrowRight" in code
+        assert "prev - 5" in code or "- 5" in code
+        assert "prev + 5" in code or "+ 5" in code
+
+        # Touch & mouse pointer support
+        assert "onPointerDown" in code
+        assert "onPointerMove" in code
+        assert "onPointerUp" in code
+        assert "setPointerCapture" in code
+
+    def test_opacity_alpha_slider_contract(self):
+        """Verifies opacity alpha slider adjusts activation heatmap overlay transparency between 0% and 100%."""
+        curtain_path = COMPONENTS_DIR / "foliar-saliency-curtain.tsx"
+        code = curtain_path.read_text(encoding="utf-8")
+
+        # Opacity range input control
+        assert 'type="range"' in code
+        assert "min={0}" in code or 'min="0"' in code
+        assert "max={100}" in code or 'max="100"' in code
+        assert "opacity / 100" in code or "globalAlpha" in code
+
+    def test_botanical_colormap_stops_contract(self):
+        """Verifies botanical colormap transitions: Emerald (<0.3), Amber (0.3-0.6), Crimson (>0.6)."""
+        curtain_path = COMPONENTS_DIR / "foliar-saliency-curtain.tsx"
+        code = curtain_path.read_text(encoding="utf-8")
+
+        # Emerald stop: 34, 197, 94
+        assert "34" in code and "197" in code and "94" in code
+        # Amber stop: 245, 158, 11
+        assert "245" in code and "158" in code and "11" in code
+        # Crimson stop: 239, 68, 68
+        assert "239" in code and "68" in code
+
+        # Smooth linear interpolation between thresholds
+        assert "0.3" in code
+        assert "0.6" in code
+
+    def test_saliency_matrix_generator_and_samples_schema(self):
+        """Verifies generateFoliarSaliencyGrid generates authentic 16x16/32x32 grids and samples have saliency_matrix."""
+        samples_lib_path = LIB_DIR / "demo-samples.ts"
+        assert samples_lib_path.exists()
+        lib_code = samples_lib_path.read_text(encoding="utf-8")
+
+        # Generator helper export
+        assert "export function generateFoliarSaliencyGrid" in lib_code
+        assert "saliency_matrix" in lib_code
+
+        # Verify sample json files contain 2D saliency_matrix
+        for sample_id in ("tomato-bacterial-spot", "tomato-septoria-leaf-spot", "eggplant-phytophthora-blight"):
+            json_file = PUBLIC_DIR / "samples" / f"{sample_id}.json"
+            assert json_file.exists()
+            with open(json_file, encoding="utf-8") as f:
+                data = json.load(f)
+            assert "saliency_matrix" in data, f"saliency_matrix missing in {sample_id}.json"
+            matrix = data["saliency_matrix"]
+            assert isinstance(matrix, list) and len(matrix) >= 16
+            assert isinstance(matrix[0], list) and len(matrix[0]) >= 16
+            for row in matrix:
+                for val in row:
+                    assert 0.0 <= val <= 1.0, f"Attention value out of bounds: {val}"
+
+    def test_botanical_gradient_legend_and_split_position_indicator(self):
+        """Verifies botanical color gradient legend and split position indicator test elements."""
+        curtain_path = COMPONENTS_DIR / "foliar-saliency-curtain.tsx"
+        code = curtain_path.read_text(encoding="utf-8")
+
+        # Split indicator and legend test IDs
+        assert 'data-testid="split-position-indicator"' in code
+        assert 'data-testid="botanical-colormap-legend"' in code
+        assert "linear-gradient" in code
+
+    def test_scan_page_integrates_foliar_saliency_curtain(self):
+        """Verifies web/src/app/scan/page.tsx imports and renders FoliarSaliencyCurtain."""
+        scan_page_path = APP_DIR / "scan" / "page.tsx"
+        assert scan_page_path.exists()
+        code = scan_page_path.read_text(encoding="utf-8")
+
+        assert "FoliarSaliencyCurtain" in code
+        assert "<FoliarSaliencyCurtain" in code
+        assert "saliencyMatrix=" in code or "saliency_matrix" in code
+
+    def test_i18n_saliency_curtain_keys_parity(self, i18n_source: str):
+        """Verifies saliency curtain translation keys exist in both en and fil with non-empty values."""
+        en_dict = parse_typescript_object(i18n_source, "en")
+        fil_dict = parse_typescript_object(i18n_source, "fil")
+
+        required_saliency_keys = [
+            "saliency.title",
+            "saliency.subtitle",
+            "saliency.curtainSlider",
+            "saliency.originalLeaf",
+            "saliency.heatmapOverlay",
+            "saliency.opacityLabel",
+            "saliency.splitRatio",
+            "saliency.dragHint",
+            "saliency.legendTitle",
+            "saliency.legendHealthy",
+            "saliency.legendEarly",
+            "saliency.legendNecrotic",
+            "saliency.resetView",
+            "saliency.resolutionBadge",
+        ]
+
+        for key in required_saliency_keys:
+            assert key in en_dict, f"Key {key} missing in English dictionary"
+            assert key in fil_dict, f"Key {key} missing in Filipino dictionary"
+            assert len(en_dict[key].strip()) > 0, f"Key {key} has empty value in English"
+            assert len(fil_dict[key].strip()) > 0, f"Key {key} has empty value in Filipino"
+
+

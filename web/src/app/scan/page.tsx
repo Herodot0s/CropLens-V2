@@ -37,6 +37,7 @@ import { FoliarReticle } from "@/components/foliar-reticle";
 import { PhotographyGuidelines } from "@/components/photography-guidelines";
 import { PhasedRemediation } from "@/components/phased-remediation";
 import { PrescriptionCardDialog } from "@/components/prescription-card-dialog";
+import { FoliarSaliencyCurtain } from "@/components/foliar-saliency-curtain";
 import { useLanguage } from "@/components/language-provider";
 import { formatPercent, cn } from "@/lib/utils";
 import {
@@ -95,6 +96,7 @@ interface DiagnosisResult {
   sample_id?: string;
   demo_mode?: boolean;
   symptoms?: Record<string, string>;
+  saliency_matrix?: number[][];
 }
 
 export type CropChoice = "auto" | "tomato" | "eggplant" | "okra";
@@ -898,21 +900,14 @@ export default function ScanPage() {
                 </div>
               )}
 
-              {/* Leaf Specimen Image Preview */}
+              {/* Hardware-Accelerated Foliar Saliency HTML5 Canvas & Split-Curtain Controller (Ticket #26) */}
               {imagePreview && (
-                <Card className="overflow-hidden border-border bg-slate-950 shadow-md">
-                  <div className="relative aspect-video sm:aspect-[21/9] w-full flex items-center justify-center bg-zinc-950/90 overflow-hidden">
-                    <img
-                      src={imagePreview}
-                      alt={result.condition || "Diagnostic leaf specimen"}
-                      className="h-full w-full object-contain mx-auto"
-                    />
-                    <div className="absolute bottom-2.5 left-3 bg-black/80 backdrop-blur-sm px-3 py-1 rounded-lg text-[10px] text-emerald-300 border border-emerald-500/30 font-mono flex items-center gap-2">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                      <span>512x512 DINOv3 ViT-B Alignment • {result.crop}</span>
-                    </div>
-                  </div>
-                </Card>
+                <FoliarSaliencyCurtain
+                  imageUrl={imagePreview}
+                  condition={result.condition}
+                  crop={result.crop}
+                  saliencyMatrix={result.saliency_matrix}
+                />
               )}
 
               {/* ArcMargin Delta Theta Telemetry Banner */}

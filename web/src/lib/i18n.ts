@@ -445,6 +445,22 @@ export const en = {
   "scan.demoBannerTitle": "Field Leaf Demo Session Loaded",
   "scan.demoBannerSubtitle": "Pre-packaged telemetry active. Click 'Reset Scan' or choose a different photo to run fresh inference.",
   "scan.demoBadge": "Demo Specimen",
+
+  // Foliar Saliency Curtain & Activation Heatmap (Ticket #26)
+  "saliency.title": "Foliar Saliency & Lesion Activation Map",
+  "saliency.subtitle": "Interactive DINOv3 ViT-B attention projection highlighting symptomatic foliar regions.",
+  "saliency.curtainSlider": "Foliar Saliency Curtain",
+  "saliency.originalLeaf": "Original Leaf",
+  "saliency.heatmapOverlay": "Saliency Activation",
+  "saliency.opacityLabel": "Heatmap Opacity",
+  "saliency.splitRatio": "Curtain Split Ratio",
+  "saliency.dragHint": "Drag slider or use Arrow keys (5% steps) to compare raw blade and activation map",
+  "saliency.legendTitle": "Botanical Activation Gradient",
+  "saliency.legendHealthy": "<0.3 Baseline / Healthy",
+  "saliency.legendEarly": "0.3–0.6 Chlorotic Halo",
+  "saliency.legendNecrotic": ">0.6 Necrotic Core",
+  "saliency.resetView": "Reset 50/50 View",
+  "saliency.resolutionBadge": "512x512 Spatial Alignment",
 };
 
 /**
@@ -702,6 +718,22 @@ export const fil: Record<keyof typeof en, string> = {
   "scan.demoBannerTitle": "Nakahandang Demo Session ng Dahon",
   "scan.demoBannerSubtitle": "Aktibo ang pre-packaged telemetry. Pindutin ang 'Reset' o pumili ng ibang larawan para sa bagong pagsusuri.",
   "scan.demoBadge": "Halimbawang Demo",
+
+  // Foliar Saliency Curtain & Activation Heatmap (Ticket #26)
+  "saliency.title": "Mapa ng Saliency at Pag-aktibo ng Pinsala sa Dahon",
+  "saliency.subtitle": "Interaktibong projection ng atensyon ng DINOv3 ViT-B na nagpapakita ng may sakit na bahagi.",
+  "saliency.curtainSlider": "Kurtina ng Saliency sa Dahon",
+  "saliency.originalLeaf": "Orihinal na Dahon",
+  "saliency.heatmapOverlay": "Pag-aktibo ng Saliency",
+  "saliency.opacityLabel": "Kalabuan ng Heatmap",
+  "saliency.splitRatio": "Hati ng Kurtina",
+  "saliency.dragHint": "I-drag ang slider o gumamit ng Arrow keys (5% bawat hakbang) upang ihambing ang dahon",
+  "saliency.legendTitle": "Antas ng Pag-aktibo sa Dahon",
+  "saliency.legendHealthy": "<0.3 Malusog / Karaniwan",
+  "saliency.legendEarly": "0.3–0.6 Dilaw na Gilid (Halo)",
+  "saliency.legendNecrotic": ">0.6 Patay na Bahagi (Necrotic)",
+  "saliency.resetView": "Ibalik sa 50/50 Hati",
+  "saliency.resolutionBadge": "512x512 Pagkakatugma ng Espasyo",
 };
 
 export type TranslationKey = keyof typeof en;

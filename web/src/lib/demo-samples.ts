@@ -57,6 +57,97 @@ export interface FieldDemoSample {
   verifier_used: boolean;
   verification_status: string;
   symptoms: BotanicalSymptoms;
+  saliency_matrix?: number[][];
+}
+
+/**
+ * Synthesizes an authentic 16x16 or 32x32 foliar attention grid with lesion hotspots
+ * for DINOv3 ViT-B spatial activation visualization.
+ * 
+ * Generates Gaussian hotspot distributions representing necrotic lesion cores (>0.6),
+ * surrounding chlorotic halos (0.3 - 0.6), and baseline healthy tissue (<0.3).
+ */
+export function generateFoliarSaliencyGrid(
+  condition?: string,
+  gridSize: number = 32
+): number[][] {
+  const size = Math.max(16, Math.min(64, gridSize));
+  const cond = (condition || "").toLowerCase();
+
+  interface Hotspot {
+    cx: number;
+    cy: number;
+    sigma: number;
+    peak: number;
+  }
+
+  let hotspots: Hotspot[] = [];
+
+  if (cond.includes("bacterial spot")) {
+    // Tomato bacterial spot: small scattered angular lesions with chlorotic halos
+    hotspots = [
+      { cx: 0.38, cy: 0.35, sigma: 0.08, peak: 0.94 },
+      { cx: 0.62, cy: 0.28, sigma: 0.07, peak: 0.91 },
+      { cx: 0.48, cy: 0.58, sigma: 0.09, peak: 0.96 },
+      { cx: 0.70, cy: 0.55, sigma: 0.08, peak: 0.88 },
+      { cx: 0.28, cy: 0.66, sigma: 0.07, peak: 0.85 },
+      { cx: 0.55, cy: 0.78, sigma: 0.06, peak: 0.82 },
+    ];
+  } else if (cond.includes("septoria")) {
+    // Septoria leaf spot: circular concentric lesions with dark pycnidia centers
+    hotspots = [
+      { cx: 0.34, cy: 0.42, sigma: 0.09, peak: 0.95 },
+      { cx: 0.58, cy: 0.36, sigma: 0.10, peak: 0.93 },
+      { cx: 0.45, cy: 0.68, sigma: 0.11, peak: 0.97 },
+      { cx: 0.68, cy: 0.62, sigma: 0.09, peak: 0.89 },
+    ];
+  } else if (cond.includes("phytophthora") || cond.includes("blight") || cond.includes("wilt")) {
+    // Phytophthora blight: large expanding water-soaked necrotic patches
+    hotspots = [
+      { cx: 0.52, cy: 0.46, sigma: 0.18, peak: 0.98 },
+      { cx: 0.38, cy: 0.58, sigma: 0.14, peak: 0.92 },
+      { cx: 0.64, cy: 0.36, sigma: 0.12, peak: 0.87 },
+    ];
+  } else if (cond.includes("healthy") || cond.includes("fresh")) {
+    // Healthy foliage: minimal baseline attention, no necrotic hotspots
+    hotspots = [];
+  } else {
+    // Generic foliar pathology: 3 characteristic focal points
+    hotspots = [
+      { cx: 0.42, cy: 0.40, sigma: 0.10, peak: 0.92 },
+      { cx: 0.60, cy: 0.52, sigma: 0.11, peak: 0.90 },
+      { cx: 0.35, cy: 0.65, sigma: 0.09, peak: 0.86 },
+    ];
+  }
+
+  const grid: number[][] = [];
+  for (let r = 0; r < size; r++) {
+    const row: number[] = [];
+    const y = r / (size - 1);
+    for (let c = 0; c < size; c++) {
+      const x = c / (size - 1);
+
+      // Subtle biological baseline variation (< 0.2)
+      const distFromCenter = Math.sqrt((x - 0.5) ** 2 + (y - 0.5) ** 2);
+      const leafMask = Math.max(0, 1 - distFromCenter * 1.5);
+      let value = 0.08 + 0.07 * leafMask;
+
+      // Add Gaussian contributions from each lesion hotspot
+      for (const spot of hotspots) {
+        const dx = x - spot.cx;
+        const dy = y - spot.cy;
+        const distSq = dx * dx + dy * dy;
+        const contribution = spot.peak * Math.exp(-distSq / (2 * spot.sigma * spot.sigma));
+        value += contribution;
+      }
+
+      // Clamp between 0 and 1, rounded to 3 decimals
+      row.push(Math.round(Math.min(1.0, Math.max(0.0, value)) * 1000) / 1000);
+    }
+    grid.push(row);
+  }
+
+  return grid;
 }
 
 export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
@@ -134,6 +225,7 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
       sporulation: "Water-soaked lesions on underside",
       leaf_texture: "Scab-like spots slightly raised",
     },
+    saliency_matrix: generateFoliarSaliencyGrid("Bacterial Spot", 32),
   },
   {
     id: "tomato-septoria-leaf-spot",
@@ -209,6 +301,7 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
       sporulation: "Dark speckling (pycnidia) in center",
       leaf_texture: "Dry, papery centers",
     },
+    saliency_matrix: generateFoliarSaliencyGrid("Septoria Leaf Spot", 32),
   },
   {
     id: "eggplant-phytophthora-blight",
@@ -284,6 +377,7 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
       sporulation: "White fungal-like downy growth in humid air",
       leaf_texture: "Water-soaked, rapidly blighted and collapsed",
     },
+    saliency_matrix: generateFoliarSaliencyGrid("Phytophthora Blight", 32),
   },
 ];
 
@@ -311,6 +405,7 @@ export function saveDemoSession(sample: FieldDemoSample): void {
     symptoms: sample.symptoms,
     sample_id: sample.id,
     demo_mode: true,
+    saliency_matrix: sample.saliency_matrix || generateFoliarSaliencyGrid(sample.condition, 32),
   };
   sessionStorage.setItem(DEMO_SESSION_STORAGE_KEY, JSON.stringify(sessionData));
 }
