@@ -225,6 +225,16 @@ export const en = {
   "guidelines.lighting": "Avoid direct harsh glare or deep shadows; use diffused daylight when possible.",
   "guidelines.distance": "Hold camera 10–20 cm away so the leaf fills at least 60% of the viewfinder.",
   "guidelines.singleLeaf": "Photograph a single leaf blade only. Avoid multiple leaves, whole canopy, or fingers.",
+  "guidelines.singleLeafTitle": "Single Leaf Framing (Exclude Soil & Canopy)",
+  "guidelines.singleLeafDesc": "Isolate a single leaf blade in the reticle. Avoid capturing multiple leaves, dense canopy, background soil, or fingers.",
+  "guidelines.avoidOrgansTitle": "Non-Foliar Organ Avoidance (Exclude Fruits & Flowers)",
+  "guidelines.avoidOrgansDesc": "Focus exclusively on foliar tissue. Fruits, flowers, stems, and seed pods will trigger Out-of-Distribution (OOD) rejection.",
+  "guidelines.lightingDistanceTitle": "Outdoor Daylight Illumination & Distance (15–30 cm)",
+  "guidelines.lightingDistanceDesc": "Hold the camera 15–30 cm away under bright, diffused daylight. Avoid dark shadows or direct solar lens flare.",
+
+  // Viewfinder reticle prompts
+  "reticle.alignPrompt": "Align leaf blade within target zone",
+  "reticle.scanning": "Optical guidance active",
 
   // Out-of-Distribution & error handling
   "ood.title": "Unrecognized Foliage / Recapture Advised",
@@ -232,6 +242,12 @@ export const en = {
   "ood.reason": "The capture may be blurry, off-target, showing non-foliar organs (fruit/stems), or heavily occluded.",
   "ood.recapture": "Retake Photo",
   "ood.tips": "Center one leaf blade of Tomato, Eggplant, or Okra in clear natural lighting.",
+  "ood.checklistTitle": "Recapture Quality Checklist",
+  "ood.checkSingleLeaf": "Single leaf blade centered within the elliptical reticle",
+  "ood.checkNoFruit": "Excludes fruits, blossoms, stems, and background soil",
+  "ood.checkLighting": "Natural outdoor daylight without harsh glare or shadow",
+  "ood.checkDistance": "Optimal camera distance (15–30 cm) with sharp lesion focus",
+  "ood.closeDialog": "Dismiss & Review",
 
   // Phased IPM Remediation headers & status
   "ipm.sanitationTitle": "Cultural & Sanitation Practice (Immediate Action)",
@@ -373,6 +389,16 @@ export const fil: Record<keyof typeof en, string> = {
   "guidelines.lighting": "Iwasan ang labis na nakasisilaw na araw o madilim na anino; gumamit ng banayad na liwanag kung maaari.",
   "guidelines.distance": "Hawakan ang camera nang 10–20 cm ang layo upang sakupin ng dahon ang di-baba sa 60% ng frame.",
   "guidelines.singleLeaf": "Kumuha lamang ng iisang dahon. Iwasan ang maraming dahon, buong halaman, o daliri.",
+  "guidelines.singleLeafTitle": "Iisang Dahon Lamang (Ihiwalay ang Lupa at Halaman)",
+  "guidelines.singleLeafDesc": "Ihiwalay ang iisang dahon sa reticle. Iwasang isama ang maraming dahon, buong halaman, lupa sa likod, o mga daliri.",
+  "guidelines.avoidOrgansTitle": "Iwasan ang Bunga at Bulaklak (Dahon Lamang)",
+  "guidelines.avoidOrgansDesc": "Tumutok lamang sa dahon. Ang mga bunga, bulaklak, tangkay, at supot ng binhi ay magdudulot ng Out-of-Distribution (OOD) rejection.",
+  "guidelines.lightingDistanceTitle": "Natural na Liwanag sa Bukid at Distansya (15–30 cm)",
+  "guidelines.lightingDistanceDesc": "Hawakan ang camera sa layong 15–30 cm sa ilalim ng maliwanag at banayad na liwanag. Iwasan ang madilim na anino o matinding silaw ng araw.",
+
+  // Viewfinder reticle prompts
+  "reticle.alignPrompt": "Igitna ang dahon sa target zone",
+  "reticle.scanning": "Aktibo ang gabay sa optikal",
 
   // Out-of-Distribution & error handling
   "ood.title": "Hindi Makilalang Dahon / Pinapayuhan ang Muling Pagkuha",
@@ -380,6 +406,12 @@ export const fil: Record<keyof typeof en, string> = {
   "ood.reason": "Maaaring malabo ang kuha, malayo sa paksa, nagpapakita ng bunga/tangkay sa halip na dahon, o nahaharangan.",
   "ood.recapture": "Kumuha Muli ng Larawan",
   "ood.tips": "Igitna ang iisang dahon ng Kamatis, Talong, o Okra sa malinaw na natural na liwanag.",
+  "ood.checklistTitle": "Listahan ng Wastong Pagkuha",
+  "ood.checkSingleLeaf": "Iisang dahon na nakagitna sa loob ng elliptical reticle",
+  "ood.checkNoFruit": "Walang kasamang bunga, bulaklak, tangkay, o lupa",
+  "ood.checkLighting": "Natural na liwanag sa labas nang walang matinding silaw o anino",
+  "ood.checkDistance": "Tamang layo ng camera (15–30 cm) na may malinaw na tutok sa sira",
+  "ood.closeDialog": "Isara at Suriin",
 
   // Phased IPM Remediation headers & status
   "ipm.sanitationTitle": "Kasanayan sa Kalinisan at Pag-aalaga (Agarang Hakbang)",

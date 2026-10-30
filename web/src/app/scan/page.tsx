@@ -4,10 +4,31 @@ import { useState, useRef, useEffect } from "react";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+  CardContent,
+  CardFooter,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { toaster } from "@/components/ui/toast";
+import { SegmentGroup } from "@/components/ui/segment-group";
+import {
+  Dialog,
+  DialogRoot,
+  DialogBackdrop,
+  DialogPositioner,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogCloseTrigger,
+} from "@/components/ui/dialog";
+import { FoliarReticle } from "@/components/foliar-reticle";
+import { PhotographyGuidelines } from "@/components/photography-guidelines";
+import { useLanguage } from "@/components/language-provider";
 import { enqueueScan } from "@/lib/offline-queue";
 import { formatPercent } from "@/lib/utils";
 import {
@@ -22,6 +43,9 @@ import {
   Info,
   Clock,
   ArrowRight,
+  X,
+  Check,
+  Video,
 } from "lucide-react";
 
 interface RemediationTier {
@@ -53,25 +77,48 @@ interface DiagnosisResult {
   scan_id?: string;
 }
 
-type CropChoice = "auto" | "Tomato" | "Eggplant" | "Okra";
+export type CropChoice = "auto" | "tomato" | "eggplant" | "okra";
 
 export default function ScanPage() {
+  const { t, language } = useLanguage();
+
   const [selectedCrop, setSelectedCrop] = useState<CropChoice>("auto");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
-  const [loading, setLoading] = useState(false);
-  const [longWait, setLongWait] = useState(false);
+  // Live video stream state
+  const [isCameraLive, setIsCameraLive] = useState<boolean>(false);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  // Diagnosis execution state
+  const [loading, setLoading] = useState<boolean>(false);
+  const [longWait, setLongWait] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Result and navigation state
   const [result, setResult] = useState<DiagnosisResult | null>(null);
   const [activeCandidateIndex, setActiveCandidateIndex] = useState<number>(0);
-  const [activeRemediationTab, setActiveRemediationTab] = useState<"cultural" | "organic" | "chemical">("cultural");
+  const [activeRemediationTab, setActiveRemediationTab] = useState<
+    "cultural" | "organic" | "chemical"
+  >("cultural");
+
+  // Out-of-Distribution (OOD) Dialog state
+  const [isOodDialogOpen, setIsOodDialogOpen] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
-  // Compress image on client using HTML5 Canvas to max 1024px
+  // Cleanup media stream on unmount
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+      }
+    };
+  }, []);
+
+  // Compress image on client using HTML5 Canvas to max 1024px (ADR-0006)
   const compressImage = async (file: File): Promise<Blob> => {
     return new Promise((resolve, reject) => {
       const img = document.createElement("img");
@@ -121,6 +168,68 @@ export default function ScanPage() {
     });
   };
 
+  // Start live camera stream
+  const startCamera = async () => {
+    try {
+      setIsCameraLive(true);
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: "environment" },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+    } catch (err: any) {
+      console.warn("Unable to start live camera stream:", err);
+      setIsCameraLive(false);
+      // Fallback to native camera input dialog
+      cameraInputRef.current?.click();
+    }
+  };
+
+  // Stop live camera stream
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setIsCameraLive(false);
+  };
+
+  // Capture frame from active live video stream
+  const captureFromVideo = () => {
+    if (!videoRef.current) return;
+    const video = videoRef.current;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          const file = new File([blob], `leaf-capture-${Date.now()}.jpg`, {
+            type: "image/jpeg",
+          });
+          setImageFile(file);
+          setImagePreview(URL.createObjectURL(blob));
+          setResult(null);
+          setErrorMsg(null);
+          stopCamera();
+        }
+      },
+      "image/jpeg",
+      0.9
+    );
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
@@ -128,6 +237,7 @@ export default function ScanPage() {
       setImagePreview(URL.createObjectURL(file));
       setResult(null);
       setErrorMsg(null);
+      stopCamera();
     }
   };
 
@@ -154,11 +264,18 @@ export default function ScanPage() {
           previewUrl: imagePreview || undefined,
         });
         toaster.create({
-          title: "Saved to Offline Queue",
-          description: "Leaf capture saved locally in IndexedDB. Will sync when reconnected.",
+          title: t("queue.offlineNoticeTitle", "Offline Mode Activated"),
+          description: t(
+            "queue.offlineNoticeDesc",
+            "Leaf capture saved locally in IndexedDB. Will sync when reconnected."
+          ),
           type: "info",
         });
-        setErrorMsg("You are currently offline. Your scan has been saved to the offline queue and will automatically synchronize when connection is restored.");
+        setErrorMsg(
+          language === "fil"
+            ? "Kasalukuyan kang offline. Ligtas na nai-save ang iyong scan sa offline queue at awtomatikong magsi-sync kapag nagkaroon ng koneksyon."
+            : "You are currently offline. Your scan has been saved to the offline queue and will automatically synchronize when connection is restored."
+        );
       } catch (e: any) {
         setErrorMsg("Failed to stage scan locally: " + e.message);
       } finally {
@@ -177,7 +294,9 @@ export default function ScanPage() {
       }
 
       // Check session token
-      const { data: { session } } = await supabase.auth.getSession();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
       const headers: Record<string, string> = {};
       if (session?.access_token) {
         headers["Authorization"] = `Bearer ${session.access_token}`;
@@ -200,6 +319,11 @@ export default function ScanPage() {
       setResult(data);
       setActiveCandidateIndex(0);
       setActiveRemediationTab("cultural");
+
+      // Trigger Ark UI warning dialog if model detects Out-of-Distribution specimen
+      if (data.is_ood) {
+        setIsOodDialogOpen(true);
+      }
     } catch (err: any) {
       clearTimeout(timer);
       const isNetworkError =
@@ -218,11 +342,17 @@ export default function ScanPage() {
             errorMessage: err?.message,
           });
           toaster.create({
-            title: "Network Error - Queued Offline",
-            description: "Diagnostic scan staged in local IndexedDB queue.",
+            title: language === "fil" ? "Nai-save sa Offline Queue" : "Network Error - Queued Offline",
+            description: language === "fil"
+              ? "Nai-save ang larawan sa IndexedDB para sa awtomatikong pag-sync."
+              : "Diagnostic scan staged in local IndexedDB queue.",
             type: "warning",
           });
-          setErrorMsg("Network error encountered. Your scan has been preserved in the offline queue for auto-sync.");
+          setErrorMsg(
+            language === "fil"
+              ? "Nagkaroon ng problema sa network. Ang iyong scan ay naitago sa offline queue para sa auto-sync."
+              : "Network error encountered. Your scan has been preserved in the offline queue for auto-sync."
+          );
         } catch {
           setErrorMsg(err.message || "Failed to analyze leaf. Check your connection and retry.");
         }
@@ -241,6 +371,8 @@ export default function ScanPage() {
     setResult(null);
     setErrorMsg(null);
     setActiveCandidateIndex(0);
+    setIsOodDialogOpen(false);
+    stopCamera();
   };
 
   // Get current active candidate for differential diagnosis switching
@@ -257,66 +389,93 @@ export default function ScanPage() {
         }
       : null;
 
+  const cropChoices: Array<{ id: CropChoice; label: string; sub: string }> = [
+    { id: "auto", label: t("crop.auto", "Auto-Detect"), sub: language === "fil" ? "Lahat ng Pananim" : "All Crops" },
+    { id: "tomato", label: t("crop.tomato", "Tomato"), sub: "Kamatis" },
+    { id: "eggplant", label: t("crop.eggplant", "Eggplant"), sub: "Talong" },
+    { id: "okra", label: t("crop.okra", "Okra"), sub: "Lady's Finger" },
+  ];
+
   return (
     <div className="container py-6 max-w-3xl">
+      {/* Header */}
       <div className="mb-6 space-y-1 text-center sm:text-left">
         <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl text-foreground">
-          Foliar Leaf Scanner
+          {t("scan.title", "Foliar Leaf Scanner")}
         </h1>
         <p className="text-sm text-muted-foreground">
-          Diagnose leaf diseases and pest damage in campus crops with calibrated Top-3 confidence.
+          {t(
+            "scan.subtitle",
+            "Diagnose leaf diseases and pest damage in campus crops with calibrated Top-3 confidence."
+          )}
         </p>
       </div>
 
       {!result ? (
         /* Capture & Upload Screen */
         <div className="space-y-6">
-          {/* Step 1: Crop Taxonomy Gating */}
-          <Card className="border-emerald-100 shadow-sm">
+          {/* Step 1: Target Crop Selector with Ark UI SegmentGroup */}
+          <Card className="border-border shadow-sm">
             <CardHeader className="p-4 pb-2">
               <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-                <Leaf className="h-4 w-4 text-primary" /> Step 1: Select Target Crop
+                <Leaf className="h-4 w-4 text-primary" />
+                <span>
+                  {language === "fil" ? "Hakbang 1: Piliin ang Pananim" : "Step 1: Select Target Crop"}
+                </span>
               </CardTitle>
               <CardDescription className="text-xs">
-                Pinning the crop conditions the model to that species and eliminates cross-crop false positives.
+                {language === "fil"
+                  ? "Ang pagpili ng uri ng halaman ay nag-aalis ng maling pagkilala sa ibang pananim."
+                  : "Pinning the crop conditions the model to that species and eliminates cross-crop false positives."}
               </CardDescription>
             </CardHeader>
             <CardContent className="p-4 pt-2">
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {[
-                  { id: "auto", label: "Auto-Detect", sub: "All Crops" },
-                  { id: "Tomato", label: "Tomato", sub: "Kamatis" },
-                  { id: "Eggplant", label: "Eggplant", sub: "Talong" },
-                  { id: "Okra", label: "Okra", sub: "Lady's Finger" },
-                ].map((item) => (
-                  <button
+              <SegmentGroup
+                value={selectedCrop}
+                onValueChange={(details) => {
+                  if (details.value) {
+                    setSelectedCrop(details.value as CropChoice);
+                  }
+                }}
+                className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full bg-secondary/30 p-1.5 rounded-xl border border-border/80"
+              >
+                <SegmentGroup.Indicator />
+                {cropChoices.map((item) => (
+                  <SegmentGroup.Item
                     key={item.id}
-                    type="button"
-                    onClick={() => setSelectedCrop(item.id as CropChoice)}
-                    className={`flex flex-col items-center justify-center p-3 rounded-xl border text-center transition-all ${
-                      selectedCrop === item.id
-                        ? "border-primary bg-primary/10 text-primary font-bold shadow-sm"
-                        : "border-input bg-card text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                    }`}
+                    value={item.id}
+                    className="field-touch-target min-h-[48px] px-3 py-2 flex flex-col items-center justify-center text-center rounded-lg border border-transparent data-[state=checked]:border-primary/50 data-[state=checked]:bg-background data-[state=checked]:text-primary data-[state=checked]:shadow-sm transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <span className="text-sm">{item.label}</span>
-                    <span className="text-[10px] opacity-75 font-normal">{item.sub}</span>
-                  </button>
+                    <SegmentGroup.ItemText className="flex flex-col items-center leading-tight">
+                      <span className="text-xs sm:text-sm font-bold">{item.label}</span>
+                      <span className="text-[10px] opacity-75 font-normal">{item.sub}</span>
+                    </SegmentGroup.ItemText>
+                    <SegmentGroup.ItemControl />
+                  </SegmentGroup.Item>
                 ))}
-              </div>
+              </SegmentGroup>
             </CardContent>
           </Card>
 
-          {/* Step 2: Leaf Capture or File Selection */}
-          <Card className="border-emerald-100 shadow-sm">
+          {/* Step 2: Optical Viewfinder & Foliar Capture */}
+          <Card className="border-border shadow-sm overflow-hidden">
             <CardHeader className="p-4 pb-2">
               <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
-                <Camera className="h-4 w-4 text-primary" /> Step 2: Capture or Upload Leaf Image
+                <Camera className="h-4 w-4 text-primary" />
+                <span>
+                  {language === "fil"
+                    ? "Hakbang 2: Kumuha ng Larawan ng Dahon"
+                    : "Step 2: Capture or Upload Leaf Image"}
+                </span>
               </CardTitle>
               <CardDescription className="text-xs">
-                Photograph a single leaf in clear natural lighting, focusing closely on spots or feeding lesions.
+                {t(
+                  "scan.cameraInstruction",
+                  "Align the leaf blade within the frame and capture in good lighting."
+                )}
               </CardDescription>
             </CardHeader>
+
             <CardContent className="p-4 pt-2 space-y-4">
               <input
                 type="file"
@@ -334,40 +493,71 @@ export default function ScanPage() {
                 className="hidden"
               />
 
-              {!imagePreview ? (
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <Button
-                    type="button"
-                    onClick={() => cameraInputRef.current?.click()}
-                    size="lg"
-                    className="flex-1 h-28 flex flex-col items-center justify-center gap-2 rounded-2xl bg-primary text-white shadow-md hover:bg-primary/90"
-                  >
-                    <Camera className="h-7 w-7" />
-                    <span className="font-semibold text-sm">Open Camera</span>
-                    <span className="text-[11px] font-normal opacity-80">Snap leaf photo directly</span>
-                  </Button>
-
-                  <Button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    variant="outline"
-                    size="lg"
-                    className="flex-1 h-28 flex flex-col items-center justify-center gap-2 rounded-2xl border-dashed border-2 hover:bg-accent"
-                  >
-                    <Upload className="h-7 w-7 text-muted-foreground" />
-                    <span className="font-semibold text-sm text-foreground">Upload from Gallery</span>
-                    <span className="text-[11px] text-muted-foreground font-normal">Choose existing photo</span>
-                  </Button>
-                </div>
-              ) : (
+              {/* Mode A: Live Video Stream Active */}
+              {isCameraLive && (
                 <div className="space-y-3">
-                  <div className="relative aspect-video w-full overflow-hidden rounded-2xl border bg-black/5 shadow-inner flex items-center justify-center">
+                  <div className="relative aspect-[4/3] sm:aspect-video w-full overflow-hidden rounded-2xl border border-emerald-500/50 bg-black shadow-inner flex items-center justify-center">
+                    <video
+                      ref={videoRef}
+                      autoPlay
+                      playsInline
+                      muted
+                      className="h-full w-full object-cover"
+                    />
+                    <FoliarReticle
+                      active={true}
+                      showScanline={true}
+                      species={selectedCrop !== "auto" ? selectedCrop : undefined}
+                      prompt={t("reticle.alignPrompt", "Align leaf blade within target zone")}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={stopCamera}
+                      className="gap-1.5 field-touch-target min-h-[48px]"
+                    >
+                      <X className="h-4 w-4" />
+                      <span>{t("common.cancel", "Cancel")}</span>
+                    </Button>
+
+                    <Button
+                      type="button"
+                      onClick={captureFromVideo}
+                      size="lg"
+                      className="flex-1 gap-2 bg-primary text-white shadow-md hover:bg-primary/90 field-touch-target min-h-[48px]"
+                    >
+                      <Camera className="h-5 w-5" />
+                      <span className="font-bold">{t("scan.shutter", "Snap Photo")}</span>
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {/* Mode B: Captured / Selected Image Preview */}
+              {!isCameraLive && imagePreview && (
+                <div className="space-y-3">
+                  <div className="relative aspect-[4/3] sm:aspect-video w-full overflow-hidden rounded-2xl border border-border bg-black shadow-inner flex items-center justify-center">
                     <img
                       src={imagePreview}
                       alt="Captured leaf preview"
                       className="max-h-80 w-auto object-contain mx-auto"
                     />
+                    <FoliarReticle
+                      active={false}
+                      showScanline={loading}
+                      species={selectedCrop !== "auto" ? selectedCrop : undefined}
+                      prompt={
+                        loading
+                          ? t("common.analyzing", "Analyzing leaf...")
+                          : t("reticle.alignPrompt", "Align leaf blade within target zone")
+                      }
+                    />
                   </div>
+
                   <div className="flex items-center justify-between gap-2">
                     <Button
                       variant="outline"
@@ -377,24 +567,26 @@ export default function ScanPage() {
                         setImagePreview(null);
                       }}
                       disabled={loading}
+                      className="field-touch-target min-h-[48px]"
                     >
-                      Choose Different Photo
+                      {language === "fil" ? "Pumili ng Iba" : "Choose Different Photo"}
                     </Button>
+
                     <Button
                       onClick={executeDiagnosis}
                       disabled={loading}
                       size="default"
-                      className="gap-2 shadow-md"
+                      className="flex-1 gap-2 shadow-md field-touch-target min-h-[48px] bg-primary text-white hover:bg-primary/90 font-bold"
                     >
                       {loading ? (
                         <>
                           <RefreshCw className="h-4 w-4 animate-spin" />
-                          <span>Analyzing...</span>
+                          <span>{t("common.analyzing", "Analyzing leaf...")}</span>
                         </>
                       ) : (
                         <>
                           <Sparkles className="h-4 w-4" />
-                          <span>Diagnose Leaf</span>
+                          <span>{language === "fil" ? "Suriin ang Dahon" : "Diagnose Leaf"}</span>
                         </>
                       )}
                     </Button>
@@ -402,14 +594,54 @@ export default function ScanPage() {
                 </div>
               )}
 
+              {/* Mode C: Initial Capture Options (Camera / File) */}
+              {!isCameraLive && !imagePreview && (
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <Button
+                    type="button"
+                    onClick={startCamera}
+                    size="lg"
+                    className="flex-1 min-h-[112px] field-touch-target flex flex-col items-center justify-center gap-2 rounded-2xl bg-primary text-white shadow-md hover:bg-primary/90"
+                  >
+                    <Camera className="h-7 w-7" />
+                    <span className="font-bold text-sm">
+                      {language === "fil" ? "Buksan ang Camera" : "Open Camera Viewfinder"}
+                    </span>
+                    <span className="text-[11px] font-normal opacity-85">
+                      {language === "fil" ? "Kunan nang direkta ang dahon" : "Live optical alignment HUD"}
+                    </span>
+                  </Button>
+
+                  <Button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    variant="outline"
+                    size="lg"
+                    className="flex-1 min-h-[112px] field-touch-target flex flex-col items-center justify-center gap-2 rounded-2xl border-dashed border-2 hover:bg-accent"
+                  >
+                    <Upload className="h-7 w-7 text-muted-foreground" />
+                    <span className="font-bold text-sm text-foreground">
+                      {t("scan.upload", "Upload from Gallery")}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground font-normal">
+                      {language === "fil" ? "Pumili ng nakaraang larawan" : "Choose existing leaf photo"}
+                    </span>
+                  </Button>
+                </div>
+              )}
+
               {/* Cold-Start Progress Notice */}
               {longWait && (
-                <div className="flex items-start gap-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 p-3.5 text-xs text-amber-900 animate-pulse">
+                <div className="flex items-start gap-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 p-3.5 text-xs text-amber-900 dark:text-amber-200 animate-pulse">
                   <Clock className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
                   <div>
-                    <span className="font-semibold">Waking up diagnostic AI container...</span>
-                    <p className="mt-0.5 text-[11px] text-amber-800">
-                      The model container is initializing PyTorch and the DINOv3 weights from standby. This takes ~20 seconds on free cloud tiers.
+                    <span className="font-semibold">
+                      {language === "fil" ? "Sinisimulan ang AI model..." : "Waking up diagnostic AI container..."}
+                    </span>
+                    <p className="mt-0.5 text-[11px] opacity-90">
+                      {language === "fil"
+                        ? "Ang container ay naglo-load ng PyTorch at DINOv3 weights mula sa standby. Tumatagal ito nang ~20 segundo sa libreng cloud tiers."
+                        : "The model container is initializing PyTorch and the DINOv3 weights from standby. This takes ~20 seconds on free cloud tiers."}
                     </p>
                   </div>
                 </div>
@@ -426,43 +658,79 @@ export default function ScanPage() {
                     size="sm"
                     variant="destructive"
                     onClick={executeDiagnosis}
-                    className="shrink-0 gap-1.5"
+                    className="shrink-0 gap-1.5 field-touch-target min-h-[44px]"
                   >
-                    <RefreshCw className="h-3.5 w-3.5" /> Retry Diagnosis
+                    <RefreshCw className="h-3.5 w-3.5" /> {t("common.retry", "Retry Diagnosis")}
                   </Button>
                 </div>
               )}
             </CardContent>
           </Card>
+
+          {/* Photography Guidelines Accordion below viewfinder */}
+          <PhotographyGuidelines />
         </div>
       ) : (
         /* Diagnosis Result View */
         <div className="space-y-6">
-          {/* Out of Distribution Alert */}
+          {/* Out of Distribution Alert Card */}
           {result.is_ood ? (
-            <Card className="border-amber-300 bg-amber-50/70 shadow-sm">
+            <Card className="border-amber-400 bg-amber-50/70 dark:bg-amber-950/20 shadow-sm">
               <CardHeader className="p-5">
-                <div className="flex items-center gap-2 text-amber-800">
-                  <ShieldAlert className="h-6 w-6 text-amber-600" />
-                  <CardTitle className="text-lg">Unrecognized Foliage / Recapture Advised</CardTitle>
+                <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
+                  <ShieldAlert className="h-6 w-6 text-amber-600 dark:text-amber-400" />
+                  <CardTitle className="text-lg">
+                    {t("ood.title", "Unrecognized Foliage / Recapture Advised")}
+                  </CardTitle>
                 </div>
-                <CardDescription className="text-xs text-amber-900/80 pt-1">
-                  The model confidence fell below the acceptance threshold (Cosine similarity: {result.confidence}). The image might be blurry, off-target, or showing non-foliar tissue.
+                <CardDescription className="text-xs text-amber-900/80 dark:text-amber-200/80 pt-1">
+                  {t(
+                    "ood.subtitle",
+                    "The image does not match target crop foliage or falls below the acceptance threshold."
+                  )}{" "}
+                  (Cosine similarity: {result.confidence.toFixed(3)})
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-5 pt-0 space-y-3">
-                <div className="rounded-lg bg-white/80 p-3 text-xs text-amber-900 border border-amber-200">
-                  <p className="font-semibold mb-1">📸 Recapture Guidelines for QCU Farmers:</p>
-                  <ul className="list-disc pl-4 space-y-1">
-                    <li>{result.remediation.cultural}</li>
-                    <li>{result.remediation.organic}</li>
-                    <li>{result.remediation.chemical}</li>
+                <div className="rounded-lg bg-card p-4 text-xs text-foreground border border-amber-300 dark:border-amber-700 space-y-2">
+                  <p className="font-bold text-amber-800 dark:text-amber-300">
+                    {t("ood.checklistTitle", "Recapture Quality Checklist")}:
+                  </p>
+                  <ul className="space-y-1.5">
+                    <li className="flex items-start gap-2">
+                      <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span>{t("ood.checkSingleLeaf", "Single leaf blade centered within the elliptical reticle")}</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span>{t("ood.checkNoFruit", "Excludes fruits, blossoms, stems, and background soil")}</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span>{t("ood.checkLighting", "Natural outdoor daylight without harsh glare or shadow")}</span>
+                    </li>
+                    <li className="flex items-start gap-2">
+                      <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <span>{t("ood.checkDistance", "Optimal camera distance (15–30 cm) with sharp lesion focus")}</span>
+                    </li>
                   </ul>
                 </div>
               </CardContent>
-              <CardFooter className="p-5 pt-0">
-                <Button onClick={resetScan} className="w-full gap-2">
-                  <RefreshCw className="h-4 w-4" /> Scan Another Leaf
+              <CardFooter className="p-5 pt-0 flex flex-col sm:flex-row gap-2">
+                <Button
+                  onClick={() => setIsOodDialogOpen(true)}
+                  variant="outline"
+                  className="w-full sm:w-1/2 field-touch-target min-h-[48px]"
+                >
+                  <Info className="h-4 w-4 mr-1.5" />
+                  {language === "fil" ? "Suriin ang Gabay" : "Inspect Recapture Checklist"}
+                </Button>
+                <Button
+                  onClick={resetScan}
+                  className="w-full sm:w-1/2 gap-2 bg-amber-600 hover:bg-amber-700 text-white field-touch-target min-h-[48px]"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  {t("ood.recapture", "Retake Photo")}
                 </Button>
               </CardFooter>
             </Card>
@@ -470,8 +738,8 @@ export default function ScanPage() {
             /* In-Distribution Valid Diagnosis */
             <>
               {/* Primary Header Summary Card */}
-              <Card className="border-emerald-200 bg-emerald-50/50 shadow-sm overflow-hidden">
-                <div className="p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border-b border-emerald-100 bg-white">
+              <Card className="border-emerald-200 bg-emerald-50/50 dark:bg-emerald-950/20 shadow-sm overflow-hidden">
+                <div className="p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border-b border-emerald-100 dark:border-emerald-900 bg-card">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <Badge variant="success" className="text-xs">
@@ -487,24 +755,24 @@ export default function ScanPage() {
                       {result.condition}
                     </h2>
                     {result.vernacular_name && (
-                      <p className="text-xs text-emerald-800 font-medium italic">
+                      <p className="text-xs text-emerald-800 dark:text-emerald-400 font-medium italic">
                         Tagalog: {result.vernacular_name}
                       </p>
                     )}
                   </div>
 
-                  <div className="flex flex-col items-start sm:items-end bg-emerald-100/60 rounded-xl px-4 py-2 border border-emerald-200/60">
-                    <span className="text-[10px] text-emerald-800 uppercase font-bold tracking-wider">
-                      Model Confidence
+                  <div className="flex flex-col items-start sm:items-end bg-emerald-100/60 dark:bg-emerald-900/40 rounded-xl px-4 py-2 border border-emerald-200/60 dark:border-emerald-800">
+                    <span className="text-[10px] text-emerald-800 dark:text-emerald-300 uppercase font-bold tracking-wider">
+                      {t("rx.confidenceScore", "Diagnostic Confidence")}
                     </span>
-                    <span className="text-2xl font-black text-emerald-900">
+                    <span className="text-2xl font-black text-emerald-900 dark:text-emerald-100">
                       {formatPercent(result.confidence)}
                     </span>
                   </div>
                 </div>
 
                 {/* Differential Diagnosis Selection */}
-                <div className="p-5 bg-slate-50/60">
+                <div className="p-5 bg-muted/30">
                   <div className="flex items-center justify-between mb-2">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
                       <Sparkles className="h-3.5 w-3.5 text-primary" /> Top-3 Differential Diagnosis Candidates
@@ -526,7 +794,7 @@ export default function ScanPage() {
                             onClick={() => setActiveCandidateIndex(idx)}
                             className={`cursor-pointer rounded-xl p-3.5 border transition-all ${
                               isSelected
-                                ? "bg-white border-primary ring-2 ring-primary/20 shadow-md"
+                                ? "bg-card border-primary ring-2 ring-primary/20 shadow-md"
                                 : "bg-card border-border hover:border-primary/50 opacity-80 hover:opacity-100"
                             }`}
                           >
@@ -565,9 +833,9 @@ export default function ScanPage() {
                 </div>
               </Card>
 
-              {/* 3-Tier Remediation Protocol (Switches based on active candidate) */}
+              {/* 3-Tier Remediation Protocol */}
               {currentCandidate && (
-                <Card className="border-emerald-100 shadow-sm">
+                <Card className="border-border shadow-sm">
                   <CardHeader className="p-5 pb-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
@@ -589,7 +857,7 @@ export default function ScanPage() {
                             onClick={() => setActiveRemediationTab(tier)}
                             className={`px-3 py-1 text-xs font-semibold rounded-lg capitalize transition-all ${
                               activeRemediationTab === tier
-                                ? "bg-white text-foreground shadow-sm"
+                                ? "bg-card text-foreground shadow-sm"
                                 : "text-muted-foreground hover:text-foreground"
                             }`}
                           >
@@ -601,11 +869,11 @@ export default function ScanPage() {
                   </CardHeader>
 
                   <CardContent className="p-5 pt-2">
-                    <div className="rounded-xl border border-emerald-100 bg-white p-4 shadow-sm">
+                    <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
                       {activeRemediationTab === "cultural" && (
                         <div className="space-y-1.5">
-                          <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 uppercase tracking-wider">
-                            🌱 Cultural & Sanitation Practice
+                          <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-400 uppercase tracking-wider">
+                            🌱 {t("ipm.sanitationTitle", "Cultural & Sanitation Practice (Immediate Action)")}
                           </div>
                           <p className="text-xs text-foreground leading-relaxed">
                             {currentCandidate.remediation.cultural ||
@@ -616,8 +884,8 @@ export default function ScanPage() {
 
                       {activeRemediationTab === "organic" && (
                         <div className="space-y-1.5">
-                          <div className="flex items-center gap-2 text-xs font-bold text-teal-800 uppercase tracking-wider">
-                            🌿 Organic & Biological Remedy
+                          <div className="flex items-center gap-2 text-xs font-bold text-teal-800 dark:text-teal-400 uppercase tracking-wider">
+                            🌿 {t("ipm.organicTitle", "Organic & Biological Solutions (Medium Urgency)")}
                           </div>
                           <p className="text-xs text-foreground leading-relaxed">
                             {currentCandidate.remediation.organic ||
@@ -628,8 +896,8 @@ export default function ScanPage() {
 
                       {activeRemediationTab === "chemical" && (
                         <div className="space-y-1.5">
-                          <div className="flex items-center gap-2 text-xs font-bold text-amber-900 uppercase tracking-wider">
-                            🧪 Philippine DA Registered Chemical Control
+                          <div className="flex items-center gap-2 text-xs font-bold text-amber-900 dark:text-amber-400 uppercase tracking-wider">
+                            🧪 {t("ipm.chemicalTitle", "Philippine DA Registered Chemical Controls (Controlled Use)")}
                           </div>
                           <p className="text-xs text-foreground leading-relaxed">
                             {currentCandidate.remediation.chemical ||
@@ -640,12 +908,12 @@ export default function ScanPage() {
                     </div>
                   </CardContent>
 
-                  <CardFooter className="p-5 pt-0 flex flex-col sm:flex-row items-center justify-between gap-3 border-t bg-slate-50/50">
+                  <CardFooter className="p-5 pt-0 flex flex-col sm:flex-row items-center justify-between gap-3 border-t bg-muted/20">
                     <div className="text-[11px] text-muted-foreground">
                       Proof-of-concept guideline &bull; Always follow local safety recommendations
                     </div>
-                    <Button onClick={resetScan} className="w-full sm:w-auto gap-2">
-                      <Camera className="h-4 w-4" /> Scan Another Leaf
+                    <Button onClick={resetScan} className="w-full sm:w-auto gap-2 field-touch-target min-h-[48px]">
+                      <Camera className="h-4 w-4" /> {language === "fil" ? "Kumuha ng Isa Pa" : "Scan Another Leaf"}
                     </Button>
                   </CardFooter>
                 </Card>
@@ -654,6 +922,110 @@ export default function ScanPage() {
           )}
         </div>
       )}
+
+      {/* Out-of-Distribution (OOD) Ark UI Dialog Modal */}
+      <DialogRoot
+        open={isOodDialogOpen}
+        onOpenChange={(details) => setIsOodDialogOpen(details.open)}
+      >
+        <DialogBackdrop />
+        <DialogPositioner>
+          <DialogContent
+            data-testid="ood-warning-dialog"
+            className="border-amber-400 dark:border-amber-600 bg-card p-6 shadow-2xl max-w-md w-full"
+          >
+            <div className="flex items-center gap-3 text-amber-600 dark:text-amber-400 mb-2">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-500/15">
+                <ShieldAlert className="h-6 w-6" />
+              </span>
+              <div>
+                <DialogTitle className="text-base sm:text-lg font-bold text-foreground">
+                  {t("ood.title", "Unrecognized Foliage / Recapture Advised")}
+                </DialogTitle>
+                <p className="text-xs text-muted-foreground">
+                  {result?.confidence !== undefined
+                    ? `Confidence: ${(result.confidence * 100).toFixed(1)}%`
+                    : "Low Confidence"}
+                </p>
+              </div>
+            </div>
+
+            <DialogDescription className="text-xs text-muted-foreground mb-4">
+              {t(
+                "ood.reason",
+                "The capture may be blurry, off-target, showing non-foliar organs (fruit/stems), or heavily occluded."
+              )}
+            </DialogDescription>
+
+            {/* Structured Recapture Checklist */}
+            <div className="rounded-xl bg-secondary/50 p-4 border border-border space-y-2 mb-6">
+              <span className="text-xs font-bold uppercase tracking-wider text-foreground block">
+                {t("ood.checklistTitle", "Recapture Quality Checklist")}
+              </span>
+              <ul className="space-y-2 text-xs text-foreground/90">
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <span>
+                    {t(
+                      "ood.checkSingleLeaf",
+                      "Single leaf blade centered within the elliptical reticle"
+                    )}
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <span>
+                    {t(
+                      "ood.checkNoFruit",
+                      "Excludes fruits, blossoms, stems, and background soil"
+                    )}
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <span>
+                    {t(
+                      "ood.checkLighting",
+                      "Natural outdoor daylight without harsh glare or shadow"
+                    )}
+                  </span>
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <span>
+                    {t(
+                      "ood.checkDistance",
+                      "Optimal camera distance (15–30 cm) with sharp lesion focus"
+                    )}
+                  </span>
+                </li>
+              </ul>
+            </div>
+
+            {/* Dialog Footer Actions */}
+            <div className="flex flex-col sm:flex-row gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setIsOodDialogOpen(false)}
+                className="w-full sm:w-1/2 field-touch-target min-h-[48px]"
+              >
+                {t("ood.closeDialog", "Dismiss & Review")}
+              </Button>
+              <Button
+                type="button"
+                onClick={resetScan}
+                className="w-full sm:w-1/2 gap-2 bg-primary text-white hover:bg-primary/90 field-touch-target min-h-[48px] font-bold"
+              >
+                <RefreshCw className="h-4 w-4" />
+                <span>{t("ood.recapture", "Retake Photo")}</span>
+              </Button>
+            </div>
+
+            <DialogCloseTrigger />
+          </DialogContent>
+        </DialogPositioner>
+      </DialogRoot>
     </div>
   );
 }
