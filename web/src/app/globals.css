@@ -108,17 +108,19 @@
 
   /* High-Contrast Sunlight Theme for outdoor direct sun on campus gardens */
   .sunlight,
-  [data-theme="sunlight"] {
+  .sunlight-mode,
+  [data-theme="sunlight"],
+  [data-sunlight-mode="true"] {
     --background: 0 0% 100%;
-    --foreground: 150 60% 5%;
+    --foreground: 156 70% 8%; /* #052e16 high-contrast deep forest text */
 
     --card: 0 0% 100%;
-    --card-foreground: 150 60% 5%;
+    --card-foreground: 156 70% 8%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 150 60% 5%;
+    --popover-foreground: 156 70% 8%;
 
-    --primary: 152 90% 22%;
+    --primary: 142 76% 36%; /* #16a34a */
     --primary-foreground: 0 0% 100%;
 
     --secondary: 145 30% 90%;
@@ -133,20 +135,20 @@
     --destructive: 0 90% 45%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 150 50% 12%; /* Stark 4.5:1+ contrast border */
-    --input: 150 50% 12%;
-    --ring: 152 95% 20%;
+    --border: 142 76% 36%; /* #16a34a 2px border */
+    --input: 142 76% 36%;
+    --ring: 142 76% 36%;
 
-    --botanical-chlorophyll: 152 95% 20%;
+    --botanical-chlorophyll: 142 76% 36%;
     --botanical-foliar: 142 85% 25%;
     --botanical-sprout: 125 75% 30%;
     --botanical-canopy: 156 70% 8%;
     --botanical-amber: 34 100% 38%;
     --botanical-soil: 24 60% 22%;
 
-    --sunlight-glare-border: 0 0% 0%;
+    --sunlight-glare-border: 142 76% 36%;
     --sunlight-contrast-bg: 0 0% 100%;
-    --sunlight-ring: 152 95% 20%;
+    --sunlight-ring: 142 76% 36%;
 
     --success: 142 85% 28%;
     --success-foreground: 0 0% 100%;
@@ -178,6 +180,53 @@
   .high-contrast-glare {
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   }
+}
+
+/* =========================================================================
+   100k-Lux Sunlight Contrast Mode Styles (Ticket #28)
+   Guarantees WCAG 2.1 AA legibility under direct 100,000-lux ambient daylight
+   Stark 2px solid #16a34a borders, #ffffff surfaces, #052e16 text
+   ========================================================================= */
+.sunlight-mode,
+.sunlight-mode body {
+  background-color: #ffffff !important;
+  color: #052e16 !important;
+}
+
+.sunlight-mode .card,
+.sunlight-mode [data-part="card"],
+.sunlight-mode [data-scope="card"],
+.sunlight-mode article,
+.sunlight-mode .rounded-xl,
+.sunlight-mode .rounded-2xl,
+.sunlight-mode .rounded-3xl {
+  background-color: #ffffff !important;
+  border: 2px solid #16a34a !important;
+  color: #052e16 !important;
+}
+
+.sunlight-mode header,
+.sunlight-mode nav,
+.sunlight-mode footer {
+  background-color: #ffffff !important;
+  border-color: #16a34a !important;
+}
+
+.sunlight-mode table,
+.sunlight-mode th,
+.sunlight-mode td {
+  background-color: #ffffff !important;
+  border: 2px solid #16a34a !important;
+  color: #052e16 !important;
+}
+
+.sunlight-mode h1,
+.sunlight-mode h2,
+.sunlight-mode h3,
+.sunlight-mode h4,
+.sunlight-mode p,
+.sunlight-mode label {
+  color: #052e16 !important;
 }
 
 /* Print layout media queries for field logs and academic prescription cards */

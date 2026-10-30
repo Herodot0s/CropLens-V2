@@ -1155,4 +1155,154 @@ class TestArcMarginDifferentialAndSymptomMatrixContract:
             )
 
 
+# =========================================================================
+# 10. Dual-Mode Split-Plane Shell & 100k-Lux Sunlight Contrast Mode Contract Tests (Ticket #28)
+# =========================================================================
+
+class TestDualModeSplitPlaneAndSunlightModeContract:
+    """Contract tests verifying the Dual-Mode Split-Plane Responsive Shell and 100k-Lux Sunlight Contrast Mode."""
+
+    def test_sunlight_mode_provider_module_contract(self):
+        """Verifies web/src/components/sunlight-mode-provider.tsx contract with localStorage and document class sync."""
+        provider_path = COMPONENTS_DIR / "sunlight-mode-provider.tsx"
+        assert provider_path.exists(), f"sunlight-mode-provider.tsx missing at {provider_path}"
+        code = provider_path.read_text(encoding="utf-8")
+
+        assert "SunlightModeContext" in code
+        assert "SunlightModeProvider" in code
+        assert "useSunlightMode" in code
+        assert "croplens_sunlight_mode" in code
+        assert "sunlight-mode" in code
+        assert "data-sunlight-mode" in code
+        assert "localStorage.getItem" in code
+        assert "localStorage.setItem" in code
+
+    def test_globals_css_sunlight_mode_tokens(self, globals_css_source: str):
+        """Verifies globals.css includes high-luminance 100k-lux sunlight mode variables and overrides."""
+        assert ".sunlight-mode" in globals_css_source
+        # Verify 2px solid #16a34a border styling requirement
+        assert "#16a34a" in globals_css_source
+        # Verify #ffffff high luminance card/surface background requirement
+        assert "#ffffff" in globals_css_source
+        # Verify #052e16 deep contrast text requirement
+        assert "#052e16" in globals_css_source
+
+    def test_navbar_sunlight_toggle_integration(self):
+        """Verifies web/src/components/navbar.tsx includes the accessible Sunlight Mode toggle button."""
+        navbar_path = COMPONENTS_DIR / "navbar.tsx"
+        assert navbar_path.exists(), f"navbar.tsx missing at {navbar_path}"
+        code = navbar_path.read_text(encoding="utf-8")
+
+        assert "useSunlightMode" in code
+        assert "sunlight-mode-toggle" in code
+        assert "aria-pressed" in code
+        assert "Sun" in code
+
+    def test_bottom_action_dock_pwa_contract(self):
+        """Verifies web/src/components/bottom-action-dock.tsx contract with 48px touch targets and 56px shutter."""
+        dock_path = COMPONENTS_DIR / "bottom-action-dock.tsx"
+        assert dock_path.exists(), f"bottom-action-dock.tsx missing at {dock_path}"
+        code = dock_path.read_text(encoding="utf-8")
+
+        # Container testid and sticky layout
+        assert "bottom-action-dock" in code
+        assert "fixed bottom-0" in code or "sticky bottom-0" in code
+
+        # 56px shutter button contract
+        assert "w-14 h-14" in code or "56px" in code
+        assert "dock-shutter-button" in code
+
+        # Min 48px field touch target contract
+        assert "min-h-[48px]" in code or "field-touch-target" in code
+
+        # Photography guidelines modal dialog and history button
+        assert "dock-guidelines-button" in code
+        assert "dock-history-button" in code
+
+    def test_app_layout_sunlight_provider_and_dock_integration(self):
+        """Verifies web/src/app/layout.tsx wraps children in SunlightModeProvider and renders BottomActionDock."""
+        layout_path = APP_DIR / "layout.tsx"
+        assert layout_path.exists(), f"layout.tsx missing at {layout_path}"
+        code = layout_path.read_text(encoding="utf-8")
+
+        assert "SunlightModeProvider" in code
+        assert "<SunlightModeProvider>" in code
+        assert "</SunlightModeProvider>" in code
+        assert "BottomActionDock" in code
+        assert "<BottomActionDock />" in code
+        # Bottom clearance for mobile dock
+        assert "pb-24" in code or "pb-16" in code
+
+    def test_scan_page_desktop_split_plane_and_mobile_sheet_contract(self):
+        """Verifies web/src/app/scan/page.tsx implements desktop two-column split plane and Ark UI bottom sheet."""
+        scan_page_path = APP_DIR / "scan" / "page.tsx"
+        assert scan_page_path.exists(), f"scan/page.tsx missing at {scan_page_path}"
+        code = scan_page_path.read_text(encoding="utf-8")
+
+        # Desktop split-plane columns
+        assert "lg:grid-cols-12" in code
+        assert "lg:col-span-6" in code
+        assert "lg:sticky" in code
+
+        # Mobile bottom sheet dialog and triggers
+        assert 'data-testid="mobile-bottom-sheet"' in code
+        assert 'variant="bottom-sheet"' in code
+        assert "open-mobile-sheet-trigger" in code
+
+    def test_dialog_bottom_sheet_variant_contract(self):
+        """Verifies web/src/components/ui/dialog.tsx supports the bottom-sheet variant."""
+        dialog_path = COMPONENTS_DIR / "ui" / "dialog.tsx"
+        assert dialog_path.exists(), f"dialog.tsx missing at {dialog_path}"
+        code = dialog_path.read_text(encoding="utf-8")
+
+        assert 'bottom-sheet' in code
+        assert "variant" in code
+
+    def test_i18n_sunlight_and_dock_keys_parity_and_authenticity(self, i18n_source: str):
+        """Verifies sunlight mode and dock i18n keys exist in both en and fil with authentic Tagalog translation."""
+        en_dict = parse_typescript_object(i18n_source, "en")
+        fil_dict = parse_typescript_object(i18n_source, "fil")
+
+        required_keys = [
+            "sunlight.toggleLabel",
+            "sunlight.enable",
+            "sunlight.disable",
+            "sunlight.activeTitle",
+            "sunlight.inactiveTitle",
+            "sunlight.shortLabel",
+            "sunlight.description",
+            "dock.shutter",
+            "dock.scan",
+            "dock.history",
+            "dock.guidelines",
+            "dock.desktopWorkstation",
+            "dock.mobileSheetTitle",
+            "dock.viewOutcomes",
+            "dock.closeSheet",
+        ]
+
+        for key in required_keys:
+            assert key in en_dict, f"Key {key} missing in English dictionary"
+            assert key in fil_dict, f"Key {key} missing in Filipino dictionary"
+            assert len(en_dict[key].strip()) > 0, f"Key {key} has empty value in English"
+            assert len(fil_dict[key].strip()) > 0, f"Key {key} has empty value in Filipino"
+            assert en_dict[key] != fil_dict[key], (
+                f"Key {key} has untranslated English text in Filipino dictionary: {en_dict[key]!r}"
+            )
+
+    def test_history_and_admin_strand_dark_technical_styling(self):
+        """Verifies history and admin pages adhere to Strand dark technical styling."""
+        history_path = APP_DIR / "history" / "page.tsx"
+        admin_path = APP_DIR / "admin" / "page.tsx"
+        assert history_path.exists()
+        assert admin_path.exists()
+
+        history_code = history_path.read_text(encoding="utf-8")
+        admin_code = admin_path.read_text(encoding="utf-8")
+
+        assert "border-emerald-500" in history_code
+        assert "border-emerald-500" in admin_code
+
+
+
 

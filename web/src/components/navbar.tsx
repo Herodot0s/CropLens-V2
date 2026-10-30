@@ -8,8 +8,9 @@ import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
 import { CropLensLogo } from "./brand-logo";
 import { useLanguage } from "./language-provider";
+import { useSunlightMode } from "./sunlight-mode-provider";
 import { cn } from "@/lib/utils";
-import { History, LayoutDashboard, LogIn, LogOut, Camera, Shield } from "lucide-react";
+import { History, LayoutDashboard, LogIn, LogOut, Camera, Shield, Sun } from "lucide-react";
 
 interface UserProfile {
   id: string;
@@ -22,6 +23,7 @@ export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
   const { language, setLanguage, t } = useLanguage();
+  const { isSunlightMode, toggleSunlightMode } = useSunlightMode();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -170,6 +172,29 @@ export function Navbar() {
               FIL
             </button>
           </div>
+
+          {/* 100k-Lux Sunlight Contrast Mode Toggle */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={toggleSunlightMode}
+            aria-label={isSunlightMode ? t("sunlight.disable", "Disable Sunlight Mode") : t("sunlight.enable", "Enable 100k-Lux Sunlight Mode")}
+            title={isSunlightMode ? t("sunlight.activeTitle", "100k-Lux Sunlight Contrast Mode Active") : t("sunlight.inactiveTitle", "Switch to 100k-Lux Sunlight Contrast Mode")}
+            data-testid="sunlight-mode-toggle"
+            aria-pressed={isSunlightMode}
+            className={cn(
+              "gap-1.5 h-8 px-2 sm:px-2.5 rounded-full border transition-all duration-200",
+              isSunlightMode
+                ? "bg-amber-400/20 text-amber-500 border-amber-500/50 font-bold"
+                : "text-muted-foreground hover:text-foreground border-transparent hover:border-border"
+            )}
+          >
+            <Sun className={cn("h-4 w-4", isSunlightMode && "text-amber-500 fill-amber-500")} />
+            <span className="hidden md:inline text-xs font-semibold">
+              {isSunlightMode ? "100k Lux" : t("sunlight.shortLabel", "Sunlight")}
+            </span>
+          </Button>
 
           {/* User profile / login actions */}
           <div className="ml-1 sm:ml-2 flex items-center gap-2 border-l pl-1.5 sm:pl-2">

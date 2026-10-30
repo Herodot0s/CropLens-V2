@@ -222,14 +222,14 @@ export default function HistoryPage() {
       </div>
 
       {/* Ark UI SegmentGroup Crop Filter with 48px hit areas */}
-      <Card className="border-border/80 bg-card shadow-sm p-3 sm:p-4">
+      <Card className="border-emerald-500/20 bg-card/90 dark:bg-[#09150e]/90 shadow-sm p-3 sm:p-4">
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 font-mono">
               <Filter className="h-3.5 w-3.5 text-primary" />
               <span>{t("history.filterCrop", "Crop Filter")}</span>
             </span>
-            <span className="text-[11px] text-muted-foreground">
+            <span className="text-[11px] text-muted-foreground font-mono">
               {filteredScans.length} {t("history.recordsCount", "campus diagnostic examinations")}
             </span>
           </div>
@@ -241,7 +241,7 @@ export default function HistoryPage() {
                 setSelectedCrop(details.value);
               }
             }}
-            className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full bg-secondary/30 p-1.5 rounded-xl border border-border/70"
+            className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full bg-secondary/30 dark:bg-[#070e0a]/60 p-1.5 rounded-xl border border-emerald-500/20"
           >
             <SegmentGroup.Indicator />
             {cropOptions.map((opt) => (
@@ -306,7 +306,7 @@ export default function HistoryPage() {
             return (
               <Card
                 key={scan.id}
-                className="group flex flex-col justify-between overflow-hidden hover:shadow-md transition-all border-border bg-card"
+                className="group flex flex-col justify-between overflow-hidden hover:shadow-md transition-all border-emerald-500/20 bg-card/90 dark:bg-[#09150e]/90 hover:border-emerald-500/40"
               >
                 <div>
                   {/* Thumbnail Image Container with Quick Zoom Overlay */}
@@ -440,7 +440,7 @@ export default function HistoryPage() {
         >
           <DialogBackdrop />
           <DialogPositioner className="p-3 sm:p-6 overflow-y-auto">
-            <DialogContent className="relative max-w-3xl w-full max-h-[92vh] overflow-y-auto rounded-2xl bg-card border border-border shadow-2xl p-6 space-y-5">
+            <DialogContent className="relative max-w-3xl w-full max-h-[92vh] overflow-y-auto rounded-2xl bg-card dark:bg-[#09150e] border border-emerald-500/30 shadow-2xl p-6 space-y-5">
               {/* Modal Header */}
               <div className="space-y-1.5 pr-8">
                 <div className="flex flex-wrap items-center gap-2">

@@ -9,10 +9,10 @@ export type DialogRootProps = ArkDialog.RootProps;
 export type DialogTriggerProps = ArkDialog.TriggerProps;
 export type DialogBackdropProps = ArkDialog.BackdropProps;
 export type DialogPositionerProps = ArkDialog.PositionerProps & {
-  variant?: "default" | "drawer";
+  variant?: "default" | "drawer" | "bottom-sheet";
 };
 export type DialogContentProps = ArkDialog.ContentProps & {
-  variant?: "default" | "drawer";
+  variant?: "default" | "drawer" | "bottom-sheet";
 };
 export type DialogTitleProps = ArkDialog.TitleProps;
 export type DialogDescriptionProps = ArkDialog.DescriptionProps;
@@ -52,6 +52,9 @@ const DialogPositioner = React.forwardRef<HTMLDivElement, DialogPositionerProps>
       variant === "drawer" ||
       className?.includes("justify-end") ||
       className?.includes("items-stretch");
+    const isBottomSheet =
+      variant === "bottom-sheet" ||
+      className?.includes("items-end");
 
     return (
       <ArkDialog.Positioner
@@ -60,6 +63,8 @@ const DialogPositioner = React.forwardRef<HTMLDivElement, DialogPositionerProps>
           "fixed inset-0 z-50",
           isDrawer
             ? "flex justify-end p-0 sm:p-0 overflow-hidden items-stretch"
+            : isBottomSheet
+            ? "flex items-end justify-center p-0 overflow-hidden"
             : "flex items-center justify-center p-4 sm:p-6 overflow-y-auto",
           className
         )}
@@ -74,6 +79,8 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
   ({ className, variant, children, ...props }, ref) => {
     const isDrawer =
       variant === "drawer" || className?.includes("slide-in-from-right");
+    const isBottomSheet =
+      variant === "bottom-sheet" || className?.includes("slide-in-from-bottom");
 
     return (
       <ArkDialog.Content
@@ -82,6 +89,8 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
           "relative z-50 bg-card text-card-foreground shadow-2xl focus-visible:outline-none",
           isDrawer
             ? "h-full h-[100dvh] w-full max-w-full sm:max-w-md border-l border-border p-6 flex flex-col rounded-none sm:rounded-l-2xl data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right duration-300"
+            : isBottomSheet
+            ? "w-full max-w-full rounded-t-3xl border-t border-border p-6 max-h-[88vh] overflow-y-auto data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom duration-300"
             : "w-full max-w-lg rounded-xl border border-border p-6 shadow-xl data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
           className
         )}

@@ -497,6 +497,23 @@ export const en = {
   "matrix.sporulationDesc": "Visible fruiting bodies, fungal pycnidia, or bacterial ooze",
   "matrix.leafTexture": "Leaf Texture",
   "matrix.leafTextureDesc": "Lamina surface texture (water-soaked, leathery, raised, or papery)",
+
+  // 100k-Lux Sunlight Contrast Mode & Dual-Mode Shell (Ticket #28)
+  "sunlight.toggleLabel": "Toggle Sunlight Mode",
+  "sunlight.enable": "Enable 100k-Lux Sunlight Mode",
+  "sunlight.disable": "Disable Sunlight Mode",
+  "sunlight.activeTitle": "100k-Lux Sunlight Contrast Mode Active",
+  "sunlight.inactiveTitle": "Switch to 100k-Lux Sunlight Contrast Mode",
+  "sunlight.shortLabel": "Sunlight",
+  "sunlight.description": "High-contrast borders and surfaces for outdoor direct sunlight",
+  "dock.shutter": "Camera Shutter",
+  "dock.scan": "Scan Leaf",
+  "dock.history": "History",
+  "dock.guidelines": "Guidelines",
+  "dock.desktopWorkstation": "Desktop Workstation",
+  "dock.mobileSheetTitle": "Diagnostic Outcomes & IPM Guidance",
+  "dock.viewOutcomes": "View Diagnostic Outcomes",
+  "dock.closeSheet": "Close Outcomes Sheet",
 };
 
 /**
@@ -806,6 +823,23 @@ export const fil: Record<keyof typeof en, string> = {
   "matrix.sporulationDesc": "Nakikitang amag, fungal pycnidia, o katas ng bakterya",
   "matrix.leafTexture": "Tekstura ng Dahon",
   "matrix.leafTextureDesc": "Hitsura at pakiramdam ng dahon (basa, makunat, umbok, o parang papel)",
+
+  // 100k-Lux Sunlight Contrast Mode & Dual-Mode Shell (Ticket #28)
+  "sunlight.toggleLabel": "I-toggle ang Sunlight Mode",
+  "sunlight.enable": "Paganahin ang 100k-Lux Mode ng Araw",
+  "sunlight.disable": "I-disable ang Sunlight Mode",
+  "sunlight.activeTitle": "Aktibo ang 100k-Lux Mode ng Araw",
+  "sunlight.inactiveTitle": "Lumipat sa 100k-Lux Mode ng Araw",
+  "sunlight.shortLabel": "Sikat ng Araw",
+  "sunlight.description": "Mataas na contrast na gilid at background para sa sikat ng araw",
+  "dock.shutter": "Kumuha ng Larawan",
+  "dock.scan": "I-scan ang Dahon",
+  "dock.history": "Kasaysayan",
+  "dock.guidelines": "Gabay sa Pagkuha",
+  "dock.desktopWorkstation": "Istasyon ng Trabaho sa Desktop",
+  "dock.mobileSheetTitle": "Mga Resulta ng Pagsusuri at Gabay sa IPM",
+  "dock.viewOutcomes": "Tingnan ang Resulta ng Pagsusuri",
+  "dock.closeSheet": "Isara ang Sheet ng Resulta",
 };
 
 export type TranslationKey = keyof typeof en;

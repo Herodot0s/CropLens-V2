@@ -134,6 +134,9 @@ export default function ScanPage() {
   // Prescription Card Dialog state (Ticket #20)
   const [isPrescriptionDialogOpen, setIsPrescriptionDialogOpen] = useState<boolean>(false);
 
+  // Mobile Diagnostic Outcomes Bottom Sheet state (Ticket #28)
+  const [isMobileSheetOpen, setIsMobileSheetOpen] = useState<boolean>(false);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
@@ -511,7 +514,7 @@ export default function ScanPage() {
   ];
 
   return (
-    <div className="container py-6 max-w-3xl">
+    <div className="container py-6 max-w-3xl lg:max-w-7xl mx-auto">
       {/* Header */}
       <div className="mb-6 space-y-1 text-center sm:text-left">
         <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl text-foreground">
@@ -902,17 +905,7 @@ export default function ScanPage() {
                 </div>
               )}
 
-              {/* Hardware-Accelerated Foliar Saliency HTML5 Canvas & Split-Curtain Controller (Ticket #26) */}
-              {imagePreview && (
-                <FoliarSaliencyCurtain
-                  imageUrl={imagePreview}
-                  condition={result.condition}
-                  crop={result.crop}
-                  saliencyMatrix={result.saliency_matrix}
-                />
-              )}
-
-              {/* Top-3 Differential Candidates & Metric Telemetry */}
+              {/* Top-3 Differential Candidates & Workstation Split-Plane Architecture (Ticket #28) */}
               {(() => {
                 const candidates =
                   result.top_diagnoses && result.top_diagnoses.length > 0
@@ -929,6 +922,62 @@ export default function ScanPage() {
 
                 return (
                   <div className="space-y-6">
+                    {/* Mobile Quick Trigger Bar for Bottom Sheet (<lg) */}
+                    <div className="lg:hidden flex items-center justify-between gap-3 p-3 bg-secondary/60 border border-border rounded-xl">
+                      <div className="flex items-center gap-2">
+                        <Badge variant="success" className="text-xs">
+                          {result.crop}
+                        </Badge>
+                        <span className="text-xs font-bold truncate max-w-[140px]">
+                          {result.condition}
+                        </span>
+                      </div>
+                      <Button
+                        size="sm"
+                        onClick={() => setIsMobileSheetOpen(true)}
+                        data-testid="open-mobile-sheet-trigger"
+                        className="field-touch-target min-h-[48px] gap-1.5 text-xs font-bold shrink-0"
+                      >
+                        <FileCheck2 className="h-4 w-4" />
+                        <span>{t("dock.viewOutcomes", "View Diagnostic Outcomes")}</span>
+                      </Button>
+                    </div>
+
+                    {/* Dual-Mode Workstation Split-Plane Grid (grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8) */}
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+                      {/* Left Workstation Pane (lg:col-span-6): Pinned Foliar Leaf Viewer & Saliency Slider */}
+                      <div className="lg:col-span-6 lg:sticky lg:top-20 space-y-4">
+                        {imagePreview && (
+                          <FoliarSaliencyCurtain
+                            imageUrl={imagePreview}
+                            condition={result.condition}
+                            crop={result.crop}
+                            saliencyMatrix={result.saliency_matrix}
+                          />
+                        )}
+
+                        {/* Workstation Controls below Left Pinned Leaf */}
+                        <div className="flex items-center justify-between gap-3 pt-1">
+                          <Button
+                            onClick={resetScan}
+                            variant="outline"
+                            className="flex-1 gap-2 field-touch-target min-h-[48px]"
+                          >
+                            <Camera className="h-4 w-4" />
+                            <span>{language === "fil" ? "Kumuha ng Isa Pa" : "Scan Another Leaf"}</span>
+                          </Button>
+                          <Button
+                            onClick={() => setIsPrescriptionDialogOpen(true)}
+                            className="flex-1 gap-2 bg-primary text-white hover:bg-primary/90 font-bold field-touch-target min-h-[48px]"
+                          >
+                            <FileCheck2 className="h-4 w-4" />
+                            <span>{t("rx.title", "Prescription Card")}</span>
+                          </Button>
+                        </div>
+                      </div>
+
+                      {/* Right Workstation Pane (lg:col-span-6): Telemetry, ArcMargin Meter, Symptom Matrix & Phased IPM */}
+                      <div className="lg:col-span-6 space-y-6">
                     {/* ArcMargin Delta Theta Angular Separation Meter (Ticket #27) */}
                     <div data-testid="arcmargin-telemetry-badge">
                       <ArcMarginMeter
@@ -1151,6 +1200,86 @@ export default function ScanPage() {
                       </TabsContent>
                     ))}
                   </TabsRoot>
+                      </div>
+                    </div>
+
+                    {/* Mobile PWA Ark UI Fluid Bottom Sheet for Diagnostic Outcomes (<768px) */}
+                    <DialogRoot
+                      open={isMobileSheetOpen}
+                      onOpenChange={(details) => setIsMobileSheetOpen(details.open)}
+                    >
+                      <DialogBackdrop />
+                      <DialogPositioner variant="bottom-sheet">
+                        <DialogContent
+                          variant="bottom-sheet"
+                          data-testid="mobile-bottom-sheet"
+                          className="space-y-6 max-h-[88vh] overflow-y-auto"
+                        >
+                          {/* Pull handle bar */}
+                          <div className="mx-auto w-12 h-1.5 rounded-full bg-muted-foreground/30 mb-2" />
+                          <div className="flex items-center justify-between border-b border-border pb-3">
+                            <div>
+                              <DialogTitle className="text-lg font-bold">
+                                {t("dock.mobileSheetTitle", "Diagnostic Outcomes & IPM Guidance")}
+                              </DialogTitle>
+                              <DialogDescription className="text-xs text-muted-foreground">
+                                {result.crop} &bull; {result.condition} ({formatPercent(result.confidence)})
+                              </DialogDescription>
+                            </div>
+                            <DialogCloseTrigger className="rounded-lg p-1 text-muted-foreground hover:bg-muted">
+                              <X className="h-5 w-5" />
+                            </DialogCloseTrigger>
+                          </div>
+
+                          <div className="space-y-6">
+                            <ArcMarginMeter
+                              deltaTheta={result.delta_theta}
+                              candidateA={candidates[0]}
+                              candidateB={candidates[1]}
+                            />
+
+                            <DifferentialBars
+                              candidates={candidates}
+                              selectedIndex={activeCandidateIndex}
+                              onSelectCandidate={(idx) => setActiveCandidateIndex(idx)}
+                            />
+
+                            <SymptomContrastMatrix
+                              candidates={candidates}
+                              primaryCondition={result.condition}
+                            />
+
+                            <div className="border border-border rounded-xl p-4 bg-muted/20">
+                              <PhasedRemediation
+                                remediation={candidates[activeCandidateIndex]?.remediation || result.remediation}
+                                condition={candidates[activeCandidateIndex]?.condition || result.condition}
+                                crop={result.crop}
+                              />
+                            </div>
+                          </div>
+
+                          <div className="pt-3 border-t border-border flex gap-2">
+                            <Button
+                              onClick={() => {
+                                setIsMobileSheetOpen(false);
+                                setIsPrescriptionDialogOpen(true);
+                              }}
+                              className="flex-1 field-touch-target min-h-[48px] gap-2 bg-primary text-white font-bold"
+                            >
+                              <FileCheck2 className="h-4 w-4" />
+                              <span>{t("rx.title", "Prescription Card")}</span>
+                            </Button>
+                            <Button
+                              variant="outline"
+                              onClick={() => setIsMobileSheetOpen(false)}
+                              className="field-touch-target min-h-[48px]"
+                            >
+                              {t("dock.closeSheet", "Close")}
+                            </Button>
+                          </div>
+                        </DialogContent>
+                      </DialogPositioner>
+                    </DialogRoot>
                   </div>
                 );
               })()}

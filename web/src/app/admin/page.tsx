@@ -338,7 +338,7 @@ export default function AdminDashboardPage() {
         className="w-full space-y-6"
       >
         {/* Ark UI Tabs List */}
-        <TabsList className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-1.5 bg-secondary/40 rounded-xl border border-border/80 h-auto">
+        <TabsList className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-1.5 bg-secondary/40 dark:bg-[#070e0a]/60 rounded-xl border border-emerald-500/20 h-auto">
           <TabsTrigger
             value="overview"
             className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg font-bold text-xs sm:text-sm data-[selected]:bg-card data-[selected]:text-primary data-[selected]:shadow-sm transition-all cursor-pointer"
@@ -370,9 +370,9 @@ export default function AdminDashboardPage() {
         <TabsContent value="overview" className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {/* Metric 1: Total Scans */}
-            <Card className="border-border shadow-sm p-4 space-y-2">
+            <Card className="border-emerald-500/20 bg-card/90 dark:bg-[#09150e]/90 shadow-sm hover:border-emerald-500/40 transition-all p-4 space-y-2">
               <div className="flex items-center justify-between text-muted-foreground">
-                <span className="text-xs font-bold uppercase tracking-wider">
+                <span className="text-xs font-bold uppercase tracking-wider font-mono">
                   {t("admin.totalScans", "Total Foliar Scans")}
                 </span>
                 <Activity className="h-4 w-4 text-primary" />
@@ -386,9 +386,9 @@ export default function AdminDashboardPage() {
             </Card>
 
             {/* Metric 2: Verifier Escalation Rate */}
-            <Card className="border-border shadow-sm p-4 space-y-2">
+            <Card className="border-emerald-500/20 bg-card/90 dark:bg-[#09150e]/90 shadow-sm hover:border-emerald-500/40 transition-all p-4 space-y-2">
               <div className="flex items-center justify-between text-muted-foreground">
-                <span className="text-xs font-bold uppercase tracking-wider">
+                <span className="text-xs font-bold uppercase tracking-wider font-mono">
                   {t("admin.verifierEscalation", "Verifier Escalation Rate")}
                 </span>
                 <Sparkles className="h-4 w-4 text-teal-600" />
@@ -405,9 +405,9 @@ export default function AdminDashboardPage() {
             </Card>
 
             {/* Metric 3: Outbreak Alerts */}
-            <Card className="border-border shadow-sm p-4 space-y-2">
+            <Card className="border-emerald-500/20 bg-card/90 dark:bg-[#09150e]/90 shadow-sm hover:border-emerald-500/40 transition-all p-4 space-y-2">
               <div className="flex items-center justify-between text-muted-foreground">
-                <span className="text-xs font-bold uppercase tracking-wider">
+                <span className="text-xs font-bold uppercase tracking-wider font-mono">
                   {t("admin.outbreakAlerts", "Outbreak Alerts")}
                 </span>
                 <AlertTriangle className="h-4 w-4 text-amber-500" />
@@ -417,11 +417,11 @@ export default function AdminDashboardPage() {
                   {computedMetrics.outbreakAlerts}
                 </span>
                 {computedMetrics.outbreakAlerts > 0 ? (
-                  <Badge variant="warning" className="text-[10px]">
+                  <Badge variant="warning" className="text-[10px] font-mono">
                     Active Surveillance
                   </Badge>
                 ) : (
-                  <Badge variant="success" className="text-[10px]">
+                  <Badge variant="success" className="text-[10px] font-mono">
                     Plots Nominal
                   </Badge>
                 )}
@@ -435,14 +435,14 @@ export default function AdminDashboardPage() {
             </Card>
 
             {/* Metric 4: Average Latency */}
-            <Card className="border-border shadow-sm p-4 space-y-2">
+            <Card className="border-emerald-500/20 bg-card/90 dark:bg-[#09150e]/90 shadow-sm hover:border-emerald-500/40 transition-all p-4 space-y-2">
               <div className="flex items-center justify-between text-muted-foreground">
-                <span className="text-xs font-bold uppercase tracking-wider">
+                <span className="text-xs font-bold uppercase tracking-wider font-mono">
                   {t("admin.avgLatency", "Average Latency")}
                 </span>
                 <Gauge className="h-4 w-4 text-emerald-600" />
               </div>
-              <div className="text-2xl font-black text-foreground tabular-nums">
+              <div className="text-2xl font-black text-foreground tabular-nums font-mono">
                 {computedMetrics.avgLatencyMs.toFixed(1)} ms
               </div>
               <p className="text-[11px] text-muted-foreground">
@@ -456,7 +456,7 @@ export default function AdminDashboardPage() {
 
           {/* Secondary Metrics / Farm Handler Summary */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Card className="border-border shadow-sm p-4 flex items-center gap-4">
+            <Card className="border-emerald-500/20 bg-card/90 dark:bg-[#09150e]/90 shadow-sm p-4 flex items-center gap-4">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary shrink-0">
                 <Users className="h-6 w-6" />
               </div>
@@ -476,7 +476,7 @@ export default function AdminDashboardPage() {
               </div>
             </Card>
 
-            <Card className="border-border shadow-sm p-4 flex items-center gap-4">
+            <Card className="border-emerald-500/20 bg-card/90 dark:bg-[#09150e]/90 shadow-sm p-4 flex items-center gap-4">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-500/10 text-teal-600 shrink-0">
                 <ShieldCheck className="h-6 w-6" />
               </div>
@@ -518,7 +518,7 @@ export default function AdminDashboardPage() {
         <TabsContent value="distribution" className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Scans by Crop Species */}
-            <Card className="border-border shadow-sm">
+            <Card className="border-emerald-500/20 bg-card/90 dark:bg-[#09150e]/90 shadow-sm">
               <CardHeader className="p-5 pb-3">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <Leaf className="h-4 w-4 text-primary" />
@@ -557,7 +557,7 @@ export default function AdminDashboardPage() {
             </Card>
 
             {/* Prevalent Foliar Pathologies */}
-            <Card className="border-border shadow-sm">
+            <Card className="border-emerald-500/20 bg-card/90 dark:bg-[#09150e]/90 shadow-sm">
               <CardHeader className="p-5 pb-3">
                 <CardTitle className="text-sm font-semibold flex items-center gap-2">
                   <AlertTriangle className="h-4 w-4 text-amber-500" />
@@ -614,7 +614,7 @@ export default function AdminDashboardPage() {
         {/* Tab 3: Diagnostic Records Tab (Table of Campus Scans + Filter) */}
         {/* ============================================================== */}
         <TabsContent value="records" className="space-y-4">
-          <Card className="border-border shadow-sm">
+          <Card className="border-emerald-500/20 bg-card/90 dark:bg-[#09150e]/90 shadow-sm">
             <CardHeader className="p-4 pb-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
