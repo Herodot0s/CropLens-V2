@@ -1,0 +1,3 @@
+# Hierarchical Crop Gating with Dual-Mode Selection
+
+Foliar pathology symptoms across distinct Solanaceae and Malvaceae crops (Okra, Tomato, Eggplant) occasionally exhibit visual symptom overlap (such as general chlorotic spotting or necrotic margins), risking erroneous cross-species diagnosis. We decided to implement Hierarchical Crop Gating where diagnostic class candidate selection is conditioned on crop taxonomy. The system operates in dual mode: the local vision backbone automatically predicts the crop identity from foliage characteristics to gate candidates, while the mobile client allows farmers to optionally pre-select the observed crop to enforce a hard taxonomic boundary and eliminate 100% of cross-crop misclassification.

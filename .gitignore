@@ -1,0 +1,34 @@
+# Environment and Secrets
+.env
+.env.local
+*.env
+
+# Python & Pytest
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+pytest-cache-files-*/
+tests/_test_scratch/
+
+# Model Checkpoints and Large Artifacts
+*.pth
+*.pt
+*.onnx
+
+# OS files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+
+# Large datasets & local test directories
+Datasets/
+IPT2 CropLens - Documentation Sample/
+Internet Images test/
+
+# Frontend dependencies and build caches
+web/node_modules/
+web/.next/
+web/out/

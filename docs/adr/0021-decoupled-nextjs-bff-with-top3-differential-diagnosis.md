@@ -1,0 +1,3 @@
+# Decoupled Next.js BFF Architecture with Top-3 Differential Diagnosis and Prisma
+
+Host-constrained serverless deployment (Vercel) cannot bundle heavy deep learning frameworks (PyTorch 343MB artifact), while field agricultural diagnostics require rich UI interactivity and secure telemetry. We decided to decouple the architecture into a Next.js 14 App Router frontend with Prisma ORM on Vercel and a dedicated Python FastAPI model inference backend. The Next.js BFF orchestrates leaf scan ingestion, forwards images to FastAPI, archives imagery and scan logs to Supabase Storage and PostgreSQL, and serves interactive Top-3 Differential Diagnosis candidate selection with localized Philippine IPM remediation tiers.

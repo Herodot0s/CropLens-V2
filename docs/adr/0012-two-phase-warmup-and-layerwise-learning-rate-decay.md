@@ -1,0 +1,3 @@
+# Two-Phase Warmup with Layer-Wise Learning Rate Decay
+
+Direct end-to-end training of an 86M vision transformer backbone with a randomly initialized classifier head risks corrupting general visual features learned on 1.6 billion images. We decided to implement a 2-epoch head-only warmup followed by an 8-epoch fine-tuning stage with 4-stage Layer-wise Learning Rate Decay (decay factor $\lambda = 0.75$) across transformer blocks 8 through 11 and Cosine Annealing. This stabilizes initial metric head alignment while permitting deep layers to adapt to fine-grained foliar patterns without destabilizing base representations.

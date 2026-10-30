@@ -1,0 +1,212 @@
+"""
+server.py - Unified FastAPI Diagnostic Service
+CropLens V2 - Mobile-Friendly Foliar Pathology Diagnostic System
+ADR-0006, ADR-0011, ADR-0018, ADR-0019
+"""
+
+import io
+import os
+from pathlib import Path
+from typing import Dict, Any, Optional, List
+from PIL import Image, UnidentifiedImageError
+from pydantic import BaseModel, Field
+from fastapi import FastAPI, UploadFile, File, Form, Request, HTTPException, status
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+
+from diagnostic_engine import FoliarDiagnosticEngine
+from verifier import CloudVisionVerifier, GeminiVisionVerifier
+
+
+class RemediationPlan(BaseModel):
+    cultural: str
+    organic: str
+    chemical: str
+
+
+class DiagnosticCandidate(BaseModel):
+    crop: str
+    condition: str
+    vernacular_name: str
+    confidence: float
+    remediation: RemediationPlan
+
+
+class DiagnosticResponse(BaseModel):
+    crop: str
+    condition: str
+    vernacular_name: str
+    confidence: float
+    is_ood: bool
+    remediation: RemediationPlan
+    verifier_used: bool = False
+    verification_status: str = "local_resolved"
+    diagnostic_rationale: Optional[str] = None
+    top_diagnoses: List[DiagnosticCandidate] = Field(default_factory=list)
+
+
+class HealthResponse(BaseModel):
+    status: str
+    model_ready: bool
+    device: str
+    classes_loaded: int
+    artifact_path: str
+
+
+ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
+
+
+def create_app(
+    artifact_path: str = "croplens_dinov3_vitb16_512.pt",
+    advisories_path: str = "advisories.json",
+    ood_threshold: float = 0.50,
+    device: str = "cpu",
+    static_dir: str = "static",
+    verifier: Optional[CloudVisionVerifier] = None,
+    cascade_threshold: float = 0.75,
+) -> FastAPI:
+    app = FastAPI(
+        title="CropLens V2 Diagnostic API",
+        version="2.0.0",
+        description="Foliar pathology diagnostic API for smallholder vegetable crops (Okra, Tomato, Eggplant)",
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    # Auto-instantiate GeminiVisionVerifier if GEMINI_API_KEY is present in env and verifier not supplied
+    if verifier is None and os.environ.get("GEMINI_API_KEY"):
+        try:
+            verifier = GeminiVisionVerifier()
+            print("Server auto-instantiated GeminiVisionVerifier from GEMINI_API_KEY")
+        except Exception as e:
+            print(f"Warning: Failed to auto-instantiate GeminiVisionVerifier: {e}")
+            verifier = None
+
+    # Initialize diagnostic engine
+    engine: Optional[FoliarDiagnosticEngine] = None
+    try:
+        if Path(artifact_path).exists() and Path(advisories_path).exists():
+            engine = FoliarDiagnosticEngine(
+                artifact_path=artifact_path,
+                advisories_path=advisories_path,
+                ood_threshold=ood_threshold,
+                device=device,
+                verifier=verifier,
+                cascade_threshold=cascade_threshold,
+            )
+            print(f"Server initialized with artifact: {artifact_path}")
+        else:
+            print("Warning: Artifact or advisories not found during startup. Operating in standby.")
+    except Exception as e:
+        print(f"Warning: Failed to initialize diagnostic engine: {e}")
+
+    app.state.engine = engine
+    app.state.artifact_path = artifact_path
+    app.state.device = device
+    app.state.verifier = verifier
+
+    @app.get("/api/health", response_model=HealthResponse)
+    async def health_check():
+        eng: Optional[FoliarDiagnosticEngine] = app.state.engine
+        model_ready = eng is not None
+        classes_count = len(eng.classes_advisories) if eng else 0
+        return HealthResponse(
+            status="ok" if model_ready else "standby",
+            model_ready=model_ready,
+            device=app.state.device,
+            classes_loaded=classes_count,
+            artifact_path=app.state.artifact_path,
+        )
+
+    @app.post("/api/predict", response_model=DiagnosticResponse)
+    async def predict_foliar_disease(
+        request: Request,
+        file: UploadFile = File(...),
+        crop: Optional[str] = Form(None),
+    ):
+        eng: Optional[FoliarDiagnosticEngine] = app.state.engine
+        if eng is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Diagnostic model artifact not loaded. Service unavailable.",
+            )
+
+        # Extract crop from multipart form-data or query string (Ticket 11)
+        raw_crop = crop if (crop is not None and crop.strip() != "") else request.query_params.get("crop")
+        selected_crop: Optional[str] = None
+        if raw_crop:
+            c_clean = raw_crop.strip().lower()
+            if c_clean in ("", "auto", "none", "awtomatiko"):
+                selected_crop = "auto"
+            else:
+                crop_alias = {
+                    "tomato": "Tomato",
+                    "kamatis": "Tomato",
+                    "eggplant": "Eggplant",
+                    "talong": "Eggplant",
+                    "okra": "Okra",
+                }
+                selected_crop = crop_alias.get(c_clean, raw_crop.strip())
+
+        # 1. Filename validation
+        filename = file.filename or ""
+        ext = Path(filename).suffix.lower()
+        if ext and ext not in ALLOWED_IMAGE_EXTENSIONS:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail=f"Unsupported file format '{ext}'. Allowed extensions: {sorted(ALLOWED_IMAGE_EXTENSIONS)}",
+            )
+
+        # 2. Content-Type and payload reading
+        contents = await file.read()
+        if not contents or len(contents) == 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Empty upload: image payload contains 0 bytes.",
+            )
+
+        # 3. Image validation and decompression
+        try:
+            image = Image.open(io.BytesIO(contents))
+            image.verify()  # verify integrity
+            # Reopen after verify
+            image = Image.open(io.BytesIO(contents))
+            image.load()
+        except Exception:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid or corrupted image file. Please provide a valid JPEG or PNG.",
+            )
+
+        # 4. Ingestion conforming to client compression contract (ADR-0006)
+        # Client downsizes captures up to 768px. Server passes raw bytes to engine (ADR-0019, Ticket 11)
+        try:
+            diagnosis = eng.diagnose(contents, crop_context=selected_crop)
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Inference failure: {str(e)}",
+            )
+
+        return DiagnosticResponse(**diagnosis)
+
+    # Mount static assets for unified hosting (ADR-0018)
+    static_path = Path(static_dir)
+    if static_path.exists():
+        app.mount("/", StaticFiles(directory=str(static_path), html=True), name="static")
+
+    return app
+
+
+app = create_app()
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("server:app", host="0.0.0.0", port=8000, reload=False)

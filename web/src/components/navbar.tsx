@@ -1,0 +1,179 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import { Button } from "./ui/button";
+import { Badge } from "./ui/badge";
+import { Sprout, History, LayoutDashboard, LogIn, LogOut, Camera, Shield } from "lucide-react";
+
+interface UserProfile {
+  id: string;
+  email: string;
+  fullName?: string;
+  role: "urban_farmer" | "admin";
+}
+
+export function Navbar() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadUser() {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) {
+          // Fetch profile
+          const res = await fetch("/api/auth/profile", {
+            headers: {
+              Authorization: `Bearer ${session.access_token}`,
+            },
+          });
+          if (res.ok) {
+            const data = await res.json();
+            setProfile(data.profile);
+          } else {
+            // Fallback from session metadata
+            setProfile({
+              id: session.user.id,
+              email: session.user.email || "",
+              fullName: session.user.user_metadata?.full_name,
+              role: session.user.user_metadata?.role === "admin" ? "admin" : "urban_farmer",
+            });
+          }
+        } else {
+          setProfile(null);
+        }
+      } catch (err) {
+        console.error("Auth state load failed:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadUser();
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        if (!session) {
+          setProfile(null);
+        } else {
+          loadUser();
+        }
+      }
+    );
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  const handleSignOut = async () => {
+    await supabase.auth.signOut();
+    setProfile(null);
+    router.push("/auth/login");
+    router.refresh();
+  };
+
+  return (
+    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <div className="container flex h-16 items-center justify-between">
+        {/* Brand */}
+        <Link href="/" className="flex items-center gap-2.5 font-bold tracking-tight">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+            <Sprout className="h-5 w-5" />
+          </div>
+          <div className="flex flex-col">
+            <span className="text-base font-extrabold leading-none tracking-tight text-foreground">
+              CropLens <span className="text-primary font-bold">V2</span>
+            </span>
+            <span className="text-[10px] text-muted-foreground font-medium">
+              QCU Urban Farming Diagnostic
+            </span>
+          </div>
+        </Link>
+
+        {/* Navigation links */}
+        <nav className="flex items-center gap-1 sm:gap-2">
+          <Link href="/scan">
+            <Button
+              variant={pathname === "/scan" ? "default" : "ghost"}
+              size="sm"
+              className="gap-1.5"
+            >
+              <Camera className="h-4 w-4" />
+              <span className="hidden sm:inline">Scan Leaf</span>
+            </Button>
+          </Link>
+
+          <Link href="/history">
+            <Button
+              variant={pathname === "/history" ? "default" : "ghost"}
+              size="sm"
+              className="gap-1.5"
+            >
+              <History className="h-4 w-4" />
+              <span className="hidden sm:inline">History</span>
+            </Button>
+          </Link>
+
+          {profile?.role === "admin" && (
+            <Link href="/admin">
+              <Button
+                variant={pathname === "/admin" ? "default" : "ghost"}
+                size="sm"
+                className="gap-1.5 border border-primary/20 bg-primary/10 text-primary hover:bg-primary/20"
+              >
+                <LayoutDashboard className="h-4 w-4" />
+                <span className="hidden sm:inline">Admin</span>
+              </Button>
+            </Link>
+          )}
+
+          {/* User profile / login actions */}
+          <div className="ml-2 flex items-center gap-2 border-l pl-2">
+            {!loading && profile ? (
+              <div className="flex items-center gap-2">
+                <div className="hidden flex-col items-end sm:flex">
+                  <span className="text-xs font-semibold leading-none">
+                    {profile.fullName || profile.email.split("@")[0]}
+                  </span>
+                  <div className="mt-1 flex items-center gap-1">
+                    {profile.role === "admin" ? (
+                      <Badge variant="success" className="text-[10px] py-0 px-1.5 flex gap-0.5 items-center">
+                        <Shield className="h-2.5 w-2.5" /> Admin
+                      </Badge>
+                    ) : (
+                      <Badge variant="secondary" className="text-[10px] py-0 px-1.5">
+                        Urban Farmer
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleSignOut}
+                  title="Sign out"
+                  className="text-muted-foreground hover:text-destructive"
+                >
+                  <LogOut className="h-4 w-4" />
+                </Button>
+              </div>
+            ) : !loading ? (
+              <Link href="/auth/login">
+                <Button variant="outline" size="sm" className="gap-1.5">
+                  <LogIn className="h-4 w-4" />
+                  <span>Sign In</span>
+                </Button>
+              </Link>
+            ) : null}
+          </div>
+        </nav>
+      </div>
+    </header>
+  );
+}

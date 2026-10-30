@@ -1,0 +1,3 @@
+# DINOv3 Parameter Unfreezing with Ampere Mixed Precision
+
+Fine-tuning an 86M parameter DINOv3 ViT-B/16 on an 8GB RTX 3070 requires balancing gradient representation capacity against CUDA out-of-memory limits. We decided to freeze the patch embedding and lower transformer blocks while fine-tuning the upper transformer blocks (top 4 to top 6 blocks) and classification head using BF16 autocast and TF32 tensor operations at higher input resolution (384×384 to 512×512 via 2D RoPE interpolation). This maximizes transfer learning on micro-lesion visual features while utilizing available VRAM without risk of gradient memory exhaustion.

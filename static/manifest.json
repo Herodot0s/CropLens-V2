@@ -1,0 +1,22 @@
+{
+  "name": "CropLens V2 - Foliar Pathology Diagnostic",
+  "short_name": "CropLens",
+  "description": "Mobile-friendly foliar pathology diagnostic system for Philippine smallholder vegetable crops (Okra, Tomato, Eggplant)",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1b4332",
+  "theme_color": "#2d6a4f",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,254 @@
+{
+  "classes": {
+    "0": {
+      "crop": "Eggplant",
+      "condition": "Aphids",
+      "vernacular_name": "Halamanong Kuto / Aphids ng Talong",
+      "remediation": {
+        "cultural": "Inspect undersides of leaves weekly; wash foliage with strong water jets; prune heavily infested leaves.",
+        "organic": "Spray neem oil solution (5ml/L) or botanical chili-garlic extract during early morning.",
+        "chemical": "Apply DA-registered selective systemic insecticides (e.g., imidacloprid or acetamiprid) if pest threshold exceeds 10 per leaf."
+      }
+    },
+    "1": {
+      "crop": "Eggplant",
+      "condition": "Cercospora Leaf Spot",
+      "vernacular_name": "Batik sa Dahon ng Talong (Cercospora)",
+      "remediation": {
+        "cultural": "Practice crop rotation with non-solanaceous crops; maintain wide plant spacing for airflow; burn crop residues after harvest.",
+        "organic": "Apply copper fungicide or sulfur dusting preventively during cloudy, humid weather.",
+        "chemical": "Spray registered fungicides containing azoxystrobin or mancozeb according to Philippine DA label rates."
+      }
+    },
+    "2": {
+      "crop": "Eggplant",
+      "condition": "Flea Beetles",
+      "vernacular_name": "Luksong Hanip / Flea Beetle ng Talong",
+      "remediation": {
+        "cultural": "Use row covers during seedling stage; clear weeds and solanaceous wild hosts around field margins.",
+        "organic": "Apply diatomaceous earth around plant bases or spray pyrethrum extract.",
+        "chemical": "Use DA-approved contact insecticides such as cypermethrin or deltamethrin if foliar shot-hole damage threatens yield."
+      }
+    },
+    "3": {
+      "crop": "Eggplant",
+      "condition": "Fresh Eggplant Leaf",
+      "vernacular_name": "Malusog na Dahon ng Talong (Healthy)",
+      "remediation": {
+        "cultural": "Maintain regular irrigation, balanced basal fertilization, and weekly field sanitation.",
+        "organic": "Apply fermented plant juice (FPJ) or compost tea to sustain vigorous foliar immunity.",
+        "chemical": "No chemical application required. Continue routine IPM monitoring."
+      }
+    },
+    "4": {
+      "crop": "Eggplant",
+      "condition": "Leaf Wilt",
+      "vernacular_name": "Lanta ng Dahon / Bacterial Wilt ng Talong",
+      "remediation": {
+        "cultural": "Rogue out and destroy wilted plants immediately; avoid waterlogging; solarize beds before transplanting.",
+        "organic": "Drench root zones with beneficial Trichoderma harzianum or Bacillus subtilis inoculants.",
+        "chemical": "No curative chemical spray exists for vascular wilt; use DA-certified resistant varieties and sanitize tools with bleach."
+      }
+    },
+    "5": {
+      "crop": "Eggplant",
+      "condition": "Phytophthora Blight",
+      "vernacular_name": "Blight ng Talong (Phytophthora)",
+      "remediation": {
+        "cultural": "Raise planting beds; avoid furrow flooding; mulch with dry rice straw to prevent rain-splash transmission.",
+        "organic": "Spray Bordeaux mixture or copper octanoate at the first sign of dark water-soaked lesions.",
+        "chemical": "Apply metalaxyl + mancozeb or dimethomorph fungicides in rotation to prevent resistance."
+      }
+    },
+    "6": {
+      "crop": "Eggplant",
+      "condition": "Powdery Mildew",
+      "vernacular_name": "Puting Amag sa Dahon ng Talong (Powdery Mildew)",
+      "remediation": {
+        "cultural": "Thin out dense canopy for sun penetration; avoid excessive high-nitrogen fertilizers that promote lush susceptible growth.",
+        "organic": "Spray potassium bicarbonate or baking soda solution (5g/L) mixed with horticultural oil.",
+        "chemical": "Apply tebuconazole or sulfur-based fungicides when white powdery patches first appear."
+      }
+    },
+    "7": {
+      "crop": "Eggplant",
+      "condition": "Tobacco Mosaic Virus",
+      "vernacular_name": "Mosaikong Sakit ng Talong (TMV)",
+      "remediation": {
+        "cultural": "Disinfect pruning shears and hands with milk or soap; strictly prohibit smoking near crops; rogue infected plants.",
+        "organic": "Apply reflective silver mulches to repel potential sap-feeding vectors.",
+        "chemical": "No chemical cure for viral infections; manage vector populations and plant certified virus-free seeds."
+      }
+    },
+    "8": {
+      "crop": "Okra",
+      "condition": "Alternaria Leaf Spot",
+      "vernacular_name": "Alternaria Batik sa Okra",
+      "remediation": {
+        "cultural": "Remove lower diseased foliage; avoid overhead watering; rotate with legumes or sweet corn.",
+        "organic": "Spray copper oxychloride or bio-fungicide Bacillus amyloliquefaciens.",
+        "chemical": "Use DA-registered chlorothalonil or difenoconazole according to pre-harvest intervals."
+      }
+    },
+    "9": {
+      "crop": "Okra",
+      "condition": "Cercospora Leaf Spot",
+      "vernacular_name": "Cercospora Patse sa Dahon ng Okra",
+      "remediation": {
+        "cultural": "Collect and compost or burn fallen infected leaves; optimize plant density for morning dew drying.",
+        "organic": "Apply neem seed extract or preventive copper hydroxide.",
+        "chemical": "Apply mancozeb or propiconazole at canopy closure if spore lesions spread upward."
+      }
+    },
+    "10": {
+      "crop": "Okra",
+      "condition": "Downy Mildew",
+      "vernacular_name": "Kuping Amag / Downy Mildew sa Okra",
+      "remediation": {
+        "cultural": "Ensure well-drained soil; orient crop rows with prevailing wind; eliminate volunteer okra and malvaceous weeds.",
+        "organic": "Spray bio-fungicides or aerated compost tea; prune lower branches touching wet soil.",
+        "chemical": "Apply systemic oomycete-targeted fungicides such as metalaxyl or fosetyl-aluminum."
+      }
+    },
+    "11": {
+      "crop": "Okra",
+      "condition": "Healthy",
+      "vernacular_name": "Malusog na Dahon ng Okra (Healthy)",
+      "remediation": {
+        "cultural": "Provide balanced 14-14-14 NPK nutrition, deep root watering, and clean cultivation.",
+        "organic": "Apply vermicompost and indigenous microorganism (IMO) soil amendments.",
+        "chemical": "No chemical treatment required; sustain preventive IPM scouting."
+      }
+    },
+    "12": {
+      "crop": "Okra",
+      "condition": "Leaf Curly Virus",
+      "vernacular_name": "Kulot sa Okra / Okra Leaf Curl Virus",
+      "remediation": {
+        "cultural": "Erect yellow sticky traps around perimeter to monitor whiteflies; rogue diseased plants within 24 hours.",
+        "organic": "Spray botanical soap or neem oil to suppress Bemisia tabaci whitefly vector colonies.",
+        "chemical": "Apply DA-registered neonicotinoids or thiamethoxam during early vegetative growth to prevent vector transmission."
+      }
+    },
+    "13": {
+      "crop": "Okra",
+      "condition": "Phyllosticta Leaf Spot",
+      "vernacular_name": "Phyllosticta Batik ng Okra",
+      "remediation": {
+        "cultural": "Maintain adequate field aeration; sanitize farm implements; practice 2-year non-host crop rotation.",
+        "organic": "Spray copper-based organic formulations before monsoon rains.",
+        "chemical": "Apply protective contact fungicides such as mancozeb or captan."
+      }
+    },
+    "14": {
+      "crop": "Tomato",
+      "condition": "Bacterial Spot",
+      "vernacular_name": "Bakteryal na Batik / Patse ng Kamatis",
+      "remediation": {
+        "cultural": "Prune and bury severely infected lower leaves; avoid overhead sprinkler irrigation; sanitize trellises.",
+        "organic": "Apply copper hydroxide / copper sulfate sprays early in the morning.",
+        "chemical": "Use DA-registered copper + mancozeb combination sprays or bactericides if canopy infection exceeds threshold."
+      }
+    },
+    "15": {
+      "crop": "Tomato",
+      "condition": "Early Blight",
+      "vernacular_name": "Maagang Salot / Early Blight ng Kamatis (Alternaria)",
+      "remediation": {
+        "cultural": "Stake tomato vines off the ground; mulch bed surface with rice straw; strip lower 30cm of foliage.",
+        "organic": "Apply preventive Bacillus subtilis or copper soap sprays.",
+        "chemical": "Rotate azoxystrobin, difenoconazole, and mancozeb to prevent fungal resistance."
+      }
+    },
+    "16": {
+      "crop": "Tomato",
+      "condition": "Healthy",
+      "vernacular_name": "Malusog na Dahon ng Kamatis (Healthy)",
+      "remediation": {
+        "cultural": "Maintain drip irrigation, calcium-rich fertilizing to avoid blossom end issues, and staking.",
+        "organic": "Apply seaweed foliar sprays and fermented fruit juice (FFJ).",
+        "chemical": "No chemical intervention needed. Monitor regularly."
+      }
+    },
+    "17": {
+      "crop": "Tomato",
+      "condition": "Late Blight",
+      "vernacular_name": "Huling Salot / Late Blight ng Kamatis (Phytophthora infestans)",
+      "remediation": {
+        "cultural": "Avoid planting adjacent to potato fields; destroy infected tomato culls; provide maximum ventilation in wet weather.",
+        "organic": "Apply copper sulfate or copper octanoate preventively before cool foggy mornings.",
+        "chemical": "Immediately apply systemic fungicides like cymoxanil, dimethomorph, or metalaxyl upon symptom detection."
+      }
+    },
+    "18": {
+      "crop": "Tomato",
+      "condition": "Leaf Mold",
+      "vernacular_name": "Amag sa Dahon ng Kamatis (Passalora fulva)",
+      "remediation": {
+        "cultural": "Ventilate greenhouses and open field rows; keep relative humidity below 85%; drip-irrigate.",
+        "organic": "Spray potassium bicarbonate or sulfur sprays on both upper and lower leaf surfaces.",
+        "chemical": "Apply DA-registered fungicides like chlorothalonil or thiophanate-methyl."
+      }
+    },
+    "19": {
+      "crop": "Tomato",
+      "condition": "Mosaic Virus",
+      "vernacular_name": "Mosaikong Sakit ng Kamatis (ToMV)",
+      "remediation": {
+        "cultural": "Wash hands and tools in skim milk or trisodium phosphate; destroy infected plants; isolate from tobacco.",
+        "organic": "Maintain reflective mulches to deter aphid vectors.",
+        "chemical": "No curative chemical treatment exists; control insect vectors with registered insecticides."
+      }
+    },
+    "20": {
+      "crop": "Tomato",
+      "condition": "Septoria Leaf Spot",
+      "vernacular_name": "Septoria Batik sa Dahon ng Kamatis",
+      "remediation": {
+        "cultural": "Never work in wet tomato plots; pick off bottom infected leaves promptly; rotate fields for at least 2 seasons.",
+        "organic": "Apply bio-rational copper fungicides or bio-fungicide Serenade (Bacillus subtilis).",
+        "chemical": "Spray chlorothalonil or tebuconazole immediately after spotting circular lesions with dark pycnidia centers."
+      }
+    },
+    "21": {
+      "crop": "Tomato",
+      "condition": "Spider Mites",
+      "vernacular_name": "Gagamba-gagambahan / Spider Mites ng Kamatis",
+      "remediation": {
+        "cultural": "Keep roads and field borders moist to reduce dust; preserve natural predatory mites; remove heavily webbed leaves.",
+        "organic": "Spray insecticidal soap, mineral horticultural oil, or rosemary-based miticide.",
+        "chemical": "Apply DA-registered acaricides such as abamectin or spirotetramat targeting undersides of foliage."
+      }
+    },
+    "22": {
+      "crop": "Tomato",
+      "condition": "Target Spot",
+      "vernacular_name": "Target Spot ng Kamatis (Corynespora)",
+      "remediation": {
+        "cultural": "Ensure good row spacing; prune suckers to promote air circulation; avoid excessive overhead nitrogen.",
+        "organic": "Apply copper-based fungicides or Trichoderma foliar sprays.",
+        "chemical": "Spray pyraclostrobin, boscalid, or fluopyram according to recommended label intervals."
+      }
+    },
+    "23": {
+      "crop": "Tomato",
+      "condition": "Yellow Leaf Curl Virus",
+      "vernacular_name": "Dilaw na Kulot ng Kamatis (TYLCV)",
+      "remediation": {
+        "cultural": "Install 50-mesh insect-proof netting in seedling nurseries; eliminate weed hosts; rogue infected plants.",
+        "organic": "Apply neem-based formulations and yellow sticky cards to control whitefly vector (Bemisia tabaci).",
+        "chemical": "Apply systemic insecticides (e.g. dinotefuran, cyantraniliprole) during initial transplanting."
+      }
+    }
+  },
+  "ood_recapture": {
+    "crop": "Unknown",
+    "condition": "Out of Distribution / Non-Target Foliage",
+    "vernacular_name": "Hindi Makilalang Dahon o Bagay",
+    "remediation": {
+      "cultural": "Ensure the camera is focused directly on a single leaf of Okra, Tomato, or Eggplant in good daylight.",
+      "organic": "Recapture photo filling at least 60% of the frame with the leaf blade without finger or tool occlusions.",
+      "chemical": "Avoid photographing soil, weeds, background flora, or heavily shadowed foliage."
+    }
+  }
+}

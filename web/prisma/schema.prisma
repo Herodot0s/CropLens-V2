@@ -1,0 +1,48 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Profile {
+  id        String   @id // Corresponds to Supabase auth.users.id (UUID)
+  email     String   @unique
+  fullName  String?  @map("full_name")
+  role      String   @default("urban_farmer") // "urban_farmer" | "admin"
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  scans     DiagnosticScan[]
+
+  @@map("profiles")
+}
+
+model DiagnosticScan {
+  id                  String   @id @default(uuid())
+  userId              String   @map("user_id")
+  user                Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  imageUrl            String   @map("image_url")
+  storagePath         String?  @map("storage_path")
+  cropContext         String   @default("auto") @map("crop_context")
+  predictedCrop       String   @map("predicted_crop")
+  predictedCondition  String   @map("predicted_condition")
+  vernacularName      String?  @map("vernacular_name")
+  confidence          Float
+  isOod               Boolean  @default(false) @map("is_ood")
+  topDiagnoses        Json     @map("top_diagnoses") // Top-3 candidates with confidences and remediation tiers
+  remediation         Json     // Cultural, Organic, Chemical remediation protocol
+  verifierUsed        Boolean  @default(false) @map("verifier_used")
+  verificationStatus  String   @default("local_resolved") @map("verification_status")
+  diagnosticRationale String?  @map("diagnostic_rationale")
+  createdAt           DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([predictedCrop])
+  @@index([createdAt])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("diagnostic_scans")
+}

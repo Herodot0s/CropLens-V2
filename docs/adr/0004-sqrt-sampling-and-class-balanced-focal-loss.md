@@ -1,0 +1,3 @@
+# Square-Root Sampling and Class-Balanced Focal Loss
+
+The raw image distribution exhibits severe class imbalance exceeding 30:1 between Tomato (~29k images) and minority Okra/Eggplant classes (~85–200 images). We decided to combine square-root class frequency sampling ($p_y \propto \sqrt{N_y}$) with Class-Balanced Focal Loss ($\gamma = 2.0, \beta = 0.999$) and a normalized cosine classifier head. Naive oversampling overfits scarce minority samples while standard cross-entropy starves minority gradients, whereas square-root sampling and focal weighting stabilize gradient contributions across all classes.

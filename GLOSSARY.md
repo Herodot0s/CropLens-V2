@@ -1,0 +1,113 @@
+# CropLens V2 Domain Glossary
+
+CropLens V2 is a diagnostic vision system for identifying foliar diseases and pest damage in smallholder vegetable crops (Okra, Tomato, Eggplant) in the Philippines.
+
+## Language
+
+**Foliar Condition**:
+A distinct pathological disease or pest-induced symptom expressed directly on the leaf blade, petiole, or foliar margin.
+_Avoid_: Plant defect, fruit rot, crop symptom
+
+**Foliar Pathology**:
+The classification boundary restricting diagnostic visual inspection strictly to vegetative leaf tissue while excluding reproductive fruit and floral organs.
+_Avoid_: Whole-plant pathology, agronomic grading
+
+**Pest Damage**:
+Visible structural feeding damage, chlorotic stippling, or clustered colonies produced by foliar arthropod pests on the leaf surface.
+_Avoid_: Pest infestation, bug damage, insect infection
+
+**Diagnostic Class**:
+A mutually exclusive, discrete label representing a specific crop-condition combination within the classification taxonomy.
+_Avoid_: Category, disease label, folder tag
+
+**Ground Truth Manifest**:
+An authoritative record cataloging unaugmented leaf images, verified crop identities, canonical diagnostic classes, and strict split assignments.
+_Avoid_: Image folder, annotation file, dataset split dump
+
+**Leak-Free Partition**:
+A dataset partitioning strategy ensuring that no image or transformed derivative of a leaf sample appears in more than one split partition.
+_Avoid_: Random split, augmented shuffle
+
+**Model Acceptance Gate**:
+A verified statistical performance threshold evaluated across held-out field-grade test imagery required before a model artifact qualifies for deployment.
+_Avoid_: Training metric, benchmark score
+
+**Inference Artifact**:
+A serialized, compiled computational graph optimized for fast execution without runtime training dependencies.
+_Avoid_: Checkpoint, weight dictionary, model dump
+
+**Angular Margin Head**:
+A classification metric projection that maps feature embeddings onto a unit hypersphere and enforces an angular separation penalty between diagnostic classes.
+_Avoid_: Metric loss, linear layer, softmax layer
+
+**Foliar-Safe Augmentation**:
+Image transformations that alter geometry and light intensity while strictly preserving botanical color integrity and pathology-defining pigment hues.
+_Avoid_: Color jitter, mixup, standard augmentation
+
+**Out-of-Distribution Rejection**:
+A diagnostic gate that withholds disease classification and prompts the user when an input image does not match target crop foliage.
+_Avoid_: Fallback error, low confidence, invalid image
+
+**Remediation Protocol**:
+A structured agronomic advisory providing tiered cultural, organic, and chemical countermeasures tailored to a diagnosed foliar condition.
+_Avoid_: Recommendation, cure, treatment guide
+
+**Diagnostic View**:
+An optical or geometric perspective of an input leaf image evaluated during test-time ensembling to minimize orientation and lighting artifacts.
+_Avoid_: Augmented view, test-time flip, jitter sample
+
+**Pending Diagnosis Queue**:
+A client-side staging store in the mobile application that persists captured leaf imagery and environmental context during network disconnects until transmission succeeds.
+_Avoid_: Offline cache, upload buffer, sync store
+
+**Cloud Diagnostic Verifier**:
+A multimodal vision-language model invoked selectively downstream of local classification to perform differential diagnosis on borderline or low-margin foliar symptoms.
+_Avoid_: Second opinion model, AI checker, cloud fallback LLM
+
+**Confidence-Gated Cascade**:
+An execution policy that evaluates local vision model confidence and cosine margin to conditionally route ambiguous inputs to cloud verification while answering high-confidence inputs locally.
+_Avoid_: Hybrid router, fallback logic, dual model switch
+
+**Hierarchical Crop Gating**:
+A classification constraint that enforces botanical hierarchy by conditioning disease prediction on verified crop taxonomy, preventing cross-species symptom confusion.
+_Avoid_: Two-stage model, crop filter, cascaded head
+
+**Urban Farmer**:
+The primary campus user role for QCU faculty, students, and urban agriculture handlers who scan crop foliage, view their personal diagnostic scan history, and access remediation protocols.
+_Avoid_: Grower, Student user, Operator
+
+**Admin**:
+An administrative campus role with elevated access to inspect aggregate diagnostic telemetry, campus-wide disease frequencies, and manage user accounts.
+_Avoid_: Superuser, Moderator, Master account
+
+**Diagnostic Scan Record**:
+An immutable log of a single leaf diagnostic event capturing the uploaded image reference, timestamp, crop context, top-3 differential diagnosis candidates with confidence scores, and remediation protocol.
+_Avoid_: Plant log, Crop tracking entry, Advisory ticket
+
+**Differential Diagnosis Candidates**:
+The top-three ranked foliar condition hypotheses produced by the diagnostic engine, ordered by softmax confidence, allowing the user to inspect secondary pathological possibilities.
+_Avoid_: Multiple predictions, alternative guesses, secondary labels
+
+**Remediation Tier**:
+The three distinct Philippine Integrated Pest Management (IPM) agronomic action categories (Cultural, Organic, Chemical) prescribed for a diagnosed condition.
+_Avoid_: Treatment type, advisory level, intervention stage
+
+**Admin Recovery Countermeasure**:
+A dedicated administrative credential restoration protocol using the Supabase Service Role key to securely recover or reset the predefined campus administrator account without requiring third-party SMTP email delivery.
+_Avoid_: Forgot password email, backdoor, master key
+
+**Diagnostic Prescription Card**:
+An exportable, structured summary artifact of a confirmed diagnostic scan record containing leaf imagery, top-3 differential diagnosis candidates, and phased remediation checklists for field agronomic record-keeping.
+_Avoid_: Scan receipt, PDF dump, disease certificate
+
+**Foliar Alignment Reticle**:
+An interactive visual framing guide rendered over the camera viewfinder that assists the urban farmer in centering and focusing strictly on a single leaf blade before image acquisition.
+_Avoid_: Camera box, crosshair, photo frame
+
+**Vernacular Localization**:
+A bilingual presentation capability allowing instantaneous toggling between English and Filipino (Tagalog) across agronomic terminology and remediation directives while preserving canonical botanical and pathological taxonomy.
+_Avoid_: Multi-language translation, Tagalog hack, bilingual patch
+
+
+
+

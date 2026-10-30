@@ -1,0 +1,3 @@
+# Server-Side REST Inference with Client-Side Image Compression
+
+Deploying an 86M ViT-B model directly in mobile browsers via WebAssembly/ONNX-Web strains rural 3G/4G bandwidth (requiring 170–340MB asset downloads) and frequently crashes budget mobile devices. We decided to deploy the model as an optimized TorchScript runtime served behind a FastAPI endpoint, paired with a responsive progressive web application that client-side downsamples camera captures to 768px before transmission. This architecture preserves edge hardware battery and memory, ensures low latency over cellular links, and keeps inference execution deterministic.

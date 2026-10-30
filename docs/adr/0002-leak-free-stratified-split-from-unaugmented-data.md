@@ -1,0 +1,3 @@
+# Leak-Free Stratified Split from Unaugmented Data
+
+The datasets contained pre-augmented directories (10,000 synthetic images in Eggplant) and erratic directory-based splits with naming discrepancies. We decided to purge all pre-augmented image folders, build a single canonical ground truth manifest from raw unaugmented source images, and enforce a stratified 80% train / 10% validation / 10% test split with dynamic runtime augmentations. Splitting pre-augmented data causes synthetic variants of the same image to cross train/test boundaries, producing artificially inflated benchmark scores that collapse in field deployment.
