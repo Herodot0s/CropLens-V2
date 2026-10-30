@@ -1,0 +1,75 @@
+{
+  "id": "tomato-bacterial-spot",
+  "title": "Tomato Bacterial Spot",
+  "title_fil": "Bakteryal na Batik ng Kamatis",
+  "crop": "Tomato",
+  "crop_fil": "Kamatis",
+  "condition": "Bacterial Spot",
+  "scientific_name": "Solanum lycopersicum (Xanthomonas perforans)",
+  "vernacular_name": "Bakteryal na Batik / Patse ng Kamatis",
+  "confidence": 0.942,
+  "is_ood": false,
+  "image_url": "/samples/tomato-bacterial-spot.jpg",
+  "description_en": "Solanum lycopersicum with halo lesions",
+  "description_fil": "Kamatis (Solanum lycopersicum) na may mga sugat na may halo",
+  "delta_theta": {
+    "radians": 0.328,
+    "degrees": 18.79,
+    "tier": "High Separation",
+    "tier_tagalog": "Mataas na Pagkahiwalay",
+    "threshold_label": ">0.25 rad"
+  },
+  "top_diagnoses": [
+    {
+      "crop": "Tomato",
+      "condition": "Bacterial Spot",
+      "vernacular_name": "Bakteryal na Batik / Patse ng Kamatis",
+      "scientific_name": "Xanthomonas perforans",
+      "confidence": 0.942,
+      "remediation": {
+        "cultural": "Prune and bury severely infected lower leaves; avoid overhead sprinkler irrigation; sanitize trellises.",
+        "organic": "Apply copper hydroxide / copper sulfate sprays early in the morning.",
+        "chemical": "Use DA-registered copper + mancozeb combination sprays or bactericides if canopy infection exceeds threshold."
+      }
+    },
+    {
+      "crop": "Tomato",
+      "condition": "Septoria Leaf Spot",
+      "vernacular_name": "Septoria Batik sa Dahon ng Kamatis",
+      "scientific_name": "Septoria lycopersici",
+      "confidence": 0.041,
+      "remediation": {
+        "cultural": "Never work in wet tomato plots; pick off bottom infected leaves promptly; rotate fields for at least 2 seasons.",
+        "organic": "Apply bio-rational copper fungicides or bio-fungicide Serenade (Bacillus subtilis).",
+        "chemical": "Spray chlorothalonil or tebuconazole immediately after spotting circular lesions with dark pycnidia centers."
+      }
+    },
+    {
+      "crop": "Tomato",
+      "condition": "Early Blight",
+      "vernacular_name": "Maagang Salot / Early Blight ng Kamatis (Alternaria)",
+      "scientific_name": "Alternaria solani",
+      "confidence": 0.012,
+      "remediation": {
+        "cultural": "Stake tomato vines off the ground; mulch bed surface with rice straw; strip lower 30cm of foliage.",
+        "organic": "Apply preventive Bacillus subtilis or copper soap sprays.",
+        "chemical": "Rotate azoxystrobin, difenoconazole, and mancozeb to prevent fungal resistance."
+      }
+    }
+  ],
+  "remediation": {
+    "cultural": "Prune and bury severely infected lower leaves; avoid overhead sprinkler irrigation; sanitize trellises.",
+    "organic": "Apply copper hydroxide / copper sulfate sprays early in the morning.",
+    "chemical": "Use DA-registered copper + mancozeb combination sprays or bactericides if canopy infection exceeds threshold."
+  },
+  "diagnostic_rationale": "DINOv3 foliar feature vectors reveal distinct dark angular lesions with yellow chlorotic halos typical of Xanthomonas perforans on Solanum lycopersicum.",
+  "verifier_used": true,
+  "verification_status": "local_resolved",
+  "symptoms": {
+    "spot_diameter": "1-3mm angular lesions",
+    "chlorotic_halo": "Prominent yellow halo",
+    "concentric_rings": "Absent",
+    "sporulation": "Water-soaked lesions on underside",
+    "leaf_texture": "Scab-like spots slightly raised"
+  }
+}

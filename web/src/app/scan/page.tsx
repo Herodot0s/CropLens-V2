@@ -85,6 +85,16 @@ interface DiagnosisResult {
   diagnostic_rationale?: string;
   image_url?: string;
   scan_id?: string;
+  delta_theta?: {
+    radians: number;
+    degrees: number;
+    tier: string;
+    tier_tagalog?: string;
+    threshold_label?: string;
+  };
+  sample_id?: string;
+  demo_mode?: boolean;
+  symptoms?: Record<string, string>;
 }
 
 export type CropChoice = "auto" | "tomato" | "eggplant" | "okra";
@@ -130,6 +140,79 @@ export default function ScanPage() {
         streamRef.current.getTracks().forEach((track) => track.stop());
       }
     };
+  }, []);
+
+  // Support loading pre-packaged demo session from sessionStorage ('croplens_demo_session') or query param
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const demoRaw = sessionStorage.getItem("croplens_demo_session");
+      if (demoRaw) {
+        const parsed = JSON.parse(demoRaw);
+        if (parsed && parsed.crop && parsed.condition) {
+          setResult(parsed);
+          if (parsed.image_url) {
+            setImagePreview(parsed.image_url);
+          }
+          if (parsed.crop) {
+            const cropVal = String(parsed.crop).toLowerCase();
+            if (cropVal === "tomato" || cropVal === "eggplant" || cropVal === "okra") {
+              setSelectedCrop(cropVal as CropChoice);
+            }
+          }
+          setActiveCandidateIndex(0);
+          setActiveRemediationTab("cultural");
+          return;
+        }
+      }
+
+      // Fallback check URL parameter ?demo=sample-id
+      const searchParams = new URLSearchParams(window.location.search);
+      const demoId = searchParams.get("demo");
+      if (demoId) {
+        fetch(`/samples/${demoId}.json`)
+          .then((res) => (res.ok ? res.json() : null))
+          .then((sampleData) => {
+            if (sampleData && sampleData.crop && sampleData.condition) {
+              setResult(sampleData);
+              if (sampleData.image_url) setImagePreview(sampleData.image_url);
+              const cropVal = String(sampleData.crop).toLowerCase();
+              if (cropVal === "tomato" || cropVal === "eggplant" || cropVal === "okra") {
+                setSelectedCrop(cropVal as CropChoice);
+              }
+              setActiveCandidateIndex(0);
+              setActiveRemediationTab("cultural");
+              return;
+            }
+          })
+          .catch(() => {});
+      }
+
+      // Check for user-dropped image from home console card
+      const stagedRaw = sessionStorage.getItem("croplens_staged_image");
+      if (stagedRaw) {
+        sessionStorage.removeItem("croplens_staged_image");
+        setImagePreview(stagedRaw);
+        fetch(stagedRaw)
+          .then((res) => res.blob())
+          .then((blob) => {
+            const file = new File([blob], "staged-leaf.jpg", {
+              type: blob.type || "image/jpeg",
+            });
+            setImageFile(file);
+          })
+          .catch(() => {});
+      }
+
+      // Check for camera auto-trigger
+      if (searchParams.get("trigger") === "camera") {
+        setTimeout(() => {
+          startCamera();
+        }, 200);
+      }
+    } catch (err) {
+      console.warn("Unable to load demo or staged session:", err);
+    }
   }, []);
 
   // Compress image on client using HTML5 Canvas to max 1024px (ADR-0006)
@@ -394,6 +477,11 @@ export default function ScanPage() {
     setActiveCandidateIndex(0);
     setIsOodDialogOpen(false);
     setIsPrescriptionDialogOpen(false);
+    if (typeof window !== "undefined") {
+      try {
+        sessionStorage.removeItem("croplens_demo_session");
+      } catch {}
+    }
     stopCamera();
   };
 
@@ -774,6 +862,87 @@ export default function ScanPage() {
           ) : (
             /* In-Distribution Valid Diagnosis */
             <div className="space-y-6">
+              {/* Field Leaf Demo Session Banner */}
+              {(result.demo_mode || imagePreview?.startsWith("/samples/")) && (
+                <div
+                  data-testid="demo-session-banner"
+                  className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-2xl bg-emerald-950/70 border border-emerald-500/40 p-4 text-xs text-emerald-100 shadow-md"
+                >
+                  <div className="flex items-center gap-3">
+                    <Badge
+                      variant="outline"
+                      className="border-emerald-400 text-emerald-300 font-bold uppercase tracking-wider text-[10px] bg-emerald-900/60 shrink-0"
+                    >
+                      {t("scan.demoBadge", "Demo Specimen")}
+                    </Badge>
+                    <div>
+                      <p className="font-bold text-sm text-white">
+                        {t("scan.demoBannerTitle", "Field Leaf Demo Session Loaded")}
+                      </p>
+                      <p className="text-[11px] text-emerald-300/80">
+                        {t(
+                          "scan.demoBannerSubtitle",
+                          "Pre-packaged telemetry active. Click 'Reset Scan' or choose a different photo to run fresh inference."
+                        )}
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    onClick={resetScan}
+                    variant="outline"
+                    size="sm"
+                    className="border-emerald-500/40 text-emerald-200 hover:bg-emerald-900/50 text-xs shrink-0"
+                  >
+                    {language === "fil" ? "I-reset ang Scan" : "Reset Scan"}
+                  </Button>
+                </div>
+              )}
+
+              {/* Leaf Specimen Image Preview */}
+              {imagePreview && (
+                <Card className="overflow-hidden border-border bg-slate-950 shadow-md">
+                  <div className="relative aspect-video sm:aspect-[21/9] w-full flex items-center justify-center bg-zinc-950/90 overflow-hidden">
+                    <img
+                      src={imagePreview}
+                      alt={result.condition || "Diagnostic leaf specimen"}
+                      className="h-full w-full object-contain mx-auto"
+                    />
+                    <div className="absolute bottom-2.5 left-3 bg-black/80 backdrop-blur-sm px-3 py-1 rounded-lg text-[10px] text-emerald-300 border border-emerald-500/30 font-mono flex items-center gap-2">
+                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                      <span>512x512 DINOv3 ViT-B Alignment • {result.crop}</span>
+                    </div>
+                  </div>
+                </Card>
+              )}
+
+              {/* ArcMargin Delta Theta Telemetry Banner */}
+              {result.delta_theta && (
+                <div
+                  data-testid="arcmargin-telemetry-badge"
+                  className="rounded-2xl border border-emerald-500/30 bg-emerald-950/30 p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="border-emerald-400/50 text-emerald-300 text-[10px] font-mono font-bold">
+                        Sub-Center ArcMargin Δθ
+                      </Badge>
+                      <Badge className="bg-emerald-500/20 text-emerald-200 border-emerald-400/30 text-[10px] font-bold">
+                        {language === "fil"
+                          ? result.delta_theta.tier_tagalog || result.delta_theta.tier
+                          : result.delta_theta.tier}
+                      </Badge>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Geodesic angular separation from closest differential candidate:{" "}
+                      <span className="font-mono text-emerald-400 font-bold">
+                        {result.delta_theta.radians.toFixed(3)} rad ({result.delta_theta.degrees.toFixed(1)}°)
+                      </span>{" "}
+                      ({result.delta_theta.threshold_label})
+                    </p>
+                  </div>
+                </div>
+              )}
+
               {/* Primary Header Summary Card */}
               <Card className="border-emerald-200 bg-emerald-50/50 dark:bg-emerald-950/20 shadow-sm overflow-hidden">
                 <div className="p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border-b border-emerald-100 dark:border-emerald-900 bg-card">

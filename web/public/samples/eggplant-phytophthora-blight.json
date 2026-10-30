@@ -1,0 +1,75 @@
+{
+  "id": "eggplant-phytophthora-blight",
+  "title": "Eggplant Phytophthora Blight",
+  "title_fil": "Phytophthora Blight ng Talong",
+  "crop": "Eggplant",
+  "crop_fil": "Talong",
+  "condition": "Phytophthora Blight",
+  "scientific_name": "Solanum melongena (Phytophthora capsici)",
+  "vernacular_name": "Blight ng Talong (Phytophthora)",
+  "confidence": 0.935,
+  "is_ood": false,
+  "image_url": "/samples/eggplant-phytophthora-blight.jpg",
+  "description_en": "Solanum melongena with water-soaked margins",
+  "description_fil": "Talong (Solanum melongena) na may basang gilid",
+  "delta_theta": {
+    "radians": 0.312,
+    "degrees": 17.88,
+    "tier": "High Separation",
+    "tier_tagalog": "Mataas na Pagkahiwalay",
+    "threshold_label": ">0.25 rad"
+  },
+  "top_diagnoses": [
+    {
+      "crop": "Eggplant",
+      "condition": "Phytophthora Blight",
+      "vernacular_name": "Blight ng Talong (Phytophthora)",
+      "scientific_name": "Phytophthora capsici",
+      "confidence": 0.935,
+      "remediation": {
+        "cultural": "Raise planting beds; avoid furrow flooding; mulch with dry rice straw to prevent rain-splash transmission.",
+        "organic": "Spray Bordeaux mixture or copper octanoate at the first sign of dark water-soaked lesions.",
+        "chemical": "Apply metalaxyl + mancozeb or dimethomorph fungicides in rotation to prevent resistance."
+      }
+    },
+    {
+      "crop": "Eggplant",
+      "condition": "Cercospora Leaf Spot",
+      "vernacular_name": "Batik sa Dahon ng Talong (Cercospora)",
+      "scientific_name": "Cercospora melongenae",
+      "confidence": 0.042,
+      "remediation": {
+        "cultural": "Practice crop rotation with non-solanaceous crops; maintain wide plant spacing for airflow; burn crop residues after harvest.",
+        "organic": "Apply copper fungicide or sulfur dusting preventively during cloudy, humid weather.",
+        "chemical": "Spray registered fungicides containing azoxystrobin or mancozeb according to Philippine DA label rates."
+      }
+    },
+    {
+      "crop": "Eggplant",
+      "condition": "Leaf Wilt",
+      "vernacular_name": "Lanta ng Dahon / Bacterial Wilt ng Talong",
+      "scientific_name": "Ralstonia solanacearum",
+      "confidence": 0.018,
+      "remediation": {
+        "cultural": "Rogue out and destroy wilted plants immediately; avoid waterlogging; solarize beds before transplanting.",
+        "organic": "Drench root zones with beneficial Trichoderma harzianum or Bacillus subtilis inoculants.",
+        "chemical": "No curative chemical spray exists for vascular wilt; use DA-certified resistant varieties and sanitize tools with bleach."
+      }
+    }
+  ],
+  "remediation": {
+    "cultural": "Raise planting beds; avoid furrow flooding; mulch with dry rice straw to prevent rain-splash transmission.",
+    "organic": "Spray Bordeaux mixture or copper octanoate at the first sign of dark water-soaked lesions.",
+    "chemical": "Apply metalaxyl + mancozeb or dimethomorph fungicides in rotation to prevent resistance."
+  },
+  "diagnostic_rationale": "Rapidly expanding water-soaked necrotic lesions with irregular margins across the Solanum melongena lamina.",
+  "verifier_used": true,
+  "verification_status": "local_resolved",
+  "symptoms": {
+    "spot_diameter": "Irregular expanding patches (>10mm)",
+    "chlorotic_halo": "Diffuse chlorotic advancing edge",
+    "concentric_rings": "Absent",
+    "sporulation": "White fungal-like downy growth in humid air",
+    "leaf_texture": "Water-soaked, rapidly blighted and collapsed"
+  }
+}

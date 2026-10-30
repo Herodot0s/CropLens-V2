@@ -705,3 +705,119 @@ class TestRoutingAndBuildContract:
             bundle_rel = app_paths[app_path]
             bundle_abs = NEXT_DIR / "server" / bundle_rel
             assert bundle_abs.exists(), f"Compiled bundle missing on disk: {bundle_abs}"
+
+
+# =========================================================================
+# 7. Strand Diagnostic Command Center & Field Demo Tray Contract Tests (Ticket #25)
+# =========================================================================
+
+class TestStrandCommandCenterAndDemoTrayContract:
+    """Contract tests verifying Strand-style Diagnostic Command Center and Field Leaf Demo Tray."""
+
+    SAMPLE_IDS = [
+        "tomato-bacterial-spot",
+        "tomato-septoria-leaf-spot",
+        "eggplant-phytophthora-blight",
+    ]
+
+    def test_sample_jpeg_images_exist_and_valid(self):
+        """Verifies all 3 demo leaf sample images exist in web/public/samples/ and have valid JPEG headers."""
+        samples_dir = PUBLIC_DIR / "samples"
+        assert samples_dir.exists(), f"samples directory missing at {samples_dir}"
+
+        jpeg_sig = b"\xff\xd8\xff"
+        for sample_id in self.SAMPLE_IDS:
+            img_path = samples_dir / f"{sample_id}.jpg"
+            assert img_path.exists(), f"Sample image missing: {img_path}"
+            data = img_path.read_bytes()
+            assert data.startswith(jpeg_sig), f"{img_path.name} is not a valid JPEG"
+            assert len(data) > 10_000, f"{img_path.name} is unexpectedly small ({len(data)} bytes)"
+
+    def test_sample_telemetry_manifests_schema(self):
+        """Verifies each sample JSON manifest adheres to required diagnostic telemetry schema."""
+        samples_dir = PUBLIC_DIR / "samples"
+
+        # Check global manifest.json
+        manifest_path = samples_dir / "manifest.json"
+        assert manifest_path.exists(), "samples/manifest.json missing"
+        with open(manifest_path, encoding="utf-8") as f:
+            manifest_data = json.load(f)
+        assert "samples" in manifest_data
+        assert len(manifest_data["samples"]) >= 3
+
+        for sample_id in self.SAMPLE_IDS:
+            json_path = samples_dir / f"{sample_id}.json"
+            assert json_path.exists(), f"Sample JSON manifest missing: {json_path}"
+            with open(json_path, encoding="utf-8") as f:
+                data = json.load(f)
+
+            # Contract properties
+            assert data.get("id") == sample_id
+            assert data.get("crop") in ("Tomato", "Eggplant", "Okra")
+            assert "condition" in data
+            assert "scientific_name" in data
+            assert isinstance(data.get("confidence"), (float, int))
+            assert data["confidence"] > 0.85
+            assert data.get("is_ood") is False
+            assert data.get("image_url") == f"/samples/{sample_id}.jpg"
+
+            # ArcMargin Delta Theta
+            delta_theta = data.get("delta_theta")
+            assert isinstance(delta_theta, dict), f"delta_theta missing in {sample_id}"
+            assert delta_theta.get("radians", 0) > 0.25, "Delta theta must exceed 0.25 rad for High Separation tier"
+            assert delta_theta.get("tier") == "High Separation"
+            assert "tier_tagalog" in delta_theta
+
+            # Top 3 Differential Diagnoses
+            top_diagnoses = data.get("top_diagnoses")
+            assert isinstance(top_diagnoses, list) and len(top_diagnoses) == 3, (
+                f"{sample_id} must have exactly 3 top_diagnoses"
+            )
+            for diag in top_diagnoses:
+                assert "crop" in diag
+                assert "condition" in diag
+                assert "confidence" in diag
+                assert "remediation" in diag
+
+            # Phased IPM Remediation (cultural, organic, chemical)
+            remediation = data.get("remediation")
+            assert isinstance(remediation, dict), f"remediation missing in {sample_id}"
+            assert len(remediation.get("cultural", "").strip()) > 0
+            assert len(remediation.get("organic", "").strip()) > 0
+            assert len(remediation.get("chemical", "").strip()) > 0
+
+    def test_command_center_home_page_elements(self):
+        """Verifies web/src/app/page.tsx renders the Strand command center architecture."""
+        page_path = APP_DIR / "page.tsx"
+        assert page_path.exists(), "web/src/app/page.tsx missing"
+        content = page_path.read_text(encoding="utf-8")
+
+        # Command center structure & copy keys
+        assert "home.badge" in content or "Quezon City University" in content
+        assert "home.headline" in content or "The Foliar Diagnostic Layer" in content
+        assert "home.ribbon.step1Title" in content
+        assert "home.ribbon.step2Title" in content
+        assert "home.ribbon.step3Title" in content
+        assert "home.console.title" in content
+        assert "home.demo.title" in content
+
+        # Interactive triggers: Camera route, drag-and-drop, demo session
+        assert "/scan?trigger=camera" in content or "/scan" in content
+        assert "croplens_staged_image" in content
+        assert "saveDemoSession" in content or "croplens_demo_session" in content
+
+    def test_scan_page_demo_session_integration(self):
+        """Verifies web/src/app/scan/page.tsx reads and cleans croplens_demo_session."""
+        scan_page_path = APP_DIR / "scan" / "page.tsx"
+        assert scan_page_path.exists(), "web/src/app/scan/page.tsx missing"
+        content = scan_page_path.read_text(encoding="utf-8")
+
+        # Session storage inspection
+        assert "croplens_demo_session" in content
+        assert "sessionStorage.getItem" in content
+        assert "sessionStorage.removeItem" in content
+
+        # Visual elements for demo mode and ArcMargin telemetry
+        assert "demo-session-banner" in content or "scan.demoBadge" in content
+        assert "arcmargin-telemetry-badge" in content or "delta_theta" in content
+

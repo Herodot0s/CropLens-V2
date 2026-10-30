@@ -1,0 +1,75 @@
+{
+  "id": "tomato-septoria-leaf-spot",
+  "title": "Tomato Septoria Leaf Spot",
+  "title_fil": "Septoria Batik ng Kamatis",
+  "crop": "Tomato",
+  "crop_fil": "Kamatis",
+  "condition": "Septoria Leaf Spot",
+  "scientific_name": "Solanum lycopersicum (Septoria lycopersici)",
+  "vernacular_name": "Septoria Batik sa Dahon ng Kamatis",
+  "confidence": 0.918,
+  "is_ood": false,
+  "image_url": "/samples/tomato-septoria-leaf-spot.jpg",
+  "description_en": "Solanum lycopersicum with dark concentric rings",
+  "description_fil": "Kamatis (Solanum lycopersicum) na may maiitim na bilog",
+  "delta_theta": {
+    "radians": 0.285,
+    "degrees": 16.33,
+    "tier": "High Separation",
+    "tier_tagalog": "Mataas na Pagkahiwalay",
+    "threshold_label": ">0.25 rad"
+  },
+  "top_diagnoses": [
+    {
+      "crop": "Tomato",
+      "condition": "Septoria Leaf Spot",
+      "vernacular_name": "Septoria Batik sa Dahon ng Kamatis",
+      "scientific_name": "Septoria lycopersici",
+      "confidence": 0.918,
+      "remediation": {
+        "cultural": "Never work in wet tomato plots; pick off bottom infected leaves promptly; rotate fields for at least 2 seasons.",
+        "organic": "Apply bio-rational copper fungicides or bio-fungicide Serenade (Bacillus subtilis).",
+        "chemical": "Spray chlorothalonil or tebuconazole immediately after spotting circular lesions with dark pycnidia centers."
+      }
+    },
+    {
+      "crop": "Tomato",
+      "condition": "Early Blight",
+      "vernacular_name": "Maagang Salot / Early Blight ng Kamatis (Alternaria)",
+      "scientific_name": "Alternaria solani",
+      "confidence": 0.053,
+      "remediation": {
+        "cultural": "Stake tomato vines off the ground; mulch bed surface with rice straw; strip lower 30cm of foliage.",
+        "organic": "Apply preventive Bacillus subtilis or copper soap sprays.",
+        "chemical": "Rotate azoxystrobin, difenoconazole, and mancozeb to prevent fungal resistance."
+      }
+    },
+    {
+      "crop": "Tomato",
+      "condition": "Bacterial Spot",
+      "vernacular_name": "Bakteryal na Batik / Patse ng Kamatis",
+      "scientific_name": "Xanthomonas perforans",
+      "confidence": 0.024,
+      "remediation": {
+        "cultural": "Prune and bury severely infected lower leaves; avoid overhead sprinkler irrigation; sanitize trellises.",
+        "organic": "Apply copper hydroxide / copper sulfate sprays early in the morning.",
+        "chemical": "Use DA-registered copper + mancozeb combination sprays or bactericides if canopy infection exceeds threshold."
+      }
+    }
+  ],
+  "remediation": {
+    "cultural": "Never work in wet tomato plots; pick off bottom infected leaves promptly; rotate fields for at least 2 seasons.",
+    "organic": "Apply bio-rational copper fungicides or bio-fungicide Serenade (Bacillus subtilis).",
+    "chemical": "Spray chlorothalonil or tebuconazole immediately after spotting circular lesions with dark pycnidia centers."
+  },
+  "diagnostic_rationale": "Circular foliar lesions with light gray centers and dark brown margins showing visible black pycnidia fungal fruiting bodies.",
+  "verifier_used": true,
+  "verification_status": "local_resolved",
+  "symptoms": {
+    "spot_diameter": "2-5mm circular spots",
+    "chlorotic_halo": "Narrow chlorotic margin",
+    "concentric_rings": "Concentric rings around gray center",
+    "sporulation": "Dark speckling (pycnidia) in center",
+    "leaf_texture": "Dry, papery centers"
+  }
+}
