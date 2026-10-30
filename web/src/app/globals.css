@@ -200,13 +200,26 @@
 
   /* Hide navigation, actions, interactive triggers, live camera/viewfinder */
   nav,
-  header,
+  body > header,
   footer,
   button,
   .no-print,
   [data-no-print],
   [role="tablist"],
   [aria-live="polite"] {
+    display: none !important;
+  }
+
+  /* Ark UI Dialog print positioning */
+  [data-scope="dialog"][data-part="positioner"] {
+    position: static !important;
+    overflow: visible !important;
+    display: block !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  [data-scope="dialog"][data-part="backdrop"] {
     display: none !important;
   }
 
@@ -222,6 +235,11 @@
     border: 1px solid #333 !important;
     page-break-inside: avoid;
     break-inside: avoid;
+  }
+
+  .printable-card header,
+  [data-print-container] header {
+    display: flex !important;
   }
 
   /* Clean high-contrast tables for telemetry and IPM checklists */

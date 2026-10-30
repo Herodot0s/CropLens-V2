@@ -1,0 +1,279 @@
+"""
+tests/test_differential_prescription.py - Contract Test Suite for Ticket #20.
+
+Validates:
+1. Top-3 Differential Diagnosis Candidates displayed inside accessible Ark UI Tabs.
+2. Animated Ark UI Progress confidence meters for differential candidates.
+3. PhasedRemediation component:
+   - 3 distinct IPM phases: Cultural Sanitation, Organic Solutions, DA Chemical Controls
+   - Urgency badges: Immediate/Urgent, Medium, Controlled/Licensed
+   - Actionable interactive checkboxes for field tracking
+   - Bilingual localization via useLanguage()
+4. PrescriptionCardDialog modal:
+   - Built on Ark UI Dialog primitives
+   - Displays QCU Urban Farming header, scan ID, timestamp, crop species, thumbnail image
+   - Displays Top-3 differential candidates with confidence progress bars
+   - Displays verifier rationale, phased IPM protocol, and field inspector sign-off line
+   - "Print Prescription" button calling window.print()
+5. @media print compatibility:
+   - Print stylesheet rules hiding navigation, buttons, and chrome
+   - Clean printable-card container formatting with page-break controls
+"""
+
+import re
+from pathlib import Path
+import pytest
+
+
+@pytest.fixture(scope="module")
+def phased_remediation_source() -> str:
+    path = Path("web/src/components/phased-remediation.tsx")
+    assert path.exists(), f"phased-remediation.tsx missing at {path}"
+    return path.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def prescription_dialog_source() -> str:
+    path = Path("web/src/components/prescription-card-dialog.tsx")
+    assert path.exists(), f"prescription-card-dialog.tsx missing at {path}"
+    return path.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def scan_page_source() -> str:
+    path = Path("web/src/app/scan/page.tsx")
+    assert path.exists(), f"scan/page.tsx missing at {path}"
+    return path.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def globals_css_source() -> str:
+    path = Path("web/src/app/globals.css")
+    assert path.exists(), f"globals.css missing at {path}"
+    return path.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def i18n_source() -> str:
+    path = Path("web/src/lib/i18n.ts")
+    assert path.exists(), f"i18n.ts missing at {path}"
+    return path.read_text(encoding="utf-8")
+
+
+# =========================================================================
+# 1. PhasedRemediation Component Contract Tests
+# =========================================================================
+
+def test_phased_remediation_client_directive(phased_remediation_source: str):
+    """PhasedRemediation must be a client component."""
+    assert '"use client"' in phased_remediation_source or "'use client'" in phased_remediation_source
+    assert "export function PhasedRemediation" in phased_remediation_source
+    assert 'data-testid="phased-remediation"' in phased_remediation_source
+
+
+def test_phased_remediation_three_ipm_phases(phased_remediation_source: str):
+    """
+    Component must parse/format directives into 3 distinct IPM phases:
+    1. Cultural Sanitation
+    2. Organic Solutions
+    3. DA Chemical Controls
+    """
+    # Check phase IDs
+    assert '"cultural"' in phased_remediation_source or "'cultural'" in phased_remediation_source
+    assert '"organic"' in phased_remediation_source or "'organic'" in phased_remediation_source
+    assert '"chemical"' in phased_remediation_source or "'chemical'" in phased_remediation_source
+
+    # Check phase titles / identifiers
+    assert "Cultural Sanitation" in phased_remediation_source or "ipm.sanitationTitle" in phased_remediation_source
+    assert "Organic Solutions" in phased_remediation_source or "ipm.organicTitle" in phased_remediation_source
+    assert "DA Chemical Controls" in phased_remediation_source or "ipm.chemicalTitle" in phased_remediation_source
+
+
+def test_phased_remediation_urgency_badges(phased_remediation_source: str):
+    """
+    Phases must feature appropriate urgency badges:
+    - Cultural Sanitation: Urgent/Immediate badge
+    - Organic Solutions: Medium urgency badge
+    - DA Chemical Controls: Controlled/Licensed badge
+    """
+    assert "Urgent / Immediate" in phased_remediation_source or "ipm.urgencyImmediate" in phased_remediation_source
+    assert "Medium Urgency" in phased_remediation_source or "ipm.urgencyMedium" in phased_remediation_source
+    assert "Controlled / Licensed" in phased_remediation_source or "ipm.urgencyControlled" in phased_remediation_source
+
+    # Check Badge component usage
+    assert "Badge" in phased_remediation_source
+    assert "destructive" in phased_remediation_source  # For Urgent/Immediate
+    assert "warning" in phased_remediation_source      # For Medium Urgency
+    assert "secondary" in phased_remediation_source    # For Controlled/Licensed
+
+
+def test_phased_remediation_actionable_interactive_checkboxes(phased_remediation_source: str):
+    """
+    Component must supply actionable interactive checkboxes for farmers to track field remediation.
+    """
+    assert "remediation-checkbox" in phased_remediation_source
+    assert "Checkbox" in phased_remediation_source
+    assert "checkedState" in phased_remediation_source or "checked" in phased_remediation_source
+    assert "toggleItem" in phased_remediation_source or "setChecked" in phased_remediation_source
+
+
+def test_phased_remediation_bilingual_use_language(phased_remediation_source: str):
+    """Component must support zero-reload bilingual localization via useLanguage()."""
+    assert "useLanguage" in phased_remediation_source
+    assert "@/components/language-provider" in phased_remediation_source
+
+
+def test_phased_remediation_directive_parser_exported(phased_remediation_source: str):
+    """Component must export parseDirectives helper to break free-text directives into discrete tasks."""
+    assert "export function parseDirectives" in phased_remediation_source
+
+
+# =========================================================================
+# 2. PrescriptionCardDialog Modal Contract Tests
+# =========================================================================
+
+def test_prescription_dialog_client_directive(prescription_dialog_source: str):
+    """PrescriptionCardDialog must be a client component."""
+    assert '"use client"' in prescription_dialog_source or "'use client'" in prescription_dialog_source
+    assert "export function PrescriptionCardDialog" in prescription_dialog_source
+
+
+def test_prescription_dialog_uses_ark_ui_dialog(prescription_dialog_source: str):
+    """PrescriptionCardDialog must be built on Ark UI Dialog primitives."""
+    assert "@/components/ui/dialog" in prescription_dialog_source
+    assert "DialogRoot" in prescription_dialog_source or "Dialog.Root" in prescription_dialog_source
+    assert "DialogContent" in prescription_dialog_source or "Dialog.Content" in prescription_dialog_source
+    assert "DialogTitle" in prescription_dialog_source or "Dialog.Title" in prescription_dialog_source
+    assert "DialogDescription" in prescription_dialog_source or "Dialog.Description" in prescription_dialog_source
+    assert "DialogPositioner" in prescription_dialog_source or "Dialog.Positioner" in prescription_dialog_source
+
+
+def test_prescription_dialog_qcu_header_and_metadata(prescription_dialog_source: str):
+    """
+    Dialog must render:
+    - QCU Urban Farming header (Quezon City University / Center for Urban Agriculture and Innovation)
+    - scan ID
+    - timestamp
+    - crop species
+    - thumbnail image
+    """
+    # QCU Header
+    assert "Quezon City University" in prescription_dialog_source
+    assert "Urban Agriculture" in prescription_dialog_source or "CUAI" in prescription_dialog_source
+
+    # Scan ID, Timestamp, Crop Species
+    assert "scanId" in prescription_dialog_source
+    assert "timestamp" in prescription_dialog_source
+    assert "crop" in prescription_dialog_source
+
+    # Thumbnail leaf specimen image
+    assert "imageUrl" in prescription_dialog_source
+    assert "<img" in prescription_dialog_source
+
+
+def test_prescription_dialog_top3_candidates_with_confidence_bars(prescription_dialog_source: str):
+    """
+    Dialog must display Top-3 differential candidates with calibrated Ark UI Progress confidence bars.
+    """
+    assert "candidates" in prescription_dialog_source
+    assert "Progress" in prescription_dialog_source
+    assert "confidence" in prescription_dialog_source
+    assert "Primary" in prescription_dialog_source
+    assert "Differential" in prescription_dialog_source
+
+
+def test_prescription_dialog_verifier_rationale_and_phased_ipm(prescription_dialog_source: str):
+    """
+    Dialog must display verifier rationale, phased IPM protocol, and field inspector sign-off line.
+    """
+    # Verifier rationale
+    assert "verifierRationale" in prescription_dialog_source or "modelVerifier" in prescription_dialog_source
+
+    # Phased IPM Protocol (Cultural, Organic, Chemical)
+    assert "Cultural Sanitation" in prescription_dialog_source
+    assert "Organic Solutions" in prescription_dialog_source
+    assert "DA Chemical Controls" in prescription_dialog_source
+
+    # Inspector sign-off line
+    assert "Inspector" in prescription_dialog_source or "Sign-Off" in prescription_dialog_source or "Signature" in prescription_dialog_source
+
+
+def test_prescription_dialog_print_button_and_window_print(prescription_dialog_source: str):
+    """
+    Dialog must render a 'Print Prescription' button calling window.print().
+    """
+    assert "window.print()" in prescription_dialog_source
+    assert "handlePrint" in prescription_dialog_source
+    assert "Print" in prescription_dialog_source
+    assert "no-print" in prescription_dialog_source
+
+
+# =========================================================================
+# 3. Scan Page Differential Diagnosis & Ark UI Tabs Integration Tests
+# =========================================================================
+
+def test_scan_page_integrates_ark_ui_tabs(scan_page_source: str):
+    """
+    Scan page must display Top-3 Differential Diagnosis Candidates inside accessible Ark UI Tabs.
+    """
+    assert "@/components/ui/tabs" in scan_page_source
+    assert "TabsRoot" in scan_page_source or "Tabs.Root" in scan_page_source
+    assert "TabsList" in scan_page_source or "Tabs.List" in scan_page_source
+    assert "TabsTrigger" in scan_page_source or "Tabs.Trigger" in scan_page_source
+    assert "TabsContent" in scan_page_source or "Tabs.Content" in scan_page_source
+
+
+def test_scan_page_animated_ark_ui_progress_meters(scan_page_source: str):
+    """
+    Scan page differential candidates must render animated Ark UI Progress confidence meters.
+    """
+    assert "@/components/ui/progress" in scan_page_source
+    assert "<Progress" in scan_page_source
+    assert "cand.confidence" in scan_page_source or "candidate.confidence" in scan_page_source
+
+
+def test_scan_page_integrates_phased_remediation(scan_page_source: str):
+    """
+    Scan page must integrate the PhasedRemediation component for active diagnosis.
+    """
+    assert "@/components/phased-remediation" in scan_page_source
+    assert "<PhasedRemediation" in scan_page_source
+
+
+def test_scan_page_integrates_prescription_card_dialog(scan_page_source: str):
+    """
+    Scan page must integrate PrescriptionCardDialog modal with triggering button.
+    """
+    assert "@/components/prescription-card-dialog" in scan_page_source
+    assert "<PrescriptionCardDialog" in scan_page_source
+    assert "isPrescriptionDialogOpen" in scan_page_source
+    assert "setIsPrescriptionDialogOpen" in scan_page_source
+
+
+# =========================================================================
+# 4. @media print Compatibility Contract Tests
+# =========================================================================
+
+def test_globals_css_print_media_rules(globals_css_source: str):
+    """
+    globals.css must define @media print rules that hide navigation chrome,
+    buttons, footers, and tablists, while formatting printable-card cleanly.
+    """
+    assert "@media print" in globals_css_source
+
+    # Elements hidden in print
+    assert "nav" in globals_css_source
+    assert "button" in globals_css_source
+    assert "footer" in globals_css_source
+    assert ".no-print" in globals_css_source
+    assert '[role="tablist"]' in globals_css_source
+
+    # Printable card rules
+    assert ".printable-card" in globals_css_source
+    assert "page-break-inside: avoid" in globals_css_source or "break-inside: avoid" in globals_css_source
+
+
+def test_prescription_card_dialog_printable_card_class(prescription_dialog_source: str):
+    """Prescription card container must include .printable-card class matching @media print rules."""
+    assert "printable-card" in prescription_dialog_source
+    assert "data-testid=\"prescription-dialog-content\"" in prescription_dialog_source

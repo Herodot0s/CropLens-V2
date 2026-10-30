@@ -17,6 +17,13 @@ import { Progress } from "@/components/ui/progress";
 import { toaster } from "@/components/ui/toast";
 import { SegmentGroup } from "@/components/ui/segment-group";
 import {
+  Tabs,
+  TabsRoot,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+} from "@/components/ui/tabs";
+import {
   Dialog,
   DialogRoot,
   DialogBackdrop,
@@ -28,6 +35,8 @@ import {
 } from "@/components/ui/dialog";
 import { FoliarReticle } from "@/components/foliar-reticle";
 import { PhotographyGuidelines } from "@/components/photography-guidelines";
+import { PhasedRemediation } from "@/components/phased-remediation";
+import { PrescriptionCardDialog } from "@/components/prescription-card-dialog";
 import { useLanguage } from "@/components/language-provider";
 import { enqueueScan } from "@/lib/offline-queue";
 import { formatPercent } from "@/lib/utils";
@@ -46,6 +55,8 @@ import {
   X,
   Check,
   Video,
+  FileCheck2,
+  Printer,
 } from "lucide-react";
 
 interface RemediationTier {
@@ -105,6 +116,9 @@ export default function ScanPage() {
 
   // Out-of-Distribution (OOD) Dialog state
   const [isOodDialogOpen, setIsOodDialogOpen] = useState<boolean>(false);
+
+  // Prescription Card Dialog state (Ticket #20)
+  const [isPrescriptionDialogOpen, setIsPrescriptionDialogOpen] = useState<boolean>(false);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -372,6 +386,7 @@ export default function ScanPage() {
     setErrorMsg(null);
     setActiveCandidateIndex(0);
     setIsOodDialogOpen(false);
+    setIsPrescriptionDialogOpen(false);
     stopCamera();
   };
 
@@ -736,17 +751,17 @@ export default function ScanPage() {
             </Card>
           ) : (
             /* In-Distribution Valid Diagnosis */
-            <>
+            <div className="space-y-6">
               {/* Primary Header Summary Card */}
               <Card className="border-emerald-200 bg-emerald-50/50 dark:bg-emerald-950/20 shadow-sm overflow-hidden">
                 <div className="p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border-b border-emerald-100 dark:border-emerald-900 bg-card">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <Badge variant="success" className="text-xs">
+                      <Badge variant="success" className="text-xs font-bold">
                         {result.crop}
                       </Badge>
                       {result.verifier_used && (
-                        <Badge variant="secondary" className="text-[10px]">
+                        <Badge variant="secondary" className="text-[10px] font-bold">
                           Cloud Verified
                         </Badge>
                       )}
@@ -761,53 +776,89 @@ export default function ScanPage() {
                     )}
                   </div>
 
-                  <div className="flex flex-col items-start sm:items-end bg-emerald-100/60 dark:bg-emerald-900/40 rounded-xl px-4 py-2 border border-emerald-200/60 dark:border-emerald-800">
-                    <span className="text-[10px] text-emerald-800 dark:text-emerald-300 uppercase font-bold tracking-wider">
-                      {t("rx.confidenceScore", "Diagnostic Confidence")}
-                    </span>
-                    <span className="text-2xl font-black text-emerald-900 dark:text-emerald-100">
-                      {formatPercent(result.confidence)}
-                    </span>
+                  <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    <div className="flex flex-col items-start sm:items-end bg-emerald-100/60 dark:bg-emerald-900/40 rounded-xl px-4 py-2 border border-emerald-200/60 dark:border-emerald-800">
+                      <span className="text-[10px] text-emerald-800 dark:text-emerald-300 uppercase font-bold tracking-wider">
+                        {t("rx.confidenceScore", "Diagnostic Confidence")}
+                      </span>
+                      <span className="text-2xl font-black text-emerald-900 dark:text-emerald-100 tabular-nums">
+                        {formatPercent(result.confidence)}
+                      </span>
+                    </div>
+
+                    <Button
+                      type="button"
+                      onClick={() => setIsPrescriptionDialogOpen(true)}
+                      size="default"
+                      className="gap-2 bg-primary text-white hover:bg-primary/90 font-bold field-touch-target min-h-[48px] shadow-md"
+                    >
+                      <FileCheck2 className="h-4 w-4" />
+                      <span>{t("rx.title", "Prescription Card")}</span>
+                    </Button>
                   </div>
                 </div>
+              </Card>
 
-                {/* Differential Diagnosis Selection */}
-                <div className="p-5 bg-muted/30">
-                  <div className="flex items-center justify-between mb-2">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                      <Sparkles className="h-3.5 w-3.5 text-primary" /> Top-3 Differential Diagnosis Candidates
-                    </h3>
-                    <span className="text-[11px] text-muted-foreground">
-                      Tap any card to view its remedies
-                    </span>
-                  </div>
+              {/* Top-3 Differential Diagnosis Candidates via Accessible Ark UI Tabs */}
+              {(() => {
+                const candidates =
+                  result.top_diagnoses && result.top_diagnoses.length > 0
+                    ? result.top_diagnoses.slice(0, 3)
+                    : [
+                        {
+                          crop: result.crop,
+                          condition: result.condition,
+                          vernacular_name: result.vernacular_name,
+                          confidence: result.confidence,
+                          remediation: result.remediation,
+                        },
+                      ];
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {result.top_diagnoses && result.top_diagnoses.length > 0 ? (
-                      result.top_diagnoses.map((cand, idx) => {
-                        const isSelected = activeCandidateIndex === idx;
+                return (
+                  <TabsRoot
+                    value={String(activeCandidateIndex)}
+                    onValueChange={(details) => setActiveCandidateIndex(Number(details.value))}
+                    className="w-full space-y-4"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                          <Sparkles className="h-4 w-4 text-primary" /> Top-3 Differential Diagnosis Candidates
+                        </h3>
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          {language === "fil"
+                            ? "Pindutin ang tab ng kandidato para suriin ang kumpiyansa at remediation."
+                            : "Select a candidate tab to inspect calibrated confidence and phased IPM remediation."}
+                        </p>
+                      </div>
+
+                      <span className="text-[11px] text-muted-foreground font-medium">
+                        {candidates.length} {candidates.length === 1 ? "candidate" : "candidates"} evaluated
+                      </span>
+                    </div>
+
+                    {/* Ark UI Tabs List */}
+                    <TabsList className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-1.5 bg-muted/40 rounded-2xl border border-border/80 h-auto">
+                      {candidates.map((cand, idx) => {
                         const isPrimary = idx === 0;
+                        const percentVal = Math.round(cand.confidence * 100);
 
                         return (
-                          <div
+                          <TabsTrigger
                             key={idx}
-                            onClick={() => setActiveCandidateIndex(idx)}
-                            className={`cursor-pointer rounded-xl p-3.5 border transition-all ${
-                              isSelected
-                                ? "bg-card border-primary ring-2 ring-primary/20 shadow-md"
-                                : "bg-card border-border hover:border-primary/50 opacity-80 hover:opacity-100"
-                            }`}
+                            value={String(idx)}
+                            className="flex flex-col items-start text-left p-3.5 h-auto rounded-xl border border-transparent data-[selected]:border-primary data-[selected]:bg-card data-[selected]:shadow-md transition-all cursor-pointer group"
                           >
-                            <div className="flex items-center justify-between mb-1.5">
-                              <span className="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded-md bg-secondary text-secondary-foreground">
-                                #{idx + 1} {isPrimary ? "Primary" : "Candidate"}
+                            <div className="flex items-center justify-between w-full mb-1">
+                              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border/50">
+                                #{idx + 1} {isPrimary ? "Primary" : "Differential"}
                               </span>
-                              <span className="text-xs font-black text-foreground">
+                              <span className="text-xs font-black text-foreground tabular-nums">
                                 {formatPercent(cand.confidence)}
                               </span>
                             </div>
 
-                            <p className="text-xs font-bold text-foreground leading-snug line-clamp-2">
+                            <p className="text-xs font-bold text-foreground leading-snug line-clamp-1 group-data-[selected]:text-primary transition-colors">
                               {cand.condition}
                             </p>
                             {cand.vernacular_name && (
@@ -816,109 +867,109 @@ export default function ScanPage() {
                               </p>
                             )}
 
-                            <div className="mt-2.5">
+                            {/* Animated Ark UI Progress Confidence Meter */}
+                            <div className="w-full mt-2.5">
                               <Progress
-                                value={cand.confidence * 100}
+                                value={percentVal}
                                 indicatorColor={isPrimary ? "bg-primary" : "bg-teal-500"}
                                 className="h-1.5"
                               />
                             </div>
-                          </div>
+                          </TabsTrigger>
                         );
-                      })
-                    ) : (
-                      <div className="text-xs text-muted-foreground">No differential candidates available.</div>
-                    )}
-                  </div>
-                </div>
-              </Card>
+                      })}
+                    </TabsList>
 
-              {/* 3-Tier Remediation Protocol */}
-              {currentCandidate && (
-                <Card className="border-border shadow-sm">
-                  <CardHeader className="p-5 pb-3">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div>
-                        <CardTitle className="text-base font-bold flex items-center gap-2">
-                          <Leaf className="h-4 w-4 text-primary" /> Remediation Protocol
-                        </CardTitle>
-                        <CardDescription className="text-xs">
-                          Actionable Philippine Integrated Pest Management (IPM) guidelines for{" "}
-                          <strong>{currentCandidate.condition}</strong>
-                        </CardDescription>
-                      </div>
+                    {/* Ark UI Tabs Content with PhasedRemediation */}
+                    {candidates.map((cand, idx) => (
+                      <TabsContent key={idx} value={String(idx)} className="mt-4 space-y-4">
+                        <Card className="border-border shadow-sm">
+                          <CardHeader className="p-5 pb-3">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <Badge
+                                    variant={idx === 0 ? "success" : "secondary"}
+                                    className="text-[11px] font-bold"
+                                  >
+                                    #{idx + 1} {idx === 0 ? "Primary Diagnosis" : "Differential Candidate"}
+                                  </Badge>
+                                  <span className="text-xs font-bold text-foreground tabular-nums">
+                                    {formatPercent(cand.confidence)} Confidence
+                                  </span>
+                                </div>
+                                <CardTitle className="text-lg sm:text-xl font-extrabold text-foreground tracking-tight">
+                                  {cand.condition}
+                                </CardTitle>
+                                {cand.vernacular_name && (
+                                  <CardDescription className="text-xs text-emerald-800 dark:text-emerald-400 font-medium italic">
+                                    Tagalog: {cand.vernacular_name}
+                                  </CardDescription>
+                                )}
+                              </div>
 
-                      {/* Remediation Tier Tabs */}
-                      <div className="flex items-center gap-1 bg-muted p-1 rounded-xl self-start">
-                        {(["cultural", "organic", "chemical"] as const).map((tier) => (
-                          <button
-                            key={tier}
-                            type="button"
-                            onClick={() => setActiveRemediationTab(tier)}
-                            className={`px-3 py-1 text-xs font-semibold rounded-lg capitalize transition-all ${
-                              activeRemediationTab === tier
-                                ? "bg-card text-foreground shadow-sm"
-                                : "text-muted-foreground hover:text-foreground"
-                            }`}
-                          >
-                            {tier}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </CardHeader>
+                              <Button
+                                type="button"
+                                onClick={() => setIsPrescriptionDialogOpen(true)}
+                                variant="outline"
+                                size="sm"
+                                className="gap-2 border-primary/40 text-primary hover:bg-primary/10 font-bold field-touch-target min-h-[44px] shrink-0 self-start sm:self-auto"
+                              >
+                                <FileCheck2 className="h-4 w-4" />
+                                <span>{t("rx.title", "Prescription Card")}</span>
+                              </Button>
+                            </div>
+                          </CardHeader>
 
-                  <CardContent className="p-5 pt-2">
-                    <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
-                      {activeRemediationTab === "cultural" && (
-                        <div className="space-y-1.5">
-                          <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-400 uppercase tracking-wider">
-                            🌱 {t("ipm.sanitationTitle", "Cultural & Sanitation Practice (Immediate Action)")}
-                          </div>
-                          <p className="text-xs text-foreground leading-relaxed">
-                            {currentCandidate.remediation.cultural ||
-                              "Practice field sanitation, proper spacing, and crop rotation with non-solanaceous crops."}
-                          </p>
-                        </div>
-                      )}
+                          <CardContent className="p-5 pt-2 space-y-4">
+                            <div className="border-t border-border pt-4">
+                              <div className="flex items-center gap-2 mb-3">
+                                <Leaf className="h-4 w-4 text-primary" />
+                                <h4 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-foreground">
+                                  Philippine Integrated Pest Management (IPM) Protocol
+                                </h4>
+                              </div>
 
-                      {activeRemediationTab === "organic" && (
-                        <div className="space-y-1.5">
-                          <div className="flex items-center gap-2 text-xs font-bold text-teal-800 dark:text-teal-400 uppercase tracking-wider">
-                            🌿 {t("ipm.organicTitle", "Organic & Biological Solutions (Medium Urgency)")}
-                          </div>
-                          <p className="text-xs text-foreground leading-relaxed">
-                            {currentCandidate.remediation.organic ||
-                              "Apply neem oil solution, botanical sprays, or compost teas during early morning."}
-                          </p>
-                        </div>
-                      )}
+                              {/* Integrated PhasedRemediation with 3 IPM phases & interactive checkboxes */}
+                              <PhasedRemediation
+                                remediation={cand.remediation || result.remediation}
+                                condition={cand.condition}
+                                crop={result.crop}
+                              />
+                            </div>
+                          </CardContent>
 
-                      {activeRemediationTab === "chemical" && (
-                        <div className="space-y-1.5">
-                          <div className="flex items-center gap-2 text-xs font-bold text-amber-900 dark:text-amber-400 uppercase tracking-wider">
-                            🧪 {t("ipm.chemicalTitle", "Philippine DA Registered Chemical Controls (Controlled Use)")}
-                          </div>
-                          <p className="text-xs text-foreground leading-relaxed">
-                            {currentCandidate.remediation.chemical ||
-                              "Consult Department of Agriculture registered selective controls according to label rates."}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  </CardContent>
-
-                  <CardFooter className="p-5 pt-0 flex flex-col sm:flex-row items-center justify-between gap-3 border-t bg-muted/20">
-                    <div className="text-[11px] text-muted-foreground">
-                      Proof-of-concept guideline &bull; Always follow local safety recommendations
-                    </div>
-                    <Button onClick={resetScan} className="w-full sm:w-auto gap-2 field-touch-target min-h-[48px]">
-                      <Camera className="h-4 w-4" /> {language === "fil" ? "Kumuha ng Isa Pa" : "Scan Another Leaf"}
-                    </Button>
-                  </CardFooter>
-                </Card>
-              )}
-            </>
+                          <CardFooter className="p-5 pt-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-t bg-muted/20">
+                            <div className="text-[11px] text-muted-foreground">
+                              Guidance aligned with QCU Urban Agriculture & Philippine DA-BAR IPM standards.
+                            </div>
+                            <div className="flex items-center gap-2 w-full sm:w-auto">
+                              <Button
+                                onClick={() => setIsPrescriptionDialogOpen(true)}
+                                size="sm"
+                                className="flex-1 sm:flex-initial gap-2 bg-primary text-white hover:bg-primary/90 font-bold field-touch-target min-h-[44px]"
+                              >
+                                <FileCheck2 className="h-4 w-4" />
+                                <span>{t("rx.title", "Prescription Card")}</span>
+                              </Button>
+                              <Button
+                                onClick={resetScan}
+                                variant="outline"
+                                size="sm"
+                                className="flex-1 sm:flex-initial gap-2 field-touch-target min-h-[44px]"
+                              >
+                                <Camera className="h-4 w-4" />
+                                <span>{language === "fil" ? "Kumuha ng Isa Pa" : "Scan Another Leaf"}</span>
+                              </Button>
+                            </div>
+                          </CardFooter>
+                        </Card>
+                      </TabsContent>
+                    ))}
+                  </TabsRoot>
+                );
+              })()}
+            </div>
           )}
         </div>
       )}
@@ -1026,6 +1077,35 @@ export default function ScanPage() {
           </DialogContent>
         </DialogPositioner>
       </DialogRoot>
+
+      {/* Official CropLens Foliar Diagnostic Prescription Card Modal (Ticket #20) */}
+      {result && !result.is_ood && (
+        <PrescriptionCardDialog
+          open={isPrescriptionDialogOpen}
+          onOpenChange={(details) => setIsPrescriptionDialogOpen(details.open)}
+          scanId={result.scan_id}
+          timestamp={new Date()}
+          crop={result.crop}
+          condition={currentCandidate?.condition || result.condition}
+          imageUrl={imagePreview || result.image_url}
+          candidates={
+            result.top_diagnoses && result.top_diagnoses.length > 0
+              ? result.top_diagnoses.slice(0, 3)
+              : [
+                  {
+                    crop: result.crop,
+                    condition: result.condition,
+                    vernacular_name: result.vernacular_name,
+                    confidence: result.confidence,
+                    remediation: result.remediation,
+                  },
+                ]
+          }
+          remediation={currentCandidate?.remediation || result.remediation}
+          verifierUsed={result.verifier_used}
+          verifierRationale={result.diagnostic_rationale}
+        />
+      )}
     </div>
   );
 }
