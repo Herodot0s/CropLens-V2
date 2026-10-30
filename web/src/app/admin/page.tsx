@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { toaster } from "@/components/ui/toast";
 import {
   TabsRoot,
   TabsList,
@@ -199,7 +200,11 @@ export default function AdminDashboardPage() {
   // One-click RFC 4180 CSV Export handler
   const handleExportCsv = () => {
     if (!data?.recentScans || data.recentScans.length === 0) {
-      alert("No telemetry records available to export.");
+      toaster.create({
+        title: "Export Notice",
+        description: "No telemetry records available to export.",
+        type: "info",
+      });
       return;
     }
 
@@ -227,7 +232,11 @@ export default function AdminDashboardPage() {
       triggerCsvDownload(csvContent, filename);
     } catch (err: any) {
       console.error("Export error:", err);
-      alert("Failed to export telemetry CSV: " + err.message);
+      toaster.create({
+        title: "Export Failed",
+        description: "Failed to export telemetry CSV: " + err.message,
+        type: "error",
+      });
     } finally {
       setIsExporting(false);
     }

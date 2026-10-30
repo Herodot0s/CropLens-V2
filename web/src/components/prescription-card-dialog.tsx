@@ -139,7 +139,7 @@ export function PrescriptionCardDialog({
                 type="button"
                 onClick={handlePrint}
                 size="sm"
-                className="gap-2 bg-primary text-white hover:bg-primary/90 font-bold field-touch-target min-h-[40px] px-4 shadow-sm"
+                className="gap-2 bg-primary text-white hover:bg-primary/90 font-bold field-touch-target min-h-[48px] px-4 shadow-sm"
               >
                 <Printer className="h-4 w-4" />
                 <span>{t("rx.printButton", "Print / Save PDF Prescription")}</span>

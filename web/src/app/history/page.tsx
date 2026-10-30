@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { toaster } from "@/components/ui/toast";
 import { SegmentGroup } from "@/components/ui/segment-group";
 import {
   DialogRoot,
@@ -179,7 +180,11 @@ export default function HistoryPage() {
         setActiveModalScan(null);
       }
     } catch (err: any) {
-      alert(err.message || "Could not delete scan");
+      toaster.create({
+        title: "Delete Error",
+        description: err.message || "Could not delete scan",
+        type: "error",
+      });
     } finally {
       setDeletingId(null);
     }

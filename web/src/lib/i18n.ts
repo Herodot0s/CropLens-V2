@@ -352,6 +352,11 @@ export const en = {
   "queue.syncSuccessDesc": "Successfully synchronized pending diagnostic scans.",
   "queue.syncFailedTitle": "Sync Warning",
   "queue.syncFailedDesc": "Scans failed to sync. Tap to inspect or retry.",
+  "queue.purgeCompleted": "Purge Synced",
+  "queue.clearAll": "Clear All",
+  "queue.purgeSuccess": "Purged completed scans",
+  "queue.itemsRemoved": "items removed from queue",
+  "queue.confirmClearAll": "Clear all queued scans? This cannot be undone.",
 
   // History page
   "history.title": "Diagnostic Scan History",
@@ -594,6 +599,11 @@ export const fil: Record<keyof typeof en, string> = {
   "queue.syncSuccessDesc": "Matagumpay na nai-sync ang mga nakapilang pagsusuri sa cloud.",
   "queue.syncFailedTitle": "Babala sa Pag-sync",
   "queue.syncFailedDesc": "May mga scan na pumalyang mai-sync. Pindutin upang suriin o subukan muli.",
+  "queue.purgeCompleted": "Burahin ang Nai-sync",
+  "queue.clearAll": "Burahin Lahat",
+  "queue.purgeSuccess": "Naalis ang mga nai-sync nang scan",
+  "queue.itemsRemoved": "mga item ang naalis sa pila",
+  "queue.confirmClearAll": "Burahin ang lahat ng nakapilang scan? Hindi na ito maibabalik.",
 
   // Kasaysayan (History page)
   "history.title": "Kasaysayan ng Pagsusuri",

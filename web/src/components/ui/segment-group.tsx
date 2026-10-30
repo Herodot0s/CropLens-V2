@@ -31,7 +31,7 @@ const SegmentGroupItem = React.forwardRef<HTMLLabelElement, SegmentGroupItemProp
     <ArkSegmentGroup.Item
       ref={ref}
       className={cn(
-        "relative inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-2 text-sm font-semibold transition-all cursor-pointer min-h-[44px] sm:min-h-[48px]",
+        "relative inline-flex items-center justify-center whitespace-nowrap rounded-md px-3 py-2 text-sm font-semibold transition-all cursor-pointer min-h-[48px]",
         "text-muted-foreground hover:text-foreground",
         "focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
         "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",

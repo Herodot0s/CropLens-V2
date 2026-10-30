@@ -39,7 +39,7 @@ import { PhasedRemediation } from "@/components/phased-remediation";
 import { PrescriptionCardDialog } from "@/components/prescription-card-dialog";
 import { useLanguage } from "@/components/language-provider";
 import { enqueueScan } from "@/lib/offline-queue";
-import { formatPercent } from "@/lib/utils";
+import { formatPercent, cn } from "@/lib/utils";
 import {
   Camera,
   Upload,
@@ -96,6 +96,7 @@ export default function ScanPage() {
   const [selectedCrop, setSelectedCrop] = useState<CropChoice>("auto");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState<boolean>(false);
 
   // Live video stream state
   const [isCameraLive, setIsCameraLive] = useState<boolean>(false);
@@ -252,6 +253,34 @@ export default function ScanPage() {
       setResult(null);
       setErrorMsg(null);
       stopCamera();
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      const file = e.dataTransfer.files[0];
+      if (file.type.startsWith("image/")) {
+        setImageFile(file);
+        setImagePreview(URL.createObjectURL(file));
+        setResult(null);
+        setErrorMsg(null);
+        stopCamera();
+      }
     }
   };
 
@@ -609,39 +638,54 @@ export default function ScanPage() {
                 </div>
               )}
 
-              {/* Mode C: Initial Capture Options (Camera / File) */}
+              {/* Mode C: Initial Capture Options (Camera / File / Drag-and-Drop) */}
               {!isCameraLive && !imagePreview && (
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <Button
-                    type="button"
-                    onClick={startCamera}
-                    size="lg"
-                    className="flex-1 min-h-[112px] field-touch-target flex flex-col items-center justify-center gap-2 rounded-2xl bg-primary text-white shadow-md hover:bg-primary/90"
-                  >
-                    <Camera className="h-7 w-7" />
-                    <span className="font-bold text-sm">
-                      {language === "fil" ? "Buksan ang Camera" : "Open Camera Viewfinder"}
-                    </span>
-                    <span className="text-[11px] font-normal opacity-85">
-                      {language === "fil" ? "Kunan nang direkta ang dahon" : "Live optical alignment HUD"}
-                    </span>
-                  </Button>
+                <div
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  className={cn(
+                    "rounded-2xl transition-all duration-200",
+                    isDragging
+                      ? "ring-2 ring-emerald-500 ring-offset-2 bg-emerald-50/50 dark:bg-emerald-950/20"
+                      : ""
+                  )}
+                >
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <Button
+                      type="button"
+                      onClick={startCamera}
+                      size="lg"
+                      className="flex-1 min-h-[112px] field-touch-target flex flex-col items-center justify-center gap-2 rounded-2xl bg-primary text-white shadow-md hover:bg-primary/90"
+                    >
+                      <Camera className="h-7 w-7" />
+                      <span className="font-bold text-sm">
+                        {language === "fil" ? "Buksan ang Camera" : "Open Camera Viewfinder"}
+                      </span>
+                      <span className="text-[11px] font-normal opacity-85">
+                        {language === "fil" ? "Kunan nang direkta ang dahon" : "Live optical alignment HUD"}
+                      </span>
+                    </Button>
 
-                  <Button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    variant="outline"
-                    size="lg"
-                    className="flex-1 min-h-[112px] field-touch-target flex flex-col items-center justify-center gap-2 rounded-2xl border-dashed border-2 hover:bg-accent"
-                  >
-                    <Upload className="h-7 w-7 text-muted-foreground" />
-                    <span className="font-bold text-sm text-foreground">
-                      {t("scan.upload", "Upload from Gallery")}
-                    </span>
-                    <span className="text-[11px] text-muted-foreground font-normal">
-                      {language === "fil" ? "Pumili ng nakaraang larawan" : "Choose existing leaf photo"}
-                    </span>
-                  </Button>
+                    <Button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      variant="outline"
+                      size="lg"
+                      className={cn(
+                        "flex-1 min-h-[112px] field-touch-target flex flex-col items-center justify-center gap-2 rounded-2xl border-dashed border-2 hover:bg-accent transition-colors",
+                        isDragging ? "border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/30" : ""
+                      )}
+                    >
+                      <Upload className="h-7 w-7 text-muted-foreground" />
+                      <span className="font-bold text-sm text-foreground">
+                        {t("scan.upload", "Upload from Gallery")}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground font-normal">
+                        {language === "fil" ? "Pumili o i-drag ang larawan" : "Choose file or drag & drop leaf photo"}
+                      </span>
+                    </Button>
+                  </div>
                 </div>
               )}
 
@@ -673,7 +717,7 @@ export default function ScanPage() {
                     size="sm"
                     variant="destructive"
                     onClick={executeDiagnosis}
-                    className="shrink-0 gap-1.5 field-touch-target min-h-[44px]"
+                    className="shrink-0 gap-1.5 field-touch-target min-h-[48px]"
                   >
                     <RefreshCw className="h-3.5 w-3.5" /> {t("common.retry", "Retry Diagnosis")}
                   </Button>
@@ -913,7 +957,7 @@ export default function ScanPage() {
                                 onClick={() => setIsPrescriptionDialogOpen(true)}
                                 variant="outline"
                                 size="sm"
-                                className="gap-2 border-primary/40 text-primary hover:bg-primary/10 font-bold field-touch-target min-h-[44px] shrink-0 self-start sm:self-auto"
+                                className="gap-2 border-primary/40 text-primary hover:bg-primary/10 font-bold field-touch-target min-h-[48px] shrink-0 self-start sm:self-auto"
                               >
                                 <FileCheck2 className="h-4 w-4" />
                                 <span>{t("rx.title", "Prescription Card")}</span>
@@ -947,7 +991,7 @@ export default function ScanPage() {
                               <Button
                                 onClick={() => setIsPrescriptionDialogOpen(true)}
                                 size="sm"
-                                className="flex-1 sm:flex-initial gap-2 bg-primary text-white hover:bg-primary/90 font-bold field-touch-target min-h-[44px]"
+                                className="flex-1 sm:flex-initial gap-2 bg-primary text-white hover:bg-primary/90 font-bold field-touch-target min-h-[48px]"
                               >
                                 <FileCheck2 className="h-4 w-4" />
                                 <span>{t("rx.title", "Prescription Card")}</span>
@@ -956,7 +1000,7 @@ export default function ScanPage() {
                                 onClick={resetScan}
                                 variant="outline"
                                 size="sm"
-                                className="flex-1 sm:flex-initial gap-2 field-touch-target min-h-[44px]"
+                                className="flex-1 sm:flex-initial gap-2 field-touch-target min-h-[48px]"
                               >
                                 <Camera className="h-4 w-4" />
                                 <span>{language === "fil" ? "Kumuha ng Isa Pa" : "Scan Another Leaf"}</span>

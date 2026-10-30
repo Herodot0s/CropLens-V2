@@ -9,7 +9,7 @@ import { Badge } from "./ui/badge";
 import { CropLensLogo } from "./brand-logo";
 import { useLanguage } from "./language-provider";
 import { cn } from "@/lib/utils";
-import { History, LayoutDashboard, LogIn, LogOut, Camera, Shield, WifiOff } from "lucide-react";
+import { History, LayoutDashboard, LogIn, LogOut, Camera, Shield, WifiOff, CloudUpload } from "lucide-react";
 import { toaster } from "./ui/toast";
 import { OfflineQueueDrawer } from "./offline-queue-drawer";
 import {
@@ -272,9 +272,16 @@ export function Navbar() {
                   {t("queue.badgeOnline", "Online")}
                 </span>
               </>
-            ) : (
+            ) : !isOnline ? (
               <>
                 <WifiOff className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                <span className="font-bold text-[11px] text-amber-900 dark:text-amber-200">
+                  {pendingCount}
+                </span>
+              </>
+            ) : (
+              <>
+                <CloudUpload className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0 animate-pulse" />
                 <span className="font-bold text-[11px] text-amber-900 dark:text-amber-200">
                   {pendingCount}
                 </span>

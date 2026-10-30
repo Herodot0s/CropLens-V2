@@ -100,8 +100,8 @@ function openDB(): Promise<IDBDatabase> {
 
     request.onupgradeneeded = () => {
       const db = request.result;
-      if (!db.objectStoreNames.contains(PEND_STORE_NAME_SAFE)) {
-        db.createObjectStore(PEND_STORE_NAME_SAFE, { keyPath: "id" });
+      if (!db.objectStoreNames.contains(PENDING_STORE_NAME)) {
+        db.createObjectStore(PENDING_STORE_NAME, { keyPath: "id" });
       }
     };
 
@@ -109,8 +109,6 @@ function openDB(): Promise<IDBDatabase> {
     request.onerror = () => reject(request.error || new Error("Failed to open IndexedDB"));
   });
 }
-
-const PEND_STORE_NAME_SAFE = PENDING_STORE_NAME;
 
 /**
  * Enqueue a new foliar scan into local IndexedDB storage.
@@ -153,8 +151,8 @@ export async function enqueueScan(input: EnqueueScanInput): Promise<QueuedScan> 
 
   const db = await openDB();
   await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(PEND_STORE_NAME_SAFE, "readwrite");
-    const store = tx.objectStore(PEND_STORE_NAME_SAFE);
+    const tx = db.transaction(PENDING_STORE_NAME, "readwrite");
+    const store = tx.objectStore(PENDING_STORE_NAME);
     const req = store.put(record);
     req.onsuccess = () => resolve();
     req.onerror = () => reject(req.error || new Error("Failed to enqueue scan into IndexedDB"));
@@ -174,8 +172,8 @@ export async function getPendingScans(): Promise<QueuedScan[]> {
 
   const db = await openDB();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(PEND_STORE_NAME_SAFE, "readonly");
-    const store = tx.objectStore(PEND_STORE_NAME_SAFE);
+    const tx = db.transaction(PENDING_STORE_NAME, "readonly");
+    const store = tx.objectStore(PENDING_STORE_NAME);
     const req = store.getAll();
 
     req.onsuccess = () => {
@@ -226,8 +224,8 @@ export async function markSyncing(id: string): Promise<boolean> {
   const db = await openDB();
 
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(PEND_STORE_NAME_SAFE, "readwrite");
-    const store = tx.objectStore(PEND_STORE_NAME_SAFE);
+    const tx = db.transaction(PENDING_STORE_NAME, "readwrite");
+    const store = tx.objectStore(PENDING_STORE_NAME);
     const req = store.get(id);
 
     req.onsuccess = () => {
@@ -257,8 +255,8 @@ export async function markCompleted(id: string): Promise<boolean> {
   const db = await openDB();
 
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(PEND_STORE_NAME_SAFE, "readwrite");
-    const store = tx.objectStore(PEND_STORE_NAME_SAFE);
+    const tx = db.transaction(PENDING_STORE_NAME, "readwrite");
+    const store = tx.objectStore(PENDING_STORE_NAME);
     const req = store.get(id);
 
     req.onsuccess = () => {
@@ -289,8 +287,8 @@ export async function markFailed(id: string, errorMessage?: string): Promise<boo
   const db = await openDB();
 
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(PEND_STORE_NAME_SAFE, "readwrite");
-    const store = tx.objectStore(PEND_STORE_NAME_SAFE);
+    const tx = db.transaction(PENDING_STORE_NAME, "readwrite");
+    const store = tx.objectStore(PENDING_STORE_NAME);
     const req = store.get(id);
 
     req.onsuccess = () => {
@@ -322,8 +320,8 @@ export async function deleteScan(id: string): Promise<boolean> {
   const db = await openDB();
 
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(PEND_STORE_NAME_SAFE, "readwrite");
-    const store = tx.objectStore(PEND_STORE_NAME_SAFE);
+    const tx = db.transaction(PENDING_STORE_NAME, "readwrite");
+    const store = tx.objectStore(PENDING_STORE_NAME);
     const req = store.delete(id);
 
     req.onsuccess = () => {
@@ -441,4 +439,29 @@ export async function syncAllPending(
   }
 
   return { total, synced, failed, errors };
+}
+
+/**
+ * Purge completed scans from the offline queue.
+ */
+export async function purgeCompletedScans(): Promise<number> {
+  if (!isBrowser()) return 0;
+  const scans = await getPendingScans();
+  const completed = scans.filter((s) => s.syncStatus === "completed");
+  for (const item of completed) {
+    await deleteScan(item.id);
+  }
+  return completed.length;
+}
+
+/**
+ * Clear all scans from the offline queue (bulk purge).
+ */
+export async function clearAllScans(): Promise<number> {
+  if (!isBrowser()) return 0;
+  const scans = await getPendingScans();
+  for (const item of scans) {
+    await deleteScan(item.id);
+  }
+  return scans.length;
 }

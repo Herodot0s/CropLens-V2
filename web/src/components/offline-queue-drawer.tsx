@@ -25,6 +25,8 @@ import {
   syncSingleScan,
   syncAllPending,
   subscribeToOfflineQueue,
+  purgeCompletedScans,
+  clearAllScans,
 } from "@/lib/offline-queue";
 import { cn } from "@/lib/utils";
 import {
@@ -152,6 +154,32 @@ export function OfflineQueueDrawer({ open, onOpenChange }: OfflineQueueDrawerPro
     }
   };
 
+  const handlePurgeCompleted = async () => {
+    try {
+      const count = await purgeCompletedScans();
+      await loadScans();
+      if (count > 0) {
+        toaster.create({
+          title: t("queue.purgeSuccess", "Purged completed scans"),
+          description: `${count} ${t("queue.itemsRemoved", "items removed from queue")}`,
+          type: "info",
+        });
+      }
+    } catch (err) {
+      console.error("Failed to purge completed scans:", err);
+    }
+  };
+
+  const handleClearAll = async () => {
+    if (!confirm(t("queue.confirmClearAll", "Clear all queued scans? This cannot be undone."))) return;
+    try {
+      await clearAllScans();
+      await loadScans();
+    } catch (err) {
+      console.error("Failed to clear queue:", err);
+    }
+  };
+
   const renderStatusBadge = (status: QueuedScan["syncStatus"]) => {
     switch (status) {
       case "pending":
@@ -271,6 +299,25 @@ export function OfflineQueueDrawer({ open, onOpenChange }: OfflineQueueDrawerPro
                   </Badge>
                 )}
               </Button>
+
+              {scans.length > 0 && !isSyncing && (
+                <div className="flex items-center justify-between px-0.5 pt-1 text-[11px]">
+                  <button
+                    type="button"
+                    onClick={handlePurgeCompleted}
+                    className="text-stone-500 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-100 transition-colors"
+                  >
+                    {t("queue.purgeCompleted", "Purge Synced")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleClearAll}
+                    className="text-red-500 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 transition-colors"
+                  >
+                    {t("queue.clearAll", "Clear All")}
+                  </button>
+                </div>
+              )}
 
               {/* Batch Sync Progress Display */}
               {isSyncing && syncProgress && (
