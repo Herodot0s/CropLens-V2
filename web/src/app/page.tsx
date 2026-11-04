@@ -32,6 +32,10 @@ import {
   BookOpen,
   WifiOff,
   Loader2,
+  CheckCircle2,
+  XCircle,
+  Eye,
+  Layers,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -118,6 +122,39 @@ async function downsampleImage(
     img.src = objectUrl;
   });
 }
+
+const TOMATO_CONDITIONS = [
+  "Bacterial Spot",
+  "Early Blight",
+  "Late Blight",
+  "Leaf Mold",
+  "Mosaic Virus",
+  "Septoria Leaf Spot",
+  "Spider Mites",
+  "Target Spot",
+  "Yellow Leaf Curl Virus",
+  "Healthy",
+] as const;
+
+const EGGPLANT_CONDITIONS = [
+  "Aphids",
+  "Cercospora Leaf Spot",
+  "Flea Beetles",
+  "Leaf Wilt",
+  "Phytophthora Blight",
+  "Powdery Mildew",
+  "Tobacco Mosaic Virus",
+  "Healthy",
+] as const;
+
+const OKRA_CONDITIONS = [
+  "Alternaria Leaf Spot",
+  "Downy Mildew",
+  "Leaf Curly Virus",
+  "Phyllosticta Leaf Spot",
+  "Powdery Mildew",
+  "Healthy",
+] as const;
 
 export default function HomePage() {
   const { tDiagnostic, diagnosticLanguage } = useLanguage();
@@ -509,34 +546,151 @@ export default function HomePage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="rounded-md border border-hairline bg-canvas p-5 space-y-2 shadow-none">
-              <div className="flex items-center gap-2 text-sm font-bold text-ink">
-                <Leaf className="h-4 w-4 text-ink shrink-0" />
-                <span>{t("home.photography.leaf")}</span>
+            {/* Directive 1: Capture a Single Leaf */}
+            <div className="rounded-md border border-hairline bg-canvas p-5 space-y-4 shadow-none flex flex-col justify-between">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-sm font-bold text-ink">
+                    <Leaf className="h-4 w-4 text-ink shrink-0" />
+                    <span>{t("home.photography.leaf")}</span>
+                  </div>
+                  <Layers className="h-4 w-4 text-ink/40 shrink-0" />
+                </div>
+                <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
+                  {t("home.photography.leafDesc")}
+                </p>
               </div>
-              <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
-                {t("home.photography.leafDesc")}
-              </p>
+
+              {/* Comparative Do vs Don't Container */}
+              <div className="pt-3 border-t border-hairline space-y-2">
+                {/* DO */}
+                <div className="rounded-xs border border-emerald-200/80 bg-emerald-50/40 p-2.5 flex items-start gap-2 shadow-none">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300">
+                        {t("home.photography.do")}
+                      </span>
+                    </div>
+                    <p className="text-xs text-ink/90 font-medium leading-snug">
+                      {t("home.photography.leafDo")}
+                    </p>
+                  </div>
+                </div>
+
+                {/* DON'T */}
+                <div className="rounded-xs border border-rose-200/80 bg-rose-50/40 p-2.5 flex items-start gap-2 shadow-none">
+                  <XCircle className="h-4 w-4 text-rose-700 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-rose-50 text-rose-800 border border-rose-300">
+                        {t("home.photography.dont")}
+                      </span>
+                    </div>
+                    <p className="text-xs text-ink/90 font-medium leading-snug">
+                      {t("home.photography.leafDont")}
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div className="rounded-md border border-hairline bg-canvas p-5 space-y-2 shadow-none">
-              <div className="flex items-center gap-2 text-sm font-bold text-ink">
-                <Sun className="h-4 w-4 text-ink shrink-0" />
-                <span>{t("home.photography.daylight")}</span>
+            {/* Directive 2: Use Good Natural Light */}
+            <div className="rounded-md border border-hairline bg-canvas p-5 space-y-4 shadow-none flex flex-col justify-between">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-sm font-bold text-ink">
+                    <Sun className="h-4 w-4 text-ink shrink-0" />
+                    <span>{t("home.photography.daylight")}</span>
+                  </div>
+                  <Sparkles className="h-4 w-4 text-ink/40 shrink-0" />
+                </div>
+                <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
+                  {t("home.photography.daylightDesc")}
+                </p>
               </div>
-              <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
-                {t("home.photography.daylightDesc")}
-              </p>
+
+              {/* Comparative Do vs Don't Container */}
+              <div className="pt-3 border-t border-hairline space-y-2">
+                {/* DO */}
+                <div className="rounded-xs border border-emerald-200/80 bg-emerald-50/40 p-2.5 flex items-start gap-2 shadow-none">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300">
+                        {t("home.photography.do")}
+                      </span>
+                    </div>
+                    <p className="text-xs text-ink/90 font-medium leading-snug">
+                      {t("home.photography.daylightDo")}
+                    </p>
+                  </div>
+                </div>
+
+                {/* DON'T */}
+                <div className="rounded-xs border border-rose-200/80 bg-rose-50/40 p-2.5 flex items-start gap-2 shadow-none">
+                  <XCircle className="h-4 w-4 text-rose-700 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-rose-50 text-rose-800 border border-rose-300">
+                        {t("home.photography.dont")}
+                      </span>
+                    </div>
+                    <p className="text-xs text-ink/90 font-medium leading-snug">
+                      {t("home.photography.daylightDont")}
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div className="rounded-md border border-hairline bg-canvas p-5 space-y-2 shadow-none">
-              <div className="flex items-center gap-2 text-sm font-bold text-ink">
-                <Maximize2 className="h-4 w-4 text-ink shrink-0" />
-                <span>{t("home.photography.frame")}</span>
+            {/* Directive 3: Get Close and Clear / Fill the Frame */}
+            <div className="rounded-md border border-hairline bg-canvas p-5 space-y-4 shadow-none flex flex-col justify-between">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-sm font-bold text-ink">
+                    <Maximize2 className="h-4 w-4 text-ink shrink-0" />
+                    <span>{t("home.photography.frame")}</span>
+                  </div>
+                  <Eye className="h-4 w-4 text-ink/40 shrink-0" />
+                </div>
+                <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
+                  {t("home.photography.frameDesc")}
+                </p>
               </div>
-              <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
-                {t("home.photography.frameDesc")}
-              </p>
+
+              {/* Comparative Do vs Don't Container */}
+              <div className="pt-3 border-t border-hairline space-y-2">
+                {/* DO */}
+                <div className="rounded-xs border border-emerald-200/80 bg-emerald-50/40 p-2.5 flex items-start gap-2 shadow-none">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300">
+                        {t("home.photography.do")}
+                      </span>
+                    </div>
+                    <p className="text-xs text-ink/90 font-medium leading-snug">
+                      {t("home.photography.frameDo")}
+                    </p>
+                  </div>
+                </div>
+
+                {/* DON'T */}
+                <div className="rounded-xs border border-rose-200/80 bg-rose-50/40 p-2.5 flex items-start gap-2 shadow-none">
+                  <XCircle className="h-4 w-4 text-rose-700 shrink-0 mt-0.5" />
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-rose-50 text-rose-800 border border-rose-300">
+                        {t("home.photography.dont")}
+                      </span>
+                    </div>
+                    <p className="text-xs text-ink/90 font-medium leading-snug">
+                      {t("home.photography.frameDont")}
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -703,25 +857,50 @@ export default function HomePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Tomato */}
-            <div className="rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-3 flex flex-col justify-between">
-              <div className="space-y-3">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h3 className="text-base font-bold text-ink">
-                      {t("home.crops.tomatoTitle")}
-                    </h3>
-                    <p className="text-xs font-serif italic text-ink/80">
-                      Solanum lycopersicum
-                    </p>
+            <div className="rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-4 flex flex-col justify-between">
+              <div className="space-y-4">
+                <div className="flex justify-between items-start gap-3">
+                  <div className="flex items-start gap-3">
+                    <div
+                      data-testid="crop-icon-tomato"
+                      className="h-10 w-10 rounded-xs bg-rose-50 border border-rose-200 text-rose-700 flex items-center justify-center shrink-0 shadow-none"
+                    >
+                      <Leaf className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-ink">
+                        {t("home.crops.tomatoTitle")}
+                      </h3>
+                      <p className="text-xs font-serif italic text-ink/80">
+                        Solanum lycopersicum
+                      </p>
+                    </div>
                   </div>
-                  <Badge variant="outline" className="font-mono text-xs bg-canvas-soft border-hairline text-ink rounded-xs">
+                  <Badge variant="outline" className="font-mono text-xs bg-canvas-soft border-hairline text-ink rounded-xs shrink-0">
                     Solanaceae
                   </Badge>
                 </div>
-                <p className="text-xs text-ink/80 leading-relaxed">
-                  <strong className="text-ink">{t("home.crops.conditionsLabel")}</strong> {t("home.crops.tomatoDesc")}
-                </p>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <strong className="text-ink font-semibold">{t("home.crops.conditionsLabel")}</strong>
+                    <span className="font-mono text-[11px] text-ink/60">
+                      {TOMATO_CONDITIONS.length} {t("home.crops.conditionCount")}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5" data-testid="crop-conditions-tomato">
+                    {TOMATO_CONDITIONS.map((c) => (
+                      <span
+                        key={c}
+                        className="inline-flex items-center text-xs font-mono px-2 py-0.5 rounded-xs bg-canvas-soft border border-hairline text-ink font-medium shadow-none hover:border-ink hover:bg-canvas transition-colors"
+                      >
+                        {t(`condition.${c}`, c)}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
+
               <div className="pt-2">
                 <Link
                   href="/scan?crop=Tomato"
@@ -738,25 +917,50 @@ export default function HomePage() {
             </div>
 
             {/* Eggplant */}
-            <div className="rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-3 flex flex-col justify-between">
-              <div className="space-y-3">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h3 className="text-base font-bold text-ink">
-                      {t("home.crops.eggplantTitle")}
-                    </h3>
-                    <p className="text-xs font-serif italic text-ink/80">
-                      Solanum melongena
-                    </p>
+            <div className="rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-4 flex flex-col justify-between">
+              <div className="space-y-4">
+                <div className="flex justify-between items-start gap-3">
+                  <div className="flex items-start gap-3">
+                    <div
+                      data-testid="crop-icon-eggplant"
+                      className="h-10 w-10 rounded-xs bg-purple-50 border border-purple-200 text-purple-700 flex items-center justify-center shrink-0 shadow-none"
+                    >
+                      <Sprout className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-ink">
+                        {t("home.crops.eggplantTitle")}
+                      </h3>
+                      <p className="text-xs font-serif italic text-ink/80">
+                        Solanum melongena
+                      </p>
+                    </div>
                   </div>
-                  <Badge variant="outline" className="font-mono text-xs bg-canvas-soft border-hairline text-ink rounded-xs">
+                  <Badge variant="outline" className="font-mono text-xs bg-canvas-soft border-hairline text-ink rounded-xs shrink-0">
                     Solanaceae
                   </Badge>
                 </div>
-                <p className="text-xs text-ink/80 leading-relaxed">
-                  <strong className="text-ink">{t("home.crops.conditionsLabel")}</strong> {t("home.crops.eggplantDesc")}
-                </p>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <strong className="text-ink font-semibold">{t("home.crops.conditionsLabel")}</strong>
+                    <span className="font-mono text-[11px] text-ink/60">
+                      {EGGPLANT_CONDITIONS.length} {t("home.crops.conditionCount")}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5" data-testid="crop-conditions-eggplant">
+                    {EGGPLANT_CONDITIONS.map((c) => (
+                      <span
+                        key={c}
+                        className="inline-flex items-center text-xs font-mono px-2 py-0.5 rounded-xs bg-canvas-soft border border-hairline text-ink font-medium shadow-none hover:border-ink hover:bg-canvas transition-colors"
+                      >
+                        {t(`condition.${c}`, c)}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
+
               <div className="pt-2">
                 <Link
                   href="/scan?crop=Eggplant"
@@ -773,25 +977,50 @@ export default function HomePage() {
             </div>
 
             {/* Okra */}
-            <div className="rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-3 flex flex-col justify-between">
-              <div className="space-y-3">
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h3 className="text-base font-bold text-ink">
-                      {t("home.crops.okraTitle")}
-                    </h3>
-                    <p className="text-xs font-serif italic text-ink/80">
-                      Abelmoschus esculentus
-                    </p>
+            <div className="rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-4 flex flex-col justify-between">
+              <div className="space-y-4">
+                <div className="flex justify-between items-start gap-3">
+                  <div className="flex items-start gap-3">
+                    <div
+                      data-testid="crop-icon-okra"
+                      className="h-10 w-10 rounded-xs bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0 shadow-none"
+                    >
+                      <Leaf className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-ink">
+                        {t("home.crops.okraTitle")}
+                      </h3>
+                      <p className="text-xs font-serif italic text-ink/80">
+                        Abelmoschus esculentus
+                      </p>
+                    </div>
                   </div>
-                  <Badge variant="outline" className="font-mono text-xs bg-canvas-soft border-hairline text-ink rounded-xs">
+                  <Badge variant="outline" className="font-mono text-xs bg-canvas-soft border-hairline text-ink rounded-xs shrink-0">
                     Malvaceae
                   </Badge>
                 </div>
-                <p className="text-xs text-ink/80 leading-relaxed">
-                  <strong className="text-ink">{t("home.crops.conditionsLabel")}</strong> {t("home.crops.okraDesc")}
-                </p>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs">
+                    <strong className="text-ink font-semibold">{t("home.crops.conditionsLabel")}</strong>
+                    <span className="font-mono text-[11px] text-ink/60">
+                      {OKRA_CONDITIONS.length} {t("home.crops.conditionCount")}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5" data-testid="crop-conditions-okra">
+                    {OKRA_CONDITIONS.map((c) => (
+                      <span
+                        key={c}
+                        className="inline-flex items-center text-xs font-mono px-2 py-0.5 rounded-xs bg-canvas-soft border border-hairline text-ink font-medium shadow-none hover:border-ink hover:bg-canvas transition-colors"
+                      >
+                        {t(`condition.${c}`, c)}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
+
               <div className="pt-2">
                 <Link
                   href="/scan?crop=Okra"

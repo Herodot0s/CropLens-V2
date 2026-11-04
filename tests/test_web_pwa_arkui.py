@@ -1456,6 +1456,98 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert "hover:border-ink" in code
         assert "shadow-none" in code
 
+    def test_photography_directives_do_dont_comparative_indicators(self, i18n_source: str):
+        """Verifies all 3 photography cards render DO and DON'T comparative visual elements and rules."""
+        page_path = APP_DIR / "page.tsx"
+        assert page_path.exists(), "web/src/app/page.tsx missing"
+        code = page_path.read_text(encoding="utf-8")
+
+        en_dict = parse_typescript_object(i18n_source, "en")
+        # Check i18n keys in en dictionary
+        assert en_dict.get("home.photography.do") == "DO"
+        assert en_dict.get("home.photography.dont") == "DON'T"
+        assert en_dict.get("home.photography.leafDo") == "1 isolated leaf centered in focus"
+        assert en_dict.get("home.photography.leafDont") == "Clustered branches, fruit, or background weeds"
+        assert en_dict.get("home.photography.daylightDo") == "Natural daylight with even illumination"
+        assert en_dict.get("home.photography.daylightDont") == "Harsh direct flash or dark indoor shadows"
+        assert en_dict.get("home.photography.frameDo") == "Leaf blade fills 70–80% of the viewfinder"
+        assert en_dict.get("home.photography.frameDont") == "Distant foliage or extreme blurry close-ups"
+
+        # Check visual indicators in page.tsx
+        assert 't("home.photography.do")' in code
+        assert 't("home.photography.dont")' in code
+        assert 't("home.photography.leafDo")' in code
+        assert 't("home.photography.leafDont")' in code
+        assert 't("home.photography.daylightDo")' in code
+        assert 't("home.photography.daylightDont")' in code
+        assert 't("home.photography.frameDo")' in code
+        assert 't("home.photography.frameDont")' in code
+
+        # Check DO & DON'T badges styling and icons
+        assert "bg-emerald-50 text-emerald-800 border border-emerald-300" in code
+        assert "bg-rose-50 text-rose-800 border border-rose-300" in code
+        assert "<CheckCircle2" in code
+        assert "<XCircle" in code
+
+    def test_crop_roster_botanical_icons_and_visual_elements(self):
+        """Verifies botanical visual indicators/icons exist in Kamatis, Talong, and Okra cards."""
+        page_path = APP_DIR / "page.tsx"
+        assert page_path.exists(), "web/src/app/page.tsx missing"
+        code = page_path.read_text(encoding="utf-8")
+
+        # Botanical visual elements / test IDs / tint styling in crop roster
+        assert 'data-testid="crop-icon-tomato"' in code
+        assert 'data-testid="crop-icon-eggplant"' in code
+        assert 'data-testid="crop-icon-okra"' in code
+        assert "bg-rose-50 border border-rose-200 text-rose-700" in code
+        assert "bg-purple-50 border border-purple-200 text-purple-700" in code
+        assert "bg-amber-50 border border-amber-200 text-amber-700" in code
+
+    def test_crop_roster_condition_badge_pills_24_classes(self, i18n_source: str):
+        """Verifies conditions are rendered as structured pill badges rather than a single flat comma-separated paragraph, covering all 24 diagnostic classes."""
+        page_path = APP_DIR / "page.tsx"
+        assert page_path.exists(), "web/src/app/page.tsx missing"
+        code = page_path.read_text(encoding="utf-8")
+
+        # Flat comma-separated descriptions must not be rendered
+        assert 't("home.crops.tomatoDesc")' not in code
+        assert 't("home.crops.eggplantDesc")' not in code
+        assert 't("home.crops.okraDesc")' not in code
+
+        # Structured flex container with badge pill styling
+        assert "flex flex-wrap gap-1.5" in code
+        assert "inline-flex items-center text-xs font-mono px-2 py-0.5 rounded-xs bg-canvas-soft border border-hairline text-ink font-medium shadow-none hover:border-ink hover:bg-canvas transition-colors" in code
+
+        # All 24 diagnostic classes across 3 crops covered
+        expected_tomato_classes = [
+            "Bacterial Spot", "Early Blight", "Late Blight", "Leaf Mold", "Mosaic Virus",
+            "Septoria Leaf Spot", "Spider Mites", "Target Spot", "Yellow Leaf Curl Virus", "Healthy"
+        ]
+        expected_eggplant_classes = [
+            "Aphids", "Cercospora Leaf Spot", "Flea Beetles", "Leaf Wilt",
+            "Phytophthora Blight", "Powdery Mildew", "Tobacco Mosaic Virus", "Healthy"
+        ]
+        expected_okra_classes = [
+            "Alternaria Leaf Spot", "Downy Mildew", "Leaf Curly Virus",
+            "Phyllosticta Leaf Spot", "Powdery Mildew", "Healthy"
+        ]
+
+        for c in expected_tomato_classes:
+            assert f'"{c}"' in code, f"Expected tomato class {c} in page.tsx"
+        for c in expected_eggplant_classes:
+            assert f'"{c}"' in code, f"Expected eggplant class {c} in page.tsx"
+        for c in expected_okra_classes:
+            assert f'"{c}"' in code, f"Expected okra class {c} in page.tsx"
+
+        assert len(expected_tomato_classes) == 10
+        assert len(expected_eggplant_classes) == 8
+        assert len(expected_okra_classes) == 6
+
+        # Check i18n conditionCount key
+        en_dict = parse_typescript_object(i18n_source, "en")
+        assert en_dict.get("home.crops.conditionCount") == "conditions"
+        assert 't("home.crops.conditionCount")' in code
+
 
 
 

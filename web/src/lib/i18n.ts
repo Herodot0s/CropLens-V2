@@ -453,6 +453,14 @@ export const en = {
   "home.photography.frame": "Get Close and Clear",
   "home.photography.frameDesc": "Hold your camera about 6 to 12 inches away so the sick spots fill the screen, and make sure the picture is clear, not blurry.",
   "home.photography.summary": "1 Leaf • Bright Daylight • Fill the Frame",
+  "home.photography.do": "DO",
+  "home.photography.dont": "DON'T",
+  "home.photography.leafDo": "1 isolated leaf centered in focus",
+  "home.photography.leafDont": "Clustered branches, fruit, or background weeds",
+  "home.photography.daylightDo": "Natural daylight with even illumination",
+  "home.photography.daylightDont": "Harsh direct flash or dark indoor shadows",
+  "home.photography.frameDo": "Leaf blade fills 70–80% of the viewfinder",
+  "home.photography.frameDont": "Distant foliage or extreme blurry close-ups",
 
   // Daylight Specimen Herbarium Tray
   "home.demo.title": "Daylight Specimen Herbarium Tray",
@@ -485,6 +493,7 @@ export const en = {
   "home.crops.okraDesc": "Cercospora Leaf Spot, Powdery Mildew, Downy Mildew, Leaf Curl Virus, Alternaria Spot.",
   "home.crops.okraAction": "Diagnose Okra",
   "home.crops.conditionsLabel": "Conditions:",
+  "home.crops.conditionCount": "conditions",
 
   // Community Impact & Field Guarantees (Primary Farmer View replacing ML Telemetry Wall)
   "home.guarantees.badge": "Community Impact ⁝ Field Guarantees",
