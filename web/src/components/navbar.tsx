@@ -114,7 +114,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full py-2.5 sm:py-4 px-3 sm:px-6 flex flex-col items-center pointer-events-none select-none">
+    <header className="hidden md:flex sticky top-0 z-50 w-full py-2.5 sm:py-4 px-3 sm:px-6 flex-col items-center pointer-events-none select-none">
       {/* Floating Pill Navbar Container */}
       <div
         className="pointer-events-auto relative w-full max-w-5xl rounded-full bg-[#144222] border border-white/15 px-3.5 sm:px-5 py-2 sm:py-2.5 flex items-center justify-between backdrop-blur-md transition-all duration-200"
@@ -177,7 +177,7 @@ export function Navbar() {
           </Link>
 
           <Link
-            href="/#guidelines"
+            href="/#photography-directives"
             className="px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-medium text-white/80 hover:text-white hover:bg-white/10 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
           >
             {t("home.photography.title", "Guidelines")}
@@ -339,7 +339,7 @@ export function Navbar() {
             </Link>
 
             <Link
-              href="/#guidelines"
+              href="/#photography-directives"
               onClick={() => setIsMobileMenuOpen(false)}
               className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/85 hover:text-white hover:bg-white/10 transition-colors min-h-[48px]"
             >

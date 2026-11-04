@@ -315,10 +315,10 @@ export default function HomePage() {
                 disabled={isProcessing}
                 onClick={() => router.push("/scan?trigger=camera")}
                 size="lg"
-                className="w-full sm:w-1/3 min-h-[48px] sm:min-h-[140px] bg-primary hover:bg-primary-pressed text-on-primary rounded-xs font-semibold flex flex-row sm:flex-col items-center justify-center gap-2.5 p-4 shadow-none field-touch-target disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="w-full sm:w-auto sm:flex-1 h-14 min-h-[56px] text-sm sm:text-base font-semibold bg-primary text-on-primary hover:bg-[#3e443e] rounded-xs shadow-none flex items-center justify-center gap-2.5 field-touch-target disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 <Camera className="h-5 w-5 sm:h-6 sm:w-6 shrink-0" />
-                <span className="text-sm font-semibold">{t("home.console.launchCamera")}</span>
+                <span className="text-sm sm:text-base font-semibold">{t("home.console.launchCamera")}</span>
               </Button>
 
               {/* Streamlined Unified Diagnostic Dropzone */}
@@ -342,7 +342,7 @@ export default function HomePage() {
                   }
                 }}
                 className={cn(
-                  "w-full sm:w-2/3 flex-1 rounded-xs border border-dashed border-field-border bg-canvas-soft hover:bg-canvas-tint hover:border-ink p-4 sm:p-5 text-center sm:text-left transition-all duration-200 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus group flex flex-col justify-center",
+                  "w-full sm:w-auto sm:flex-1 rounded-xs border border-dashed border-field-border bg-canvas-soft hover:bg-canvas-tint hover:border-ink p-4 sm:p-6 text-center sm:text-left transition-all duration-200 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus group flex flex-col justify-center",
                   isDragging && !isProcessing && "border-ink bg-canvas-tint scale-[1.01]",
                   isProcessing && "opacity-60 cursor-not-allowed pointer-events-none"
                 )}
@@ -371,7 +371,7 @@ export default function HomePage() {
                         {isProcessing ? t("home.demo.loading") : t("home.console.unifiedDropPrompt")}
                       </p>
                       <p className="text-xs text-ink/70 mt-0.5">
-                        {t("home.console.unifiedDropSub")}
+                        {t("home.console.unifiedDropSub")} &bull; <span className="underline-offset-2 hover:underline">or browse from device</span>
                       </p>
                     </div>
 
@@ -523,10 +523,11 @@ export default function HomePage() {
           Rung 2 on Botanical Neutral Ladder: bg-canvas-soft, py-12, border-b border-hairline
           ========================================================================= */}
       <section
-        id="guidelines"
+        id="photography-directives"
         aria-label={t("home.photography.title")}
         className="w-full bg-canvas-soft py-12 border-b border-hairline scroll-mt-24"
       >
+        <span id="guidelines" className="sr-only" />
         <div className="container max-w-5xl mx-auto px-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
             <div className="space-y-1">

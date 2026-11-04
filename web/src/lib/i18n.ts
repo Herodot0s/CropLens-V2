@@ -598,8 +598,10 @@ export const en = {
   "matrix.leafTextureDesc": "Lamina surface texture (water-soaked, leathery, raised, or papery)",
 
   "dock.shutter": "Camera Shutter",
-  "dock.scan": "Scan Leaf",
+  "dock.home": "Home",
+  "dock.scan": "Scan",
   "dock.history": "History",
+  "dock.guide": "Guide",
   "dock.guidelines": "Guidelines",
   "dock.desktopWorkstation": "Desktop Workstation",
   "dock.mobileSheetTitle": "Diagnostic Outcomes & IPM Guidance",

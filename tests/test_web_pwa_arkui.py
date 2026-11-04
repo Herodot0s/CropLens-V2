@@ -1637,6 +1637,60 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert "quick-" in code
         assert "min-h-[48px]" in code
 
+    def test_mobile_bottom_dock_four_primary_tabs(self):
+        """Verifies bottom-action-dock.tsx renders 4 primary tabs: Home, Scan, History, Guide."""
+        dock_path = COMPONENTS_DIR / "bottom-action-dock.tsx"
+        assert dock_path.exists(), "web/src/components/bottom-action-dock.tsx missing"
+        code = dock_path.read_text(encoding="utf-8")
+
+        # 4 primary tabs: Home, Scan, History, Guide
+        for tab in ["Home", "Scan", "History", "Guide"]:
+            assert tab in code, f"Expected {tab} tab in bottom-action-dock.tsx"
+
+        # Safe area padding and touch target minimums
+        assert "pb-safe" in code or "safe-area-inset-bottom" in code
+        assert "min-h-[48px]" in code or "field-touch-target" in code
+
+    def test_bottom_dock_guide_tab_scrolls_to_photography_directives(self):
+        """Verifies the Guide tab triggers smooth scrolling or navigation to #photography-directives."""
+        dock_path = COMPONENTS_DIR / "bottom-action-dock.tsx"
+        assert dock_path.exists(), "web/src/components/bottom-action-dock.tsx missing"
+        dock_code = dock_path.read_text(encoding="utf-8")
+
+        # Bottom dock must target #photography-directives and use smooth scrolling
+        assert "photography-directives" in dock_code
+        assert "smooth" in dock_code
+
+        # page.tsx Band 3 must have id="photography-directives"
+        page_path = APP_DIR / "page.tsx"
+        assert page_path.exists(), "web/src/app/page.tsx missing"
+        page_code = page_path.read_text(encoding="utf-8")
+        assert 'id="photography-directives"' in page_code
+
+    def test_camera_first_mobile_shutter_button_dimensions(self):
+        """Verifies 'Open Field Camera' primary button has min-h-[56px] or h-14 class on mobile."""
+        page_path = APP_DIR / "page.tsx"
+        assert page_path.exists(), "web/src/app/page.tsx missing"
+        code = page_path.read_text(encoding="utf-8")
+
+        # Open Field Camera shutter button must have min-h-[56px] or h-14 for mobile prominence
+        assert "home.console.launchCamera" in code
+        launch_idx = code.find('t("home.console.launchCamera")')
+        button_start = code.rfind("<Button", 0, launch_idx)
+        button_snippet = code[button_start:launch_idx + 100]
+        assert "min-h-[56px]" in button_snippet or "h-14" in button_snippet
+        assert "w-full" in button_snippet
+
+    def test_desktop_floating_navbar_hidden_or_streamlined_on_mobile(self):
+        """Verifies floating pill navbar is hidden on mobile screens (hidden md:flex or similar mobile suppression)."""
+        navbar_path = COMPONENTS_DIR / "navbar.tsx"
+        assert navbar_path.exists(), "web/src/components/navbar.tsx missing"
+        code = navbar_path.read_text(encoding="utf-8")
+
+        # Navbar container or header must be hidden on mobile (<md)
+        assert "hidden md:flex" in code
+
+
 
 
 
