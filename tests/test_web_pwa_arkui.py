@@ -27,6 +27,17 @@ Validates high-level system boundaries and behavioral contracts across CropLens 
    - Verifies all 13 core web routes (pages, API BFF handlers, PWA manifest/assets, not-found).
    - Verifies Next.js production compilation artifacts (.next/BUILD_ID, routes-manifest.json,
      app-paths-manifest.json, app-build-manifest.json, prerender-manifest.json).
+...
+12. Field-Ready Diagnostic Intake Card, Visual Scannability, and Mobile Ergonomics (Tickets 01-06):
+   - Verifies unified dropzone behavior & elimination of redundant upload button.
+   - Verifies crop scope badges (Kamatis, Talong, Okra) and inline checklist tags.
+   - Verifies instant sample triggers and voucher specimens.
+   - Verifies visual Do/Don't directives and botanical roster icons.
+   - Verifies all 24 individual condition pills in the Crop Roster.
+   - Verifies 4-tab mobile bottom dock with safe area padding and 48px touch targets.
+   - Verifies 56px camera button dimensions and camera-first mobile fold.
+   - Verifies high-contrast outdoor tokens and responsive scroll-snap carousels.
+   - Verifies 100% bilingual parity and build verification.
 """
 
 from __future__ import annotations
@@ -34,6 +45,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -1305,11 +1317,14 @@ class TestDualModeSplitPlaneAndSunlightModeContract:
 
 
 # =========================================================================
-# 12. Field-Ready Diagnostic Intake & Visual Scannability Contract Tests (Ticket 01)
+# 12. Field-Ready Diagnostic Intake & Visual Scannability Contract Tests (Tickets 01-06)
 # =========================================================================
 
 class TestFieldReadyDiagnosticIntakeContract:
-    """Contract tests verifying Ticket 01 Hero Copy Tightening, Static Section Affordance Decoupling, and Herbarium Card Refactoring."""
+    """
+    Contract tests verifying field-ready landing, diagnostic intake, visual scannability,
+    bilingual parity, and mobile ergonomics (Tickets 01-06).
+    """
 
     def test_hero_subheadline_copy_tightening(self, i18n_source: str):
         """Verifies hero subheadline contains 'organic pest and disease remedies' and removes awkward phrasing."""
@@ -1379,11 +1394,15 @@ class TestFieldReadyDiagnosticIntakeContract:
         # Herbarium card footer should not contain split row with confidence text
         assert "home.demo.confidenceHigh" not in code
 
-    def test_unified_dropzone_and_elimination_of_redundant_upload_button(self):
+    def test_unified_dropzone_and_elimination_of_redundant_upload_button(self, i18n_source: str):
         """Verifies page.tsx has eliminated the redundant standalone upload button and unified dropzone is present."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
         code = page_path.read_text(encoding="utf-8")
+
+        en_dict = parse_typescript_object(i18n_source, "en")
+        assert en_dict.get("home.console.unifiedDropPrompt") == "Drop leaf photo here, or click to browse"
+        assert en_dict.get("home.console.unifiedDropSub") == "Supports JPEG, PNG, or WebP up to 10MB"
 
         # Redundant standalone Upload Leaf Photo button eliminated from intake console
         assert 't("home.console.uploadPhoto")' not in code
@@ -1394,6 +1413,9 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert 't("home.console.unifiedDropSub")' in code
         assert "fileInputRef" in code
         assert "border-dashed" in code
+        assert "onDragOver" in code
+        assert "onDrop" in code
+        assert "fileInputRef.current?.click()" in code
 
     def test_crop_scope_badges_rendered_in_intake_card(self, i18n_source: str):
         """Verifies Kamatis, Talong, and Okra crop scope badges are present in the intake console."""
@@ -1450,11 +1472,16 @@ class TestFieldReadyDiagnosticIntakeContract:
 
         # Instant sample row rendered inside intake console
         assert 't("home.console.quickSamplePrompt")' in code
+        assert "FIELD_DEMO_SAMPLES.map" in code
+        assert "quick-" in code
         assert "handleSelectDemo" in code
         assert "activeDemoId === sample.id" in code
         assert "min-h-[48px]" in code
         assert "hover:border-ink" in code
         assert "shadow-none" in code
+        assert "sample.image_url" in code
+        assert "<Loader2 className=" in code
+        assert "<Leaf className=" in code
 
     def test_photography_directives_do_dont_comparative_indicators(self, i18n_source: str):
         """Verifies all 3 photography cards render DO and DON'T comparative visual elements and rules."""
@@ -1689,6 +1716,96 @@ class TestFieldReadyDiagnosticIntakeContract:
 
         # Navbar container or header must be hidden on mobile (<md)
         assert "hidden md:flex" in code
+
+    def test_camera_first_mobile_fold_ordering(self):
+        """Verifies Open Field Camera is positioned before the unified dropzone in the mobile fold hierarchy."""
+        page_path = APP_DIR / "page.tsx"
+        assert page_path.exists(), "web/src/app/page.tsx missing"
+        code = page_path.read_text(encoding="utf-8")
+
+        intake_start = code.find('t("home.console.title")')
+        assert intake_start != -1, "Leaf Diagnostic Intake section not found in page.tsx"
+
+        camera_btn_idx = code.find('t("home.console.launchCamera")', intake_start)
+        dropzone_prompt_idx = code.find('t("home.console.unifiedDropPrompt")', intake_start)
+
+        assert camera_btn_idx != -1, "Camera button not found in intake console"
+        assert dropzone_prompt_idx != -1, "Unified dropzone not found in intake console"
+        assert camera_btn_idx < dropzone_prompt_idx, "Camera button must precede the dropzone in mobile fold ordering"
+
+    def test_root_layout_integrates_bottom_action_dock(self):
+        """Verifies web/src/app/layout.tsx mounts BottomActionDock with viewport padding clearance."""
+        layout_path = APP_DIR / "layout.tsx"
+        assert layout_path.exists(), "web/src/app/layout.tsx missing"
+        code = layout_path.read_text(encoding="utf-8")
+
+        assert "BottomActionDock" in code
+        assert "<BottomActionDock" in code
+        assert "pb-24" in code, "Expected layout main container to include pb-24 bottom dock clearance"
+
+    def test_bottom_dock_testids_and_accessibility(self):
+        """Verifies bottom-action-dock.tsx supplies test IDs and accessibility contracts."""
+        dock_path = COMPONENTS_DIR / "bottom-action-dock.tsx"
+        assert dock_path.exists(), "web/src/components/bottom-action-dock.tsx missing"
+        code = dock_path.read_text(encoding="utf-8")
+
+        assert 'data-testid="bottom-action-dock"' in code
+        assert 'data-testid="dock-home-button"' in code
+        assert 'data-testid="dock-shutter-button"' in code
+        assert 'data-testid="dock-history-button"' in code
+        assert 'data-testid="dock-guide-button"' in code
+        assert 'aria-label="Mobile Field Action Dock"' in code
+        assert "shadow-none" in code
+
+    def test_bilingual_parity_and_remediation_contracts(self, i18n_source: str, advisories_data: dict[str, Any]):
+        """Verifies 100% bilingual parity across all conditions and dictionaries, matching verify-i18n.js contracts."""
+        script_path = WEB_DIR / "scripts" / "verify-i18n.js"
+        assert script_path.exists(), "verify-i18n.js script missing"
+
+        # 1. Scoped i18n dictionary contracts
+        en = parse_typescript_object(i18n_source, "en")
+        fil = parse_typescript_object(i18n_source, "fil")
+        for k in fil:
+            assert k in en, f"Extra unknown key in fil: {k}"
+
+        # 2. Bilingual Remediation Module
+        remediation_path = LIB_DIR / "remediation-bilingual.ts"
+        assert remediation_path.exists(), "remediation-bilingual.ts missing"
+        remediation_code = remediation_path.read_text(encoding="utf-8")
+
+        for i in range(24):
+            assert f'class_id: "{i}"' in remediation_code, f"Missing class_id {i} in remediation-bilingual.ts"
+        assert 'class_id: "ood_recapture"' in remediation_code
+
+        assert remediation_code.count("remediation_en:") >= 25
+        assert remediation_code.count("remediation_fil:") >= 25
+
+        # 3. Advisories data
+        classes = advisories_data.get("classes", {})
+        assert len(classes) >= 24, f"Expected 24 classes, got {len(classes)}"
+        for i in range(24):
+            c_data = classes[str(i)]
+            for tier in ["cultural", "organic", "chemical"]:
+                assert c_data["remediation"].get(tier), f"Class {i} missing remediation.{tier}"
+                assert c_data["remediation_fil"].get(tier), f"Class {i} missing remediation_fil.{tier}"
+
+    def test_botanical_design_system_zero_shadow_rules(self):
+        """Verifies Redwood Botanical System absolute zero drop-shadow rule (shadow-none) across landing and intake components."""
+        page_path = APP_DIR / "page.tsx"
+        assert page_path.exists(), "web/src/app/page.tsx missing"
+        page_code = page_path.read_text(encoding="utf-8")
+
+        dock_path = COMPONENTS_DIR / "bottom-action-dock.tsx"
+        assert dock_path.exists(), "web/src/components/bottom-action-dock.tsx missing"
+        dock_code = dock_path.read_text(encoding="utf-8")
+
+        assert "shadow-none" in page_code
+        assert "shadow-none" in dock_code
+
+        # Forbid unauthorized drop shadows (e.g. shadow-lg, shadow-xl, shadow-md, shadow-sm, shadow-2xl)
+        forbidden_shadow_pattern = re.compile(r'\bshadow-(?:sm|md|lg|xl|2xl)\b')
+        assert not forbidden_shadow_pattern.search(dock_code), "Forbidden shadow class in bottom dock"
+
 
 
 

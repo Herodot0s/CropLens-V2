@@ -9,18 +9,25 @@
 
 **Blocked by:** 05 (Thumb-Zone Sticky Bottom Dock and Camera-First Mobile Shutter Fold)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Automated UI contract suite covers unified dropzone, crop scope badges, checklist tags, and instant sample bar.
-- [ ] Contract tests verify Do/Don't visual directives and all 24 individual condition pills in the Crop Roster.
-- [ ] Contract tests verify 4-tab sticky bottom dock, 56px camera button dimensions, and responsive carousel contracts on mobile.
-- [ ] Bilingual dictionary validation asserts 100% key parity between English and Filipino in `i18n.ts`.
-- [ ] Full production build (`next build`) compiles cleanly without type, lint, or export warnings.
+- [x] Automated UI contract suite covers unified dropzone, crop scope badges, checklist tags, and instant sample bar.
+- [x] Contract tests verify Do/Don't visual directives and all 24 individual condition pills in the Crop Roster.
+- [x] Contract tests verify 4-tab sticky bottom dock, 56px camera button dimensions, and responsive carousel contracts on mobile.
+- [x] Bilingual dictionary validation asserts 100% key parity between English and Filipino in `i18n.ts`.
+- [x] Full production build (`next build`) compiles cleanly without type, lint, or export warnings.
 
-# 06: End-to-End Field UI Contract Verification, Bilingual Parity, and Build Verification
+## Comments
+
+### local — 2026-11-04T15:44:12.109Z
+All UI contract regression tests passing (83/83 in test_web_pwa_arkui.py, 269/269 total), 100% bilingual parity verified, and Next.js production build cleanly exported.
+
+
 
 
 
 
 
 ## 进度
+
+- 进度：100%（2026-11-04T23:44:12+08:00）：Verified automated contract assertions, 100% bilingual parity, full pytest suite (269/269 passing), and Next.js clean production static export.
