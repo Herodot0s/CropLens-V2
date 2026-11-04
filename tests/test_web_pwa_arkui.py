@@ -1548,6 +1548,96 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert en_dict.get("home.crops.conditionCount") == "conditions"
         assert 't("home.crops.conditionCount")' in code
 
+    def test_responsive_horizontal_carousels_scroll_snap_classes(self):
+        """Verifies Photography Directives, Herbarium Tray, and Crop Roster containers use responsive scroll-snap carousels."""
+        page_path = APP_DIR / "page.tsx"
+        assert page_path.exists(), "web/src/app/page.tsx missing"
+        code = page_path.read_text(encoding="utf-8")
+
+        # Photography Directives section scroll-snap container
+        assert "BAND 3: Field Photography Directives" in code
+        photo_sec = code.split("BAND 3: Field Photography Directives")[1].split("BAND 4:")[0]
+        assert "flex md:grid md:grid-cols-3" in photo_sec
+        assert "overflow-x-auto md:overflow-x-visible" in photo_sec
+        assert "snap-x snap-mandatory" in photo_sec
+        assert "scrollbar-none" in photo_sec
+
+        # Herbarium Tray section scroll-snap container
+        assert "BAND 4: Daylight Specimen Herbarium Tray" in code
+        herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[1].split("BAND 5:")[0]
+        assert "flex md:grid md:grid-cols-3" in herb_sec
+        assert "overflow-x-auto md:overflow-x-visible" in herb_sec
+        assert "snap-x snap-mandatory" in herb_sec
+        assert "scrollbar-none" in herb_sec
+
+        # Crop Roster section scroll-snap container
+        assert "BAND 5: Supported Urban Crops" in code
+        crop_sec = code.split("BAND 5: Supported Urban Crops")[1].split("BAND 6:")[0]
+        assert "flex md:grid md:grid-cols-3" in crop_sec
+        assert "overflow-x-auto md:overflow-x-visible" in crop_sec
+        assert "snap-x snap-mandatory" in crop_sec
+        assert "scrollbar-none" in crop_sec
+
+    def test_carousel_cards_snap_start_and_dimensions(self):
+        """Verifies child cards in Photography Directives, Herbarium Tray, and Crop Roster contain snap-start and responsive dimensions."""
+        page_path = APP_DIR / "page.tsx"
+        assert page_path.exists(), "web/src/app/page.tsx missing"
+        code = page_path.read_text(encoding="utf-8")
+
+        # Directives section cards (3 cards)
+        photo_sec = code.split("BAND 3: Field Photography Directives")[1].split("BAND 4:")[0]
+        assert photo_sec.count("snap-start") >= 3
+        assert photo_sec.count("w-[85vw]") >= 3
+        assert photo_sec.count("shrink-0 md:shrink") >= 3
+
+        # Herbarium section cards (FIELD_DEMO_SAMPLES template)
+        herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[1].split("BAND 5:")[0]
+        assert "snap-start" in herb_sec
+        assert "w-[85vw]" in herb_sec
+        assert "shrink-0 md:shrink" in herb_sec
+
+        # Crop roster section cards (Tomato, Eggplant, Okra cards)
+        crop_sec = code.split("BAND 5: Supported Urban Crops")[1].split("BAND 6:")[0]
+        assert crop_sec.count("snap-start") >= 3
+        assert crop_sec.count("w-[85vw]") >= 3
+        assert crop_sec.count("shrink-0 md:shrink") >= 3
+
+    def test_sunlight_ready_contrast_tokens_calibrated(self, globals_css_source: str):
+        """Verifies --hairline, --field-border, and --divider tokens in globals.css and tailwind.config.js are calibrated for sunlight glare readability."""
+        # globals.css calibration
+        assert "--hairline: #cfcabf;" in globals_css_source
+        assert "--divider: #d5d0c5;" in globals_css_source
+        assert "--field-border: #b8b3a7;" in globals_css_source
+
+        # tailwind.config.js default fallback sync
+        tailwind_path = WEB_DIR / "tailwind.config.js"
+        assert tailwind_path.exists(), "web/tailwind.config.js missing"
+        tailwind_code = tailwind_path.read_text(encoding="utf-8")
+        assert 'hairline: "var(--hairline, #cfcabf)"' in tailwind_code
+        assert 'divider: "var(--divider, #d5d0c5)"' in tailwind_code
+        assert '"field-border": "var(--field-border, #b8b3a7)"' in tailwind_code
+
+    def test_interactive_touch_targets_satisfy_48px(self):
+        """Verifies all key CTA buttons and cards across the intake, herbarium, and roster satisfy >=48px minimum touch targets."""
+        page_path = APP_DIR / "page.tsx"
+        assert page_path.exists(), "web/src/app/page.tsx missing"
+        code = page_path.read_text(encoding="utf-8")
+
+        # Herbarium run sample button has min-h-[48px]
+        herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[1].split("BAND 5:")[0]
+        assert "min-h-[48px]" in herb_sec
+        assert "field-touch-target" in herb_sec
+
+        # Crop roster action links have min-h-[48px] and field-touch-target
+        crop_sec = code.split("BAND 5: Supported Urban Crops")[1].split("BAND 6:")[0]
+        assert crop_sec.count("min-h-[48px]") >= 3
+        assert crop_sec.count("field-touch-target") >= 3
+
+        # Intake console quick sample trigger buttons have min-h-[48px]
+        assert "quick-" in code
+        assert "min-h-[48px]" in code
+
+
 
 
 

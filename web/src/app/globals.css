@@ -53,14 +53,14 @@
     /* -------------------------------------------------------------
      * CropLens Redwood Botanical System Tokens (DESIGN.md - Phase 1)
      * ------------------------------------------------------------- */
-    /* 6-Rung Botanical Neutral Ladder */
+    /* 6-Rung Botanical Neutral Ladder - Calibrated for Outdoor Sunlight Contrast */
     --canvas: #ffffff;
     --canvas-soft: #faf9f5;
     --canvas-tint: #f4f3ec;
     --canvas-warm: #ece9df;
-    --hairline: #dcd9ce;
-    --divider: #e2ded5;
-    --field-border: #ccc8bd;
+    --hairline: #cfcabf;
+    --divider: #d5d0c5;
+    --field-border: #b8b3a7;
     --ink: #141813;
     --ink-deep: #1b211a;
 
@@ -221,13 +221,22 @@
 
   .herbarium-plate {
     background-color: var(--canvas, #ffffff);
-    border: 1px solid var(--hairline, #dcd9ce);
+    border: 1px solid var(--hairline, #cfcabf);
     box-shadow: none;
   }
 
   .herbarium-plate:hover {
-    border-color: var(--field-border, #ccc8bd);
+    border-color: var(--field-border, #b8b3a7);
     box-shadow: none;
+  }
+
+  /* Cross-browser scrollbar hiding for horizontal swipe rails */
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+  .scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }
 

@@ -83,9 +83,9 @@ module.exports = {
         "canvas-soft": "var(--canvas-soft, #faf9f5)",
         "canvas-tint": "var(--canvas-tint, #f4f3ec)",
         "canvas-warm": "var(--canvas-warm, #ece9df)",
-        hairline: "var(--hairline, #dcd9ce)",
-        divider: "var(--divider, #e2ded5)",
-        "field-border": "var(--field-border, #ccc8bd)",
+        hairline: "var(--hairline, #cfcabf)",
+        divider: "var(--divider, #d5d0c5)",
+        "field-border": "var(--field-border, #b8b3a7)",
         ink: {
           DEFAULT: "var(--ink, #141813)",
           deep: "var(--ink-deep, #1b211a)",

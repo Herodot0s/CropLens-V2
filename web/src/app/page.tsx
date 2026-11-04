@@ -417,7 +417,7 @@ export default function HomePage() {
                       disabled={isProcessing}
                       onClick={() => handleSelectDemo(sample)}
                       className={cn(
-                        "w-full min-h-[48px] p-2 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint hover:border-ink text-left transition-colors flex items-center gap-2.5 shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed group",
+                        "w-full min-h-[48px] p-2 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint hover:border-ink text-left transition-colors flex items-center gap-2.5 shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed group field-touch-target",
                         isSelected && "border-ink bg-canvas-tint ring-1 ring-ink/20"
                       )}
                     >
@@ -536,7 +536,7 @@ export default function HomePage() {
                   {t("home.photography.title")}
                 </h2>
               </div>
-              <p className="text-xs sm:text-sm text-ink/70">
+              <p className="text-xs sm:text-sm text-ink/80">
                 {t("home.photography.summary")}
               </p>
             </div>
@@ -545,9 +545,10 @@ export default function HomePage() {
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          {/* Mobile Horizontal Swipe Rail / Desktop 3-Column Grid */}
+          <div className="flex md:grid md:grid-cols-3 gap-4 overflow-x-auto md:overflow-x-visible snap-x snap-mandatory scrollbar-none pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
             {/* Directive 1: Capture a Single Leaf */}
-            <div className="rounded-md border border-hairline bg-canvas p-5 space-y-4 shadow-none flex flex-col justify-between">
+            <div className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas p-5 space-y-4 shadow-none flex flex-col justify-between">
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm font-bold text-ink">
@@ -556,7 +557,7 @@ export default function HomePage() {
                   </div>
                   <Layers className="h-4 w-4 text-ink/40 shrink-0" />
                 </div>
-                <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
+                <p className="text-xs sm:text-sm text-ink/80 leading-relaxed">
                   {t("home.photography.leafDesc")}
                 </p>
               </div>
@@ -596,7 +597,7 @@ export default function HomePage() {
             </div>
 
             {/* Directive 2: Use Good Natural Light */}
-            <div className="rounded-md border border-hairline bg-canvas p-5 space-y-4 shadow-none flex flex-col justify-between">
+            <div className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas p-5 space-y-4 shadow-none flex flex-col justify-between">
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm font-bold text-ink">
@@ -605,7 +606,7 @@ export default function HomePage() {
                   </div>
                   <Sparkles className="h-4 w-4 text-ink/40 shrink-0" />
                 </div>
-                <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
+                <p className="text-xs sm:text-sm text-ink/80 leading-relaxed">
                   {t("home.photography.daylightDesc")}
                 </p>
               </div>
@@ -645,7 +646,7 @@ export default function HomePage() {
             </div>
 
             {/* Directive 3: Get Close and Clear / Fill the Frame */}
-            <div className="rounded-md border border-hairline bg-canvas p-5 space-y-4 shadow-none flex flex-col justify-between">
+            <div className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas p-5 space-y-4 shadow-none flex flex-col justify-between">
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm font-bold text-ink">
@@ -654,7 +655,7 @@ export default function HomePage() {
                   </div>
                   <Eye className="h-4 w-4 text-ink/40 shrink-0" />
                 </div>
-                <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
+                <p className="text-xs sm:text-sm text-ink/80 leading-relaxed">
                   {t("home.photography.frameDesc")}
                 </p>
               </div>
@@ -713,7 +714,7 @@ export default function HomePage() {
                   {t("home.demo.title")}
                 </h2>
               </div>
-              <p className="text-xs sm:text-sm text-ink/70">
+              <p className="text-xs sm:text-sm text-ink/80">
                 {t("home.demo.subtitle")}
               </p>
             </div>
@@ -722,8 +723,8 @@ export default function HomePage() {
             </span>
           </div>
 
-          {/* 3 Interactive Specimen Plates */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* 3 Interactive Specimen Plates: Mobile Horizontal Swipe Rail / Desktop 3-Column Grid */}
+          <div className="flex md:grid md:grid-cols-3 gap-4 overflow-x-auto md:overflow-x-visible snap-x snap-mandatory scrollbar-none pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
             {FIELD_DEMO_SAMPLES.map((sample) => {
               const isSelected = activeDemoId === sample.id;
               const hasImageError = failedSampleImages[sample.id];
@@ -747,7 +748,7 @@ export default function HomePage() {
                   }}
                   data-testid={`demo-chip-${sample.id}`}
                   className={cn(
-                    "group relative rounded-md border border-hairline bg-canvas hover:border-ink p-5 text-left transition-all duration-200 cursor-pointer overflow-hidden shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus flex flex-col",
+                    "w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start group relative rounded-md border border-hairline bg-canvas hover:border-ink p-5 text-left transition-all duration-200 cursor-pointer overflow-hidden shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus flex flex-col field-touch-target",
                     isSelected && "border-ink bg-canvas-soft ring-1 ring-ink/20",
                     isProcessing && "opacity-60 cursor-not-allowed pointer-events-none"
                   )}
@@ -803,7 +804,7 @@ export default function HomePage() {
                     <p className="text-xs font-serif italic text-ink/80 line-clamp-1">
                       {sample.scientific_name}
                     </p>
-                    <p className="text-xs text-ink/75 line-clamp-2 leading-relaxed">
+                    <p className="text-xs text-ink/80 line-clamp-2 leading-relaxed">
                       {diagnosticLanguage === "fil" ? (sample.description_fil || sample.description_en) : sample.description_en}
                     </p>
                   </div>
@@ -813,7 +814,7 @@ export default function HomePage() {
                     <button
                       type="button"
                       disabled={isProcessing}
-                      className="w-full min-h-[48px] bg-primary text-on-primary hover:bg-[#3e443e] active:bg-ink-deep rounded-xs font-sans text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                      className="w-full min-h-[48px] bg-primary text-on-primary hover:bg-[#3e443e] active:bg-ink-deep rounded-xs font-sans text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed field-touch-target"
                     >
                       {isSelected ? (
                         <>
@@ -850,14 +851,15 @@ export default function HomePage() {
                 {t("home.crops.title")}
               </h2>
             </div>
-            <p className="text-xs sm:text-sm text-ink/70">
+            <p className="text-xs sm:text-sm text-ink/80">
               {t("home.crops.subtitle")}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {/* Supported Crops: Mobile Horizontal Swipe Rail / Desktop 3-Column Grid */}
+          <div className="flex md:grid md:grid-cols-3 gap-4 overflow-x-auto md:overflow-x-visible snap-x snap-mandatory scrollbar-none pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
             {/* Tomato */}
-            <div className="rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-4 flex flex-col justify-between">
+            <div className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-4 flex flex-col justify-between">
               <div className="space-y-4">
                 <div className="flex justify-between items-start gap-3">
                   <div className="flex items-start gap-3">
@@ -884,7 +886,7 @@ export default function HomePage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <strong className="text-ink font-semibold">{t("home.crops.conditionsLabel")}</strong>
-                    <span className="font-mono text-[11px] text-ink/60">
+                    <span className="font-mono text-[11px] text-ink/80">
                       {TOMATO_CONDITIONS.length} {t("home.crops.conditionCount")}
                     </span>
                   </div>
@@ -917,7 +919,7 @@ export default function HomePage() {
             </div>
 
             {/* Eggplant */}
-            <div className="rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-4 flex flex-col justify-between">
+            <div className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-4 flex flex-col justify-between">
               <div className="space-y-4">
                 <div className="flex justify-between items-start gap-3">
                   <div className="flex items-start gap-3">
@@ -944,7 +946,7 @@ export default function HomePage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <strong className="text-ink font-semibold">{t("home.crops.conditionsLabel")}</strong>
-                    <span className="font-mono text-[11px] text-ink/60">
+                    <span className="font-mono text-[11px] text-ink/80">
                       {EGGPLANT_CONDITIONS.length} {t("home.crops.conditionCount")}
                     </span>
                   </div>
@@ -977,7 +979,7 @@ export default function HomePage() {
             </div>
 
             {/* Okra */}
-            <div className="rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-4 flex flex-col justify-between">
+            <div className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-4 flex flex-col justify-between">
               <div className="space-y-4">
                 <div className="flex justify-between items-start gap-3">
                   <div className="flex items-start gap-3">
@@ -1004,7 +1006,7 @@ export default function HomePage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
                     <strong className="text-ink font-semibold">{t("home.crops.conditionsLabel")}</strong>
-                    <span className="font-mono text-[11px] text-ink/60">
+                    <span className="font-mono text-[11px] text-ink/80">
                       {OKRA_CONDITIONS.length} {t("home.crops.conditionCount")}
                     </span>
                   </div>
