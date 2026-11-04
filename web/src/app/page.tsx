@@ -234,7 +234,7 @@ export default function HomePage() {
           {/* Central Diagnostic Intake Console: High-level intake console wrapped in content-card */}
           <div className="max-w-2xl mx-auto rounded-xl border border-hairline bg-canvas p-6 sm:p-8 text-ink shadow-none text-left">
             {/* Console Header & Status Telemetry Pin */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 mb-5 border-b border-hairline">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-5 mb-5 border-b border-hairline">
               <div>
                 <div className="flex items-center gap-1.5 text-xs font-mono font-medium text-ink/75 mb-1">
                   <Leaf className="h-3.5 w-3.5 text-ink shrink-0" />
@@ -246,93 +246,174 @@ export default function HomePage() {
                 <p className="text-xs text-ink/70 mt-0.5">
                   {t("home.console.subtitle")}
                 </p>
+
+                {/* Crop Scope Badges */}
+                <div className="flex flex-wrap items-center gap-2 mt-3 pt-1">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-ink/60">
+                    {t("home.console.cropScope")}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium">
+                    <span className="h-1.5 w-1.5 rounded-full bg-brand-mark" aria-hidden="true" />
+                    {t("home.console.cropKamatis")}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium">
+                    <span className="h-1.5 w-1.5 rounded-full bg-brand-mark" aria-hidden="true" />
+                    {t("home.console.cropTalong")}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium">
+                    <span className="h-1.5 w-1.5 rounded-full bg-brand-mark" aria-hidden="true" />
+                    {t("home.console.cropOkra")}
+                  </span>
+                </div>
               </div>
-              <div className="inline-flex items-center gap-2 text-xs font-mono text-ink bg-canvas-soft px-3 py-1.5 rounded-xs border border-hairline shrink-0 shadow-none">
+              <div className="inline-flex items-center gap-2 text-xs font-mono text-ink bg-canvas-soft px-3 py-1.5 rounded-xs border border-hairline shrink-0 shadow-none self-start sm:self-auto">
                 <span className="h-2 w-2 rounded-full bg-brand-mark animate-pulse" />
                 <span className="font-semibold tracking-wider">{t("home.console.statusOnline")}</span>
               </div>
             </div>
 
-            {/* Primary Action Buttons: Open Field Camera & Upload Leaf Photo */}
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mb-5">
+            {/* Unified Upload Actions: Open Field Camera & Unified Browse/Drop Zone */}
+            <div className="flex flex-col sm:flex-row items-stretch gap-3.5 mb-5">
               <Button
                 disabled={isProcessing}
                 onClick={() => router.push("/scan?trigger=camera")}
                 size="lg"
-                className="w-full sm:w-1/2 min-h-[48px] bg-primary hover:bg-primary-pressed text-on-primary rounded-xs font-semibold gap-2.5 shadow-none field-touch-target disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full sm:w-1/3 min-h-[48px] sm:min-h-[140px] bg-primary hover:bg-primary-pressed text-on-primary rounded-xs font-semibold flex flex-row sm:flex-col items-center justify-center gap-2.5 p-4 shadow-none field-touch-target disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
-                <Camera className="h-5 w-5" />
-                {t("home.console.launchCamera")}
+                <Camera className="h-5 w-5 sm:h-6 sm:w-6 shrink-0" />
+                <span className="text-sm font-semibold">{t("home.console.launchCamera")}</span>
               </Button>
 
-              <Button
-                disabled={isProcessing}
-                onClick={() => fileInputRef.current?.click()}
-                size="lg"
-                variant="secondary"
-                className="w-full sm:w-1/2 min-h-[48px] border border-ink text-ink bg-transparent hover:bg-canvas-tint rounded-xs font-semibold gap-2.5 shadow-none field-touch-target disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isProcessing ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <Upload className="h-5 w-5" />
+              {/* Streamlined Unified Diagnostic Dropzone */}
+              <div
+                role="button"
+                tabIndex={isProcessing ? -1 : 0}
+                aria-disabled={isProcessing}
+                aria-label={t("home.console.unifiedDropPrompt")}
+                onDrop={isProcessing ? undefined : handleDrop}
+                onDragOver={isProcessing ? undefined : handleDragOver}
+                onDragLeave={isProcessing ? undefined : handleDragLeave}
+                onClick={() => {
+                  if (!isProcessing) {
+                    fileInputRef.current?.click();
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (!isProcessing && (e.key === "Enter" || e.key === " ")) {
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
+                className={cn(
+                  "w-full sm:w-2/3 flex-1 rounded-xs border border-dashed border-field-border bg-canvas-soft hover:bg-canvas-tint hover:border-ink p-4 sm:p-5 text-center sm:text-left transition-all duration-200 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus group flex flex-col justify-center",
+                  isDragging && !isProcessing && "border-ink bg-canvas-tint scale-[1.01]",
+                  isProcessing && "opacity-60 cursor-not-allowed pointer-events-none"
                 )}
-                {isProcessing ? t("home.demo.loading") : t("home.console.uploadPhoto")}
-              </Button>
+              >
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  disabled={isProcessing}
+                  onChange={handleFileInputChange}
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  aria-label={t("home.console.unifiedDropPrompt")}
+                />
+
+                <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3.5">
+                  <div className="w-10 h-10 rounded-xs bg-canvas border border-hairline flex items-center justify-center text-ink shrink-0 group-hover:scale-105 transition-transform shadow-none mt-0.5">
+                    {isProcessing ? (
+                      <Loader2 className="h-5 w-5 animate-spin text-ink" />
+                    ) : (
+                      <Upload className="h-5 w-5" />
+                    )}
+                  </div>
+                  <div className="space-y-1.5 flex-1 min-w-0">
+                    <div>
+                      <p className="text-sm sm:text-base font-bold text-ink">
+                        {isProcessing ? t("home.demo.loading") : t("home.console.unifiedDropPrompt")}
+                      </p>
+                      <p className="text-xs text-ink/70 mt-0.5">
+                        {t("home.console.unifiedDropSub")}
+                      </p>
+                    </div>
+
+                    {/* Inline Photography Checklist */}
+                    <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 pt-1">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-canvas border border-hairline text-ink text-[11px] font-mono">
+                        <Leaf className="h-3 w-3 text-ink/75" />
+                        <span>{t("home.console.checklistLeaf")}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-canvas border border-hairline text-ink text-[11px] font-mono">
+                        <Sun className="h-3 w-3 text-ink/75" />
+                        <span>{t("home.console.checklistLight")}</span>
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-canvas border border-hairline text-ink text-[11px] font-mono">
+                        <Maximize2 className="h-3 w-3 text-ink/75" />
+                        <span>{t("home.console.checklistFrame")}</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            {/* Streamlined Diagnostic Dropzone */}
-            <div
-              role="button"
-              tabIndex={isProcessing ? -1 : 0}
-              aria-disabled={isProcessing}
-              aria-label={t("home.console.dropPrompt")}
-              onDrop={isProcessing ? undefined : handleDrop}
-              onDragOver={isProcessing ? undefined : handleDragOver}
-              onDragLeave={isProcessing ? undefined : handleDragLeave}
-              onClick={() => {
-                if (!isProcessing) {
-                  fileInputRef.current?.click();
-                }
-              }}
-              onKeyDown={(e) => {
-                if (!isProcessing && (e.key === "Enter" || e.key === " ")) {
-                  e.preventDefault();
-                  fileInputRef.current?.click();
-                }
-              }}
-              className={cn(
-                "rounded-sm border border-dashed border-field-border bg-canvas-soft hover:bg-canvas-tint hover:border-ink p-5 sm:p-6 text-center transition-all duration-200 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus group",
-                isDragging && !isProcessing && "border-ink bg-canvas-tint scale-[1.01]",
-                isProcessing && "opacity-60 cursor-not-allowed pointer-events-none"
-              )}
-            >
-              <input
-                type="file"
-                ref={fileInputRef}
-                disabled={isProcessing}
-                onChange={handleFileInputChange}
-                accept="image/jpeg,image/png,image/webp"
-                className="hidden"
-                aria-label={t("home.console.uploadPhoto")}
-              />
+            {/* Instant Sample Trigger Bar: Quick-pick demonstration specimen row */}
+            <div className="pt-4 border-t border-hairline">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2.5">
+                <span className="text-xs font-semibold text-ink">
+                  {t("home.console.quickSamplePrompt")}
+                </span>
+                <span className="text-[11px] text-ink/60 hidden sm:inline">
+                  {t("home.console.quickSampleSub")}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                {FIELD_DEMO_SAMPLES.map((sample) => {
+                  const isSelected = activeDemoId === sample.id;
+                  const hasImageError = failedSampleImages[sample.id];
 
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 text-center sm:text-left">
-                <div className="w-10 h-10 rounded-xs bg-canvas border border-hairline flex items-center justify-center text-ink shrink-0 group-hover:scale-105 transition-transform shadow-none">
-                  {isProcessing ? (
-                    <Loader2 className="h-5 w-5 animate-spin text-ink" />
-                  ) : (
-                    <Upload className="h-5 w-5" />
-                  )}
-                </div>
-                <div className="space-y-0.5">
-                  <p className="text-sm sm:text-base font-bold text-ink">
-                    {isProcessing ? t("home.demo.loading") : t("home.console.dropPrompt")}
-                  </p>
-                  <p className="text-xs text-ink/70">
-                    {t("home.console.dropHelp")}
-                  </p>
-                </div>
+                  return (
+                    <button
+                      key={`quick-${sample.id}`}
+                      type="button"
+                      disabled={isProcessing}
+                      onClick={() => handleSelectDemo(sample)}
+                      className={cn(
+                        "w-full min-h-[48px] p-2 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint hover:border-ink text-left transition-colors flex items-center gap-2.5 shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed group",
+                        isSelected && "border-ink bg-canvas-tint ring-1 ring-ink/20"
+                      )}
+                    >
+                      {/* Mini Image Thumbnail or Leaf Icon */}
+                      <div className="w-8 h-8 rounded-xs overflow-hidden shrink-0 border border-hairline bg-canvas flex items-center justify-center">
+                        {isSelected ? (
+                          <Loader2 className="h-4 w-4 animate-spin text-ink" />
+                        ) : hasImageError ? (
+                          <Leaf className="h-4 w-4 text-ink/60" />
+                        ) : (
+                          <img
+                            src={sample.image_url}
+                            alt=""
+                            className="w-full h-full object-cover"
+                            onError={() => setFailedSampleImages((prev) => ({ ...prev, [sample.id]: true }))}
+                          />
+                        )}
+                      </div>
+
+                      {/* Crop Badge & Condition Title */}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1">
+                          <span className="text-[10px] font-mono font-medium text-ink/60 uppercase">
+                            {diagnosticLanguage === "fil" ? (sample.crop_fil || sample.crop) : sample.crop}
+                          </span>
+                        </div>
+                        <p className="text-xs font-semibold text-ink truncate group-hover:text-ink">
+                          {diagnosticLanguage === "fil" ? (sample.title_fil || sample.title) : sample.title}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>

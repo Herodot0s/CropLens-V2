@@ -1379,6 +1379,83 @@ class TestFieldReadyDiagnosticIntakeContract:
         # Herbarium card footer should not contain split row with confidence text
         assert "home.demo.confidenceHigh" not in code
 
+    def test_unified_dropzone_and_elimination_of_redundant_upload_button(self):
+        """Verifies page.tsx has eliminated the redundant standalone upload button and unified dropzone is present."""
+        page_path = APP_DIR / "page.tsx"
+        assert page_path.exists(), "web/src/app/page.tsx missing"
+        code = page_path.read_text(encoding="utf-8")
+
+        # Redundant standalone Upload Leaf Photo button eliminated from intake console
+        assert 't("home.console.uploadPhoto")' not in code
+
+        # Unified browse-or-dropzone present alongside Open Field Camera
+        assert 't("home.console.launchCamera")' in code
+        assert 't("home.console.unifiedDropPrompt")' in code
+        assert 't("home.console.unifiedDropSub")' in code
+        assert "fileInputRef" in code
+        assert "border-dashed" in code
+
+    def test_crop_scope_badges_rendered_in_intake_card(self, i18n_source: str):
+        """Verifies Kamatis, Talong, and Okra crop scope badges are present in the intake console."""
+        page_path = APP_DIR / "page.tsx"
+        assert page_path.exists(), "web/src/app/page.tsx missing"
+        code = page_path.read_text(encoding="utf-8")
+
+        # i18n keys present in dictionary
+        en_dict = parse_typescript_object(i18n_source, "en")
+        assert en_dict.get("home.console.cropScope") == "Supported Crops:"
+        assert en_dict.get("home.console.cropKamatis") == "Kamatis (Tomato)"
+        assert en_dict.get("home.console.cropTalong") == "Talong (Eggplant)"
+        assert en_dict.get("home.console.cropOkra") == "Okra"
+
+        # Crop scope badges rendered in intake console with specified styling
+        assert 't("home.console.cropScope")' in code
+        assert 't("home.console.cropKamatis")' in code
+        assert 't("home.console.cropTalong")' in code
+        assert 't("home.console.cropOkra")' in code
+        assert "text-[11px] font-mono uppercase tracking-wider text-ink/60" in code
+        assert "bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium" in code
+
+    def test_inline_photography_checklist_tags_rendered(self, i18n_source: str):
+        """Verifies the 3 checklist tags ("1 Leaf", "Bright Daylight", "Fill the Frame") exist in dropzone subtext."""
+        page_path = APP_DIR / "page.tsx"
+        assert page_path.exists(), "web/src/app/page.tsx missing"
+        code = page_path.read_text(encoding="utf-8")
+
+        # i18n keys present in dictionary
+        en_dict = parse_typescript_object(i18n_source, "en")
+        assert en_dict.get("home.console.checklistLeaf") == "1 Leaf"
+        assert en_dict.get("home.console.checklistLight") == "Bright Daylight"
+        assert en_dict.get("home.console.checklistFrame") == "Fill the Frame"
+
+        # Checklist tags and icons rendered inside dropzone
+        assert 't("home.console.checklistLeaf")' in code
+        assert 't("home.console.checklistLight")' in code
+        assert 't("home.console.checklistFrame")' in code
+        assert "<Leaf className=" in code
+        assert "<Sun className=" in code
+        assert "<Maximize2 className=" in code
+        assert "inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-canvas border border-hairline text-ink text-[11px] font-mono" in code
+
+    def test_instant_sample_trigger_bar_rendered(self, i18n_source: str):
+        """Verifies 'No photo? Test with a sample leaf' sample row and specimen triggers exist within the intake console."""
+        page_path = APP_DIR / "page.tsx"
+        assert page_path.exists(), "web/src/app/page.tsx missing"
+        code = page_path.read_text(encoding="utf-8")
+
+        # i18n keys present in dictionary
+        en_dict = parse_typescript_object(i18n_source, "en")
+        assert en_dict.get("home.console.quickSamplePrompt") == "No photo? Test with a sample leaf"
+        assert en_dict.get("home.console.quickSampleSub") == "Click any voucher specimen to run an instant demonstration:"
+
+        # Instant sample row rendered inside intake console
+        assert 't("home.console.quickSamplePrompt")' in code
+        assert "handleSelectDemo" in code
+        assert "activeDemoId === sample.id" in code
+        assert "min-h-[48px]" in code
+        assert "hover:border-ink" in code
+        assert "shadow-none" in code
+
 
 
 

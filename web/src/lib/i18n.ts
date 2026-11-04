@@ -426,10 +426,21 @@ export const en = {
   // Field Leaf Diagnostic Intake Console
   "home.console.title": "Leaf Diagnostic Intake",
   "home.console.subtitle": "Drop a leaf photograph from your garden or capture with your camera.",
+  "home.console.cropScope": "Supported Crops:",
+  "home.console.cropKamatis": "Kamatis (Tomato)",
+  "home.console.cropTalong": "Talong (Eggplant)",
+  "home.console.cropOkra": "Okra",
   "home.console.launchCamera": "Open Field Camera",
   "home.console.uploadPhoto": "Upload Leaf Photo",
   "home.console.dropPrompt": "Drop leaf image here or click to browse",
   "home.console.dropHelp": "Clear daylight shots of Tomato, Eggplant, or Okra leaves",
+  "home.console.unifiedDropPrompt": "Drop leaf photo here, or click to browse",
+  "home.console.unifiedDropSub": "Supports JPEG, PNG, or WebP up to 10MB",
+  "home.console.checklistLeaf": "1 Leaf",
+  "home.console.checklistLight": "Bright Daylight",
+  "home.console.checklistFrame": "Fill the Frame",
+  "home.console.quickSamplePrompt": "No photo? Test with a sample leaf",
+  "home.console.quickSampleSub": "Click any voucher specimen to run an instant demonstration:",
   "home.console.statusOnline": "COOPERATIVE DIAGNOSTIC ENGINE: READY",
 
   // Photography Guidance ("1 Leaf • Bright Daylight • Fill the Frame")
