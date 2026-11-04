@@ -10,8 +10,8 @@
   "confidence": 0.942,
   "is_ood": false,
   "image_url": "/samples/tomato-bacterial-spot.jpg",
-  "description_en": "Solanum lycopersicum with halo lesions",
-  "description_fil": "Kamatis (Solanum lycopersicum) na may mga sugat na may halo",
+  "description_en": "Angular lesions with yellow chlorotic halos",
+  "description_fil": "Batik na may dilaw na halo sa ibabaw ng dahon",
   "delta_theta": {
     "radians": 0.328,
     "degrees": 18.79,

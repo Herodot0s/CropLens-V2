@@ -413,7 +413,7 @@ export const en = {
   // Urban Agriculture Cooperative Journal — Landing Page & Field Intake
   "home.badge": "Quezon City University ⁝ Urban Agriculture",
   "home.headline": "Healthy Leaves, Resilient Harvests for QCU Urban Farms",
-  "home.subheadline": "Instant foliar diagnostics and organic pest remedies suggestion designed for QCU urban farming.",
+  "home.subheadline": "Instant foliar diagnostics and organic pest and disease remedies designed for QCU urban farming.",
 
   // 3-Step Botanical Value Ribbon (Practical Farmer Steps)
   "home.ribbon.step1Title": "1. Capture the Leaf",
@@ -449,12 +449,12 @@ export const en = {
   "home.demo.tag": "QC URBAN HERBARIUM SAMPLES",
   "home.demo.loading": "Loading Field Specimen...",
   "home.demo.tomatoBacterial": "Tomato Bacterial Spot",
-  "home.demo.tomatoBacterialDesc": "Solanum lycopersicum with water-soaked halo lesions",
+  "home.demo.tomatoBacterialDesc": "Angular lesions with yellow chlorotic halos",
   "home.demo.tomatoSeptoria": "Tomato Septoria Leaf Spot",
-  "home.demo.tomatoSeptoriaDesc": "Solanum lycopersicum with dark concentric fungal rings",
+  "home.demo.tomatoSeptoriaDesc": "Circular spots with dark borders and sunken centers",
   "home.demo.eggplantPhytophthora": "Eggplant Phytophthora Blight",
-  "home.demo.eggplantPhytophthoraDesc": "Solanum melongena with expanding water-soaked margins",
-  "home.demo.run": "Instant Diagnose",
+  "home.demo.eggplantPhytophthoraDesc": "Irregular necrotic patches with water-soaked margins",
+  "home.demo.run": "Run Sample Diagnosis →",
   "home.demo.severityEarly": "Early Stage / Mild Lesions",
   "home.demo.severityWaterSoaked": "Water-Soaked Margins",
   "home.demo.severityConcentric": "Concentric Fungal Rings",

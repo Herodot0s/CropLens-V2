@@ -10,8 +10,8 @@
   "confidence": 0.918,
   "is_ood": false,
   "image_url": "/samples/tomato-septoria-leaf-spot.jpg",
-  "description_en": "Solanum lycopersicum with dark concentric rings",
-  "description_fil": "Kamatis (Solanum lycopersicum) na may maiitim na bilog",
+  "description_en": "Circular spots with dark borders and sunken centers",
+  "description_fil": "Mabilog na batik na may maitim na gilid at lumubog na gitna",
   "delta_theta": {
     "radians": 0.285,
     "degrees": 16.33,

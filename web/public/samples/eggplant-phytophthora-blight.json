@@ -10,8 +10,8 @@
   "confidence": 0.935,
   "is_ood": false,
   "image_url": "/samples/eggplant-phytophthora-blight.jpg",
-  "description_en": "Solanum melongena with water-soaked margins",
-  "description_fil": "Talong (Solanum melongena) na may basang gilid",
+  "description_en": "Irregular necrotic patches with water-soaked margins",
+  "description_fil": "Maitim at basang patse sa talim at dulo ng dahon",
   "delta_theta": {
     "radians": 0.312,
     "degrees": 17.88,

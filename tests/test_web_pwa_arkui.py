@@ -1304,5 +1304,82 @@ class TestDualModeSplitPlaneAndSunlightModeContract:
         assert "border-hairline" in admin_code
 
 
+# =========================================================================
+# 12. Field-Ready Diagnostic Intake & Visual Scannability Contract Tests (Ticket 01)
+# =========================================================================
+
+class TestFieldReadyDiagnosticIntakeContract:
+    """Contract tests verifying Ticket 01 Hero Copy Tightening, Static Section Affordance Decoupling, and Herbarium Card Refactoring."""
+
+    def test_hero_subheadline_copy_tightening(self, i18n_source: str):
+        """Verifies hero subheadline contains 'organic pest and disease remedies' and removes awkward phrasing."""
+        en_dict = parse_typescript_object(i18n_source, "en")
+        assert "home.subheadline" in en_dict, "home.subheadline missing in English dictionary"
+        subheadline = en_dict["home.subheadline"]
+        assert "organic pest and disease remedies" in subheadline, (
+            f"Expected 'organic pest and disease remedies' in home.subheadline, got: {subheadline}"
+        )
+        assert "organic pest remedies suggestion" not in subheadline, (
+            "Deprecated phrasing 'organic pest remedies suggestion' must not be present"
+        )
+
+    def test_static_section_tags_not_interactive_bordered_boxes(self):
+        """Verifies static section tags for photography and herbarium do not use interactive bordered box styling."""
+        page_path = APP_DIR / "page.tsx"
+        assert page_path.exists(), "web/src/app/page.tsx missing"
+        code = page_path.read_text(encoding="utf-8")
+
+        # Photography Directives header badge must use typographic eyebrow, not interactive Badge outline
+        assert 'home.photography.badge' in code
+        photo_badge_idx = code.find('t("home.photography.badge")')
+        photo_snippet = code[max(0, photo_badge_idx - 150):photo_badge_idx + 100]
+        assert "<Badge" not in photo_snippet
+        assert "text-[11px] font-mono uppercase tracking-widest text-ink/60 font-semibold" in photo_snippet
+
+        # Herbarium tray header tag must use typographic eyebrow and not bordered box styling
+        assert 'home.demo.tag' in code
+        herbarium_tag_idx = code.find('t("home.demo.tag")')
+        herbarium_snippet = code[max(0, herbarium_tag_idx - 150):herbarium_tag_idx + 100]
+        assert "border" not in herbarium_snippet
+        assert "bg-canvas-soft" not in herbarium_snippet
+        assert "text-[11px] font-mono uppercase tracking-widest text-ink/60 font-semibold" in herbarium_snippet
+
+    def test_demo_samples_descriptions_purge_latin_binomials(self):
+        """Verifies FIELD_DEMO_SAMPLES descriptions do not contain repeated 'Solanum lycopersicum' or 'Solanum melongena'."""
+        samples_path = LIB_DIR / "demo-samples.ts"
+        assert samples_path.exists(), "web/src/lib/demo-samples.ts missing"
+        code = samples_path.read_text(encoding="utf-8")
+
+        # Botanical binomials must not be duplicated in description fields
+        assert "Solanum lycopersicum with" not in code
+        assert "Solanum melongena with" not in code
+        assert "Kamatis (Solanum lycopersicum)" not in code
+        assert "Talong (Solanum melongena)" not in code
+
+        # Accurate foliar symptom descriptions must be present
+        assert "Angular lesions with yellow chlorotic halos" in code
+        assert "Batik na may dilaw na halo sa ibabaw ng dahon" in code
+        assert "Circular spots with dark borders and sunken centers" in code
+        assert "Mabilog na batik na may maitim na gilid at lumubog na gitna" in code
+        assert "Irregular necrotic patches with water-soaked margins" in code
+        assert "Maitim at basang patse sa talim at dulo ng dahon" in code
+
+    def test_herbarium_cards_action_charcoal_button(self):
+        """Verifies herbarium cards feature the full-width Action Charcoal Run Sample Diagnosis button with min-h-[48px]."""
+        page_path = APP_DIR / "page.tsx"
+        assert page_path.exists(), "web/src/app/page.tsx missing"
+        code = page_path.read_text(encoding="utf-8")
+
+        # Herbarium card must feature full-width Action Charcoal button with min-h-[48px]
+        assert "min-h-[48px]" in code
+        assert "bg-primary text-on-primary hover:bg-[#3e443e] active:bg-ink-deep" in code
+        assert "home.demo.run" in code
+        assert "home.demo.loading" in code
+
+        # Herbarium card footer should not contain split row with confidence text
+        assert "home.demo.confidenceHigh" not in code
+
+
+
 
 

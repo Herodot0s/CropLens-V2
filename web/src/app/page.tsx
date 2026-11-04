@@ -26,7 +26,6 @@ import {
   Leaf,
   ShieldCheck,
   Sparkles,
-  ArrowRight,
   Sun,
   Maximize2,
   Sprout,
@@ -423,12 +422,9 @@ export default function HomePage() {
                 {t("home.photography.summary")}
               </p>
             </div>
-            <Badge
-              variant="outline"
-              className="border-hairline bg-canvas text-ink text-xs font-mono font-medium self-start sm:self-auto rounded-xs px-2.5 py-1"
-            >
+            <span className="text-[11px] font-mono uppercase tracking-widest text-ink/60 font-semibold self-start sm:self-auto select-none">
               {t("home.photography.badge")}
-            </Badge>
+            </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -486,7 +482,7 @@ export default function HomePage() {
                 {t("home.demo.subtitle")}
               </p>
             </div>
-            <span className="text-xs font-mono text-ink font-semibold bg-canvas-soft px-3 py-1.5 rounded-xs border border-hairline self-start sm:self-auto shadow-none">
+            <span className="text-[11px] font-mono uppercase tracking-widest text-ink/60 font-semibold self-start sm:self-auto select-none">
               {t("home.demo.tag")}
             </span>
           </div>
@@ -516,7 +512,7 @@ export default function HomePage() {
                   }}
                   data-testid={`demo-chip-${sample.id}`}
                   className={cn(
-                    "group relative rounded-md border border-hairline bg-canvas hover:border-ink p-5 text-left transition-all duration-200 cursor-pointer overflow-hidden shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
+                    "group relative rounded-md border border-hairline bg-canvas hover:border-ink p-5 text-left transition-all duration-200 cursor-pointer overflow-hidden shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus flex flex-col",
                     isSelected && "border-ink bg-canvas-soft ring-1 ring-ink/20",
                     isProcessing && "opacity-60 cursor-not-allowed pointer-events-none"
                   )}
@@ -578,23 +574,23 @@ export default function HomePage() {
                   </div>
 
                   {/* Bottom Trigger Action */}
-                  <div className="pt-3 border-t border-hairline flex items-center justify-between">
-                    <span className="text-xs font-semibold text-ink group-hover:text-link group-hover:underline transition-colors flex items-center gap-1.5">
+                  <div className="pt-4 border-t border-hairline mt-auto">
+                    <button
+                      type="button"
+                      disabled={isProcessing}
+                      className="w-full min-h-[48px] bg-primary text-on-primary hover:bg-[#3e443e] active:bg-ink-deep rounded-xs font-sans text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
                       {isSelected ? (
                         <>
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          {t("home.demo.loading")}
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span>{t("home.demo.loading")}</span>
                         </>
                       ) : (
                         <>
-                          {t("home.demo.run")}
-                          <ArrowRight className="h-3.5 w-3.5" />
+                          <span>{t("home.demo.run")}</span>
                         </>
                       )}
-                    </span>
-                    <span className="text-xs font-mono text-ink/75 font-medium">
-                      {t("home.demo.confidenceHigh")}
-                    </span>
+                    </button>
                   </div>
                 </div>
               );

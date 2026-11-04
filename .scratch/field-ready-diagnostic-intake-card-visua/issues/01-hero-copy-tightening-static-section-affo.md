@@ -9,18 +9,19 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Hero subheadline reads "organic pest and disease remedies" in English and updated natural phrasing in Filipino.
-- [ ] Section headers for Photography Directives and Herbarium specimens no longer share the bordered box styling of interactive buttons.
-- [ ] Specimen descriptions in `FIELD_DEMO_SAMPLES` and UI render without repeated Latin botanical binomials.
-- [ ] Herbarium specimen cards feature a full-width Action Charcoal "Run Sample Diagnosis →" button with >=48px touch height and clear interactive states.
-- [ ] Automated UI contract tests verify copy updates, section tag visual attributes, and specimen diagnosis trigger execution.
+- [x] Hero subheadline reads "organic pest and disease remedies" in English and updated natural phrasing in Filipino.
+- [x] Section headers for Photography Directives and Herbarium specimens no longer share the bordered box styling of interactive buttons.
+- [x] Specimen descriptions in `FIELD_DEMO_SAMPLES` and UI render without repeated Latin botanical binomials.
+- [x] Herbarium specimen cards feature a full-width Action Charcoal "Run Sample Diagnosis →" button with >=48px touch height and clear interactive states.
+- [x] Automated UI contract tests verify copy updates, section tag visual attributes, and specimen diagnosis trigger execution.
 
-# 01: Hero Copy Tightening, Static Section Affordance Decoupling, and Herbarium Card Refactoring
+## Comments
 
-
-
-
+### local — 2026-11-04T14:33:13.474Z
+Hero editorial copy tightened, static section tags decoupled from button styles, herbarium card footers refactored to full-width Action Charcoal buttons, and contract tests verified.
 
 ## 进度
+
+- 进度：100%（2026-11-04T22:33:13+08:00）：Completed all Ticket 01 implementation tasks and contract tests.
