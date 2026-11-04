@@ -1228,6 +1228,18 @@ class TestDualModeSplitPlaneAndSunlightModeContract:
         # History button
         assert "dock-history-button" in code
 
+    def test_bottom_dock_scan_routes_to_camera_first(self):
+        """Verifies bottom dock scan button routes directly to /scan?trigger=camera and uses Redwood Botanical tokens."""
+        dock_path = COMPONENTS_DIR / "bottom-action-dock.tsx"
+        assert dock_path.exists(), f"bottom-action-dock.tsx missing at {dock_path}"
+        code = dock_path.read_text(encoding="utf-8")
+
+        assert '/scan?trigger=camera' in code
+        assert 'router.push("/scan?trigger=camera")' in code
+        assert "bg-primary text-on-primary hover:bg-primary-pressed" in code
+        assert "bg-[#2a2e2a]" not in code
+        assert "text-white" not in code
+
     def test_app_layout_sunlight_provider_and_dock_integration(self):
         """Verifies web/src/app/layout.tsx renders BottomActionDock without SunlightModeProvider."""
         layout_path = APP_DIR / "layout.tsx"
@@ -1387,12 +1399,27 @@ class TestFieldReadyDiagnosticIntakeContract:
 
         # Herbarium card must feature full-width Action Charcoal button with min-h-[48px]
         assert "min-h-[48px]" in code
-        assert "bg-primary text-on-primary hover:bg-[#3e443e] active:bg-ink-deep" in code
+        assert "bg-primary text-on-primary hover:bg-primary-pressed active:bg-ink-deep" in code
         assert "home.demo.run" in code
         assert "home.demo.loading" in code
 
         # Herbarium card footer should not contain split row with confidence text
         assert "home.demo.confidenceHigh" not in code
+
+    def test_herbarium_cards_no_nested_interactive_controls(self):
+        """Verifies herbarium specimen cards use semantic article containers without nested role='button' or tabIndex conflict."""
+        page_path = APP_DIR / "page.tsx"
+        assert page_path.exists(), "web/src/app/page.tsx missing"
+        code = page_path.read_text(encoding="utf-8")
+
+        herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[1].split("BAND 5:")[0]
+        # Outer element is <article>
+        assert "<article" in herb_sec
+        # Outer element does not have role="button"
+        assert 'role="button"' not in herb_sec
+        # Inner button handles click
+        assert "<button" in herb_sec
+        assert "handleSelectDemo(sample)" in herb_sec
 
     def test_unified_dropzone_and_elimination_of_redundant_upload_button(self, i18n_source: str):
         """Verifies page.tsx has eliminated the redundant standalone upload button and unified dropzone is present."""
@@ -1416,6 +1443,12 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert "onDragOver" in code
         assert "onDrop" in code
         assert "fileInputRef.current?.click()" in code
+
+        # Mobile dropzone condensing: compact secondary browse button and desktop dropzone
+        assert 't("home.console.compactBrowse")' in code
+        assert 't("home.console.browseOrLink")' in code
+        assert "md:hidden" in code
+        assert "hidden md:flex" in code
 
     def test_crop_scope_badges_rendered_in_intake_card(self, i18n_source: str):
         """Verifies Kamatis, Talong, and Okra crop scope badges are present in the intake console."""
@@ -1541,9 +1574,11 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert 't("home.crops.eggplantDesc")' not in code
         assert 't("home.crops.okraDesc")' not in code
 
-        # Structured flex container with badge pill styling
+        # Structured flex container with badge pill styling color-coded by crop family
         assert "flex flex-wrap gap-1.5" in code
-        assert "inline-flex items-center text-xs font-mono px-2 py-0.5 rounded-xs bg-canvas-soft border border-hairline text-ink font-medium shadow-none hover:border-ink hover:bg-canvas transition-colors" in code
+        assert "border-rose-200/80 text-rose-950 bg-rose-50/50" in code
+        assert "border-purple-200/80 text-purple-950 bg-purple-50/50" in code
+        assert "border-amber-200/80 text-amber-950 bg-amber-50/50" in code
 
         # All 24 diagnostic classes across 3 crops covered
         expected_tomato_classes = [
@@ -1588,6 +1623,8 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert "overflow-x-auto md:overflow-x-visible" in photo_sec
         assert "snap-x snap-mandatory" in photo_sec
         assert "scrollbar-none" in photo_sec
+        assert 'role="region"' in photo_sec
+        assert 'aria-roledescription="carousel"' in photo_sec
 
         # Herbarium Tray section scroll-snap container
         assert "BAND 4: Daylight Specimen Herbarium Tray" in code
@@ -1596,6 +1633,8 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert "overflow-x-auto md:overflow-x-visible" in herb_sec
         assert "snap-x snap-mandatory" in herb_sec
         assert "scrollbar-none" in herb_sec
+        assert 'role="region"' in herb_sec
+        assert 'aria-roledescription="carousel"' in herb_sec
 
         # Crop Roster section scroll-snap container
         assert "BAND 5: Supported Urban Crops" in code
@@ -1604,6 +1643,8 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert "overflow-x-auto md:overflow-x-visible" in crop_sec
         assert "snap-x snap-mandatory" in crop_sec
         assert "scrollbar-none" in crop_sec
+        assert 'role="region"' in crop_sec
+        assert 'aria-roledescription="carousel"' in crop_sec
 
     def test_carousel_cards_snap_start_and_dimensions(self):
         """Verifies child cards in Photography Directives, Herbarium Tray, and Crop Roster contain snap-start and responsive dimensions."""
@@ -1616,18 +1657,21 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert photo_sec.count("snap-start") >= 3
         assert photo_sec.count("w-[85vw]") >= 3
         assert photo_sec.count("shrink-0 md:shrink") >= 3
+        assert 'aria-roledescription="slide"' in photo_sec
 
         # Herbarium section cards (FIELD_DEMO_SAMPLES template)
         herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[1].split("BAND 5:")[0]
         assert "snap-start" in herb_sec
         assert "w-[85vw]" in herb_sec
         assert "shrink-0 md:shrink" in herb_sec
+        assert 'aria-roledescription="slide"' in herb_sec
 
         # Crop roster section cards (Tomato, Eggplant, Okra cards)
         crop_sec = code.split("BAND 5: Supported Urban Crops")[1].split("BAND 6:")[0]
         assert crop_sec.count("snap-start") >= 3
         assert crop_sec.count("w-[85vw]") >= 3
         assert crop_sec.count("shrink-0 md:shrink") >= 3
+        assert 'aria-roledescription="slide"' in crop_sec
 
     def test_sunlight_ready_contrast_tokens_calibrated(self, globals_css_source: str):
         """Verifies --hairline, --field-border, and --divider tokens in globals.css and tailwind.config.js are calibrated for sunlight glare readability."""

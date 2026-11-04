@@ -436,6 +436,8 @@ export const en = {
   "home.console.dropHelp": "Clear daylight shots of Tomato, Eggplant, or Okra leaves",
   "home.console.unifiedDropPrompt": "Drop leaf photo here, or click to browse",
   "home.console.unifiedDropSub": "Supports JPEG, PNG, or WebP up to 10MB",
+  "home.console.browseOrLink": "browse from device",
+  "home.console.compactBrowse": "or upload photo from device",
   "home.console.checklistLeaf": "1 Leaf",
   "home.console.checklistLight": "Bright Daylight",
   "home.console.checklistFrame": "Fill the Frame",

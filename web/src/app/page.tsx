@@ -310,18 +310,31 @@ export default function HomePage() {
             </div>
 
             {/* Unified Upload Actions: Open Field Camera & Unified Browse/Drop Zone */}
-            <div className="flex flex-col sm:flex-row items-stretch gap-3.5 mb-5">
-              <Button
-                disabled={isProcessing}
-                onClick={() => router.push("/scan?trigger=camera")}
-                size="lg"
-                className="w-full sm:w-auto sm:flex-1 h-14 min-h-[56px] text-sm sm:text-base font-semibold bg-primary text-on-primary hover:bg-[#3e443e] rounded-xs shadow-none flex items-center justify-center gap-2.5 field-touch-target disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-              >
-                <Camera className="h-5 w-5 sm:h-6 sm:w-6 shrink-0" />
-                <span className="text-sm sm:text-base font-semibold">{t("home.console.launchCamera")}</span>
-              </Button>
+            <div className="flex flex-col md:flex-row items-stretch gap-3.5 mb-5">
+              <div className="w-full md:flex-1 flex flex-col gap-2">
+                <Button
+                  disabled={isProcessing}
+                  onClick={() => router.push("/scan?trigger=camera")}
+                  size="lg"
+                  className="w-full h-14 min-h-[56px] text-sm sm:text-base font-semibold bg-primary text-on-primary hover:bg-primary-pressed rounded-xs shadow-none flex items-center justify-center gap-2.5 field-touch-target disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  <Camera className="h-5 w-5 sm:h-6 sm:w-6 shrink-0" />
+                  <span className="text-sm sm:text-base font-semibold">{t("home.console.launchCamera")}</span>
+                </Button>
 
-              {/* Streamlined Unified Diagnostic Dropzone */}
+                {/* Mobile-only compact secondary browse option (<768px / md) */}
+                <button
+                  type="button"
+                  disabled={isProcessing}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="md:hidden w-full min-h-[48px] py-2 px-3 text-xs font-mono font-medium text-ink/80 hover:text-ink underline-offset-4 hover:underline flex items-center justify-center gap-1.5 field-touch-target cursor-pointer disabled:opacity-50"
+                >
+                  <Upload className="h-3.5 w-3.5" />
+                  <span>{t("home.console.compactBrowse")}</span>
+                </button>
+              </div>
+
+              {/* Streamlined Unified Diagnostic Dropzone (Tablet/Desktop: hidden on mobile, rendered md:flex) */}
               <div
                 role="button"
                 tabIndex={isProcessing ? -1 : 0}
@@ -342,7 +355,7 @@ export default function HomePage() {
                   }
                 }}
                 className={cn(
-                  "w-full sm:w-auto sm:flex-1 rounded-xs border border-dashed border-field-border bg-canvas-soft hover:bg-canvas-tint hover:border-ink p-4 sm:p-6 text-center sm:text-left transition-all duration-200 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus group flex flex-col justify-center",
+                  "hidden md:flex w-full md:flex-1 rounded-xs border border-dashed border-field-border bg-canvas-soft hover:bg-canvas-tint hover:border-ink p-4 sm:p-6 text-center sm:text-left transition-all duration-200 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus group flex-col justify-center",
                   isDragging && !isProcessing && "border-ink bg-canvas-tint scale-[1.01]",
                   isProcessing && "opacity-60 cursor-not-allowed pointer-events-none"
                 )}
@@ -356,7 +369,6 @@ export default function HomePage() {
                   className="hidden"
                   aria-label={t("home.console.unifiedDropPrompt")}
                 />
-
                 <div className="flex flex-col sm:flex-row items-center sm:items-start gap-3.5">
                   <div className="w-10 h-10 rounded-xs bg-canvas border border-hairline flex items-center justify-center text-ink shrink-0 group-hover:scale-105 transition-transform shadow-none mt-0.5">
                     {isProcessing ? (
@@ -371,7 +383,10 @@ export default function HomePage() {
                         {isProcessing ? t("home.demo.loading") : t("home.console.unifiedDropPrompt")}
                       </p>
                       <p className="text-xs text-ink/70 mt-0.5">
-                        {t("home.console.unifiedDropSub")} &bull; <span className="underline-offset-2 hover:underline">or browse from device</span>
+                        {t("home.console.unifiedDropSub")} &bull;{" "}
+                        <span className="underline-offset-2 hover:underline">
+                          {t("home.console.browseOrLink")}
+                        </span>
                       </p>
                     </div>
 
@@ -547,9 +562,27 @@ export default function HomePage() {
           </div>
 
           {/* Mobile Horizontal Swipe Rail / Desktop 3-Column Grid */}
-          <div className="flex md:grid md:grid-cols-3 gap-4 overflow-x-auto md:overflow-x-visible snap-x snap-mandatory scrollbar-none pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
+          <div
+            role="region"
+            aria-roledescription="carousel"
+            aria-label={t("home.photography.title")}
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight") {
+                e.currentTarget.scrollBy({ left: 300, behavior: "smooth" });
+              } else if (e.key === "ArrowLeft") {
+                e.currentTarget.scrollBy({ left: -300, behavior: "smooth" });
+              }
+            }}
+            className="flex md:grid md:grid-cols-3 gap-4 overflow-x-auto md:overflow-x-visible snap-x snap-mandatory scrollbar-none pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+          >
             {/* Directive 1: Capture a Single Leaf */}
-            <div className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas p-5 space-y-4 shadow-none flex flex-col justify-between">
+            <div
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`1 of 3: ${t("home.photography.leaf")}`}
+              className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas p-5 space-y-4 shadow-none flex flex-col justify-between"
+            >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm font-bold text-ink">
@@ -568,10 +601,14 @@ export default function HomePage() {
                 {/* DO */}
                 <div className="rounded-xs border border-emerald-200/80 bg-emerald-50/40 p-2.5 flex items-start gap-2 shadow-none">
                   <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
-                  <div className="space-y-0.5 min-w-0">
-                    <div className="flex items-center gap-1.5">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300">
                         {t("home.photography.do")}
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-mono text-emerald-900 bg-emerald-100/70 border border-emerald-300/80 font-medium">
+                        <Leaf className="h-2.5 w-2.5 text-emerald-700" />
+                        <span>Single Leaf Target</span>
                       </span>
                     </div>
                     <p className="text-xs text-ink/90 font-medium leading-snug">
@@ -583,10 +620,14 @@ export default function HomePage() {
                 {/* DON'T */}
                 <div className="rounded-xs border border-rose-200/80 bg-rose-50/40 p-2.5 flex items-start gap-2 shadow-none">
                   <XCircle className="h-4 w-4 text-rose-700 shrink-0 mt-0.5" />
-                  <div className="space-y-0.5 min-w-0">
-                    <div className="flex items-center gap-1.5">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-rose-50 text-rose-800 border border-rose-300">
                         {t("home.photography.dont")}
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-mono text-rose-900 bg-rose-100/70 border border-rose-300/80 font-medium">
+                        <Layers className="h-2.5 w-2.5 text-rose-700" />
+                        <span>Cluttered Foliage</span>
                       </span>
                     </div>
                     <p className="text-xs text-ink/90 font-medium leading-snug">
@@ -598,7 +639,12 @@ export default function HomePage() {
             </div>
 
             {/* Directive 2: Use Good Natural Light */}
-            <div className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas p-5 space-y-4 shadow-none flex flex-col justify-between">
+            <div
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`2 of 3: ${t("home.photography.daylight")}`}
+              className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas p-5 space-y-4 shadow-none flex flex-col justify-between"
+            >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm font-bold text-ink">
@@ -617,10 +663,14 @@ export default function HomePage() {
                 {/* DO */}
                 <div className="rounded-xs border border-emerald-200/80 bg-emerald-50/40 p-2.5 flex items-start gap-2 shadow-none">
                   <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
-                  <div className="space-y-0.5 min-w-0">
-                    <div className="flex items-center gap-1.5">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300">
                         {t("home.photography.do")}
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-mono text-emerald-900 bg-emerald-100/70 border border-emerald-300/80 font-medium">
+                        <Sun className="h-2.5 w-2.5 text-emerald-700" />
+                        <span>Even Sunlight</span>
                       </span>
                     </div>
                     <p className="text-xs text-ink/90 font-medium leading-snug">
@@ -632,10 +682,14 @@ export default function HomePage() {
                 {/* DON'T */}
                 <div className="rounded-xs border border-rose-200/80 bg-rose-50/40 p-2.5 flex items-start gap-2 shadow-none">
                   <XCircle className="h-4 w-4 text-rose-700 shrink-0 mt-0.5" />
-                  <div className="space-y-0.5 min-w-0">
-                    <div className="flex items-center gap-1.5">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-rose-50 text-rose-800 border border-rose-300">
                         {t("home.photography.dont")}
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-mono text-rose-900 bg-rose-100/70 border border-rose-300/80 font-medium">
+                        <Sparkles className="h-2.5 w-2.5 text-rose-700" />
+                        <span>Glare / Flash Washout</span>
                       </span>
                     </div>
                     <p className="text-xs text-ink/90 font-medium leading-snug">
@@ -647,7 +701,12 @@ export default function HomePage() {
             </div>
 
             {/* Directive 3: Get Close and Clear / Fill the Frame */}
-            <div className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas p-5 space-y-4 shadow-none flex flex-col justify-between">
+            <div
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`3 of 3: ${t("home.photography.frame")}`}
+              className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas p-5 space-y-4 shadow-none flex flex-col justify-between"
+            >
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm font-bold text-ink">
@@ -666,10 +725,14 @@ export default function HomePage() {
                 {/* DO */}
                 <div className="rounded-xs border border-emerald-200/80 bg-emerald-50/40 p-2.5 flex items-start gap-2 shadow-none">
                   <CheckCircle2 className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
-                  <div className="space-y-0.5 min-w-0">
-                    <div className="flex items-center gap-1.5">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300">
                         {t("home.photography.do")}
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-mono text-emerald-900 bg-emerald-100/70 border border-emerald-300/80 font-medium">
+                        <Maximize2 className="h-2.5 w-2.5 text-emerald-700" />
+                        <span>70–80% Leaf Frame</span>
                       </span>
                     </div>
                     <p className="text-xs text-ink/90 font-medium leading-snug">
@@ -681,10 +744,14 @@ export default function HomePage() {
                 {/* DON'T */}
                 <div className="rounded-xs border border-rose-200/80 bg-rose-50/40 p-2.5 flex items-start gap-2 shadow-none">
                   <XCircle className="h-4 w-4 text-rose-700 shrink-0 mt-0.5" />
-                  <div className="space-y-0.5 min-w-0">
-                    <div className="flex items-center gap-1.5">
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="inline-flex items-center px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-rose-50 text-rose-800 border border-rose-300">
                         {t("home.photography.dont")}
+                      </span>
+                      <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-mono text-rose-900 bg-rose-100/70 border border-rose-300/80 font-medium">
+                        <Eye className="h-2.5 w-2.5 text-rose-700" />
+                        <span>Blurry / Distant</span>
                       </span>
                     </div>
                     <p className="text-xs text-ink/90 font-medium leading-snug">
@@ -725,33 +792,35 @@ export default function HomePage() {
           </div>
 
           {/* 3 Interactive Specimen Plates: Mobile Horizontal Swipe Rail / Desktop 3-Column Grid */}
-          <div className="flex md:grid md:grid-cols-3 gap-4 overflow-x-auto md:overflow-x-visible snap-x snap-mandatory scrollbar-none pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
+          <div
+            role="region"
+            aria-roledescription="carousel"
+            aria-label={t("home.demo.title")}
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight") {
+                e.currentTarget.scrollBy({ left: 300, behavior: "smooth" });
+              } else if (e.key === "ArrowLeft") {
+                e.currentTarget.scrollBy({ left: -300, behavior: "smooth" });
+              }
+            }}
+            className="flex md:grid md:grid-cols-3 gap-4 overflow-x-auto md:overflow-x-visible snap-x snap-mandatory scrollbar-none pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+          >
             {FIELD_DEMO_SAMPLES.map((sample) => {
               const isSelected = activeDemoId === sample.id;
               const hasImageError = failedSampleImages[sample.id];
 
               return (
-                <div
+                <article
                   key={sample.id}
-                  role="button"
-                  tabIndex={isProcessing ? -1 : 0}
-                  aria-disabled={isProcessing}
-                  onClick={() => {
-                    if (!isProcessing) {
-                      handleSelectDemo(sample);
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (!isProcessing && (e.key === "Enter" || e.key === " ")) {
-                      e.preventDefault();
-                      handleSelectDemo(sample);
-                    }
-                  }}
+                  role="group"
+                  aria-roledescription="slide"
+                  aria-label={`${diagnosticLanguage === "fil" ? (sample.title_fil || sample.title) : sample.title} (${sample.crop})`}
                   data-testid={`demo-chip-${sample.id}`}
                   className={cn(
-                    "w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start group relative rounded-md border border-hairline bg-canvas hover:border-ink p-5 text-left transition-all duration-200 cursor-pointer overflow-hidden shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus flex flex-col field-touch-target",
+                    "w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start group relative rounded-md border border-hairline bg-canvas hover:border-ink p-5 text-left transition-all duration-200 overflow-hidden shadow-none flex flex-col",
                     isSelected && "border-ink bg-canvas-soft ring-1 ring-ink/20",
-                    isProcessing && "opacity-60 cursor-not-allowed pointer-events-none"
+                    isProcessing && "opacity-60"
                   )}
                 >
                   {/* Sample Specimen Image Thumbnail with Graceful Botanical Fallback */}
@@ -815,7 +884,8 @@ export default function HomePage() {
                     <button
                       type="button"
                       disabled={isProcessing}
-                      className="w-full min-h-[48px] bg-primary text-on-primary hover:bg-[#3e443e] active:bg-ink-deep rounded-xs font-sans text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed field-touch-target"
+                      onClick={() => handleSelectDemo(sample)}
+                      className="w-full min-h-[48px] bg-primary text-on-primary hover:bg-primary-pressed active:bg-ink-deep rounded-xs font-sans text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-colors shadow-none cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed field-touch-target"
                     >
                       {isSelected ? (
                         <>
@@ -829,7 +899,7 @@ export default function HomePage() {
                       )}
                     </button>
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>
@@ -858,9 +928,27 @@ export default function HomePage() {
           </div>
 
           {/* Supported Crops: Mobile Horizontal Swipe Rail / Desktop 3-Column Grid */}
-          <div className="flex md:grid md:grid-cols-3 gap-4 overflow-x-auto md:overflow-x-visible snap-x snap-mandatory scrollbar-none pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
+          <div
+            role="region"
+            aria-roledescription="carousel"
+            aria-label={t("home.crops.title")}
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight") {
+                e.currentTarget.scrollBy({ left: 300, behavior: "smooth" });
+              } else if (e.key === "ArrowLeft") {
+                e.currentTarget.scrollBy({ left: -300, behavior: "smooth" });
+              }
+            }}
+            className="flex md:grid md:grid-cols-3 gap-4 overflow-x-auto md:overflow-x-visible snap-x snap-mandatory scrollbar-none pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+          >
             {/* Tomato */}
-            <div className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-4 flex flex-col justify-between">
+            <div
+              role="group"
+              aria-roledescription="slide"
+              aria-label={t("home.crops.tomatoTitle")}
+              className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-4 flex flex-col justify-between"
+            >
               <div className="space-y-4">
                 <div className="flex justify-between items-start gap-3">
                   <div className="flex items-start gap-3">
@@ -895,8 +983,9 @@ export default function HomePage() {
                     {TOMATO_CONDITIONS.map((c) => (
                       <span
                         key={c}
-                        className="inline-flex items-center text-xs font-mono px-2 py-0.5 rounded-xs bg-canvas-soft border border-hairline text-ink font-medium shadow-none hover:border-ink hover:bg-canvas transition-colors"
+                        className="inline-flex items-center gap-1.5 text-xs font-mono px-2 py-0.5 rounded-xs border border-rose-200/80 text-rose-950 bg-rose-50/50 font-medium shadow-none hover:border-rose-400 hover:bg-rose-50 transition-colors"
                       >
+                        <span className="h-1 w-1 rounded-full bg-rose-500/70 shrink-0" aria-hidden="true" />
                         {t(`condition.${c}`, c)}
                       </span>
                     ))}
@@ -920,7 +1009,12 @@ export default function HomePage() {
             </div>
 
             {/* Eggplant */}
-            <div className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-4 flex flex-col justify-between">
+            <div
+              role="group"
+              aria-roledescription="slide"
+              aria-label={t("home.crops.eggplantTitle")}
+              className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-4 flex flex-col justify-between"
+            >
               <div className="space-y-4">
                 <div className="flex justify-between items-start gap-3">
                   <div className="flex items-start gap-3">
@@ -955,8 +1049,9 @@ export default function HomePage() {
                     {EGGPLANT_CONDITIONS.map((c) => (
                       <span
                         key={c}
-                        className="inline-flex items-center text-xs font-mono px-2 py-0.5 rounded-xs bg-canvas-soft border border-hairline text-ink font-medium shadow-none hover:border-ink hover:bg-canvas transition-colors"
+                        className="inline-flex items-center gap-1.5 text-xs font-mono px-2 py-0.5 rounded-xs border border-purple-200/80 text-purple-950 bg-purple-50/50 font-medium shadow-none hover:border-purple-400 hover:bg-purple-50 transition-colors"
                       >
+                        <span className="h-1 w-1 rounded-full bg-purple-500/70 shrink-0" aria-hidden="true" />
                         {t(`condition.${c}`, c)}
                       </span>
                     ))}
@@ -980,7 +1075,12 @@ export default function HomePage() {
             </div>
 
             {/* Okra */}
-            <div className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-4 flex flex-col justify-between">
+            <div
+              role="group"
+              aria-roledescription="slide"
+              aria-label={t("home.crops.okraTitle")}
+              className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-4 flex flex-col justify-between"
+            >
               <div className="space-y-4">
                 <div className="flex justify-between items-start gap-3">
                   <div className="flex items-start gap-3">
@@ -1015,8 +1115,9 @@ export default function HomePage() {
                     {OKRA_CONDITIONS.map((c) => (
                       <span
                         key={c}
-                        className="inline-flex items-center text-xs font-mono px-2 py-0.5 rounded-xs bg-canvas-soft border border-hairline text-ink font-medium shadow-none hover:border-ink hover:bg-canvas transition-colors"
+                        className="inline-flex items-center gap-1.5 text-xs font-mono px-2 py-0.5 rounded-xs border border-amber-200/80 text-amber-950 bg-amber-50/50 font-medium shadow-none hover:border-amber-400 hover:bg-amber-50 transition-colors"
                       >
+                        <span className="h-1 w-1 rounded-full bg-amber-500/70 shrink-0" aria-hidden="true" />
                         {t(`condition.${c}`, c)}
                       </span>
                     ))}

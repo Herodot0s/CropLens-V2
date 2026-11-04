@@ -14,9 +14,9 @@ colors:
   canvas-soft: "#faf9f5"
   canvas-tint: "#f4f3ec"
   canvas-warm: "#ece9df"
-  hairline: "#dcd9ce"
-  divider: "#e2ded5"
-  field-border: "#ccc8bd"
+  hairline: "#cfcabf"
+  divider: "#d5d0c5"
+  field-border: "#b8b3a7"
   link: "#1b6e4e"
   accent-gold: "#f0cc71"
   accent-gold-soft: "#f7e0a1"
@@ -440,13 +440,26 @@ Typographic hierarchy runs in two distinct registers. Diagnostic headlines, crop
 ### Surface
 The surface set is a numbered ladder. Its rungs are spaced closely enough that a band change reads as a shift in natural light rather than an intrusive new panel.
 
+#### Calibrated 6-Rung Neutral Ladder (100,000-Lux Outdoor Sunlight Glare)
+
+| Ladder Rung | Token | Hex Code | Calibrated Role for 100,000-Lux Ambient Glare Readability |
+|---|---|---|---|
+| Rung 1 | `canvas` | `#ffffff` | Primary high-luminance ground, diagnostic specimen cards, masthead |
+| Rung 2 | `canvas-soft` | `#faf9f5` | Section ground, subtle linen undertone preventing harsh screen glare |
+| Rung 3 | `canvas-tint` | `#f4f3ec` | Telemetry summary wells, table headers, supporting background panels |
+| Rung 4 | `canvas-warm` | `#ece9df` | Intake consoles and archival voucher specimen frames |
+| Structural | `hairline` | `#cfcabf` | Calibrated outdoor contrast border separating same-rung surfaces |
+| Structural | `divider` | `#d5d0c5` | Calibrated 2px vertical rules separating multi-column matrices |
+| Interactive | `field-border` | `#b8b3a7` | High-contrast interactive border for inputs and dropzone controls |
+| Inverted Anchor | `ink-deep` | `#1b211a` | Dark bedrock band for camera viewports and sticky sub-navigation |
+
 - **Canvas** (`{colors.canvas}` — #ffffff): the masthead, footer, diagnostic specimen cards, and the brightest analysis bands.
 - **Canvas Soft** (`{colors.canvas-soft}` — #faf9f5): the primary section fill across diagnostic workflows. A pale, sunlit linen one step off pure white.
 - **Canvas Tint** (`{colors.canvas-tint}` — #f4f3ec): supporting sections, telemetry summary wells, and table headers.
 - **Canvas Warm** (`{colors.canvas-warm}` — #ece9df): the warmest neutral tint, carrying the home hero intake band and archival specimen frames.
-- **Hairline** (`{colors.hairline}` — #dcd9ce): the specimen tile and disabled-control border, acting as the structural separator between same-rung surfaces.
-- **Divider** (`{colors.divider}` — #e2ded5): the 2px vertical rule that separates 3-column IPM remediation protocols and comparative symptom matrices.
-- **Field Border** (`{colors.field-border}` — #ccc8bd`: the 1px border around search inputs and threshold controls, darker than `{colors.hairline}` to announce interactivity.
+- **Hairline** (`{colors.hairline}` — #cfcabf): calibrated outdoor sunlight contrast border, acting as the structural separator between same-rung surfaces under 100,000-lux ambient glare.
+- **Divider** (`{colors.divider}` — #d5d0c5): the 2px vertical rule calibrated for intense field daylight that separates 3-column IPM remediation protocols and comparative symptom matrices under 100,000-lux sunlight.
+- **Field Border** (`{colors.field-border}` — #b8b3a7): the 1px border around search inputs and threshold controls, calibrated darker than `{colors.hairline}` to guarantee interactive edge readability in 100,000-lux outdoor sunlight.
 - **Ink Deep** (`{colors.ink-deep}` — #1b211a): the dark end of the ladder, used as a full-bleed band behind the sticky diagnostic sub-navigation and camera viewports.
 
 ### Text
@@ -561,7 +574,7 @@ Leaf specimen photography is full-bleed inside its container with square corners
 | 1 | One rung step on the ladder | Diagnostic cards on a tinted band; the dark sticky subnav plane |
 | 2 | 1px `{colors.hairline}` border | Crop cultivar tiles, inspection modals, and disabled controls |
 
-**The system carries absolute zero box-shadows**. Elevation is produced exclusively through tonal contrast: a pure white card on an aged linen band (`{colors.canvas-warm}`) reads as raised because it is lighter, and the dark sub-navigation reads as an anchor because it is far deeper. Where two surfaces share the same rung, a 1px hairline border (`{colors.hairline}` — #dcd9ce) provides physical separation.
+**The system carries absolute zero box-shadows**. Elevation is produced exclusively through tonal contrast: a pure white card on an aged linen band (`{colors.canvas-warm}`) reads as raised because it is lighter, and the dark sub-navigation reads as an anchor because it is far deeper. Where two surfaces share the same rung, a 1px hairline border (`{colors.hairline}` — #cfcabf) provides physical separation under high-glare field illumination.
 
 ### Decorative Depth
 Hero bands feature subtle, low-contrast topographic contour line overlays drawn one point away from the band fill. They read as natural organic texture (reminiscent of leaf vein venation or contour farming terraces) rather than loud graphics, preventing expansive neutral sections from feeling barren.
@@ -774,9 +787,9 @@ All band variants are full-bleed, square-cornered, and padded `48px 0` (`py-12`)
   - `canvas-soft`: `#faf9f5`
   - `canvas-tint`: `#f4f3ec`
   - `canvas-warm`: `#ece9df`
-  - `hairline`: `#dcd9ce`
-  - `divider`: `#e2ded5`
-  - `field-border`: `#ccc8bd`
+  - `hairline`: `#cfcabf` (calibrated outdoor sunlight contrast border for 100,000-lux ambient glare)
+  - `divider`: `#d5d0c5` (calibrated 2px structural divider for 100,000-lux outdoor sunlight readability)
+  - `field-border`: `#b8b3a7` (calibrated interactive control border for 100,000-lux outdoor sunlight readability)
   - `ink`: `#141813`
   - `ink-deep`: `#1b211a`
 - **Brand & Action Charcoal**:

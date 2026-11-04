@@ -30,29 +30,18 @@ export function BottomActionDock() {
   const handleScanClick = (e: React.MouseEvent) => {
     if (isScanActive) {
       e.preventDefault();
-      // Directly trigger camera input or scroll to camera viewfinder
-      const cameraInput =
-        document.querySelector<HTMLInputElement>('input[type="file"][capture="environment"]') ||
-        document.querySelector<HTMLInputElement>('input[type="file"]');
+      // On /scan, directly trigger dedicated field camera input or scroll to viewfinder
+      const cameraInput = document.querySelector<HTMLInputElement>(
+        'input[type="file"][capture="environment"]'
+      );
 
       if (cameraInput) {
         cameraInput.click();
       } else {
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
-    } else if (pathname === "/") {
-      // If on '/', tapping Scan can navigate to /scan?trigger=camera or trigger fileInputRef
-      const cameraInput =
-        document.querySelector<HTMLInputElement>('input[type="file"][capture="environment"]') ||
-        document.querySelector<HTMLInputElement>('input[type="file"]');
-
-      if (cameraInput) {
-        e.preventDefault();
-        cameraInput.click();
-      } else {
-        router.push("/scan?trigger=camera");
-      }
     } else {
+      // On '/' and all other pages, navigate directly to /scan?trigger=camera for true camera-first field intake
       router.push("/scan?trigger=camera");
     }
   };
@@ -104,10 +93,10 @@ export function BottomActionDock() {
             data-testid="dock-shutter-button"
             onClick={handleScanClick}
             aria-label={t("dock.scan", "Scan")}
-            className="field-touch-target flex h-14 w-14 min-h-[56px] min-w-[56px] items-center justify-center rounded-full bg-primary bg-[#2a2e2a] text-white shadow-none ring-4 ring-canvas transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
+            className="field-touch-target flex h-14 w-14 min-h-[56px] min-w-[56px] items-center justify-center rounded-full bg-primary text-on-primary hover:bg-primary-pressed shadow-none ring-4 ring-canvas transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
           >
-            <div className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-white/80 bg-white/10 shadow-none">
-              <Camera className="h-6 w-6 text-white" aria-hidden="true" />
+            <div className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-on-primary/80 bg-on-primary/10 shadow-none">
+              <Camera className="h-6 w-6 text-on-primary" aria-hidden="true" />
             </div>
           </button>
           <span className="text-[10px] font-bold text-ink mt-0.5 tracking-tight">
