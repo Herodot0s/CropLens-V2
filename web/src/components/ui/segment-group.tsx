@@ -35,7 +35,7 @@ const SegmentGroupItem = React.forwardRef<HTMLLabelElement, SegmentGroupItemProp
         "text-muted-foreground hover:text-foreground",
         "focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2",
         "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-        "data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-sm data-[state=checked]:font-bold",
+        "data-[state=checked]:bg-background data-[state=checked]:text-foreground data-[state=checked]:shadow-none data-[state=checked]:font-bold",
         "data-[state=checked]:border data-[state=checked]:border-border/60",
         className
       )}
@@ -75,7 +75,7 @@ const SegmentGroupIndicator = React.forwardRef<HTMLDivElement, SegmentGroupIndic
     <ArkSegmentGroup.Indicator
       ref={ref}
       className={cn(
-        "absolute rounded-md bg-background shadow-sm transition-all border border-border/60",
+        "absolute rounded-md bg-background shadow-none transition-all border border-border/60",
         className
       )}
       {...props}

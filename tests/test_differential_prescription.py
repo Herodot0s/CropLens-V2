@@ -171,15 +171,14 @@ def test_prescription_dialog_qcu_header_and_metadata(prescription_dialog_source:
     assert "<img" in prescription_dialog_source
 
 
-def test_prescription_dialog_top3_candidates_with_confidence_bars(prescription_dialog_source: str):
+def test_prescription_dialog_sole_candidate_with_confidence_bar(prescription_dialog_source: str):
     """
-    Dialog must display Top-3 differential candidates with calibrated Ark UI Progress confidence bars.
+    Dialog must display sole confirmed diagnosis with calibrated Ark UI Progress confidence bar (ADR 0024).
     """
     assert "candidates" in prescription_dialog_source
     assert "Progress" in prescription_dialog_source
     assert "confidence" in prescription_dialog_source
     assert "Primary" in prescription_dialog_source
-    assert "Differential" in prescription_dialog_source
 
 
 def test_prescription_dialog_verifier_rationale_and_phased_ipm(prescription_dialog_source: str):
@@ -209,27 +208,24 @@ def test_prescription_dialog_print_button_and_window_print(prescription_dialog_s
 
 
 # =========================================================================
-# 3. Scan Page Differential Diagnosis & Ark UI Tabs Integration Tests
+# 3. Scan Page Single-Diagnosis & Phased Remediation Integration Tests
 # =========================================================================
 
-def test_scan_page_integrates_ark_ui_tabs(scan_page_source: str):
+def test_scan_page_single_diagnosis_architecture(scan_page_source: str):
     """
-    Scan page must display Top-3 Differential Diagnosis Candidates inside accessible Ark UI Tabs.
+    Scan page renders direct single-diagnosis architecture without candidate tab clutter (ADR 0024).
     """
-    assert "@/components/ui/tabs" in scan_page_source
-    assert "TabsRoot" in scan_page_source or "Tabs.Root" in scan_page_source
-    assert "TabsList" in scan_page_source or "Tabs.List" in scan_page_source
-    assert "TabsTrigger" in scan_page_source or "Tabs.Trigger" in scan_page_source
-    assert "TabsContent" in scan_page_source or "Tabs.Content" in scan_page_source
+    assert "result.condition" in scan_page_source
+    assert "result.confidence" in scan_page_source
+    assert "@/components/phased-remediation" in scan_page_source
 
 
-def test_scan_page_animated_ark_ui_progress_meters(scan_page_source: str):
+def test_scan_page_calibrated_confidence_telemetry(scan_page_source: str):
     """
-    Scan page differential candidates must render animated Ark UI Progress confidence meters.
+    Scan page renders primary diagnosis confidence indicator in the header summary card (ADR 0024).
     """
-    assert "@/components/ui/progress" in scan_page_source
-    assert "<Progress" in scan_page_source
-    assert "cand.confidence" in scan_page_source or "candidate.confidence" in scan_page_source
+    assert "formatPercent(result.confidence)" in scan_page_source
+    assert "Diagnostic Confidence" in scan_page_source or "rx.confidenceScore" in scan_page_source
 
 
 def test_scan_page_integrates_phased_remediation(scan_page_source: str):

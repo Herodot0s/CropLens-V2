@@ -4,10 +4,11 @@ import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/components/language-provider";
+import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
+import { getBilingualDiagnosticFindings } from "@/lib/remediation-bilingual";
 import { getVernacularTitle, getScientificName } from "@/lib/i18n";
 import { formatDate, formatPercent } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { toaster } from "@/components/ui/toast";
@@ -20,10 +21,11 @@ import {
   DialogTitle,
   DialogDescription,
   DialogCloseTrigger,
+  Portal,
 } from "@/components/ui/dialog";
 import { PhasedRemediation, RemediationDirectives } from "@/components/phased-remediation";
+import { PrescriptionCardDialog } from "@/components/prescription-card-dialog";
 import {
-  History,
   Trash2,
   ExternalLink,
   Filter,
@@ -36,7 +38,8 @@ import {
   ZoomOut,
   Maximize2,
   ShieldCheck,
-  Search,
+  Printer,
+  Archive,
 } from "lucide-react";
 
 interface DiagnosticCandidate {
@@ -67,13 +70,14 @@ interface ScanRecord {
 }
 
 export default function HistoryPage() {
-  const { t, language } = useLanguage();
+  const { t, diagnosticLanguage } = useLanguage();
   const [scans, setScans] = useState<ScanRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [selectedCrop, setSelectedCrop] = useState<string>("all");
   const [activeModalScan, setActiveModalScan] = useState<ScanRecord | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isPrescriptionOpen, setIsPrescriptionOpen] = useState(false);
   const [isZoomed, setIsZoomed] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
@@ -197,39 +201,53 @@ export default function HistoryPage() {
   };
 
   return (
-    <div className="container py-6 max-w-6xl space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl text-foreground flex items-center gap-2">
-            <History className="h-6 w-6 text-primary" />
-            <span>{t("history.title", "Diagnostic Scan History")}</span>
-          </h1>
-          <p className="text-xs text-muted-foreground mt-0.5 max-w-2xl">
-            {t(
-              "history.subtitle",
-              "Review previously diagnosed foliage, differential candidates, and remediation guidance."
-            )}
-          </p>
+    <div className="min-h-screen bg-canvas-soft text-ink">
+      <div className="container max-w-6xl mx-auto px-4 py-8 space-y-8">
+        {/* Archive Header Band */}
+        <div className="rounded-xs border border-hairline bg-canvas p-6 sm:p-8 flex flex-col md:flex-row md:items-end justify-between gap-6 shadow-none">
+          <div className="space-y-2 max-w-2xl">
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-xs uppercase tracking-wider text-ink/60 font-semibold flex items-center gap-1.5">
+                <Archive className="h-3.5 w-3.5" />
+                <span>{t("history.archiveEyebrow", "Herbarium Diagnostic Archives")}</span>
+              </span>
+              <span className="text-hairline">•</span>
+              <span className="font-mono text-xs text-ink/60">
+                QCU Urban Agriculture
+              </span>
+            </div>
+            <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal text-ink leading-tight tracking-tight">
+              {t("history.title", "Diagnostic Scan History")}
+            </h1>
+            <p className="font-sans text-sm sm:text-base text-ink/70 leading-relaxed pt-1">
+              {t(
+                "history.subtitle",
+                "Review previously diagnosed foliage, differential candidates, and remediation guidance."
+              )}
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+            <Link href="/scan" className="self-stretch sm:self-auto">
+              <Button
+                size="lg"
+                className="w-full sm:w-auto min-h-[48px] px-6 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs font-semibold gap-2 shadow-none field-touch-target"
+              >
+                <Camera className="h-4 w-4" />
+                <span>{t("history.newScan", "New Scan")}</span>
+              </Button>
+            </Link>
+          </div>
         </div>
 
-        <Link href="/scan">
-          <Button size="sm" className="gap-1.5 self-start sm:self-auto">
-            <Camera className="h-4 w-4" />
-            <span>{t("history.newScan", "New Scan")}</span>
-          </Button>
-        </Link>
-      </div>
-
-      {/* Ark UI SegmentGroup Crop Filter with 48px hit areas */}
-      <Card className="border-emerald-500/20 bg-card/90 dark:bg-[#09150e]/90 shadow-sm p-3 sm:p-4">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 font-mono">
-              <Filter className="h-3.5 w-3.5 text-primary" />
+        {/* Ark UI SegmentGroup Linnaean Specimen Filter */}
+        <div className="rounded-xs border border-hairline bg-canvas p-4 sm:p-5 space-y-3 shadow-none">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-hairline pb-3">
+            <span className="font-mono text-xs font-semibold uppercase tracking-wider text-ink/70 flex items-center gap-2">
+              <Filter className="h-3.5 w-3.5 text-ink" />
               <span>{t("history.filterCrop", "Crop Filter")}</span>
             </span>
-            <span className="text-[11px] text-muted-foreground font-mono">
+            <span className="font-mono text-xs text-ink/60 tabular-nums">
               {filteredScans.length} {t("history.recordsCount", "campus diagnostic examinations")}
             </span>
           </div>
@@ -241,369 +259,481 @@ export default function HistoryPage() {
                 setSelectedCrop(details.value);
               }
             }}
-            className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full bg-secondary/30 dark:bg-[#070e0a]/60 p-1.5 rounded-xl border border-emerald-500/20"
+            className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 w-full bg-canvas-soft p-1.5 rounded-xs border border-hairline shadow-none"
           >
-            <SegmentGroup.Indicator />
+            <SegmentGroup.Indicator className="rounded-xs border border-hairline bg-canvas-warm shadow-none" />
             {cropOptions.map((opt) => (
               <SegmentGroup.Item
                 key={opt.id}
                 value={opt.id}
-                className="field-touch-target min-h-[48px] px-3 py-2 flex flex-col items-center justify-center text-center rounded-lg border border-transparent data-[state=checked]:border-primary/50 data-[state=checked]:bg-background data-[state=checked]:text-primary data-[state=checked]:shadow-sm transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="field-touch-target min-h-[48px] px-3 py-2.5 flex flex-col items-center justify-center text-center rounded-xs border border-transparent data-[state=checked]:border-hairline data-[state=checked]:bg-canvas-warm data-[state=checked]:text-ink text-ink/75 hover:text-ink hover:bg-canvas-tint transition-all cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
                 <SegmentGroup.ItemText className="flex flex-col items-center leading-tight">
-                  <span className="text-xs sm:text-sm font-bold">{opt.label}</span>
-                  <span className="text-[10px] opacity-75 font-normal">{opt.sub}</span>
+                  <span className="font-sans text-xs sm:text-sm font-semibold">{opt.label}</span>
+                  <span className="font-serif italic text-[11px] text-ink/60 mt-0.5">{opt.sub}</span>
                 </SegmentGroup.ItemText>
                 <SegmentGroup.ItemControl />
               </SegmentGroup.Item>
             ))}
           </SegmentGroup>
         </div>
-      </Card>
 
-      {/* Scans List / Responsive Thumbnail Card Grid */}
-      {loading ? (
-        <div className="p-16 text-center text-sm text-muted-foreground animate-pulse">
-          {t("history.loading", "Loading diagnostic scan records...")}
-        </div>
-      ) : errorMsg ? (
-        <div className="rounded-xl bg-destructive/10 p-4 text-xs text-destructive flex items-center gap-2">
-          <AlertCircle className="h-4 w-4" />
-          <span>{errorMsg}</span>
-        </div>
-      ) : filteredScans.length === 0 ? (
-        <Card className="p-12 text-center border-dashed">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground mb-3">
-            <Leaf className="h-6 w-6" />
+        {/* Herbarium Archive Grid / States */}
+        {loading ? (
+          <div className="rounded-xs border border-hairline bg-canvas p-16 text-center text-sm font-mono text-ink/60 animate-pulse shadow-none">
+            {t("history.loading", "Loading diagnostic scan records...")}
           </div>
-          <h3 className="text-base font-bold text-foreground">
-            {t("history.emptyTitle", "No Diagnostic Scans Found")}
-          </h3>
-          <p className="text-xs text-muted-foreground max-w-sm mx-auto mt-1 mb-4">
-            {selectedCrop === "all"
-              ? t(
-                  "history.emptyDesc",
-                  "You haven't scanned any crop foliage yet. Tap below to diagnose your first leaf."
-                )
-              : t("history.emptyFiltered", "No diagnostic records found for selected crop.")}
-          </p>
-          <Link href="/scan">
-            <Button size="sm" className="gap-2">
-              <Camera className="h-4 w-4" />
-              <span>{t("history.newScan", "Scan a Leaf Now")}</span>
-            </Button>
-          </Link>
-        </Card>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredScans.map((scan) => {
-            const vernacular =
-              scan.vernacularName ||
-              getVernacularTitle(scan.predictedCondition, language);
-            const isVerified =
-              scan.verifierUsed || scan.verificationStatus === "verified";
+        ) : errorMsg ? (
+          <div className="rounded-xs border border-error/30 bg-canvas p-4 text-xs sm:text-sm text-error flex items-center gap-2 shadow-none">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        ) : filteredScans.length === 0 ? (
+          <div className="rounded-xs border border-dashed border-field-border bg-canvas p-12 sm:p-16 text-center shadow-none space-y-4">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xs bg-canvas-soft border border-hairline text-ink">
+              <Leaf className="h-7 w-7 opacity-50" />
+            </div>
+            <div className="space-y-1 max-w-md mx-auto">
+              <h3 className="font-serif text-xl sm:text-2xl font-normal text-ink">
+                {t("history.emptyTitle", "No Diagnostic Scans Found")}
+              </h3>
+              <p className="font-sans text-xs sm:text-sm text-ink/70 leading-relaxed">
+                {selectedCrop === "all"
+                  ? t(
+                      "history.emptyDesc",
+                      "You haven't scanned any crop foliage yet. Tap below to diagnose your first leaf."
+                    )
+                  : t("history.emptyFiltered", "No diagnostic records found for selected crop.")}
+              </p>
+            </div>
+            <div className="pt-2">
+              <Link href="/scan">
+                <Button
+                  size="lg"
+                  className="min-h-[48px] px-6 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs font-semibold gap-2 shadow-none field-touch-target"
+                >
+                  <Camera className="h-4 w-4" />
+                  <span>{t("history.newScan", "Scan a Leaf Now")}</span>
+                </Button>
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {filteredScans.map((scan) => {
+              const findings = getBilingualDiagnosticFindings(
+                scan.predictedCondition,
+                diagnosticLanguage,
+                scan.predictedCrop
+              );
+              const displayCondition = findings ? findings.conditionTitle : scan.predictedCondition;
+              const vernacular =
+                findings?.vernacularName ||
+                scan.vernacularName ||
+                getVernacularTitle(scan.predictedCondition, diagnosticLanguage);
+              const scientific =
+                findings?.scientificName ||
+                getScientificName(scan.predictedCondition);
+              const isVerified =
+                scan.verifierUsed || scan.verificationStatus === "verified";
 
-            return (
-              <Card
-                key={scan.id}
-                className="group flex flex-col justify-between overflow-hidden hover:shadow-md transition-all border-emerald-500/20 bg-card/90 dark:bg-[#09150e]/90 hover:border-emerald-500/40"
-              >
-                <div>
-                  {/* Thumbnail Image Container with Quick Zoom Overlay */}
-                  <div
-                    onClick={() => handleOpenInspection(scan)}
-                    className="relative aspect-[4/3] w-full overflow-hidden bg-muted cursor-pointer border-b"
-                  >
-                    {scan.imageUrl ? (
-                      <img
-                        src={scan.imageUrl}
-                        alt={scan.predictedCondition}
-                        className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                      />
-                    ) : (
-                      <div className="h-full w-full flex items-center justify-center text-muted-foreground">
-                        <Leaf className="h-10 w-10 opacity-30" />
-                      </div>
-                    )}
-
-                    {/* Quick Zoom Indicator Overlay */}
-                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1.5 text-white font-semibold text-xs backdrop-blur-[2px]">
-                      <Maximize2 className="h-4 w-4" />
-                      <span>{t("history.zoomImage", "Inspect & Zoom")}</span>
-                    </div>
-
-                    {/* Crop Badge */}
-                    <div className="absolute top-2.5 left-2.5">
-                      <Badge variant="secondary" className="text-[10px] font-bold shadow-sm backdrop-blur bg-background/90">
-                        {scan.predictedCrop}
-                      </Badge>
-                    </div>
-
-                    {/* Verifier Badge */}
-                    <div className="absolute top-2.5 right-2.5">
-                      {isVerified ? (
-                        <Badge
-                          variant="success"
-                          className="text-[10px] gap-1 py-0.5 px-2 shadow-sm font-semibold"
-                        >
-                          <Sparkles className="h-3 w-3" />
-                          <span>{t("history.cloudVerified", "Cloud Verified")}</span>
-                        </Badge>
+              return (
+                <article
+                  key={scan.id}
+                  className="herbarium-plate group flex flex-col justify-between overflow-hidden rounded-xs border border-hairline bg-canvas hover:border-field-border transition-colors shadow-none"
+                >
+                  <div>
+                    {/* Thumbnail Image Container with Archival Specimen Plate Mounting */}
+                    <div
+                      onClick={() => handleOpenInspection(scan)}
+                      className="relative aspect-[4/3] w-full overflow-hidden bg-canvas-tint cursor-pointer border-b border-hairline"
+                    >
+                      {scan.imageUrl ? (
+                        <img
+                          src={scan.imageUrl}
+                          alt={displayCondition}
+                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
                       ) : (
+                        <div className="h-full w-full flex items-center justify-center text-ink/30">
+                          <Leaf className="h-10 w-10 opacity-30" />
+                        </div>
+                      )}
+
+                      {/* Hover Inspection Overlay */}
+                      <div className="absolute inset-0 bg-ink/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white font-sans font-medium text-xs backdrop-blur-[1px]">
+                        <Maximize2 className="h-4 w-4" />
+                        <span>{t("history.zoomImage", "Inspect & Zoom")}</span>
+                      </div>
+
+                      {/* Linnaean Accession Tags (Badges) */}
+                      <div className="absolute top-3 left-3">
                         <Badge
                           variant="secondary"
-                          className="text-[10px] gap-1 py-0.5 px-2 shadow-sm font-normal text-muted-foreground bg-background/90"
+                          className="bg-canvas-warm text-ink border border-hairline rounded-xs font-mono text-[10px] px-2 py-0.5 shadow-none"
                         >
-                          <Cpu className="h-3 w-3" />
-                          <span>{t("history.edgeResolved", "On-Device")}</span>
+                          {findings ? findings.cropLocalized : scan.predictedCrop}
                         </Badge>
-                      )}
-                    </div>
-                  </div>
+                      </div>
 
-                  {/* Card Content */}
-                  <div className="p-4 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <h3 className="text-sm font-bold text-foreground leading-tight truncate">
-                          {scan.predictedCondition}
-                        </h3>
-                        {vernacular && (
-                          <p className="text-[11px] text-muted-foreground truncate mt-0.5">
-                            {vernacular}
-                          </p>
+                      <div className="absolute top-3 right-3">
+                        {isVerified ? (
+                          <Badge
+                            variant="outline"
+                            className="bg-canvas text-ink border border-hairline rounded-xs font-mono text-[10px] gap-1 px-2 py-0.5 shadow-none"
+                          >
+                            <Sparkles className="h-3 w-3 text-ink" />
+                            <span>{t("history.cloudVerified", "Cloud Verified")}</span>
+                          </Badge>
+                        ) : (
+                          <Badge
+                            variant="secondary"
+                            className="bg-canvas-tint text-ink/75 border border-hairline rounded-xs font-mono text-[10px] gap-1 px-2 py-0.5 shadow-none"
+                          >
+                            <Cpu className="h-3 w-3 text-ink/75" />
+                            <span>{t("history.edgeResolved", "On-Device DINOv3")}</span>
+                          </Badge>
                         )}
                       </div>
+                    </div>
 
-                      <div className="text-right shrink-0">
-                        <span className="text-xs font-black text-primary tabular-nums">
-                          {formatPercent(scan.confidence)}
-                        </span>
+                    {/* Specimen Identification Details */}
+                    <div className="p-5 space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <h3 className="font-serif text-base sm:text-lg font-normal text-ink leading-snug truncate">
+                            {displayCondition}
+                          </h3>
+                          {vernacular && (
+                            <p className="font-sans text-xs text-ink/75 truncate">
+                              {vernacular}
+                            </p>
+                          )}
+                          {scientific && (
+                            <p className="font-serif italic text-xs text-ink/60 truncate">
+                              {scientific}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="text-right shrink-0 pt-0.5">
+                          <span className="font-mono text-sm font-bold text-ink tabular-nums">
+                            {formatPercent(scan.confidence)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Confidence Meter Bar */}
+                      <div className="w-full pt-1">
+                        <Progress
+                          value={Math.round(scan.confidence * 100)}
+                          indicatorColor="bg-[#2a2e2a]"
+                          className="h-1.5 rounded-none bg-canvas-warm"
+                        />
                       </div>
                     </div>
+                  </div>
 
-                    {/* Confidence Meter Bar */}
-                    <div className="w-full pt-1">
-                      <Progress
-                        value={Math.round(scan.confidence * 100)}
-                        indicatorColor={scan.confidence >= 0.75 ? "bg-primary" : "bg-amber-500"}
-                        className="h-1.5"
-                      />
+                  {/* Herbarium Plate Footer */}
+                  <div className="flex items-center justify-between p-4 pt-3 border-t border-hairline bg-canvas-soft text-[11px] font-mono text-ink/60">
+                    <span>{formatDate(scan.createdAt)}</span>
+
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="field-touch-target min-h-[48px] min-w-[48px] rounded-xs border border-hairline bg-canvas text-ink/60 hover:text-error hover:bg-canvas-soft shadow-none"
+                        onClick={() => handleDeleteScan(scan.id)}
+                        disabled={deletingId === scan.id}
+                        title={t("history.delete", "Delete Scan")}
+                        aria-label={t("history.delete", "Delete Scan")}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        className="field-touch-target min-h-[48px] px-4 rounded-xs border border-ink bg-canvas text-ink hover:bg-canvas-soft font-sans text-xs font-semibold gap-1.5 shadow-none"
+                        onClick={() => handleOpenInspection(scan)}
+                      >
+                        <span>{t("history.details", "Details")}</span>
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </Button>
                     </div>
                   </div>
-                </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
 
-                {/* Card Footer */}
-                <div className="flex items-center justify-between p-4 pt-2 border-t border-border/60 text-[10px] text-muted-foreground">
-                  <span>{formatDate(scan.createdAt)}</span>
+        {/* Ark UI Dialog Modal for High-Resolution Leaf Zoom & Complete Diagnostic Inspection */}
+        {activeModalScan && (
+          <DialogRoot
+            open={isModalOpen}
+            onOpenChange={(details) => {
+              setIsModalOpen(details.open);
+              if (!details.open) {
+                setActiveModalScan(null);
+                setIsZoomed(false);
+              }
+            }}
+          >
+            <Portal>
+              <DialogBackdrop className="fixed inset-0 z-50 bg-ink/60 backdrop-blur-sm pointer-events-auto" />
+              <DialogPositioner className="fixed inset-0 z-50 p-3 sm:p-6 flex items-center justify-center overflow-y-auto pointer-events-auto">
+                <DialogContent
+                  className="relative max-w-3xl w-full max-h-[92vh] overflow-y-auto rounded-md bg-canvas border border-hairline shadow-none p-6 sm:p-8 space-y-6"
+                  lang={diagnosticLanguage}
+                >
+                  {/* Modal Header */}
+                  {(() => {
+                    const modalFindings = getBilingualDiagnosticFindings(
+                      activeModalScan.predictedCondition,
+                      diagnosticLanguage,
+                      activeModalScan.predictedCrop
+                    );
+                    const scientificTitle =
+                      modalFindings?.scientificName ||
+                      getScientificName(activeModalScan.predictedCondition);
 
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-destructive hover:bg-destructive/10"
-                      onClick={() => handleDeleteScan(scan.id)}
-                      disabled={deletingId === scan.id}
-                      title={t("history.delete", "Delete Scan")}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    return (
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pr-10 border-b border-hairline pb-5">
+                        <div className="space-y-2 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge
+                              variant="secondary"
+                              className="bg-canvas-warm text-ink border border-hairline rounded-xs font-mono text-xs px-2.5 py-0.5 shadow-none"
+                            >
+                              {modalFindings ? modalFindings.cropLocalized : activeModalScan.predictedCrop}
+                            </Badge>
 
+                            {activeModalScan.verifierUsed ? (
+                              <Badge
+                                variant="outline"
+                                className="bg-canvas text-ink border border-hairline rounded-xs font-mono text-xs gap-1.5 px-2.5 py-0.5 shadow-none"
+                              >
+                                <Sparkles className="h-3.5 w-3.5 text-ink" />
+                                <span>{t("history.cloudVerified", "Cloud Verified")}</span>
+                              </Badge>
+                            ) : (
+                              <Badge
+                                variant="secondary"
+                                className="bg-canvas-tint text-ink/75 border border-hairline rounded-xs font-mono text-xs gap-1.5 px-2.5 py-0.5 shadow-none"
+                              >
+                                <Cpu className="h-3.5 w-3.5 text-ink/75" />
+                                <span>{t("history.edgeResolved", "On-Device DINOv3")}</span>
+                              </Badge>
+                            )}
+
+                            {activeModalScan.isOod && (
+                              <Badge
+                                variant="destructive"
+                                className="bg-canvas text-error border border-error/40 rounded-xs font-mono text-xs shadow-none"
+                              >
+                                Out-of-Distribution
+                              </Badge>
+                            )}
+
+                            <span className="font-mono text-xs text-ink/60 ml-auto">
+                              {formatDate(activeModalScan.createdAt)}
+                            </span>
+                          </div>
+
+                          <DialogTitle className="font-serif text-2xl sm:text-3xl font-normal text-ink leading-tight">
+                            {modalFindings ? modalFindings.conditionTitle : activeModalScan.predictedCondition}
+                          </DialogTitle>
+
+                          <DialogDescription className="font-sans text-xs sm:text-sm text-ink/75 space-y-1">
+                            <span>
+                              {modalFindings?.vernacularName || getVernacularTitle(activeModalScan.predictedCondition, diagnosticLanguage)}
+                            </span>
+                            {scientificTitle && (
+                              <>
+                                <span className="text-hairline mx-1.5">•</span>
+                                <span className="font-serif italic text-ink/80">{scientificTitle}</span>
+                              </>
+                            )}
+                          </DialogDescription>
+
+                          {modalFindings?.clinicalDescription && (
+                            <div className="rounded-xs border border-hairline bg-canvas-soft p-3 mt-2 shadow-none">
+                              <p className="font-sans text-xs sm:text-sm text-ink/85 leading-relaxed">
+                                {modalFindings.clinicalDescription}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="shrink-0 self-start">
+                          <DiagnosticLanguageToggle size="sm" />
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* High-Resolution Leaf Specimen Inspection Viewport */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-xs font-semibold uppercase tracking-wider text-ink/70 flex items-center gap-1.5">
+                        <Maximize2 className="h-3.5 w-3.5 text-ink" />
+                        <span>{t("history.highResPreview", "High-Resolution Leaf Inspection")}</span>
+                      </span>
+
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setIsZoomed(!isZoomed)}
+                        className="field-touch-target min-h-[48px] px-4 rounded-xs border border-hairline bg-canvas hover:bg-canvas-soft text-ink font-sans text-xs font-semibold gap-1.5 shadow-none"
+                      >
+                        {isZoomed ? (
+                          <>
+                            <ZoomOut className="h-4 w-4" />
+                            <span>{t("history.zoomOut", "Fit 1x")}</span>
+                          </>
+                        ) : (
+                          <>
+                            <ZoomIn className="h-4 w-4" />
+                            <span>{t("history.zoomIn", "Zoom 2x")}</span>
+                          </>
+                        )}
+                      </Button>
+                    </div>
+
+                    <div className="relative aspect-video w-full overflow-hidden rounded-xs bg-canvas-soft border border-hairline flex items-center justify-center p-2 shadow-none">
+                      {activeModalScan.imageUrl ? (
+                        <div className="w-full h-full overflow-auto flex items-center justify-center cursor-zoom-in">
+                          <img
+                            src={activeModalScan.imageUrl}
+                            alt={activeModalScan.predictedCondition}
+                            className={`max-h-72 w-auto object-contain transition-transform duration-300 ${
+                              isZoomed ? "scale-150 sm:scale-[1.8] transform-gpu my-8" : "scale-100"
+                            }`}
+                            onClick={() => setIsZoomed(!isZoomed)}
+                          />
+                        </div>
+                      ) : (
+                        <div className="h-48 w-full flex items-center justify-center text-ink/30">
+                          <Leaf className="h-12 w-12 opacity-30" />
+                        </div>
+                      )}
+
+                      <div className="absolute bottom-3 right-3">
+                        <Badge
+                          variant="secondary"
+                          className="bg-canvas/90 text-ink border border-hairline rounded-xs font-mono text-[10px] shadow-none"
+                        >
+                          {isZoomed ? "200% Zoom" : "1080p Optical"}
+                        </Badge>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Calibrated Confidence Meter Panel */}
+                  <div className="rounded-xs border border-hairline bg-canvas-soft p-4 sm:p-5 space-y-2 shadow-none">
+                    <div className="flex items-center justify-between text-xs font-semibold">
+                      <span className="font-mono uppercase tracking-wider text-ink/70 flex items-center gap-1.5">
+                        <ShieldCheck className="h-4 w-4 text-ink" />
+                        <span>{t("history.confidenceMeter", "Calibrated Confidence Meter")}</span>
+                      </span>
+                      <span className="font-mono text-base font-bold text-ink tabular-nums">
+                        {formatPercent(activeModalScan.confidence)}
+                      </span>
+                    </div>
+                    <Progress
+                      value={Math.round(activeModalScan.confidence * 100)}
+                      indicatorColor="bg-[#2a2e2a]"
+                      className="h-2 rounded-none bg-canvas-warm"
+                    />
+                  </div>
+
+                  {/* Diagnostic Model & Cloud Verifier Rationale */}
+                  <div className="rounded-xs border border-hairline bg-canvas-soft p-4 sm:p-5 space-y-2 shadow-none">
+                    <h4 className="font-mono text-xs font-semibold uppercase tracking-wider text-ink/70 flex items-center gap-1.5">
+                      <Sparkles className="h-4 w-4 text-ink" />
+                      <span>{t("history.verifierRationale", "Cloud Verifier Rationale")}</span>
+                    </h4>
+                    <p className="font-sans text-xs sm:text-sm text-ink/90 leading-relaxed">
+                      {activeModalScan.diagnosticRationale ||
+                        (activeModalScan.verifierUsed
+                          ? "Cloud secondary verifier validated foliar lesion pattern with high confidence."
+                          : t(
+                              "history.noRationale",
+                              "Local model resolved diagnosis with high margin; escalation threshold not triggered."
+                            ))}
+                    </p>
+                  </div>
+
+                  {/* Phased IPM Remediation Summary */}
+                  <div className="space-y-3">
+                    <h4 className="font-serif text-lg font-normal text-ink flex items-center gap-2">
+                      <Leaf className="h-4 w-4 text-ink" />
+                      <span>{t("history.phasedIpmSummary", "Phased IPM Remediation Protocol")}</span>
+                    </h4>
+
+                    <PhasedRemediation
+                      remediation={activeModalScan.remediation}
+                      condition={activeModalScan.predictedCondition}
+                      crop={activeModalScan.predictedCrop}
+                      showProgressSummary={false}
+                    />
+                  </div>
+
+                  {/* Modal Actions Footer */}
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-hairline">
                     <Button
                       variant="outline"
-                      size="sm"
-                      className="h-7 text-xs px-2.5 gap-1"
-                      onClick={() => handleOpenInspection(scan)}
+                      onClick={() => setIsPrescriptionOpen(true)}
+                      className="field-touch-target min-h-[48px] px-4 rounded-xs border border-ink bg-canvas text-ink hover:bg-canvas-soft font-sans text-xs font-semibold gap-2 shadow-none"
                     >
-                      <span>{t("history.details", "Details")}</span>
-                      <ExternalLink className="h-3 w-3" />
+                      <Printer className="h-4 w-4" />
+                      <span>{t("rx.printButton", "Print / Save PDF Prescription")}</span>
+                    </Button>
+
+                    <Button
+                      onClick={() => {
+                        setIsModalOpen(false);
+                        setActiveModalScan(null);
+                      }}
+                      className="min-h-[48px] px-6 rounded-xs bg-[#2a2e2a] hover:bg-[#3e443e] text-white font-semibold text-xs field-touch-target shadow-none"
+                    >
+                      {t("common.close", "Close")}
                     </Button>
                   </div>
-                </div>
-              </Card>
-            );
-          })}
-        </div>
-      )}
 
-      {/* Ark UI Dialog Modal for High-Resolution Leaf Zoom & Complete Diagnostic Inspection */}
-      {activeModalScan && (
-        <DialogRoot
-          open={isModalOpen}
-          onOpenChange={(details) => {
-            setIsModalOpen(details.open);
-            if (!details.open) {
-              setActiveModalScan(null);
-              setIsZoomed(false);
-            }
-          }}
-        >
-          <DialogBackdrop />
-          <DialogPositioner className="p-3 sm:p-6 overflow-y-auto">
-            <DialogContent className="relative max-w-3xl w-full max-h-[92vh] overflow-y-auto rounded-2xl bg-card dark:bg-[#09150e] border border-emerald-500/30 shadow-2xl p-6 space-y-5">
-              {/* Modal Header */}
-              <div className="space-y-1.5 pr-8">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="success" className="text-xs font-bold">
-                    {activeModalScan.predictedCrop}
-                  </Badge>
+                  <DialogCloseTrigger className="field-touch-target min-h-[48px] min-w-[48px] h-12 w-12 flex items-center justify-center rounded-xs hover:bg-canvas-soft text-ink/60 hover:text-ink absolute top-4 right-4" />
+                </DialogContent>
+              </DialogPositioner>
+            </Portal>
+          </DialogRoot>
+        )}
 
-                  {activeModalScan.verifierUsed ? (
-                    <Badge variant="secondary" className="gap-1 text-[11px] font-semibold text-primary border-primary/30">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      <span>{t("history.cloudVerified", "Cloud Verified")}</span>
-                    </Badge>
-                  ) : (
-                    <Badge variant="secondary" className="gap-1 text-[11px] text-muted-foreground">
-                      <Cpu className="h-3.5 w-3.5" />
-                      <span>{t("history.edgeResolved", "On-Device SqueezeNet")}</span>
-                    </Badge>
-                  )}
-
-                  {activeModalScan.isOod && (
-                    <Badge variant="destructive" className="text-[10px]">
-                      Out-of-Distribution
-                    </Badge>
-                  )}
-
-                  <span className="text-xs text-muted-foreground ml-auto">
-                    {formatDate(activeModalScan.createdAt)}
-                  </span>
-                </div>
-
-                <DialogTitle className="text-xl sm:text-2xl font-black text-foreground">
-                  {activeModalScan.predictedCondition}
-                </DialogTitle>
-
-                <DialogDescription className="text-xs text-muted-foreground">
-                  {getVernacularTitle(activeModalScan.predictedCondition, language)} &bull;{" "}
-                  <span className="italic">{getScientificName(activeModalScan.predictedCondition)}</span>
-                </DialogDescription>
-              </div>
-
-              {/* High-Resolution Leaf Image Zoom Section */}
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <Maximize2 className="h-3.5 w-3.5 text-primary" />
-                    <span>{t("history.highResPreview", "High-Resolution Leaf Inspection")}</span>
-                  </span>
-
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setIsZoomed(!isZoomed)}
-                    className="h-7 px-2.5 text-xs gap-1.5 font-semibold"
-                  >
-                    {isZoomed ? (
-                      <>
-                        <ZoomOut className="h-3.5 w-3.5" />
-                        <span>{t("history.zoomOut", "Fit 1x")}</span>
-                      </>
-                    ) : (
-                      <>
-                        <ZoomIn className="h-3.5 w-3.5" />
-                        <span>{t("history.zoomIn", "Zoom 2x")}</span>
-                      </>
-                    )}
-                  </Button>
-                </div>
-
-                <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-slate-950/5 dark:bg-slate-900/40 border border-border flex items-center justify-center p-2">
-                  {activeModalScan.imageUrl ? (
-                    <div className="w-full h-full overflow-auto flex items-center justify-center cursor-zoom-in">
-                      <img
-                        src={activeModalScan.imageUrl}
-                        alt={activeModalScan.predictedCondition}
-                        className={`max-h-72 w-auto object-contain transition-transform duration-300 ${
-                          isZoomed ? "scale-150 sm:scale-[1.8] transform-gpu my-8" : "scale-100"
-                        }`}
-                        onClick={() => setIsZoomed(!isZoomed)}
-                      />
-                    </div>
-                  ) : (
-                    <div className="h-48 w-full flex items-center justify-center text-muted-foreground">
-                      <Leaf className="h-12 w-12 opacity-30" />
-                    </div>
-                  )}
-
-                  <div className="absolute bottom-2.5 right-2.5">
-                    <Badge variant="secondary" className="text-[10px] bg-background/85 backdrop-blur shadow-sm">
-                      {isZoomed ? "200% Zoom" : "1080p Optical"}
-                    </Badge>
-                  </div>
-                </div>
-              </div>
-
-              {/* Calibrated Confidence Meter */}
-              <div className="rounded-xl border border-border bg-secondary/30 p-4 space-y-2">
-                <div className="flex items-center justify-between text-xs font-bold">
-                  <span className="uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                    <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-                    <span>{t("history.confidenceMeter", "Calibrated Confidence Meter")}</span>
-                  </span>
-                  <span className="text-sm font-black text-primary tabular-nums">
-                    {formatPercent(activeModalScan.confidence)}
-                  </span>
-                </div>
-                <Progress
-                  value={Math.round(activeModalScan.confidence * 100)}
-                  indicatorColor="bg-primary"
-                  className="h-2"
-                />
-              </div>
-
-              {/* Verifier Rationale */}
-              <div className="rounded-xl border border-border bg-card p-4 space-y-1.5">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-primary" />
-                  <span>{t("history.verifierRationale", "Cloud Verifier Rationale")}</span>
-                </h4>
-                <p className="text-xs text-foreground leading-relaxed">
-                  {activeModalScan.diagnosticRationale ||
-                    (activeModalScan.verifierUsed
-                      ? "Cloud secondary verifier validated foliar lesion pattern with high confidence."
-                      : t(
-                          "history.noRationale",
-                          "Local model resolved diagnosis with high margin; escalation threshold not triggered."
-                        ))}
-                </p>
-              </div>
-
-              {/* Phased IPM Remediation Summary */}
-              <div className="space-y-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                  <Leaf className="h-3.5 w-3.5 text-primary" />
-                  <span>{t("history.phasedIpmSummary", "Phased IPM Remediation Protocol")}</span>
-                </h4>
-
-                <PhasedRemediation
-                  remediation={activeModalScan.remediation}
-                  condition={activeModalScan.predictedCondition}
-                  crop={activeModalScan.predictedCrop}
-                  showProgressSummary={false}
-                />
-              </div>
-
-              {/* Close Button Footer */}
-              <div className="flex justify-end pt-2 border-t">
-                <Button
-                  onClick={() => {
-                    setIsModalOpen(false);
-                    setActiveModalScan(null);
-                  }}
-                  variant="outline"
-                  size="sm"
-                >
-                  {t("common.close", "Close")}
-                </Button>
-              </div>
-
-              <DialogCloseTrigger className="absolute top-4 right-4" />
-            </DialogContent>
-          </DialogPositioner>
-        </DialogRoot>
-      )}
+        {/* Official CropLens Foliar Diagnostic Prescription Card Modal */}
+        {activeModalScan && (
+          <PrescriptionCardDialog
+            open={isPrescriptionOpen}
+            onOpenChange={(details) => setIsPrescriptionOpen(details.open)}
+            scanId={activeModalScan.id}
+            timestamp={activeModalScan.createdAt}
+            crop={activeModalScan.predictedCrop}
+            condition={activeModalScan.predictedCondition}
+            imageUrl={activeModalScan.imageUrl}
+            candidates={[
+              {
+                crop: activeModalScan.predictedCrop,
+                condition: activeModalScan.predictedCondition,
+                vernacular_name: activeModalScan.vernacularName || "",
+                confidence: activeModalScan.confidence,
+                remediation: activeModalScan.remediation,
+              },
+            ]}
+            remediation={activeModalScan.remediation}
+            verifierUsed={activeModalScan.verifierUsed}
+            verifierRationale={activeModalScan.diagnosticRationale}
+          />
+        )}
+      </div>
     </div>
   );
 }

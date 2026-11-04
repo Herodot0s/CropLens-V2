@@ -3,6 +3,8 @@
 import * as React from "react";
 import { useState, useMemo, useEffect } from "react";
 import { useLanguage } from "@/components/language-provider";
+import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
+import { getBilingualRemediation } from "@/lib/remediation-bilingual";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -12,6 +14,7 @@ import {
   RotateCcw,
   CheckCircle2,
   ListTodo,
+  AlertTriangle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -36,7 +39,7 @@ interface PhaseConfig {
   defaultTitle: string;
   badgeKey: string;
   defaultBadge: string;
-  badgeVariant: "destructive" | "warning" | "secondary";
+  badgeVariant: "default" | "secondary" | "destructive" | "outline" | "success" | "warning";
   badgeExtraClass?: string;
   icon: React.ComponentType<{ className?: string }>;
   accentColor: string;
@@ -83,21 +86,21 @@ export function PhasedRemediation({
   showProgressSummary = true,
   storageKey,
 }: PhasedRemediationProps) {
-  const { t, language } = useLanguage();
+  const { tDiagnostic, diagnosticLanguage } = useLanguage();
 
   const phases: PhaseConfig[] = useMemo(
     () => [
       {
         id: "cultural",
         titleKey: "ipm.sanitationTitle",
-        defaultTitle: "Cultural Sanitation (Immediate Action)",
+        defaultTitle: "Cultural Sanitation (Preventive Action)",
         badgeKey: "ipm.urgencyImmediate",
-        defaultBadge: "Urgent / Immediate",
-        badgeVariant: "destructive",
-        badgeExtraClass: "bg-rose-600 text-white hover:bg-rose-700",
+        defaultBadge: "Preventive Care",
+        badgeVariant: "secondary",
+        badgeExtraClass: "border-hairline bg-canvas-soft text-ink",
         icon: Sprout,
-        accentColor: "text-rose-600 dark:text-rose-400",
-        cardBorder: "border-rose-200 dark:border-rose-900/60 bg-rose-50/20 dark:bg-rose-950/10",
+        accentColor: "text-ink",
+        cardBorder: "border-hairline bg-canvas",
         fallbackDirective:
           "Prune symptomatic foliage and sanitize shears; ensure adequate plant spacing; rogue out severely infested crop debris.",
       },
@@ -108,35 +111,48 @@ export function PhasedRemediation({
         badgeKey: "ipm.urgencyMedium",
         defaultBadge: "Medium Urgency",
         badgeVariant: "warning",
-        badgeExtraClass: "bg-amber-500 text-white hover:bg-amber-600",
+        badgeExtraClass: "border-hairline bg-canvas-soft text-ink",
         icon: ShieldCheck,
-        accentColor: "text-amber-600 dark:text-amber-400",
-        cardBorder: "border-amber-200 dark:border-amber-900/60 bg-amber-50/20 dark:bg-amber-950/10",
+        accentColor: "text-ink",
+        cardBorder: "border-hairline bg-canvas",
         fallbackDirective:
           "Apply cold-pressed neem oil (5ml/L) or botanical garlic-chili extract; introduce beneficial biocontrols during morning hours.",
       },
       {
         id: "chemical",
         titleKey: "ipm.chemicalTitle",
-        defaultTitle: "DA Chemical Controls (Controlled / Licensed)",
+        defaultTitle: "Chemical Synthetics (Restricted Last Resort)",
         badgeKey: "ipm.urgencyControlled",
-        defaultBadge: "Controlled / Licensed",
-        badgeVariant: "secondary",
-        badgeExtraClass: "bg-blue-600 text-white hover:bg-blue-700",
+        defaultBadge: "Controlled / Last Resort",
+        badgeVariant: "destructive",
+        badgeExtraClass: "border-hairline bg-canvas-soft text-ink",
         icon: FlaskConical,
-        accentColor: "text-blue-600 dark:text-blue-400",
-        cardBorder: "border-blue-200 dark:border-blue-900/60 bg-blue-50/20 dark:bg-blue-950/10",
+        accentColor: "text-ink",
+        cardBorder: "border-hairline bg-canvas",
         fallbackDirective:
-          "Apply Philippine Department of Agriculture (DA) registered systemic controls strictly in accordance with certified label rates.",
+          "Apply Philippine Department of Agriculture (DA) and FPA registered systemic controls strictly in accordance with certified label rates.",
       },
     ],
     []
   );
 
+  // Dynamically resolve bilingual DA-compliant remediation directives when condition is provided
+  const effectiveRemediation = useMemo(() => {
+    if (condition) {
+      const bilingual = getBilingualRemediation(condition, diagnosticLanguage, crop);
+      return {
+        cultural: bilingual.cultural || remediation?.cultural,
+        organic: bilingual.organic || remediation?.organic,
+        chemical: bilingual.chemical || remediation?.chemical,
+      };
+    }
+    return remediation;
+  }, [condition, diagnosticLanguage, crop, remediation]);
+
   // Parse each phase's actionable items
   const parsedPhases = useMemo(() => {
     return phases.map((phase) => {
-      const rawText = remediation ? remediation[phase.id] : undefined;
+      const rawText = effectiveRemediation ? effectiveRemediation[phase.id] : undefined;
       const items = parseDirectives(rawText, phase.fallbackDirective);
       return {
         ...phase,
@@ -144,7 +160,7 @@ export function PhasedRemediation({
         items,
       };
     });
-  }, [phases, remediation]);
+  }, [phases, effectiveRemediation]);
 
   // Scoped localStorage persistence key for survival across page reloads
   const resolvedStorageKey = useMemo(() => {
@@ -216,71 +232,76 @@ export function PhasedRemediation({
     <div
       data-testid="phased-remediation"
       className={cn("space-y-4 w-full", className)}
+      lang={diagnosticLanguage}
     >
-      {/* Optional Progress Summary Header */}
-      {showProgressSummary && totalItemsCount > 0 && (
-        <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-secondary/60 border border-border/80 text-xs">
-          <div className="flex items-center gap-2">
+      {/* Header bar with Progress Summary & Scoped Bilingual Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-2 p-4 rounded-md bg-canvas-soft border border-hairline text-xs text-ink shadow-none">
+        {showProgressSummary && totalItemsCount > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
             <ListTodo className="h-4 w-4 text-primary" />
-            <span className="font-semibold text-foreground">
-              {language === "fil"
+            <span className="font-semibold text-ink">
+              {diagnosticLanguage === "fil"
                 ? "Katayuan sa Pagpapatupad ng Remediation:"
                 : "Field Remediation Tracking:"}
             </span>
-            <span className="tabular-nums font-bold text-primary">
+            <span className="tabular-nums font-bold text-ink font-mono">
               {completedCount} / {totalItemsCount}{" "}
-              {language === "fil" ? "natapos" : "completed"}
+              {diagnosticLanguage === "fil" ? "natapos" : "completed"}
             </span>
             {completedCount === totalItemsCount && (
-              <Badge variant="success" className="gap-1 text-[10px] py-0">
+              <Badge variant="secondary" className="gap-1 text-[10px] font-mono py-0 shadow-none border-hairline bg-canvas text-link rounded-xs">
                 <CheckCircle2 className="h-3 w-3" />
-                {language === "fil" ? "Lahat ng Hakbang Naisagawa" : "All Verified"}
+                {diagnosticLanguage === "fil" ? "Lahat ng Hakbang Naisagawa" : "All Verified"}
               </Badge>
             )}
           </div>
+        ) : (
+          <div className="flex items-center gap-2">
+            <ListTodo className="h-4 w-4 text-primary" />
+            <span className="font-semibold text-ink">
+              {diagnosticLanguage === "fil"
+                ? "Gabay sa Remediation (3-Tier IPM)"
+                : "Remediation Directives (3-Tier IPM)"}
+            </span>
+          </div>
+        )}
 
+        <div className="flex items-center gap-2 ml-auto">
           {completedCount > 0 && (
             <button
               type="button"
               onClick={resetAll}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors"
+              className="field-touch-target min-h-[48px] inline-flex items-center gap-1 text-[11px] font-medium text-ink/70 hover:text-ink transition-colors mr-1 cursor-pointer"
             >
               <RotateCcw className="h-3 w-3" />
-              <span>{language === "fil" ? "I-reset" : "Reset"}</span>
+              <span>{diagnosticLanguage === "fil" ? "I-reset" : "Reset"}</span>
             </button>
           )}
+          <DiagnosticLanguageToggle size="sm" />
         </div>
-      )}
+      </div>
 
       {/* 3 IPM Phases: Cultural Sanitation, Organic Solutions, DA Chemical Controls */}
-      <div className="space-y-3.5">
+      <div className="space-y-4">
         {parsedPhases.map((phase) => {
           const Icon = phase.icon;
-          const phaseTitle = t(phase.titleKey, phase.defaultTitle);
-          const badgeLabel = t(phase.badgeKey, phase.defaultBadge);
+          const phaseTitle = tDiagnostic(phase.titleKey, phase.defaultTitle);
+          const badgeLabel = tDiagnostic(phase.badgeKey, phase.defaultBadge);
 
           return (
             <div
               key={phase.id}
               data-phase={phase.id}
-              className={cn(
-                "rounded-xl border p-4 transition-all shadow-sm",
-                phase.cardBorder
-              )}
+              className="product-card channel-column rounded-md border border-hairline bg-canvas text-ink p-6 shadow-none transition-colors space-y-4"
             >
               {/* Phase Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div className="flex items-center gap-2">
-                  <div
-                    className={cn(
-                      "flex h-7 w-7 items-center justify-center rounded-lg bg-background border border-border/60 shadow-xs",
-                      phase.accentColor
-                    )}
-                  >
+              <div className="flex flex-wrap items-center justify-between gap-2.5 mb-2">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xs bg-canvas-soft border border-hairline text-ink shadow-none">
                     <Icon className="h-4 w-4" />
                   </div>
                   <div>
-                    <h4 className="text-xs sm:text-sm font-bold text-foreground tracking-tight">
+                    <h4 className="text-sm font-bold text-ink tracking-tight font-sans">
                       {phaseTitle}
                     </h4>
                   </div>
@@ -289,41 +310,75 @@ export function PhasedRemediation({
                 {/* Urgency Badge */}
                 <Badge
                   variant={phase.badgeVariant}
-                  className={cn("text-[10px] font-bold tracking-wide uppercase px-2 py-0.5", phase.badgeExtraClass)}
+                  className="rounded-xs text-[10px] font-mono font-bold tracking-wide uppercase px-2.5 py-0.5 shadow-none border border-hairline"
                 >
                   {badgeLabel}
                 </Badge>
               </div>
 
+              {/* Explicit Philippine FPA Caution Callout for Chemical Phase (Tier 3) */}
+              {phase.id === "chemical" && (
+                <div className="rounded-xs border border-field-border bg-canvas-soft p-4 shadow-none">
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-error mt-0.5" />
+                    <div className="space-y-1 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge
+                          variant="destructive"
+                          className="rounded-xs text-[10px] font-mono font-bold tracking-wide uppercase px-2 py-0.5 shadow-none border border-hairline"
+                        >
+                          {diagnosticLanguage === "fil"
+                            ? "Rehistrado sa FPA • Huling Paraan Lamang"
+                            : "FPA Registered • Restricted Last Resort"}
+                        </Badge>
+                        <span className="text-[11px] font-bold text-ink uppercase tracking-wider font-mono">
+                          {diagnosticLanguage === "fil" ? "Babala sa Kaligtasan" : "Safety Caution"}
+                        </span>
+                      </div>
+                      <p className="text-xs font-normal leading-relaxed text-ink/80">
+                        {diagnosticLanguage === "fil"
+                          ? "Kinakailangan ang Personal Protective Equipment (PPE) alinsunod sa mga panuntunan sa kaligtasan ng FPA."
+                          : "Personal Protective Equipment (PPE) required per FPA safety guidelines."}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* Actionable Checkbox Directives List */}
               <div className="space-y-2.5 pt-1">
                 {phase.items.map((directive, idx) => {
                   const itemId = `${phase.id}-${idx}`;
+                  const checkboxId = `checkbox-${phase.id}-${idx}`;
+                  const labelId = `label-${checkboxId}`;
                   const isChecked = !!checkedState[itemId];
 
                   return (
                     <div
                       key={itemId}
                       className={cn(
-                        "flex items-start gap-3 rounded-lg p-2.5 transition-colors border",
+                        "flex items-start gap-3 rounded-xs p-3 transition-colors border border-hairline min-h-[48px]",
                         isChecked
-                          ? "bg-secondary/40 border-border/40 opacity-75"
-                          : "bg-card border-border/80 hover:border-primary/40"
+                          ? "bg-canvas-tint border-hairline text-ink/60"
+                          : "bg-canvas border-hairline hover:bg-canvas-soft hover:border-field-border shadow-none"
                       )}
                     >
                       <Checkbox
+                        id={checkboxId}
+                        ids={{ hiddenInput: checkboxId, label: labelId }}
                         data-testid="remediation-checkbox"
                         checked={isChecked}
                         onCheckedChange={() => toggleItem(itemId)}
-                        className="mt-0.5 shrink-0"
+                        className="mt-1 shrink-0 rounded-xs border-field-border data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                       />
                       <label
-                        onClick={() => toggleItem(itemId)}
+                        id={labelId}
+                        htmlFor={checkboxId}
                         className={cn(
-                          "cursor-pointer text-xs leading-relaxed select-none transition-all flex-1",
+                          "cursor-pointer text-xs sm:text-sm leading-relaxed select-none transition-all flex-1 field-touch-target",
                           isChecked
-                            ? "text-muted-foreground line-through italic"
-                            : "text-foreground font-medium"
+                            ? "text-ink/60 line-through italic"
+                            : "text-ink font-medium"
                         )}
                       >
                         {directive}

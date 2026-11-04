@@ -1,0 +1,835 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" version="24.0.0">
+  <diagram id="chen-crows-foot-erd" name="2.4.1. ER Model (Chen + Crow's Foot)">
+    <mxGraphModel dx="1400" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1380" pageHeight="960" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="sec_ribbon" value="" style="shape=cube;direction=south;fillColor=#1A73E8;strokeColor=none;size=6;html=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="28" width="14" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="sec_title" value="2.4.1.   Entity-Relationship Model (Chen Structure + Crow's Foot Cardinality)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=17;fontStyle=1;fontColor=#0F172A;fontFamily=Arial,Helvetica,sans-serif;html=0;" vertex="1" parent="1">
+          <mxGeometry x="62" y="26" width="700" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="sec_subtitle" value="Supabase PostgreSQL Production Architecture • CropLens V2 Web Application" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#64748B;fontFamily=Arial,Helvetica,sans-serif;html=0;" vertex="1" parent="1">
+          <mxGeometry x="62" y="52" width="650" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_auth" value="auth.users" style="shape=rectangle;rounded=0;fillColor=#E0F2FE;strokeColor=#0284C7;strokeWidth=2;fontFamily=Arial,Helvetica,sans-serif;fontSize=13;fontStyle=1;fontColor=#0F172A;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="180" y="200" width="150" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_objects" value="storage.objects" style="shape=rectangle;rounded=0;fillColor=#E0F2FE;strokeColor=#0284C7;strokeWidth=2;fontFamily=Arial,Helvetica,sans-serif;fontSize=13;fontStyle=1;fontColor=#0F172A;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="630" y="200" width="160" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_buckets" value="storage.buckets" style="shape=rectangle;rounded=0;fillColor=#E0F2FE;strokeColor=#0284C7;strokeWidth=2;fontFamily=Arial,Helvetica,sans-serif;fontSize=13;fontStyle=1;fontColor=#0F172A;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="200" width="150" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_profiles" value="public.profiles" style="shape=rectangle;rounded=0;fillColor=#E0F2FE;strokeColor=#0284C7;strokeWidth=2;fontFamily=Arial,Helvetica,sans-serif;fontSize=13;fontStyle=1;fontColor=#0F172A;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="180" y="560" width="150" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="ent_scans" value="public.diagnostic_scans" style="shape=rectangle;rounded=0;fillColor=#E0F2FE;strokeColor=#0284C7;strokeWidth=2;fontFamily=Arial,Helvetica,sans-serif;fontSize=13;fontStyle=1;fontColor=#0F172A;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="625" y="560" width="170" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="dia_syncs" value="SYNCS WITH" style="shape=rhombus;perimeter=rhombusPerimeter;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=2;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=1;fontColor=#92400E;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="200" y="380" width="110" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="dia_owns" value="OWNS" style="shape=rhombus;perimeter=rhombusPerimeter;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=2;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=1;fontColor=#92400E;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="445" y="200" width="95" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="dia_contains" value="CONTAINS" style="shape=rhombus;perimeter=rhombusPerimeter;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=2;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=1;fontColor=#92400E;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="905" y="200" width="95" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="dia_logs" value="LOGS" style="shape=rhombus;perimeter=rhombusPerimeter;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=2;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=1;fontColor=#92400E;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="445" y="560" width="95" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="dia_binds" value="BINDS TO" style="shape=rhombus;perimeter=rhombusPerimeter;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=2;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=1;fontColor=#92400E;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="665" y="380" width="100" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="cf_auth_syncs" value="" style="edgeStyle=straight;rounded=0;orthogonalLoop=1;jettySize=auto;html=0;startArrow=ERmandOne;startFill=0;endArrow=none;endFill=0;strokeColor=#000000;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="ent_auth" target="dia_syncs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cf_syncs_profiles" value="" style="edgeStyle=straight;rounded=0;orthogonalLoop=1;jettySize=auto;html=0;startArrow=none;startFill=0;endArrow=ERmandOne;endFill=0;strokeColor=#000000;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="dia_syncs" target="ent_profiles">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cf_auth_owns" value="" style="edgeStyle=straight;rounded=0;orthogonalLoop=1;jettySize=auto;html=0;startArrow=ERmandOne;startFill=0;endArrow=none;endFill=0;strokeColor=#000000;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="ent_auth" target="dia_owns">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cf_owns_objects" value="" style="edgeStyle=straight;rounded=0;orthogonalLoop=1;jettySize=auto;html=0;startArrow=none;startFill=0;endArrow=ERzeroToMany;endFill=0;strokeColor=#000000;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="dia_owns" target="ent_objects">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cf_buckets_contains" value="" style="edgeStyle=straight;rounded=0;orthogonalLoop=1;jettySize=auto;html=0;startArrow=ERmandOne;startFill=0;endArrow=none;endFill=0;strokeColor=#000000;strokeWidth=2;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="ent_buckets" target="dia_contains">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cf_contains_objects" value="" style="edgeStyle=straight;rounded=0;orthogonalLoop=1;jettySize=auto;html=0;startArrow=none;startFill=0;endArrow=ERoneToMany;endFill=0;strokeColor=#000000;strokeWidth=2;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" edge="1" parent="1" source="dia_contains" target="ent_objects">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cf_profiles_logs" value="" style="edgeStyle=straight;rounded=0;orthogonalLoop=1;jettySize=auto;html=0;startArrow=ERmandOne;startFill=0;endArrow=none;endFill=0;strokeColor=#000000;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="ent_profiles" target="dia_logs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cf_logs_scans" value="" style="edgeStyle=straight;rounded=0;orthogonalLoop=1;jettySize=auto;html=0;startArrow=none;startFill=0;endArrow=ERzeroToMany;endFill=0;strokeColor=#000000;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="dia_logs" target="ent_scans">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cf_objects_binds" value="" style="edgeStyle=straight;rounded=0;orthogonalLoop=1;jettySize=auto;html=0;startArrow=ERzeroToOne;startFill=0;endArrow=none;endFill=0;strokeColor=#000000;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="ent_objects" target="dia_binds">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="cf_binds_scans" value="" style="edgeStyle=straight;rounded=0;orthogonalLoop=1;jettySize=auto;html=0;startArrow=none;startFill=0;endArrow=ERmandOne;endFill=0;strokeColor=#000000;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="dia_binds" target="ent_scans">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_au_id" value="id" style="shape=ellipse;fillColor=#EFF6FF;strokeColor=#3B82F6;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=4;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="140" width="80" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_au_id" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_auth" target="att_au_id">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_au_email" value="email" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="140" y="105" width="85" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_au_email" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_auth" target="att_au_email">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_au_pwd" value="encrypted_password" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="240" y="95" width="125" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_au_pwd" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_auth" target="att_au_pwd">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_au_meta" value="raw_user_meta_data" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="30" y="190" width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_au_meta" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_auth" target="att_au_meta">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_au_conf" value="email_confirmed_at" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="30" y="240" width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_au_conf" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_auth" target="att_au_conf">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_au_cat" value="created_at" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="290" width="85" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_au_cat" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_auth" target="att_au_cat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_pr_id" value="id" style="shape=ellipse;fillColor=#EFF6FF;strokeColor=#3B82F6;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=4;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="520" width="80" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_pr_id" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_profiles" target="att_pr_id">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_pr_email" value="email" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="570" width="85" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_pr_email" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_profiles" target="att_pr_email">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_pr_name" value="full_name" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="40" y="620" width="90" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_pr_name" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_profiles" target="att_pr_name">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_pr_role" value="role" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="110" y="670" width="75" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_pr_role" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_profiles" target="att_pr_role">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_pr_cat" value="created_at" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="200" y="675" width="85" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_pr_cat" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_profiles" target="att_pr_cat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_pr_uat" value="updated_at" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="295" y="665" width="85" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_pr_uat" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_profiles" target="att_pr_uat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_bk_id" value="id" style="shape=ellipse;fillColor=#EFF6FF;strokeColor=#3B82F6;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=4;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="1090" y="110" width="80" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_bk_id" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_buckets" target="att_bk_id">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_bk_name" value="name" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="1185" y="110" width="85" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_bk_name" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_buckets" target="att_bk_name">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_bk_pub" value="public" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="1265" y="180" width="75" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_bk_pub" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_buckets" target="att_bk_pub">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_bk_cat" value="created_at" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="1265" y="235" width="85" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_bk_cat" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_buckets" target="att_bk_cat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_ob_id" value="id" style="shape=ellipse;fillColor=#EFF6FF;strokeColor=#3B82F6;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=4;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="580" y="110" width="80" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_ob_id" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_objects" target="att_ob_id">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_ob_bkid" value="(FK) bucket_id" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=2;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="675" y="90" width="100" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_ob_bkid" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_objects" target="att_ob_bkid">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_ob_name" value="name" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="790" y="105" width="85" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_ob_name" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_objects" target="att_ob_name">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_ob_own" value="(FK) owner" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=2;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="565" y="160" width="85" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_ob_own" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_objects" target="att_ob_own">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_ob_meta" value="metadata" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="810" y="155" width="85" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_ob_meta" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_objects" target="att_ob_meta">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_ob_cat" value="created_at" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="685" y="40" width="85" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_ob_cat" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_objects" target="att_ob_cat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_sc_id" value="id" style="shape=ellipse;fillColor=#EFF6FF;strokeColor=#3B82F6;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=4;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="510" y="660" width="80" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_sc_id" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_scans" target="att_sc_id">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_sc_uid" value="(FK) user_id" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=2;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="505" y="715" width="90" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_sc_uid" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_scans" target="att_sc_uid">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_sc_path" value="storage_path" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="505" y="770" width="95" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_sc_path" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_scans" target="att_sc_path">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_sc_crop" value="predicted_crop" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="620" y="690" width="105" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_sc_crop" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_scans" target="att_sc_crop">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_sc_cond" value="predicted_condition" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="610" y="745" width="125" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_sc_cond" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_scans" target="att_sc_cond">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_sc_vern" value="vernacular_name" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="610" y="800" width="115" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_sc_vern" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_scans" target="att_sc_vern">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_sc_conf" value="confidence" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="745" y="690" width="90" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_sc_conf" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_scans" target="att_sc_conf">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_sc_top3" value="top_diagnoses (JSONB)" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="745" y="745" width="130" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_sc_top3" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_scans" target="att_sc_top3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_sc_rem" value="remediation (JSONB)" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="745" y="800" width="125" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_sc_rem" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_scans" target="att_sc_rem">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_sc_ood" value="is_ood" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="835" y="530" width="75" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_sc_ood" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_scans" target="att_sc_ood">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_sc_stat" value="verification_status" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="835" y="585" width="120" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_sc_stat" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_scans" target="att_sc_stat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_sc_url" value="image_url" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="835" y="640" width="85" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_sc_url" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_scans" target="att_sc_url">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="att_sc_cat" value="created_at" style="shape=ellipse;fillColor=#F8FAFC;strokeColor=#94A3B8;strokeWidth=1;fontFamily=Arial,Helvetica,sans-serif;fontSize=10;fontStyle=0;fontColor=#1E293B;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="835" y="695" width="85" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="link_att_sc_cat" value="" style="edgeStyle=straight;rounded=0;html=0;strokeColor=#94A3B8;strokeWidth=1;endArrow=none;startArrow=none;" edge="1" parent="1" source="ent_scans" target="att_sc_cat">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_box" value="" style="shape=rectangle;rounded=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;strokeWidth=1;html=0;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="710" width="340" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_title" value="NOTATION KEY &amp; CARDINALITY GUIDE" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=11;fontStyle=1;fontColor=#1E293B;fontFamily=Arial,Helvetica,sans-serif;html=0;" vertex="1" parent="1">
+          <mxGeometry x="1015" y="718" width="310" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_ent" value="Entity" style="shape=rectangle;fillColor=#E0F2FE;strokeColor=#0284C7;strokeWidth=1.5;fontSize=10;fontStyle=1;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="1020" y="746" width="70" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_ent_lbl" value="Chen Entity (Database Table)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=10;fontColor=#475569;fontFamily=Arial,Helvetica,sans-serif;html=0;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="748" width="220" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_dia" value="VERB" style="shape=rhombus;fillColor=#FEF3C7;strokeColor=#D97706;strokeWidth=1.5;fontSize=9;fontStyle=1;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="1025" y="780" width="60" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_dia_lbl" value="Chen Relationship (Active Verb)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=10;fontColor=#475569;fontFamily=Arial,Helvetica,sans-serif;html=0;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="784" width="220" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_att" value="id" style="shape=ellipse;fillColor=#EFF6FF;strokeColor=#3B82F6;strokeWidth=1;fontSize=9;fontStyle=4;align=center;verticalAlign=middle;html=0;" vertex="1" parent="1">
+          <mxGeometry x="1025" y="818" width="60" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_att_lbl" value="Attribute (Underlined = Primary Key)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=10;fontColor=#475569;fontFamily=Arial,Helvetica,sans-serif;html=0;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="820" width="220" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_cf_edge" value="" style="edgeStyle=straight;strokeColor=#000000;strokeWidth=2;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;html=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1025" y="865" as="sourcePoint" />
+            <mxPoint x="1085" y="865" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="leg_cf_lbl" value="Crow's Foot Lines (Mandatory 1 to 0..N)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=10;fontColor=#475569;fontFamily=Arial,Helvetica,sans-serif;html=0;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="855" width="225" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="leg_note" value="* 100% compliant with Supabase PostgreSQL schema (web/supabase/schema.sql)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=9;fontStyle=2;fontColor=#64748B;fontFamily=Arial,Helvetica,sans-serif;html=0;" vertex="1" parent="1">
+          <mxGeometry x="1015" y="882" width="315" height="18" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="supabase-physical-erd" name="2.4.1. Entity Relationship Diagram">
+    <mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1140" pageHeight="940" background="#FFFFFF" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="sec_ribbon" value="" style="shape=cube;direction=south;fillColor=#1A73E8;strokeColor=none;size=6;html=0;" vertex="1" parent="1">
+          <mxGeometry x="50" y="32" width="14" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="sec_title" value="2.4.1.   Entity Relationship Diagram (Supabase Database)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=18;fontStyle=1;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;html=0;" vertex="1" parent="1">
+          <mxGeometry x="72" y="30" width="550" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_auth_users" value="" style="group;" vertex="1" parent="1">
+          <mxGeometry x="70" y="90" width="265" height="214" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_auth_users_hleft" value="" style="shape=rectangle;fillColor=#FCE5CD;strokeColor=#D4A373;strokeWidth=1;html=0;" vertex="1" parent="tbl_auth_users">
+          <mxGeometry x="0" y="0" width="85" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_auth_users_hright" value="auth.users" style="shape=rectangle;fillColor=#FCE5CD;strokeColor=#D4A373;strokeWidth=1;fontSize=12;fontStyle=1;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_auth_users">
+          <mxGeometry x="85" y="0" width="180" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_auth_users_t1" value="UUID" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_auth_users">
+          <mxGeometry x="0" y="32" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_auth_users_a1" value="(PK) id" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_auth_users">
+          <mxGeometry x="85" y="32" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_auth_users_t2" value="VARCHAR" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_auth_users">
+          <mxGeometry x="0" y="58" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_auth_users_a2" value="email" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_auth_users">
+          <mxGeometry x="85" y="58" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_auth_users_t3" value="VARCHAR" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_auth_users">
+          <mxGeometry x="0" y="84" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_auth_users_a3" value="encrypted_password" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_auth_users">
+          <mxGeometry x="85" y="84" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_auth_users_t4" value="JSONB" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_auth_users">
+          <mxGeometry x="0" y="110" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_auth_users_a4" value="raw_user_meta_data" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_auth_users">
+          <mxGeometry x="85" y="110" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_auth_users_t5" value="TIMESTAMPTZ" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_auth_users">
+          <mxGeometry x="0" y="136" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_auth_users_a5" value="email_confirmed_at" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_auth_users">
+          <mxGeometry x="85" y="136" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_auth_users_t6" value="TIMESTAMPTZ" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_auth_users">
+          <mxGeometry x="0" y="162" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_auth_users_a6" value="created_at" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_auth_users">
+          <mxGeometry x="85" y="162" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_auth_users_t7" value="TIMESTAMPTZ" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_auth_users">
+          <mxGeometry x="0" y="188" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_auth_users_a7" value="updated_at" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_auth_users">
+          <mxGeometry x="85" y="188" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_objects" value="" style="group;" vertex="1" parent="1">
+          <mxGeometry x="440" y="90" width="265" height="214" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_objects_hleft" value="" style="shape=rectangle;fillColor=#FCE5CD;strokeColor=#D4A373;strokeWidth=1;html=0;" vertex="1" parent="tbl_storage_objects">
+          <mxGeometry x="0" y="0" width="85" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_objects_hright" value="storage.objects" style="shape=rectangle;fillColor=#FCE5CD;strokeColor=#D4A373;strokeWidth=1;fontSize=12;fontStyle=1;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_objects">
+          <mxGeometry x="85" y="0" width="180" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_objects_t1" value="UUID" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_objects">
+          <mxGeometry x="0" y="32" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_objects_a1" value="(PK) id" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_objects">
+          <mxGeometry x="85" y="32" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_objects_t2" value="TEXT" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_objects">
+          <mxGeometry x="0" y="58" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_objects_a2" value="(FK) bucket_id" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_objects">
+          <mxGeometry x="85" y="58" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_objects_t3" value="TEXT" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_objects">
+          <mxGeometry x="0" y="84" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_objects_a3" value="name" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_objects">
+          <mxGeometry x="85" y="84" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_objects_t4" value="UUID" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_objects">
+          <mxGeometry x="0" y="110" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_objects_a4" value="(FK) owner" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_objects">
+          <mxGeometry x="85" y="110" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_objects_t5" value="JSONB" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_objects">
+          <mxGeometry x="0" y="136" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_objects_a5" value="metadata" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_objects">
+          <mxGeometry x="85" y="136" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_objects_t6" value="TIMESTAMPTZ" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_objects">
+          <mxGeometry x="0" y="162" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_objects_a6" value="created_at" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_objects">
+          <mxGeometry x="85" y="162" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_objects_t7" value="TIMESTAMPTZ" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_objects">
+          <mxGeometry x="0" y="188" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_objects_a7" value="updated_at" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_objects">
+          <mxGeometry x="85" y="188" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_buckets" value="" style="group;" vertex="1" parent="1">
+          <mxGeometry x="800" y="90" width="265" height="162" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_buckets_hleft" value="" style="shape=rectangle;fillColor=#FCE5CD;strokeColor=#D4A373;strokeWidth=1;html=0;" vertex="1" parent="tbl_storage_buckets">
+          <mxGeometry x="0" y="0" width="85" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_buckets_hright" value="storage.buckets" style="shape=rectangle;fillColor=#FCE5CD;strokeColor=#D4A373;strokeWidth=1;fontSize=12;fontStyle=1;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_buckets">
+          <mxGeometry x="85" y="0" width="180" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_buckets_t1" value="TEXT" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_buckets">
+          <mxGeometry x="0" y="32" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_buckets_a1" value="(PK) id" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_buckets">
+          <mxGeometry x="85" y="32" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_buckets_t2" value="TEXT" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_buckets">
+          <mxGeometry x="0" y="58" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_buckets_a2" value="name" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_buckets">
+          <mxGeometry x="85" y="58" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_buckets_t3" value="BOOLEAN" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_buckets">
+          <mxGeometry x="0" y="84" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_buckets_a3" value="public" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_buckets">
+          <mxGeometry x="85" y="84" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_buckets_t4" value="TIMESTAMPTZ" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_buckets">
+          <mxGeometry x="0" y="110" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_buckets_a4" value="created_at" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_buckets">
+          <mxGeometry x="85" y="110" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_buckets_t5" value="TIMESTAMPTZ" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_buckets">
+          <mxGeometry x="0" y="136" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage_buckets_a5" value="updated_at" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_storage_buckets">
+          <mxGeometry x="85" y="136" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_profiles" value="" style="group;" vertex="1" parent="1">
+          <mxGeometry x="70" y="390" width="265" height="188" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_profiles_hleft" value="" style="shape=rectangle;fillColor=#FCE5CD;strokeColor=#D4A373;strokeWidth=1;html=0;" vertex="1" parent="tbl_profiles">
+          <mxGeometry x="0" y="0" width="85" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_profiles_hright" value="public.profiles" style="shape=rectangle;fillColor=#FCE5CD;strokeColor=#D4A373;strokeWidth=1;fontSize=12;fontStyle=1;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_profiles">
+          <mxGeometry x="85" y="0" width="180" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_profiles_t1" value="UUID" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_profiles">
+          <mxGeometry x="0" y="32" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_profiles_a1" value="(PK)(FK) id" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_profiles">
+          <mxGeometry x="85" y="32" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_profiles_t2" value="TEXT" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_profiles">
+          <mxGeometry x="0" y="58" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_profiles_a2" value="email" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_profiles">
+          <mxGeometry x="85" y="58" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_profiles_t3" value="TEXT" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_profiles">
+          <mxGeometry x="0" y="84" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_profiles_a3" value="full_name" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_profiles">
+          <mxGeometry x="85" y="84" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_profiles_t4" value="TEXT" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_profiles">
+          <mxGeometry x="0" y="110" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_profiles_a4" value="role" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_profiles">
+          <mxGeometry x="85" y="110" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_profiles_t5" value="TIMESTAMPTZ" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_profiles">
+          <mxGeometry x="0" y="136" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_profiles_a5" value="created_at" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_profiles">
+          <mxGeometry x="85" y="136" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_profiles_t6" value="TIMESTAMPTZ" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_profiles">
+          <mxGeometry x="0" y="162" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_profiles_a6" value="updated_at" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_profiles">
+          <mxGeometry x="85" y="162" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans" value="" style="group;" vertex="1" parent="1">
+          <mxGeometry x="440" y="390" width="265" height="448" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_hleft" value="" style="shape=rectangle;fillColor=#FCE5CD;strokeColor=#D4A373;strokeWidth=1;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="0" y="0" width="85" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_hright" value="public.diagnostic_scans" style="shape=rectangle;fillColor=#FCE5CD;strokeColor=#D4A373;strokeWidth=1;fontSize=12;fontStyle=1;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="85" y="0" width="180" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_t1" value="UUID" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="0" y="32" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_a1" value="(PK) id" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="85" y="32" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_t2" value="UUID" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="0" y="58" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_a2" value="(FK) user_id" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="85" y="58" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_t3" value="TEXT" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="0" y="84" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_a3" value="image_url" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="85" y="84" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_t4" value="TEXT" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="0" y="110" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_a4" value="storage_path" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="85" y="110" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_t5" value="TEXT" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="0" y="136" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_a5" value="crop_context" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="85" y="136" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_t6" value="TEXT" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="0" y="162" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_a6" value="predicted_crop" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="85" y="162" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_t7" value="TEXT" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="0" y="188" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_a7" value="predicted_condition" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="85" y="188" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_t8" value="TEXT" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="0" y="214" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_a8" value="vernacular_name" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="85" y="214" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_t9" value="DOUBLE PREC." style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="0" y="240" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_a9" value="confidence" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="85" y="240" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_t10" value="BOOLEAN" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="0" y="266" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_a10" value="is_ood" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="85" y="266" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_t11" value="JSONB" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="0" y="292" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_a11" value="top_diagnoses" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="85" y="292" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_t12" value="JSONB" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="0" y="318" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_a12" value="remediation" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="85" y="318" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_t13" value="BOOLEAN" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="0" y="344" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_a13" value="verifier_used" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="85" y="344" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_t14" value="TEXT" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="0" y="370" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_a14" value="verification_status" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="85" y="370" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_t15" value="TEXT" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="0" y="396" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_a15" value="diagnostic_rationale" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="85" y="396" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_t16" value="TIMESTAMPTZ" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="0" y="422" width="85" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_diagnostic_scans_a16" value="created_at" style="shape=rectangle;fillColor=#FFFFFF;strokeColor=#D4A373;strokeWidth=1;fontSize=10;fontColor=#000000;fontFamily=Arial,Helvetica,sans-serif;align=center;verticalAlign=middle;html=0;" vertex="1" parent="tbl_diagnostic_scans">
+          <mxGeometry x="85" y="422" width="180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_auth_profiles" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=0;startArrow=ERmandOne;startFill=0;endArrow=ERmandOne;endFill=0;strokeColor=#000000;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="tbl_auth_users" target="tbl_profiles">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_profiles_scans" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=0;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;strokeColor=#000000;strokeWidth=2;exitX=1;exitY=0.25;entryX=0;entryY=0.13;" edge="1" parent="1" source="tbl_profiles" target="tbl_diagnostic_scans">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_auth_storage" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=0;startArrow=ERmandOne;startFill=0;endArrow=ERzeroToMany;endFill=0;strokeColor=#000000;strokeWidth=2;exitX=1;exitY=0.22;entryX=0;entryY=0.65;" edge="1" parent="1" source="tbl_auth_users" target="tbl_storage_objects">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_buckets_objects" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=0;startArrow=ERmandOne;startFill=0;endArrow=ERoneToMany;endFill=0;strokeColor=#000000;strokeWidth=2;exitX=0;exitY=0.28;entryX=1;entryY=0.28;" edge="1" parent="1" source="tbl_storage_buckets" target="tbl_storage_objects">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_storage_scans" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=0;startArrow=ERzeroToOne;startFill=0;endArrow=ERmandOne;endFill=0;strokeColor=#000000;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="tbl_storage_objects" target="tbl_diagnostic_scans">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="schema_note" value="* Supabase Production Schema Note: Botanical taxonomy (Okra, Tomato, Eggplant), 21 DINOv3 pathology logits,&#10;  and 3-tier IPM advisories are stored directly in public.diagnostic_scans as JSONB columns (top_diagnoses, remediation)&#10;  to guarantee offline-capable, tamper-evident scan telemetry without multi-table join overhead." style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=10;fontColor=#64748B;fontFamily=Arial,Helvetica,sans-serif;fontStyle=2;html=0;" vertex="1" parent="1">
+          <mxGeometry x="70" y="860" width="980" height="45" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="relational-page" name="Relational Model (Schema Diagram)">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1850" pageHeight="1250" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="rel_hdr" value="&amp;lt;b style='font-size:22px;letter-spacing:0.5px;'&amp;gt;CropLens V2 — Relational Database Schema &amp;amp;amp; Physical Model&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;span style='font-size:13px;color:#93C5FD;'&amp;gt;PostgreSQL 15 on Supabase Cloud | Prisma ORM Schema | Row Level Security (RLS) &amp;amp;amp; Performance Indexes&amp;lt;/span&amp;gt;" style="shape=rectangle;rounded=1;fillColor=#0F172A;strokeColor=#1E293B;fontColor=#FFFFFF;align=center;verticalAlign=middle;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="20" width="1750" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="rel_badge" value="&amp;lt;b&amp;gt;Engine:&amp;lt;/b&amp;gt; Supabase Cloud PostgreSQL 15 &amp;amp;bull; &amp;lt;b&amp;gt;Connection Pooler:&amp;lt;/b&amp;gt; PgBouncer Port 6543 (Transaction) &amp;amp;bull; &amp;lt;b&amp;gt;ORM:&amp;lt;/b&amp;gt; Prisma Client JS" style="shape=label;rounded=1;fillColor=#1E293B;strokeColor=#38BDF8;fontColor=#F8FAFC;align=center;verticalAlign=middle;fontSize=11;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="37" width="730" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_auth" value="&amp;lt;table style='width:100%;border-collapse:collapse;font-size:11px;'&amp;gt;&amp;lt;tr style='background-color:#581C87;color:#FFFFFF;'&amp;gt;&amp;lt;th colspan='4' style='padding:6px;font-size:13px;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;auth.users &amp;lt;span style='font-size:10px;font-weight:normal;'&amp;gt;[Supabase Auth]&amp;lt;/span&amp;gt;&amp;lt;/th&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#F3E8FF;font-weight:bold;color:#581C87;border-bottom:1px solid #D8B4FE;'&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Key&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Column&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Type&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Modifiers&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;color:#0284C7;font-weight:bold;'&amp;gt;PK&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;font-weight:bold;'&amp;gt;id&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;UUID&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;NOT NULL&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#FAF5FF;'&amp;gt;&amp;lt;td style='padding:3px 6px;color:#0D9488;font-weight:bold;'&amp;gt;UQ&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;email&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;VARCHAR(255)&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;NOT NULL&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;encrypted_password&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;VARCHAR(255)&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;Bcrypt hash&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#FAF5FF;'&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;raw_user_meta_data&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;JSONB&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;DEFAULT '{}'&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;created_at&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TIMESTAMPTZ&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;DEFAULT now()&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;/table&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#7E22CE;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="130" width="360" height="175" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_profiles" value="&amp;lt;table style='width:100%;border-collapse:collapse;font-size:11px;'&amp;gt;&amp;lt;tr style='background-color:#1E293B;color:#FFFFFF;'&amp;gt;&amp;lt;th colspan='4' style='padding:6px;font-size:13px;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;public.profiles &amp;lt;span style='font-size:10px;font-weight:normal;'&amp;gt;[Prisma: Profile]&amp;lt;/span&amp;gt;&amp;lt;/th&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#F1F5F9;font-weight:bold;color:#1E293B;border-bottom:1px solid #CBD5E1;'&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Key&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Column&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Type&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Modifiers&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;color:#0284C7;font-weight:bold;'&amp;gt;PK,FK&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;font-weight:bold;'&amp;gt;id&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;UUID&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;REFERENCES auth.users(id) ON DELETE CASCADE&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#F8FAFC;'&amp;gt;&amp;lt;td style='padding:3px 6px;color:#0D9488;font-weight:bold;'&amp;gt;UQ&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;email&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TEXT&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;NOT NULL, UNIQUE&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;full_name&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TEXT&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;NULL&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#F8FAFC;'&amp;gt;&amp;lt;td style='padding:3px 6px;color:#B45309;font-weight:bold;'&amp;gt;CHK&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;role&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TEXT&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;DEFAULT 'urban_farmer' CHECK ('urban_farmer'|'admin')&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;created_at&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TIMESTAMPTZ&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;NOT NULL DEFAULT timezone('utc', now())&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#F8FAFC;'&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;updated_at&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TIMESTAMPTZ&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;NOT NULL DEFAULT timezone('utc', now())&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#EFF6FF;'&amp;gt;&amp;lt;td colspan='4' style='padding:5px 6px;font-size:10px;color:#1E40AF;'&amp;gt;&amp;lt;b&amp;gt;RLS Policies:&amp;lt;/b&amp;gt; SELECT/UPDATE for (auth.uid() = id); Admin full SELECT via is_admin()&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;/table&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#334155;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="360" width="380" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_storage" value="&amp;lt;table style='width:100%;border-collapse:collapse;font-size:11px;'&amp;gt;&amp;lt;tr style='background-color:#0369A1;color:#FFFFFF;'&amp;gt;&amp;lt;th colspan='4' style='padding:6px;font-size:13px;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;storage.objects &amp;lt;span style='font-size:10px;font-weight:normal;'&amp;gt;[Bucket: 'scan-images']&amp;lt;/span&amp;gt;&amp;lt;/th&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#E0F2FE;font-weight:bold;color:#0369A1;border-bottom:1px solid #BAE6FD;'&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Key&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Column&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Type&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Modifiers&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;color:#0284C7;font-weight:bold;'&amp;gt;PK&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;font-weight:bold;'&amp;gt;id&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;UUID&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;NOT NULL&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#F0F9FF;'&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;bucket_id&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TEXT&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;REFERENCES storage.buckets('scan-images')&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;color:#0D9488;font-weight:bold;'&amp;gt;UQ&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;font-weight:bold;'&amp;gt;name&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TEXT&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;Hierarchy: {user_id}/{scan_uuid}.jpg&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#F0F9FF;'&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;metadata&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;JSONB&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;Mime, width, height, size bytes&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#E0F2FE;'&amp;gt;&amp;lt;td colspan='4' style='padding:5px 6px;font-size:10px;color:#0369A1;'&amp;gt;&amp;lt;b&amp;gt;Storage Policies:&amp;lt;/b&amp;gt; Public SELECT; INSERT/DELETE for auth user folder owner&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;/table&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#0284C7;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="480" y="130" width="440" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_scans" value="&amp;lt;table style='width:100%;border-collapse:collapse;font-size:11px;'&amp;gt;&amp;lt;tr style='background-color:#9A3412;color:#FFFFFF;'&amp;gt;&amp;lt;th colspan='4' style='padding:6px;font-size:13px;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;public.diagnostic_scans &amp;lt;span style='font-size:10px;font-weight:normal;'&amp;gt;[Prisma: DiagnosticScan]&amp;lt;/span&amp;gt;&amp;lt;/th&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#FFEDD5;font-weight:bold;color:#9A3412;border-bottom:1px solid #FDBA74;'&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Key&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Column&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Type&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Modifiers / Defaults&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;color:#0284C7;font-weight:bold;'&amp;gt;PK&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;font-weight:bold;'&amp;gt;id&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;UUID&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;DEFAULT gen_random_uuid()&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#FFF7ED;'&amp;gt;&amp;lt;td style='padding:3px 6px;color:#C2410C;font-weight:bold;'&amp;gt;FK&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;font-weight:bold;'&amp;gt;user_id&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;UUID&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;REFERENCES profiles(id) ON DELETE CASCADE&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;image_url&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TEXT&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;NOT NULL (CDN Leaf Specimen URL)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#FFF7ED;'&amp;gt;&amp;lt;td style='padding:3px 6px;color:#0369A1;font-weight:bold;'&amp;gt;REF&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;storage_path&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TEXT&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;NULL (storage.objects.name ref)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;crop_context&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TEXT&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;NOT NULL DEFAULT 'auto'&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#FFF7ED;'&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;predicted_crop&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TEXT&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;NOT NULL ('Okra'|'Tomato'|'Eggplant')&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;predicted_condition&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TEXT&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;NOT NULL (e.g. 'Early Blight')&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#FFF7ED;'&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;vernacular_name&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TEXT&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;NULL (Tagalog label)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;confidence&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;DOUBLE PRECISION&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;NOT NULL (Float8 probability)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#FFF7ED;'&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;is_ood&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;BOOLEAN&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;NOT NULL DEFAULT false&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;top_diagnoses&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;JSONB&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;NOT NULL DEFAULT '[]'::jsonb&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#FFF7ED;'&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;remediation&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;JSONB&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;NOT NULL DEFAULT '{}'::jsonb&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;verifier_used&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;BOOLEAN&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;NOT NULL DEFAULT false&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#FFF7ED;'&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;verification_status&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TEXT&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;NOT NULL DEFAULT 'local_resolved'&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;diagnostic_rationale&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TEXT&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;NULL (Gemini multi-modal reason)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#FFF7ED;'&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;created_at&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TIMESTAMPTZ&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;NOT NULL DEFAULT timezone('utc', now())&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#FFEDD5;'&amp;gt;&amp;lt;td colspan='4' style='padding:5px 6px;font-size:10px;color:#9A3412;'&amp;gt;&amp;lt;b&amp;gt;Indexes:&amp;lt;/b&amp;gt; idx_scans_user_id, idx_scans_predicted_crop, idx_scans_created_at, idx_scans_user_created (user_id, created_at DESC)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#EFF6FF;'&amp;gt;&amp;lt;td colspan='4' style='padding:5px 6px;font-size:10px;color:#1E40AF;'&amp;gt;&amp;lt;b&amp;gt;RLS Policies:&amp;lt;/b&amp;gt; SELECT/INSERT/UPDATE/DELETE FOR authenticated USING ((SELECT auth.uid()) = user_id); Admins via is_admin()&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;/table&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#EA580C;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="480" y="360" width="440" height="560" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_crops" value="&amp;lt;table style='width:100%;border-collapse:collapse;font-size:11px;'&amp;gt;&amp;lt;tr style='background-color:#065F46;color:#FFFFFF;'&amp;gt;&amp;lt;th colspan='4' style='padding:6px;font-size:13px;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;public.crops &amp;lt;span style='font-size:10px;font-weight:normal;'&amp;gt;[Botanical Taxonomy]&amp;lt;/span&amp;gt;&amp;lt;/th&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#D1FAE5;font-weight:bold;color:#065F46;border-bottom:1px solid #6EE7B7;'&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Key&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Column&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Type&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Modifiers&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;color:#0284C7;font-weight:bold;'&amp;gt;PK&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;font-weight:bold;'&amp;gt;crop_id&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;INT4&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;GENERATED ALWAYS AS IDENTITY&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#ECFDF5;'&amp;gt;&amp;lt;td style='padding:3px 6px;color:#0D9488;font-weight:bold;'&amp;gt;UQ&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;crop_name&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;VARCHAR(50)&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;NOT NULL, UNIQUE&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;color:#0D9488;font-weight:bold;'&amp;gt;UQ&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;scientific_name&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;VARCHAR(100)&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;NOT NULL, UNIQUE&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#ECFDF5;'&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;local_name&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;VARCHAR(50)&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;NOT NULL (Filipino Vernacular)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#D1FAE5;'&amp;gt;&amp;lt;td colspan='4' style='padding:5px 6px;font-size:10px;color:#065F46;'&amp;gt;&amp;lt;b&amp;gt;Taxa Catalog:&amp;lt;/b&amp;gt; 1: Okra, 2: Tomato (Kamatis), 3: Eggplant (Talong)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;/table&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#059669;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="970" y="130" width="390" height="195" as="geometry" />
+        </mxCell>
+        <mxCell id="box_prisma_specs" value="&amp;lt;table style='width:100%;border-collapse:collapse;font-size:11px;'&amp;gt;&amp;lt;tr style='background-color:#0F172A;color:#FFFFFF;'&amp;gt;&amp;lt;th colspan='2' style='padding:6px;font-size:13px;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;PRISMA &amp;amp;amp; DATABASE ARCHITECTURE SPECS&amp;lt;/th&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#F8FAFC;'&amp;gt;&amp;lt;td style='padding:4px 6px;font-weight:bold;color:#4338CA;width:35%;'&amp;gt;ORM Engine:&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Prisma Client JS (v5.x / Next.js 14)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:4px 6px;font-weight:bold;color:#059669;'&amp;gt;Connection:&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;PgBouncer Port 6543 (?pgbouncer=true)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#F8FAFC;'&amp;gt;&amp;lt;td style='padding:4px 6px;font-weight:bold;color:#DC2626;'&amp;gt;Migrations:&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Direct TCP Port 5432 (DIRECT_URL)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:4px 6px;font-weight:bold;color:#0E7490;'&amp;gt;Row Security:&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;PostgreSQL RLS with Supabase Auth UID&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#F8FAFC;'&amp;gt;&amp;lt;td style='padding:4px 6px;font-weight:bold;color:#B45309;'&amp;gt;JSONB Fields:&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;top_diagnoses (array), remediation (IPM)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:4px 6px;font-weight:bold;color:#7C3AED;'&amp;gt;Cascade Rules:&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;ON DELETE CASCADE on all user telemetry&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;/table&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#475569;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1410" y="130" width="390" height="195" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_conditions" value="&amp;lt;table style='width:100%;border-collapse:collapse;font-size:11px;'&amp;gt;&amp;lt;tr style='background-color:#0E7490;color:#FFFFFF;'&amp;gt;&amp;lt;th colspan='4' style='padding:6px;font-size:13px;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;public.foliar_conditions &amp;lt;span style='font-size:10px;font-weight:normal;'&amp;gt;[21 Classes]&amp;lt;/span&amp;gt;&amp;lt;/th&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#CFFAFE;font-weight:bold;color:#0E7490;border-bottom:1px solid #67E8F9;'&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Key&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Column&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Type&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Modifiers&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;color:#0284C7;font-weight:bold;'&amp;gt;PK&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;font-weight:bold;'&amp;gt;condition_id&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;INT4&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;GENERATED ALWAYS AS IDENTITY&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#F0FDFA;'&amp;gt;&amp;lt;td style='padding:3px 6px;color:#C2410C;font-weight:bold;'&amp;gt;FK&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;font-weight:bold;'&amp;gt;crop_id&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;INT4&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;REFERENCES crops(crop_id) ON DELETE RESTRICT&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;condition_name&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;VARCHAR(100)&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;NOT NULL (English botanical standard)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#F0FDFA;'&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;vernacular_name&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;VARCHAR(150)&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;NOT NULL (Tagalog vernacular label)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;color:#B45309;font-weight:bold;'&amp;gt;CHK&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;pathogen_type&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;VARCHAR(30)&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;CHECK ('Fungal'|'Bacterial'|'Viral'|'Pest'|'Healthy')&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#F0FDFA;'&amp;gt;&amp;lt;td style='padding:3px 6px;color:#0D9488;font-weight:bold;'&amp;gt;UQ&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;class_index&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;INT2&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;UNIQUE NOT NULL CHECK (0 &amp;amp;lt;= class_index &amp;amp;lt;= 20)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#CFFAFE;'&amp;gt;&amp;lt;td colspan='4' style='padding:5px 6px;font-size:10px;color:#0E7490;'&amp;gt;&amp;lt;b&amp;gt;Indexes:&amp;lt;/b&amp;gt; idx_foliar_crop_id ON (crop_id), idx_foliar_class_index ON (class_index)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;/table&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#0891B2;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="970" y="380" width="390" height="245" as="geometry" />
+        </mxCell>
+        <mxCell id="tbl_advisories" value="&amp;lt;table style='width:100%;border-collapse:collapse;font-size:11px;'&amp;gt;&amp;lt;tr style='background-color:#15803D;color:#FFFFFF;'&amp;gt;&amp;lt;th colspan='4' style='padding:6px;font-size:13px;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;public.remediation_advisories &amp;lt;span style='font-size:10px;font-weight:normal;'&amp;gt;[3-Tier IPM]&amp;lt;/span&amp;gt;&amp;lt;/th&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#DCFCE7;font-weight:bold;color:#15803D;border-bottom:1px solid #86EFAC;'&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Key&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Column&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Type&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 6px;'&amp;gt;Modifiers&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;color:#0284C7;font-weight:bold;'&amp;gt;PK&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;font-weight:bold;'&amp;gt;advisory_id&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;INT4&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;GENERATED ALWAYS AS IDENTITY&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#F0FDF4;'&amp;gt;&amp;lt;td style='padding:3px 6px;color:#C2410C;font-weight:bold;'&amp;gt;FK,UQ&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;font-weight:bold;'&amp;gt;condition_id&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;INT4&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;REFERENCES foliar_conditions(condition_id) ON DELETE CASCADE, UNIQUE&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;cultural_remedy&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TEXT&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;NOT NULL (Sanitation, pruning, rotation)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#F0FDF4;'&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;organic_remedy&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TEXT&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;NOT NULL (Neem oil, Bacillus, organics)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;chemical_remedy&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TEXT&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;color:#DC2626;'&amp;gt;NOT NULL (DA registered chemical controls)&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#F0FDF4;'&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;last_updated&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;TIMESTAMPTZ&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 6px;'&amp;gt;NOT NULL DEFAULT timezone('utc', now())&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#DCFCE7;'&amp;gt;&amp;lt;td colspan='4' style='padding:5px 6px;font-size:10px;color:#15803D;'&amp;gt;&amp;lt;b&amp;gt;Cardinality:&amp;lt;/b&amp;gt; UNIQUE constraint enforces 1:1 relationship between pathology and protocol&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;/table&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#16A34A;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1410" y="380" width="390" height="245" as="geometry" />
+        </mxCell>
+        <mxCell id="box_sec_funcs" value="&amp;lt;div style='background-color:#1E1E2E;color:#FFFFFF;padding:8px;font-weight:bold;font-size:13px;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;POSTGRESQL STORED PROCEDURES, TRIGGERS &amp;amp;amp; SECURITY DEFINERS&amp;lt;/div&amp;gt;&amp;lt;div style='padding:10px 14px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&amp;gt;&amp;lt;b style='color:#7C3AED;'&amp;gt;1. FUNCTION public.is_admin() RETURNS BOOLEAN (SECURITY DEFINER)&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;pre style='margin:2px 0;background-color:#F8FAFC;padding:4px;border:1px solid #E2E8F0;font-size:10px;'&amp;gt;SELECT EXISTS (SELECT 1 FROM public.profiles WHERE id = (SELECT auth.uid()) AND role = 'admin');&amp;lt;/pre&amp;gt;&amp;lt;span style='color:#64748B;'&amp;gt;Prevents infinite RLS recursion by bypassing profile RLS during admin capability checks.&amp;lt;/span&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;b style='color:#059669;'&amp;gt;2. TRIGGER on_auth_user_created ON auth.users&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;span style='color:#64748B;'&amp;gt;Executes &amp;lt;code&amp;gt;public.handle_new_user()&amp;lt;/code&amp;gt; after user insertion to automatically provision matching row in &amp;lt;code&amp;gt;public.profiles&amp;lt;/code&amp;gt;.&amp;lt;/span&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;b style='color:#B45309;'&amp;gt;3. Optimized RLS Expression: &amp;lt;code&amp;gt;((SELECT auth.uid()) = user_id)&amp;lt;/code&amp;gt;&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;span style='color:#64748B;'&amp;gt;Executes session lookup once per query rather than once per evaluated row (100x+ faster sequential scans).&amp;lt;/span&amp;gt;&amp;lt;/div&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#475569;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="970" y="675" width="830" height="245" as="geometry" />
+        </mxCell>
+        <mxCell id="fk_auth_profiles" value="1:1 CASCADE (auth.users.id -&gt; profiles.id)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7E22CE;strokeWidth=2;fontColor=#581C87;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="tbl_auth" target="tbl_profiles">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fk_profiles_scans" value="1:N CASCADE (profiles.id -&gt; scans.user_id)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=2;fontColor=#9A3412;fontSize=10;exitX=1;exitY=0.4;entryX=0;entryY=0.25;" edge="1" parent="1" source="tbl_profiles" target="tbl_scans">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fk_storage_scans" value="Object Path Reference (storage.objects.name)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0284C7;strokeWidth=2;fontColor=#0369A1;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="tbl_storage" target="tbl_scans">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fk_crops_conditions" value="1:N RESTRICT (crops.crop_id -&gt; conditions.crop_id)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;fontColor=#065F46;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="tbl_crops" target="tbl_conditions">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fk_cond_adv" value="1:1 CASCADE (conditions.condition_id -&gt; advisories.condition_id)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=2;fontColor=#15803D;fontSize=10;exitX=1;exitY=0.4;entryX=0;entryY=0.4;" edge="1" parent="1" source="tbl_conditions" target="tbl_advisories">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="fk_cond_scans" value="Logical Classification Link (predicted_condition)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0891B2;strokeWidth=1.5;dashed=1;fontColor=#0E7490;fontSize=10;exitX=0;exitY=0.6;entryX=1;entryY=0.55;" edge="1" parent="1" source="tbl_conditions" target="tbl_scans">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="940" y="527" />
+              <mxPoint x="940" y="668" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rel_footer" value="&amp;lt;b style='font-size:12px;color:#0F172A;'&amp;gt;PHYSICAL SCHEMA DESIGN NOTES &amp;amp;amp; PRISMA ORM SYNCHRONIZATION&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;table style='font-size:10px;width:100%;margin-top:4px;border-collapse:collapse;line-height:1.5;'&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='width:33%;vertical-align:top;'&amp;gt;&amp;lt;b style='color:#0284C7;'&amp;gt;&amp;amp;#9632; Prisma Schema Mapping:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;Model &amp;lt;code&amp;gt;Profile&amp;lt;/code&amp;gt; maps to &amp;lt;code&amp;gt;profiles&amp;lt;/code&amp;gt;. Model &amp;lt;code&amp;gt;DiagnosticScan&amp;lt;/code&amp;gt; maps to &amp;lt;code&amp;gt;diagnostic_scans&amp;lt;/code&amp;gt;. Prisma relations enforce cascade deletion on scans when a profile is purged.&amp;lt;/td&amp;gt;&amp;lt;td style='width:33%;vertical-align:top;'&amp;gt;&amp;lt;b style='color:#15803D;'&amp;gt;&amp;amp;#9632; Connection Pooling Configuration:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;Prisma connects via PgBouncer (&amp;lt;code&amp;gt;DATABASE_URL&amp;lt;/code&amp;gt;, port 6543, &amp;lt;code&amp;gt;?pgbouncer=true&amp;lt;/code&amp;gt;) with prepared statements disabled. Direct TCP (&amp;lt;code&amp;gt;DIRECT_URL&amp;lt;/code&amp;gt;, port 5432) is used for migrations.&amp;lt;/td&amp;gt;&amp;lt;td style='width:34%;vertical-align:top;'&amp;gt;&amp;lt;b style='color:#EA580C;'&amp;gt;&amp;amp;#9632; Composite Indexing Strategy:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;The index &amp;lt;code&amp;gt;(user_id, created_at DESC)&amp;lt;/code&amp;gt; satisfies the mobile PWA history feed query with index-only backward scans, preventing costly sequential table sorts.&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;/table&amp;gt;" style="shape=rectangle;rounded=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=8;html=1;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="960" width="1750" height="120" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="deployment-page" name="Database Deployment Architecture">
+    <mxGraphModel dx="1600" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1920" pageHeight="1320" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="dep_hdr" value="&amp;lt;b style='font-size:22px;letter-spacing:0.5px;'&amp;gt;CropLens V2 — Complete Database &amp;amp;amp; System Deployment Architecture&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;span style='font-size:13px;color:#93C5FD;'&amp;gt;Decoupled Next.js BFF + Supabase Managed PostgreSQL + Dedicated Python FastAPI ML Inference + Cloud Verification Cascade&amp;lt;/span&amp;gt;" style="shape=rectangle;rounded=1;fillColor=#0F172A;strokeColor=#1E293B;fontColor=#FFFFFF;align=center;verticalAlign=middle;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="20" width="1820" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="dep_badge" value="&amp;lt;b&amp;gt;Topology:&amp;lt;/b&amp;gt; Multi-Tier Distributed Cloud &amp;amp;bull; &amp;lt;b&amp;gt;Security:&amp;lt;/b&amp;gt; Zero-Trust TLS 1.3, Supabase RLS, JWT Auth &amp;amp;bull; &amp;lt;b&amp;gt;Performance:&amp;lt;/b&amp;gt; 512x512 FixRes, PgBouncer" style="shape=label;rounded=1;fillColor=#1E293B;strokeColor=#38BDF8;fontColor=#F8FAFC;align=center;verticalAlign=middle;fontSize=11;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1050" y="37" width="800" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c_tier1" value="&amp;lt;b style='font-size:13px;color:#92400E;'&amp;gt;TIER 1: CLIENT &amp;amp;amp; EDGE PRESENTATION TIER&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;span style='font-size:10px;color:#B45309;'&amp;gt;Field capture devices, Service Worker caching &amp;amp;amp; offline IndexedDB queue&amp;lt;/span&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#F59E0B;strokeWidth=2;fillColor=#FFFBEB;align=left;verticalAlign=top;spacingTop=10;spacingLeft=14;html=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="115" width="390" height="890" as="geometry" />
+        </mxCell>
+        <mxCell id="c_tier2" value="&amp;lt;b style='font-size:13px;color:#0F172A;'&amp;gt;TIER 2: FRONTEND &amp;amp;amp; BACKEND-FOR-FRONTEND (BFF)&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;span style='font-size:10px;color:#475569;'&amp;gt;Vercel Serverless Edge Platform &amp;amp;bull; Next.js 14 App Router &amp;amp;bull; Prisma Client ORM&amp;lt;/span&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#64748B;strokeWidth=2;fillColor=#F8FAFC;align=left;verticalAlign=top;spacingTop=10;spacingLeft=14;html=1;" vertex="1" parent="1">
+          <mxGeometry x="480" y="115" width="420" height="890" as="geometry" />
+        </mxCell>
+        <mxCell id="c_tier3" value="&amp;lt;b style='font-size:13px;color:#312E81;'&amp;gt;TIER 3: DEDICATED ML INFERENCE &amp;amp;amp; AI CASCADE&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;span style='font-size:10px;color:#4338CA;'&amp;gt;Python FastAPI Microservice &amp;amp;bull; TorchScript DINOv3 ViT-B/16 &amp;amp;bull; Google Gemini 2.5 Flash&amp;lt;/span&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#6366F1;strokeWidth=2;fillColor=#EEF2FF;align=left;verticalAlign=top;spacingTop=10;spacingLeft=14;html=1;" vertex="1" parent="1">
+          <mxGeometry x="940" y="115" width="440" height="890" as="geometry" />
+        </mxCell>
+        <mxCell id="c_tier4" value="&amp;lt;b style='font-size:13px;color:#064E3B;'&amp;gt;TIER 4: SUPABASE CLOUD DATABASE &amp;amp;amp; STORAGE&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;span style='font-size:10px;color:#047857;'&amp;gt;Managed PostgreSQL 15 &amp;amp;bull; PgBouncer Pooler (6543) &amp;amp;bull; Row Level Security &amp;amp;bull; S3 Storage&amp;lt;/span&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#10B981;strokeWidth=2;fillColor=#ECFDF5;align=left;verticalAlign=top;spacingTop=10;spacingLeft=14;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1420" y="115" width="450" height="890" as="geometry" />
+        </mxCell>
+        <mxCell id="node_mobile" value="&amp;lt;div style='background-color:#D97706;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;Urban Farmer Smartphone (Mobile PWA)&amp;lt;br/&amp;gt;&amp;lt;span style='font-size:10px;font-weight:normal;'&amp;gt;[Android / iOS Modern Mobile Browser]&amp;lt;/span&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&amp;gt;&amp;lt;b style='color:#B45309;'&amp;gt;&amp;amp;#128241; Next.js 14 Progressive Web App&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; Ark UI Headless Primitives + Tailwind CSS&amp;lt;br/&amp;gt;&amp;amp;bull; Camera Ingestion &amp;amp;amp; Gallery Picker&amp;lt;br/&amp;gt;&amp;lt;hr style='border:0;border-top:1px dashed #CBD5E1;margin:4px 0;'&amp;gt;&amp;lt;b style='color:#059669;'&amp;gt;&amp;amp;#9881; Service Worker (sw.js)&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; Cache Storage for App Shell &amp;amp;amp; Icons&amp;lt;br/&amp;gt;&amp;amp;bull; Dynamic Offline Routing &amp;amp;amp; Network Listener&amp;lt;br/&amp;gt;&amp;lt;hr style='border:0;border-top:1px dashed #CBD5E1;margin:4px 0;'&amp;gt;&amp;lt;b style='color:#0284C7;'&amp;gt;&amp;amp;#128190; IndexedDB Engine ('PendingDiagnoses')&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; Local Queue for captures with zero signal&amp;lt;br/&amp;gt;&amp;amp;bull; Automatic background sync upon reconnection&amp;lt;br/&amp;gt;&amp;lt;hr style='border:0;border-top:1px dashed #CBD5E1;margin:4px 0;'&amp;gt;&amp;lt;b style='color:#7C3AED;'&amp;gt;&amp;amp;#128444; Client-Side Image Normalizer&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; HTML5 Canvas 2D downscaling to max 1024px&amp;lt;br/&amp;gt;&amp;amp;bull; JPEG 85% compression (conserves 3G/4G data)&amp;lt;br/&amp;gt;&amp;lt;/div&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#D97706;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="70" y="165" width="350" height="310" as="geometry" />
+        </mxCell>
+        <mxCell id="node_desktop" value="&amp;lt;div style='background-color:#475569;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;Campus Admin Workstation (Desktop Client)&amp;lt;br/&amp;gt;&amp;lt;span style='font-size:10px;font-weight:normal;'&amp;gt;[Desktop Chrome / Edge / Firefox]&amp;lt;/span&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&amp;gt;&amp;lt;b style='color:#1E293B;'&amp;gt;&amp;amp;#128187; Next.js 14 Admin Command Center&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; Multi-Tenant Diagnostic Telemetry Dashboard&amp;lt;br/&amp;gt;&amp;amp;bull; Real-time Campus Scan Feeds &amp;amp;amp; Class Distribution&amp;lt;br/&amp;gt;&amp;amp;bull; Confusion Matrix &amp;amp;amp; Cloud Verifier Audit Logs&amp;lt;br/&amp;gt;&amp;amp;bull; Agronomic IPM Knowledge Base Review Interface&amp;lt;br/&amp;gt;&amp;lt;hr style='border:0;border-top:1px dashed #CBD5E1;margin:4px 0;'&amp;gt;&amp;lt;span style='font-size:10px;color:#475569;'&amp;gt;&amp;lt;b&amp;gt;Auth:&amp;lt;/b&amp;gt; Supabase JWT with &amp;lt;code&amp;gt;role = 'admin'&amp;lt;/code&amp;gt; claim&amp;lt;/span&amp;gt;&amp;lt;/div&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#475569;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="70" y="520" width="350" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="node_conn_badge" value="&amp;lt;div style='padding:6px;font-size:10px;color:#92400E;line-height:1.4;text-align:center;'&amp;gt;&amp;lt;b&amp;gt;&amp;amp;#128225; Field Connectivity Profile:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;Intermittent 3G / 4G Cellular &amp;amp;amp; Local Campus WiFi&amp;lt;br/&amp;gt;Full offline resilience via Service Worker + IndexedDB&amp;lt;/div&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#F59E0B;strokeWidth=1;fillColor=#FEF3C7;html=1;" vertex="1" parent="1">
+          <mxGeometry x="70" y="740" width="350" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="node_nextjs" value="&amp;lt;div style='background-color:#0F172A;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;Next.js 14 App Router (Vercel Serverless)&amp;lt;br/&amp;gt;&amp;lt;span style='font-size:10px;font-weight:normal;color:#94A3B8;'&amp;gt;[BFF Gateway &amp;amp;amp; Route Handlers]&amp;lt;/span&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&amp;gt;&amp;lt;b style='color:#0F172A;'&amp;gt;&amp;amp;#9889; Server Actions &amp;amp;amp; Controllers&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; &amp;lt;code&amp;gt;app/actions/diagnose.ts&amp;lt;/code&amp;gt; (Form dispatch)&amp;lt;br/&amp;gt;&amp;amp;bull; &amp;lt;code&amp;gt;POST /api/predict&amp;lt;/code&amp;gt; (FastAPI proxy &amp;amp;amp; cascade)&amp;lt;br/&amp;gt;&amp;amp;bull; &amp;lt;code&amp;gt;GET /api/history&amp;lt;/code&amp;gt; (Paginated scan queries)&amp;lt;br/&amp;gt;&amp;amp;bull; &amp;lt;code&amp;gt;POST /api/sync&amp;lt;/code&amp;gt; (IndexedDB queue batch flush)&amp;lt;br/&amp;gt;&amp;amp;bull; &amp;lt;code&amp;gt;GET /api/health&amp;lt;/code&amp;gt; (Microservice probe)&amp;lt;br/&amp;gt;&amp;lt;hr style='border:0;border-top:1px dashed #CBD5E1;margin:4px 0;'&amp;gt;&amp;lt;b style='color:#7C3AED;'&amp;gt;&amp;amp;#128272; Auth &amp;amp;amp; Session Verifier&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; Extracts &amp;amp;amp; validates Supabase JWT Bearer token&amp;lt;br/&amp;gt;&amp;amp;bull; Injects authenticated &amp;lt;code&amp;gt;userId&amp;lt;/code&amp;gt; into downstream operations&amp;lt;br/&amp;gt;&amp;lt;/div&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#1E293B;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="500" y="165" width="380" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="node_prisma" value="&amp;lt;div style='background-color:#1E1E2E;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;Prisma Client ORM Engine&amp;lt;br/&amp;gt;&amp;lt;span style='font-size:10px;font-weight:normal;color:#C7D2FE;'&amp;gt;[Type-Safe Data Access Layer]&amp;lt;/span&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&amp;gt;&amp;lt;b style='color:#4338CA;'&amp;gt;&amp;amp;#128196; Schema Models:&amp;lt;/b&amp;gt; &amp;lt;code&amp;gt;Profile&amp;lt;/code&amp;gt;, &amp;lt;code&amp;gt;DiagnosticScan&amp;lt;/code&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;b style='color:#059669;'&amp;gt;&amp;amp;#128268; Connection Pooling Adapter:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; Targets PgBouncer Transaction Pooler on Port 6543&amp;lt;br/&amp;gt;&amp;amp;bull; Prepared statements disabled (&amp;lt;code&amp;gt;pgbouncer=true&amp;lt;/code&amp;gt;)&amp;lt;br/&amp;gt;&amp;amp;bull; Prevents serverless connection spikes from lambdas&amp;lt;br/&amp;gt;&amp;lt;b style='color:#DC2626;'&amp;gt;&amp;amp;#128295; Direct Migration URL:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; Direct Session TCP Port 5432 for CLI schema migrations&amp;lt;br/&amp;gt;&amp;lt;/div&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#4338CA;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="500" y="440" width="380" height="205" as="geometry" />
+        </mxCell>
+        <mxCell id="node_secrets" value="&amp;lt;div style='background-color:#334155;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;Vercel Secure Secrets &amp;amp;amp; Env Vault&amp;lt;br/&amp;gt;&amp;lt;span style='font-size:10px;font-weight:normal;color:#CBD5E1;'&amp;gt;[Serverless Environment Variables]&amp;lt;/span&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;div style='padding:8px 10px;font-size:10px;line-height:1.5;background-color:#FFFFFF;'&amp;gt;&amp;amp;bull; &amp;lt;b&amp;gt;DATABASE_URL:&amp;lt;/b&amp;gt; &amp;lt;code&amp;gt;postgres://...:6543/postgres?pgbouncer=true&amp;lt;/code&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; &amp;lt;b&amp;gt;DIRECT_URL:&amp;lt;/b&amp;gt; &amp;lt;code&amp;gt;postgres://...:5432/postgres&amp;lt;/code&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; &amp;lt;b&amp;gt;NEXT_PUBLIC_SUPABASE_URL&amp;lt;/b&amp;gt; &amp;amp;amp; &amp;lt;b&amp;gt;ANON_KEY&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; &amp;lt;b&amp;gt;SUPABASE_SERVICE_ROLE_KEY&amp;lt;/b&amp;gt; (Server-only operations)&amp;lt;br/&amp;gt;&amp;amp;bull; &amp;lt;b&amp;gt;FASTAPI_INFERENCE_URL&amp;lt;/b&amp;gt; (Private microservice host)&amp;lt;br/&amp;gt;&amp;amp;bull; &amp;lt;b&amp;gt;GEMINI_API_KEY&amp;lt;/b&amp;gt; (Cloud cascade verification)&amp;lt;br/&amp;gt;&amp;lt;/div&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#475569;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="500" y="680" width="380" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="node_fastapi" value="&amp;lt;div style='background-color:#312E81;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;Python FastAPI Inference Microservice (Port 8000)&amp;lt;br/&amp;gt;&amp;lt;span style='font-size:10px;font-weight:normal;color:#C7D2FE;'&amp;gt;[Uvicorn ASGI + PyTorch TorchScript Engine]&amp;lt;/span&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&amp;gt;&amp;lt;b style='color:#4338CA;'&amp;gt;&amp;amp;#128260; REST API Endpoints:&amp;lt;/b&amp;gt; &amp;lt;code&amp;gt;POST /predict&amp;lt;/code&amp;gt;, &amp;lt;code&amp;gt;GET /health&amp;lt;/code&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;b style='color:#059669;'&amp;gt;&amp;amp;#128444; 512x512 FixRes Preprocessing Pipeline:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; Bicubic interpolation + ImageNet normalization&amp;lt;br/&amp;gt;&amp;lt;b style='color:#7C3AED;'&amp;gt;&amp;amp;#129504; TorchScript DINOv3 ViT-B/16 Backbone:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; 2D Axial RoPE positional encoding (343MB artifact)&amp;lt;br/&amp;gt;&amp;amp;bull; Bit-exact, zero-Python JIT execution on GPU/AVX2&amp;lt;br/&amp;gt;&amp;lt;b style='color:#B45309;'&amp;gt;&amp;amp;#127919; Sub-Center ArcMargin Cosine Head:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; 3 sub-centers per class (captures intra-class symptom variance)&amp;lt;br/&amp;gt;&amp;lt;b style='color:#2563EB;'&amp;gt;&amp;amp;#128260; 3-View Test-Time Augmentation (TTA):&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; Original, Horizontal Flip, Vertical Flip prediction ensemble&amp;lt;br/&amp;gt;&amp;lt;b style='color:#DC2626;'&amp;gt;&amp;amp;#128737; Out-of-Distribution (OOD) Cosine Gate:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; Threshold &amp;amp;tau; = 0.50 rejects non-leaf / invalid foliage&amp;lt;br/&amp;gt;&amp;lt;b style='color:#0D9488;'&amp;gt;&amp;amp;#128202; Top-3 Differential Diagnosis Candidate Selector&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;/div&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#4338CA;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="960" y="165" width="400" height="320" as="geometry" />
+        </mxCell>
+        <mxCell id="node_cascade" value="&amp;lt;div style='background-color:#581C87;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;Confidence-Gated Cascade Controller&amp;lt;br/&amp;gt;&amp;lt;span style='font-size:10px;font-weight:normal;color:#F3E8FF;'&amp;gt;[ADR-0019 Dual-Tier Verification Router]&amp;lt;/span&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&amp;gt;&amp;lt;b style='color:#059669;'&amp;gt;&amp;amp;#9989; Confidence &amp;amp;ge; 0.85 &amp;amp;amp; Local Resolved:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;Return local Top-3 diagnosis &amp;amp;amp; 3-tier IPM advisory immediately (&amp;amp;lt;45ms).&amp;lt;br/&amp;gt;&amp;lt;b style='color:#7C3AED;'&amp;gt;&amp;amp;#9889; Confidence &amp;amp;lt; 0.85 OR Ambiguous Diagnosis:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;Dispatch image + candidate priors to Cloud Verifier Cascade.&amp;lt;br/&amp;gt;&amp;lt;/div&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#7E22CE;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="960" y="520" width="400" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="node_gemini" value="&amp;lt;div style='background-color:#701A75;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;Google Gemini 2.5 Flash API (Cloud Verifier)&amp;lt;br/&amp;gt;&amp;lt;span style='font-size:10px;font-weight:normal;color:#F5D0FE;'&amp;gt;[Multimodal Vision-Language Verification]&amp;lt;/span&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&amp;gt;&amp;lt;b style='color:#A21CAF;'&amp;gt;&amp;amp;#128065; Visual Diagnostic Rationale:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; Confirms fine-grained foliar lesions &amp;amp;amp; chlorotic halos&amp;lt;br/&amp;gt;&amp;amp;bull; Resolves borderline fungal vs. bacterial symptom overlap&amp;lt;br/&amp;gt;&amp;lt;b style='color:#059669;'&amp;gt;&amp;amp;#127807; Dynamic Remediation Synthesis:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; Adapts 3-tier IPM advice to current weather and lesion severity&amp;lt;br/&amp;gt;&amp;amp;bull; Returns structured rationale into &amp;lt;code&amp;gt;diagnostic_rationale&amp;lt;/code&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;/div&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#A21CAF;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="960" y="685" width="400" height="185" as="geometry" />
+        </mxCell>
+        <mxCell id="node_gateways" value="&amp;lt;div style='background-color:#065F46;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;Supabase Network Gateways &amp;amp;amp; Connection Pooler&amp;lt;br/&amp;gt;&amp;lt;span style='font-size:10px;font-weight:normal;color:#A7F3D0;'&amp;gt;[Dual-Port Postgres Ingress]&amp;lt;/span&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&amp;gt;&amp;lt;b style='color:#059669;'&amp;gt;&amp;amp;#128268; PgBouncer Pooler (Port 6543, Transaction Mode):&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; Manages up to 10,000+ stateless connections from Vercel Lambdas&amp;lt;br/&amp;gt;&amp;amp;bull; Releases Postgres backend connections immediately upon query completion&amp;lt;br/&amp;gt;&amp;lt;b style='color:#0284C7;'&amp;gt;&amp;amp;#128295; Direct PostgreSQL Session (Port 5432):&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; Stateful connection dedicated for Prisma migrations &amp;amp;amp; DDL scripts&amp;lt;br/&amp;gt;&amp;lt;/div&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#059669;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="165" width="410" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="node_postgres" value="&amp;lt;div style='background-color:#0F172A;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;Supabase Managed PostgreSQL 15 DBMS&amp;lt;br/&amp;gt;&amp;lt;span style='font-size:10px;font-weight:normal;color:#94A3B8;'&amp;gt;[Relational Engine &amp;amp;amp; Row Level Security]&amp;lt;/span&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&amp;gt;&amp;lt;b style='color:#DC2626;'&amp;gt;&amp;amp;#128737; Row Level Security (RLS) Engine:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; User privacy: &amp;lt;code&amp;gt;(SELECT auth.uid()) = user_id&amp;lt;/code&amp;gt; evaluated once&amp;lt;br/&amp;gt;&amp;amp;bull; Admin bypass: &amp;lt;code&amp;gt;public.is_admin()&amp;lt;/code&amp;gt; security definer function&amp;lt;br/&amp;gt;&amp;lt;b style='color:#1E293B;'&amp;gt;&amp;amp;#128196; Relational Data Model:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; &amp;lt;b&amp;gt;profiles&amp;lt;/b&amp;gt; &amp;amp;bull; &amp;lt;b&amp;gt;diagnostic_scans&amp;lt;/b&amp;gt; &amp;lt;i style='color:#9A3412;'&amp;gt;(JSONB Top-3 &amp;amp;amp; Remediation)&amp;lt;/i&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; &amp;lt;b&amp;gt;crops&amp;lt;/b&amp;gt; &amp;amp;bull; &amp;lt;b&amp;gt;foliar_conditions&amp;lt;/b&amp;gt; &amp;amp;bull; &amp;lt;b&amp;gt;remediation_advisories&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;b style='color:#4338CA;'&amp;gt;&amp;amp;#128269; Composite B-Tree Indexes:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; &amp;lt;code&amp;gt;idx_scans_user_created (user_id, created_at DESC)&amp;lt;/code&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; &amp;lt;code&amp;gt;idx_scans_predicted_crop (predicted_crop)&amp;lt;/code&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;/div&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#1E293B;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="350" width="410" height="215" as="geometry" />
+        </mxCell>
+        <mxCell id="node_storage" value="&amp;lt;div style='background-color:#0369A1;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;Supabase Storage Engine (S3-Compatible)&amp;lt;br/&amp;gt;&amp;lt;span style='font-size:10px;font-weight:normal;color:#BAE6FD;'&amp;gt;[Public Object Bucket: 'scan-images']&amp;lt;/span&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&amp;gt;&amp;lt;b style='color:#0284C7;'&amp;gt;&amp;amp;#128444; Leaf Imagery Repository:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; Path hierarchy: &amp;lt;code&amp;gt;scan-images/{user_id}/{scan_uuid}.jpg&amp;lt;/code&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; Global Edge CDN Caching for sub-second image asset loading&amp;lt;br/&amp;gt;&amp;lt;b style='color:#DC2626;'&amp;gt;&amp;amp;#128272; Storage RLS Access Policies:&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;amp;bull; Public read access for diagnostic review cards&amp;lt;br/&amp;gt;&amp;amp;bull; Authenticated upload restricted to caller folder prefix&amp;lt;br/&amp;gt;&amp;lt;/div&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#0284C7;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="590" width="410" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="node_auth_svc" value="&amp;lt;div style='background-color:#581C87;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&amp;gt;Supabase Auth Service (GoTrue Engine)&amp;lt;br/&amp;gt;&amp;lt;span style='font-size:10px;font-weight:normal;color:#E9D5FF;'&amp;gt;[Cryptographic Identity Provider]&amp;lt;/span&amp;gt;&amp;lt;/div&amp;gt;&amp;lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&amp;gt;&amp;amp;bull; RS256/HS256 signed JSON Web Tokens (JWT) with user ID &amp;amp;amp; role claims&amp;lt;br/&amp;gt;&amp;amp;bull; Fires &amp;lt;code&amp;gt;on_auth_user_created&amp;lt;/code&amp;gt; trigger to sync with &amp;lt;code&amp;gt;profiles&amp;lt;/code&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;/div&amp;gt;" style="shape=rectangle;rounded=1;strokeColor=#7E22CE;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;" vertex="1" parent="1">
+          <mxGeometry x="1440" y="775" width="410" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="e_mobile_nextjs" value="HTTPS / TLS 1.3 (Port 443)&amp;lt;br/&amp;gt;&amp;lt;b&amp;gt;POST /api/predict (Multipart/Form + JWT)&amp;lt;/b&amp;gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D97706;strokeWidth=2.5;fontColor=#B45309;fontSize=10;exitX=1;exitY=0.25;entryX=0;entryY=0.25;" edge="1" parent="1" source="node_mobile" target="node_nextjs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_desktop_nextjs" value="HTTPS / TLS 1.3 (Port 443)&amp;lt;br/&amp;gt;&amp;lt;b&amp;gt;GET /api/history (Admin Session)&amp;lt;/b&amp;gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#475569;strokeWidth=2;fontColor=#1E293B;fontSize=10;exitX=1;exitY=0.3;entryX=0;entryY=0.75;" edge="1" parent="1" source="node_desktop" target="node_nextjs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_nextjs_fastapi" value="Private HTTPS / mTLS (Port 8000)&amp;lt;br/&amp;gt;&amp;lt;b&amp;gt;POST /predict (Image Stream + Crop Prior)&amp;lt;/b&amp;gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#4338CA;strokeWidth=2.5;fontColor=#312E81;fontSize=10;exitX=1;exitY=0.3;entryX=0;entryY=0.3;" edge="1" parent="1" source="node_nextjs" target="node_fastapi">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_fastapi_cascade" value="Internal Confidence Evaluation (&amp;amp;theta; = 0.85)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7E22CE;strokeWidth=2;fontColor=#581C87;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="node_fastapi" target="node_cascade">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_cascade_gemini" value="External HTTPS TLS 443&amp;lt;br/&amp;gt;&amp;lt;b&amp;gt;Vision Verification Request&amp;lt;/b&amp;gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#A21CAF;strokeWidth=2;fontColor=#701A75;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="node_cascade" target="node_gemini">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_nextjs_pgbouncer" value="Pooled TLS PostgreSQL (Port 6543)&amp;lt;br/&amp;gt;&amp;lt;b&amp;gt;Prisma Client Query &amp;amp;amp; Ingestion&amp;lt;/b&amp;gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2.5;fontColor=#065F46;fontSize=10;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="node_prisma" target="node_gateways">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="910" y="502" />
+              <mxPoint x="910" y="245" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_pgbouncer_postgres" value="Internal Transaction Ingress" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;fontColor=#065F46;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="node_gateways" target="node_postgres">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_nextjs_storage" value="S3 REST API HTTPS 443&amp;lt;br/&amp;gt;&amp;lt;b&amp;gt;Upload to 'scan-images'&amp;lt;/b&amp;gt;" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0284C7;strokeWidth=2;fontColor=#0369A1;fontSize=10;exitX=1;exitY=0.7;entryX=0;entryY=0.3;" edge="1" parent="1" source="node_nextjs" target="node_storage">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="920" y="333" />
+              <mxPoint x="920" y="638" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_mobile_auth" value="HTTPS / TLS 1.3 (Port 443) Direct Auth Handshake &amp;amp; JWT Refresh" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7E22CE;strokeWidth=1.5;dashed=1;fontColor=#581C87;fontSize=10;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" edge="1" parent="1" source="node_mobile" target="node_auth_svc">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="245" y="930" />
+              <mxPoint x="1400" y="930" />
+              <mxPoint x="1400" y="827" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_prisma_direct" value="Direct TCP Session (Port 5432) &amp;amp;bull; Prisma Migrate Deploy" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0284C7;strokeWidth=1.5;dashed=1;fontColor=#0369A1;fontSize=10;exitX=1;exitY=0.7;entryX=0;entryY=0.8;" edge="1" parent="1" source="node_prisma" target="node_gateways">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="910" y="584" />
+              <mxPoint x="910" y="293" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dep_footer" value="&amp;lt;b style='font-size:12px;color:#0F172A;'&amp;gt;CROPLENS V2 DATABASE &amp;amp;amp; SYSTEM DEPLOYMENT ARCHITECTURE SPECIFICATIONS&amp;lt;/b&amp;gt;&amp;lt;br/&amp;gt;&amp;lt;table style='font-size:10px;width:100%;margin-top:6px;border-collapse:collapse;line-height:1.5;'&amp;gt;&amp;lt;tr style='background-color:#E2E8F0;font-weight:bold;'&amp;gt;&amp;lt;td style='padding:4px 8px;'&amp;gt;Channel / Boundary&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 8px;'&amp;gt;Protocol &amp;amp;amp; Port&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 8px;'&amp;gt;Authentication / Security&amp;lt;/td&amp;gt;&amp;lt;td style='padding:4px 8px;'&amp;gt;Operational Function &amp;amp;amp; Payload&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 8px;font-weight:bold;color:#D97706;'&amp;gt;Client &amp;amp;rarr; Vercel BFF&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 8px;'&amp;gt;HTTPS / TLS 1.3 (Port 443)&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 8px;'&amp;gt;Bearer Supabase JWT Token&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 8px;'&amp;gt;Multipart leaf upload, IndexedDB batch sync, scan history retrieval&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#F8FAFC;'&amp;gt;&amp;lt;td style='padding:3px 8px;font-weight:bold;color:#4338CA;'&amp;gt;Vercel BFF &amp;amp;rarr; Python FastAPI&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 8px;'&amp;gt;Private HTTPS / mTLS (Port 8000)&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 8px;'&amp;gt;Internal API Key / VPC Isolation&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 8px;'&amp;gt;TorchScript DINOv3 ViT-B/16 512x512 FixRes inference + OOD guardrail&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 8px;font-weight:bold;color:#A21CAF;'&amp;gt;FastAPI &amp;amp;rarr; Gemini 2.5 Flash&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 8px;'&amp;gt;External HTTPS TLS (Port 443)&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 8px;'&amp;gt;Google AI Studio API Key&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 8px;'&amp;gt;Cloud verification cascade for confidence &amp;amp;lt; 0.85 &amp;amp;amp; visual rationale synthesis&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr style='background-color:#F8FAFC;'&amp;gt;&amp;lt;td style='padding:3px 8px;font-weight:bold;color:#059669;'&amp;gt;Vercel BFF &amp;amp;rarr; Supabase DB&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 8px;'&amp;gt;Postgres Wire via PgBouncer (Port 6543)&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 8px;'&amp;gt;SSL Require + Postgres Credentials&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 8px;'&amp;gt;Prisma Client ORM queries with RLS enforcement &amp;amp;amp; JSONB telemetry logging&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;tr&amp;gt;&amp;lt;td style='padding:3px 8px;font-weight:bold;color:#0284C7;'&amp;gt;Vercel BFF &amp;amp;rarr; Supabase Storage&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 8px;'&amp;gt;S3 REST API (Port 443)&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 8px;'&amp;gt;Supabase Service Role Key&amp;lt;/td&amp;gt;&amp;lt;td style='padding:3px 8px;'&amp;gt;High-throughput image persistence in 'scan-images' public bucket&amp;lt;/td&amp;gt;&amp;lt;/tr&amp;gt;&amp;lt;/table&amp;gt;" style="shape=rectangle;rounded=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=8;html=1;shadow=1;" vertex="1" parent="1">
+          <mxGeometry x="50" y="1025" width="1820" height="145" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

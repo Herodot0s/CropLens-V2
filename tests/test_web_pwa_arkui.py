@@ -319,10 +319,10 @@ class TestBrandMarkAndPwaAssetContract:
 # =========================================================================
 
 class TestI18nKeyParityContract:
-    """Contract tests verifying 100% bilingual key parity between English and Filipino."""
+    """Contract tests verifying scoped bilingual key parity between English and Filipino under ADR 0025."""
 
-    def test_i18n_100_percent_key_parity(self, i18n_source: str):
-        """Verifies zero missing keys and exact 1:1 key parity between en and fil."""
+    def test_i18n_scoped_key_contracts(self, i18n_source: str):
+        """Verifies zero unknown keys in fil and that shell keys are pruned under ADR 0025."""
         en_dict = parse_typescript_object(i18n_source, "en")
         fil_dict = parse_typescript_object(i18n_source, "fil")
 
@@ -330,14 +330,23 @@ class TestI18nKeyParityContract:
         fil_keys = set(fil_dict.keys())
 
         assert len(en_keys) >= 180, f"English dictionary too small: {len(en_keys)} keys"
-        assert len(fil_keys) >= 180, f"Filipino dictionary too small: {len(fil_keys)} keys"
+        assert len(fil_keys) >= 100, f"Filipino dictionary too small: {len(fil_keys)} keys"
 
-        missing_in_fil = en_keys - fil_keys
         extra_in_fil = fil_keys - en_keys
-
-        assert not missing_in_fil, f"Keys missing in Filipino dictionary: {sorted(missing_in_fil)}"
         assert not extra_in_fil, f"Keys in Filipino dictionary not in English: {sorted(extra_in_fil)}"
-        assert en_keys == fil_keys, "en and fil dictionaries must have exact 100% key parity"
+
+        # Shell keys must be pruned under ADR 0025
+        prohibited_in_fil = [
+            k for k in fil_keys
+            if k.startswith("nav.")
+            or k.startswith("auth.")
+            or k.startswith("admin.")
+            or k.startswith("guidelines.")
+            or k.startswith("home.")
+            or k.startswith("reticle.")
+            or (k.startswith("scan.") and not k.startswith("scan.subnav"))
+        ]
+        assert not prohibited_in_fil, f"Non-diagnostic shell keys found in fil: {prohibited_in_fil}"
 
     def test_i18n_zero_empty_values(self, i18n_source: str):
         """Verifies that no key in either dictionary has an empty string value."""
@@ -355,7 +364,7 @@ class TestI18nKeyParityContract:
         en_dict = parse_typescript_object(i18n_source, "en")
         fil_dict = parse_typescript_object(i18n_source, "fil")
 
-        identical = {k: en_dict[k] for k in en_dict if en_dict[k] == fil_dict[k]}
+        identical = {k: en_dict[k] for k in fil_dict if en_dict.get(k) == fil_dict[k]}
         # Only taxonomic binomials, acronyms (QCU, DA, IPM), and proper nouns are allowed identical
         allowed_identical_substrings = [
             "lycopersicum", "melongena", "esculentus", "Okra", "Filipino", "Online",
@@ -373,21 +382,28 @@ class TestI18nKeyParityContract:
         en_dict = parse_typescript_object(i18n_source, "en")
         fil_dict = parse_typescript_object(i18n_source, "fil")
 
-        mandatory_keys = [
+        mandatory_en_shell_keys = [
             "nav.home", "nav.scan", "nav.history", "nav.admin", "nav.login", "nav.logout", "nav.tagline",
-            "crop.auto", "crop.tomato", "crop.eggplant", "crop.okra",
             "scan.title", "scan.subtitle", "scan.cameraInstruction", "scan.frameLeaf", "scan.avoidFruit",
             "scan.lighting", "scan.shutter", "scan.upload",
             "guidelines.title", "guidelines.centering", "guidelines.lighting", "guidelines.distance", "guidelines.singleLeaf",
-            "ood.title", "ood.subtitle", "ood.reason", "ood.recapture", "ood.tips",
-            "ipm.sanitationTitle", "ipm.organicTitle", "ipm.chemicalTitle",
-            "ipm.urgencyImmediate", "ipm.urgencyMedium", "ipm.urgencyControlled",
-            "rx.title", "rx.subtitle", "rx.printButton", "rx.confidenceScore", "rx.modelVerifier", "rx.notes",
             "history.title", "history.allCrops",
             "admin.title", "admin.exportCsv", "admin.recordsTitle",
         ]
 
-        for key in mandatory_keys:
+        mandatory_diagnostic_keys = [
+            "crop.auto", "crop.tomato", "crop.eggplant", "crop.okra",
+            "ood.title", "ood.subtitle", "ood.reason", "ood.recapture", "ood.tips",
+            "ipm.sanitationTitle", "ipm.organicTitle", "ipm.chemicalTitle",
+            "ipm.urgencyImmediate", "ipm.urgencyMedium", "ipm.urgencyControlled",
+            "rx.title", "rx.subtitle", "rx.printButton", "rx.confidenceScore", "rx.modelVerifier", "rx.notes",
+        ]
+
+        for key in mandatory_en_shell_keys:
+            assert key in en_dict, f"Missing required en key: {key}"
+            assert len(en_dict[key].strip()) > 0
+
+        for key in mandatory_diagnostic_keys:
             assert key in en_dict, f"Missing required en key: {key}"
             assert key in fil_dict, f"Missing required fil key: {key}"
             assert len(en_dict[key].strip()) > 0
@@ -937,20 +953,19 @@ class TestFoliarSaliencyCurtainContract:
         assert 'data-testid="botanical-colormap-legend"' in code
         assert "linear-gradient" in code
 
-    def test_scan_page_integrates_foliar_saliency_curtain(self):
-        """Verifies web/src/app/scan/page.tsx imports and renders FoliarSaliencyCurtain."""
+    def test_scan_page_integrates_leaf_specimen_preview(self):
+        """Verifies web/src/app/scan/page.tsx imports and renders LeafSpecimenPreview (ADR 0024)."""
         scan_page_path = APP_DIR / "scan" / "page.tsx"
         assert scan_page_path.exists()
         code = scan_page_path.read_text(encoding="utf-8")
 
-        assert "FoliarSaliencyCurtain" in code
-        assert "<FoliarSaliencyCurtain" in code
-        assert "saliencyMatrix=" in code or "saliency_matrix" in code
+        assert "LeafSpecimenPreview" in code
+        assert "<LeafSpecimenPreview" in code
+        assert "imageUrl=" in code
 
     def test_i18n_saliency_curtain_keys_parity(self, i18n_source: str):
-        """Verifies saliency curtain translation keys exist in both en and fil with non-empty values."""
+        """Verifies saliency curtain translation keys exist in English dictionary with non-empty values."""
         en_dict = parse_typescript_object(i18n_source, "en")
-        fil_dict = parse_typescript_object(i18n_source, "fil")
 
         required_saliency_keys = [
             "saliency.title",
@@ -971,9 +986,7 @@ class TestFoliarSaliencyCurtainContract:
 
         for key in required_saliency_keys:
             assert key in en_dict, f"Key {key} missing in English dictionary"
-            assert key in fil_dict, f"Key {key} missing in Filipino dictionary"
             assert len(en_dict[key].strip()) > 0, f"Key {key} has empty value in English"
-            assert len(fil_dict[key].strip()) > 0, f"Key {key} has empty value in Filipino"
 
 
 # =========================================================================
@@ -1088,21 +1101,21 @@ class TestArcMarginDifferentialAndSymptomMatrixContract:
         assert "toggleItem" in code
         assert "resetAll" in code
 
-    def test_scan_page_telemetry_and_matrix_integration(self):
-        """Verifies web/src/app/scan/page.tsx integrates ArcMarginMeter, DifferentialBars, and SymptomContrastMatrix."""
+    def test_scan_page_single_diagnosis_and_matrix_integration(self):
+        """Verifies web/src/app/scan/page.tsx renders single-diagnosis workstation with LeafSpecimenPreview and SymptomContrastMatrix (ADR 0024)."""
         scan_page_path = APP_DIR / "scan" / "page.tsx"
         assert scan_page_path.exists()
         code = scan_page_path.read_text(encoding="utf-8")
 
-        # Component imports
-        assert "ArcMarginMeter" in code
-        assert "DifferentialBars" in code
+        # Clean specimen inspection & single-diagnosis symptom profile
+        assert "LeafSpecimenPreview" in code
         assert "SymptomContrastMatrix" in code
-
-        # Component usages in diagnosis view
-        assert "<ArcMarginMeter" in code
-        assert "<DifferentialBars" in code
+        assert "<LeafSpecimenPreview" in code
         assert "<SymptomContrastMatrix" in code
+
+        # Research telemetry cards removed from scan page (ADR 0024)
+        assert "<ArcMarginMeter" not in code
+        assert "<DifferentialBars" not in code
 
     def test_i18n_telemetry_and_matrix_keys_parity_and_authenticity(self, i18n_source: str):
         """Verifies telemetry and symptom matrix i18n keys exist in both en and fil with non-empty authentic Tagalog."""
@@ -1160,43 +1173,28 @@ class TestArcMarginDifferentialAndSymptomMatrixContract:
 # =========================================================================
 
 class TestDualModeSplitPlaneAndSunlightModeContract:
-    """Contract tests verifying the Dual-Mode Split-Plane Responsive Shell and 100k-Lux Sunlight Contrast Mode."""
+    """Contract tests verifying the Dual-Mode Split-Plane Responsive Shell and sunlight mode removal."""
 
     def test_sunlight_mode_provider_module_contract(self):
-        """Verifies web/src/components/sunlight-mode-provider.tsx contract with localStorage and document class sync."""
+        """Verifies web/src/components/sunlight-mode-provider.tsx has been safely and completely removed."""
         provider_path = COMPONENTS_DIR / "sunlight-mode-provider.tsx"
-        assert provider_path.exists(), f"sunlight-mode-provider.tsx missing at {provider_path}"
-        code = provider_path.read_text(encoding="utf-8")
-
-        assert "SunlightModeContext" in code
-        assert "SunlightModeProvider" in code
-        assert "useSunlightMode" in code
-        assert "croplens_sunlight_mode" in code
-        assert "sunlight-mode" in code
-        assert "data-sunlight-mode" in code
-        assert "localStorage.getItem" in code
-        assert "localStorage.setItem" in code
+        assert not provider_path.exists(), f"sunlight-mode-provider.tsx should be removed, found at {provider_path}"
 
     def test_globals_css_sunlight_mode_tokens(self, globals_css_source: str):
-        """Verifies globals.css includes high-luminance 100k-lux sunlight mode variables and overrides."""
-        assert ".sunlight-mode" in globals_css_source
-        # Verify 2px solid #16a34a border styling requirement
-        assert "#16a34a" in globals_css_source
-        # Verify #ffffff high luminance card/surface background requirement
-        assert "#ffffff" in globals_css_source
-        # Verify #052e16 deep contrast text requirement
-        assert "#052e16" in globals_css_source
+        """Verifies globals.css does not include sunlight mode tokens and overrides."""
+        assert ".sunlight-mode" not in globals_css_source
+        assert "--sunlight-glare-border" not in globals_css_source
+        assert "--sunlight-contrast-bg" not in globals_css_source
+        assert "--sunlight-ring" not in globals_css_source
 
     def test_navbar_sunlight_toggle_integration(self):
-        """Verifies web/src/components/navbar.tsx includes the accessible Sunlight Mode toggle button."""
+        """Verifies web/src/components/navbar.tsx does not include sunlight toggle button or hook."""
         navbar_path = COMPONENTS_DIR / "navbar.tsx"
         assert navbar_path.exists(), f"navbar.tsx missing at {navbar_path}"
         code = navbar_path.read_text(encoding="utf-8")
 
-        assert "useSunlightMode" in code
-        assert "sunlight-mode-toggle" in code
-        assert "aria-pressed" in code
-        assert "Sun" in code
+        assert "useSunlightMode" not in code
+        assert "sunlight-mode-toggle" not in code
 
     def test_bottom_action_dock_pwa_contract(self):
         """Verifies web/src/components/bottom-action-dock.tsx contract with 48px touch targets and 56px shutter."""
@@ -1215,19 +1213,18 @@ class TestDualModeSplitPlaneAndSunlightModeContract:
         # Min 48px field touch target contract
         assert "min-h-[48px]" in code or "field-touch-target" in code
 
-        # Photography guidelines modal dialog and history button
-        assert "dock-guidelines-button" in code
+        # History button
         assert "dock-history-button" in code
 
     def test_app_layout_sunlight_provider_and_dock_integration(self):
-        """Verifies web/src/app/layout.tsx wraps children in SunlightModeProvider and renders BottomActionDock."""
+        """Verifies web/src/app/layout.tsx renders BottomActionDock without SunlightModeProvider."""
         layout_path = APP_DIR / "layout.tsx"
         assert layout_path.exists(), f"layout.tsx missing at {layout_path}"
         code = layout_path.read_text(encoding="utf-8")
 
-        assert "SunlightModeProvider" in code
-        assert "<SunlightModeProvider>" in code
-        assert "</SunlightModeProvider>" in code
+        assert "SunlightModeProvider" not in code
+        assert "<SunlightModeProvider>" not in code
+        assert "</SunlightModeProvider>" not in code
         assert "BottomActionDock" in code
         assert "<BottomActionDock />" in code
         # Bottom clearance for mobile dock
@@ -1259,18 +1256,11 @@ class TestDualModeSplitPlaneAndSunlightModeContract:
         assert "variant" in code
 
     def test_i18n_sunlight_and_dock_keys_parity_and_authenticity(self, i18n_source: str):
-        """Verifies sunlight mode and dock i18n keys exist in both en and fil with authentic Tagalog translation."""
+        """Verifies dock i18n keys exist in en and diagnostic sheet keys exist in fil with authentic Tagalog translation."""
         en_dict = parse_typescript_object(i18n_source, "en")
         fil_dict = parse_typescript_object(i18n_source, "fil")
 
-        required_keys = [
-            "sunlight.toggleLabel",
-            "sunlight.enable",
-            "sunlight.disable",
-            "sunlight.activeTitle",
-            "sunlight.inactiveTitle",
-            "sunlight.shortLabel",
-            "sunlight.description",
+        required_en_keys = [
             "dock.shutter",
             "dock.scan",
             "dock.history",
@@ -1281,17 +1271,25 @@ class TestDualModeSplitPlaneAndSunlightModeContract:
             "dock.closeSheet",
         ]
 
-        for key in required_keys:
+        for key in required_en_keys:
             assert key in en_dict, f"Key {key} missing in English dictionary"
-            assert key in fil_dict, f"Key {key} missing in Filipino dictionary"
             assert len(en_dict[key].strip()) > 0, f"Key {key} has empty value in English"
+
+        diagnostic_sheet_keys = [
+            "dock.mobileSheetTitle",
+            "dock.viewOutcomes",
+            "dock.closeSheet",
+        ]
+
+        for key in diagnostic_sheet_keys:
+            assert key in fil_dict, f"Key {key} missing in Filipino dictionary"
             assert len(fil_dict[key].strip()) > 0, f"Key {key} has empty value in Filipino"
             assert en_dict[key] != fil_dict[key], (
                 f"Key {key} has untranslated English text in Filipino dictionary: {en_dict[key]!r}"
             )
 
-    def test_history_and_admin_strand_dark_technical_styling(self):
-        """Verifies history and admin pages adhere to Strand dark technical styling."""
+    def test_history_and_admin_redwood_botanical_styling(self):
+        """Verifies history and admin pages adhere to Redwood Botanical System styling."""
         history_path = APP_DIR / "history" / "page.tsx"
         admin_path = APP_DIR / "admin" / "page.tsx"
         assert history_path.exists()
@@ -1300,8 +1298,10 @@ class TestDualModeSplitPlaneAndSunlightModeContract:
         history_code = history_path.read_text(encoding="utf-8")
         admin_code = admin_path.read_text(encoding="utf-8")
 
-        assert "border-emerald-500" in history_code
-        assert "border-emerald-500" in admin_code
+        assert "bg-canvas" in history_code
+        assert "bg-canvas" in admin_code
+        assert "border-hairline" in history_code
+        assert "border-hairline" in admin_code
 
 
 

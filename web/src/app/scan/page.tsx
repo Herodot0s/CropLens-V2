@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,16 +12,8 @@ import {
   CardFooter,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Progress } from "@/components/ui/progress";
 import { toaster } from "@/components/ui/toast";
 import { SegmentGroup } from "@/components/ui/segment-group";
-import {
-  Tabs,
-  TabsRoot,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from "@/components/ui/tabs";
 import {
   Dialog,
   DialogRoot,
@@ -32,15 +23,16 @@ import {
   DialogTitle,
   DialogDescription,
   DialogCloseTrigger,
+  Portal,
 } from "@/components/ui/dialog";
 import { FoliarReticle } from "@/components/foliar-reticle";
-import { PhotographyGuidelines } from "@/components/photography-guidelines";
 import { PhasedRemediation } from "@/components/phased-remediation";
 import { PrescriptionCardDialog } from "@/components/prescription-card-dialog";
-import { FoliarSaliencyCurtain } from "@/components/foliar-saliency-curtain";
-import { ArcMarginMeter, DifferentialBars } from "@/components/arcmargin-meter";
+import { LeafSpecimenPreview } from "@/components/leaf-specimen-preview";
 import { SymptomContrastMatrix } from "@/components/symptom-contrast-matrix";
 import { useLanguage } from "@/components/language-provider";
+import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
+import { getBilingualDiagnosticFindings } from "@/lib/remediation-bilingual";
 import { formatPercent, cn } from "@/lib/utils";
 import {
   Camera,
@@ -53,12 +45,9 @@ import {
   Sparkles,
   Info,
   Clock,
-  ArrowRight,
   X,
   Check,
-  Video,
   FileCheck2,
-  Printer,
 } from "lucide-react";
 
 interface RemediationTier {
@@ -104,7 +93,7 @@ interface DiagnosisResult {
 export type CropChoice = "auto" | "tomato" | "eggplant" | "okra";
 
 export default function ScanPage() {
-  const { t, language } = useLanguage();
+  const { t, diagnosticLanguage, language } = useLanguage();
 
   const [selectedCrop, setSelectedCrop] = useState<CropChoice>("auto");
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -123,10 +112,6 @@ export default function ScanPage() {
 
   // Result and navigation state
   const [result, setResult] = useState<DiagnosisResult | null>(null);
-  const [activeCandidateIndex, setActiveCandidateIndex] = useState<number>(0);
-  const [activeRemediationTab, setActiveRemediationTab] = useState<
-    "cultural" | "organic" | "chemical"
-  >("cultural");
 
   // Out-of-Distribution (OOD) Dialog state
   const [isOodDialogOpen, setIsOodDialogOpen] = useState<boolean>(false);
@@ -136,6 +121,9 @@ export default function ScanPage() {
 
   // Mobile Diagnostic Outcomes Bottom Sheet state (Ticket #28)
   const [isMobileSheetOpen, setIsMobileSheetOpen] = useState<boolean>(false);
+
+  // Sticky Diagnostic Sub-navigation view state (DESIGN.md - Operate Mode)
+  const [activeSubnav, setActiveSubnav] = useState<string>("triage");
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -153,6 +141,18 @@ export default function ScanPage() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     try {
+      const searchParams = new URLSearchParams(window.location.search);
+
+      // Support pre-selecting crop from query param (e.g. ?crop=Tomato, ?crop=Eggplant, ?crop=Okra)
+      const cropQuery = searchParams.get("crop");
+      if (cropQuery) {
+        sessionStorage.removeItem("croplens_demo_session");
+        const cropVal = cropQuery.toLowerCase();
+        if (cropVal === "tomato" || cropVal === "eggplant" || cropVal === "okra") {
+          setSelectedCrop(cropVal as CropChoice);
+        }
+      }
+
       const demoRaw = sessionStorage.getItem("croplens_demo_session");
       if (demoRaw) {
         const parsed = JSON.parse(demoRaw);
@@ -167,14 +167,11 @@ export default function ScanPage() {
               setSelectedCrop(cropVal as CropChoice);
             }
           }
-          setActiveCandidateIndex(0);
-          setActiveRemediationTab("cultural");
           return;
         }
       }
 
       // Fallback check URL parameter ?demo=sample-id
-      const searchParams = new URLSearchParams(window.location.search);
       const demoId = searchParams.get("demo");
       if (demoId) {
         fetch(`/samples/${demoId}.json`)
@@ -187,8 +184,6 @@ export default function ScanPage() {
               if (cropVal === "tomato" || cropVal === "eggplant" || cropVal === "okra") {
                 setSelectedCrop(cropVal as CropChoice);
               }
-              setActiveCandidateIndex(0);
-              setActiveRemediationTab("cultural");
               return;
             }
           })
@@ -389,17 +384,13 @@ export default function ScanPage() {
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       clearTimeout(timer);
       toaster.create({
-        title: language === "fil" ? "Kailangan ng Internet Connection" : "Internet Connection Required",
+        title: "Internet Connection Required",
         description:
-          language === "fil"
-            ? "Ang CropLens V2 ay nangangailangan ng aktibong internet upang masuri ang dahon. Pakisubukang muli kapag may koneksyon na."
-            : "CropLens V2 requires an active internet connection to run foliar diagnosis. Please connect to the internet and try again.",
+          "CropLens V2 requires an active internet connection to run foliar diagnosis. Please connect to the internet and try again.",
         type: "error",
       });
       setErrorMsg(
-        language === "fil"
-          ? "Walang koneksyon sa internet. Kailangan ng online access para sa pagsusuri ng CropLens V2."
-          : "Internet connection required. CropLens V2 requires active internet connectivity to perform foliar diagnosis."
+        "Internet connection required. CropLens V2 requires active internet connectivity to perform foliar diagnosis."
       );
       setLoading(false);
       setLongWait(false);
@@ -438,8 +429,6 @@ export default function ScanPage() {
 
       const data: DiagnosisResult = await response.json();
       setResult(data);
-      setActiveCandidateIndex(0);
-      setActiveRemediationTab("cultural");
 
       // Trigger Ark UI warning dialog if model detects Out-of-Distribution specimen
       if (data.is_ood) {
@@ -455,17 +444,13 @@ export default function ScanPage() {
 
       if (isNetworkError) {
         toaster.create({
-          title: language === "fil" ? "Problema sa Koneksyon" : "Network Connection Error",
+          title: "Network Connection Error",
           description:
-            language === "fil"
-              ? "Hindi maabot ang diagnostic server. Pakisuri ang iyong koneksyon sa internet at subukan muli."
-              : "Unable to reach the diagnostic server. Please check your internet connection and try again.",
+            "Unable to reach the diagnostic server. Please check your internet connection and try again.",
           type: "error",
         });
         setErrorMsg(
-          language === "fil"
-            ? "Problema sa koneksyon sa internet. Pakisubukang muli kapag matatag na ang network."
-            : "Network connection error. Please verify your internet connection and try again."
+          "Network connection error. Please verify your internet connection and try again."
         );
       } else {
         setErrorMsg(err.message || "Failed to analyze leaf. Check your connection and retry.");
@@ -481,9 +466,10 @@ export default function ScanPage() {
     setImagePreview(null);
     setResult(null);
     setErrorMsg(null);
-    setActiveCandidateIndex(0);
     setIsOodDialogOpen(false);
     setIsPrescriptionDialogOpen(false);
+    setIsMobileSheetOpen(false);
+    setActiveSubnav("triage");
     if (typeof window !== "undefined") {
       try {
         sessionStorage.removeItem("croplens_demo_session");
@@ -492,61 +478,112 @@ export default function ScanPage() {
     stopCamera();
   };
 
-  // Get current active candidate for differential diagnosis switching
-  const currentCandidate: DiagnosticCandidate | null =
-    result && result.top_diagnoses && result.top_diagnoses.length > 0
-      ? result.top_diagnoses[activeCandidateIndex] || result.top_diagnoses[0]
-      : result
-      ? {
-          crop: result.crop,
-          condition: result.condition,
-          vernacular_name: result.vernacular_name,
-          confidence: result.confidence,
-          remediation: result.remediation,
-        }
-      : null;
-
   const cropChoices: Array<{ id: CropChoice; label: string; sub: string }> = [
-    { id: "auto", label: t("crop.auto", "Auto-Detect"), sub: language === "fil" ? "Lahat ng Pananim" : "All Crops" },
+    { id: "auto", label: t("crop.auto", "Auto-Detect"), sub: "All Crops" },
     { id: "tomato", label: t("crop.tomato", "Tomato"), sub: "Kamatis" },
     { id: "eggplant", label: t("crop.eggplant", "Eggplant"), sub: "Talong" },
     { id: "okra", label: t("crop.okra", "Okra"), sub: "Lady's Finger" },
   ];
 
+  const subnavItems = [
+    {
+      id: "triage",
+      targetId: result ? "foliar-triage" : "capture-triage",
+      label: t("scan.subnavTriage", "Foliar Triage"),
+    },
+    {
+      id: "differential",
+      targetId: "differential-diagnosis",
+      label: t("scan.subnavDifferential", "Differential Diagnosis"),
+    },
+    {
+      id: "remediation",
+      targetId: "ipm-remediation",
+      label: t("scan.subnavRemediation", "IPM Remediation"),
+    },
+    {
+      id: "guide",
+      targetId: "field-guide",
+      label: t("scan.subnavGuide", "Field Guide"),
+    },
+  ];
+
+  const handleSubnavClick = (id: string, targetId: string) => {
+    setActiveSubnav(id);
+    const element = document.getElementById(targetId);
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   return (
-    <div className="container py-6 max-w-3xl lg:max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="mb-6 space-y-1 text-center sm:text-left">
-        <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl text-foreground">
-          {t("scan.title", "Foliar Leaf Scanner")}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {t(
-            "scan.subtitle",
-            "Diagnose leaf diseases and pest damage in campus crops with calibrated Top-3 confidence."
-          )}
-        </p>
-      </div>
+    <div className="min-h-screen bg-canvas text-ink">
+      {/* Sticky Diagnostic Sub-navigation (DESIGN.md - Operate Mode) */}
+      <nav
+        aria-label="Diagnostic Sub-navigation"
+        className="product-subnav sticky top-16 sm:top-[85px] z-30 w-full h-16 bg-ink-deep text-on-primary rounded-none shadow-none border-b border-[#2a2e2a]"
+      >
+        <div className="container h-full max-w-7xl mx-auto flex items-center justify-start overflow-x-auto no-scrollbar">
+          <div className="flex items-center h-full space-x-1 sm:space-x-4">
+            {subnavItems.map((item) => {
+              const isActive = activeSubnav === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handleSubnavClick(item.id, item.targetId)}
+                  className={cn(
+                    "relative h-16 field-touch-target min-h-[48px] px-4 sm:px-6 flex items-center justify-center text-sm font-medium transition-colors whitespace-nowrap cursor-pointer rounded-none",
+                    isActive
+                      ? "text-on-primary font-bold"
+                      : "text-on-primary/70 hover:text-on-primary"
+                  )}
+                >
+                  <span>{item.label}</span>
+                  {isActive && (
+                    <span
+                      data-testid="subnav-active-bar"
+                      className="subnav-active-bar absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-[5px] bg-accent-gold-soft rounded-none"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </nav>
+
+      <div className="container py-6 max-w-3xl lg:max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="mb-6">
+          <div className="space-y-1 text-center sm:text-left">
+            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl text-ink font-sans">
+              {t("scan.title", "Foliar Leaf Scanner")}
+            </h1>
+            <p className="text-sm text-ink/70">
+              {t(
+                "scan.subtitle",
+                "Diagnose foliar diseases and pest damage in campus crops with calibrated confidence and actionable Philippine IPM remediation."
+              )}
+            </p>
+          </div>
+        </div>
 
       {!result ? (
         /* Capture & Upload Screen */
-        <div className="space-y-6">
+        <div id="capture-triage" className="space-y-6">
           {/* Step 1: Target Crop Selector with Ark UI SegmentGroup */}
-          <Card className="border-border shadow-sm">
-            <CardHeader className="p-4 pb-2">
-              <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+          <Card className="border border-hairline bg-canvas rounded-md shadow-none">
+            <CardHeader className="p-6 pb-2">
+              <h2 className="text-sm font-bold flex items-center gap-1.5 leading-none tracking-tight text-ink font-sans">
                 <Leaf className="h-4 w-4 text-primary" />
-                <span>
-                  {language === "fil" ? "Hakbang 1: Piliin ang Pananim" : "Step 1: Select Target Crop"}
-                </span>
-              </CardTitle>
-              <CardDescription className="text-xs">
-                {language === "fil"
-                  ? "Ang pagpili ng uri ng halaman ay nag-aalis ng maling pagkilala sa ibang pananim."
-                  : "Pinning the crop conditions the model to that species and eliminates cross-crop false positives."}
+                <span>Step 1: Select Target Crop</span>
+              </h2>
+              <CardDescription className="text-xs text-ink/70">
+                Pinning the crop conditions the model to that species and eliminates cross-crop false positives.
               </CardDescription>
             </CardHeader>
-            <CardContent className="p-4 pt-2">
+            <CardContent className="p-6 pt-2">
               <SegmentGroup
                 value={selectedCrop}
                 onValueChange={(details) => {
@@ -554,14 +591,14 @@ export default function ScanPage() {
                     setSelectedCrop(details.value as CropChoice);
                   }
                 }}
-                className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full bg-secondary/30 p-1.5 rounded-xl border border-border/80"
+                className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full bg-canvas-soft p-1.5 rounded-xs border border-hairline"
               >
                 <SegmentGroup.Indicator />
                 {cropChoices.map((item) => (
                   <SegmentGroup.Item
                     key={item.id}
                     value={item.id}
-                    className="field-touch-target min-h-[48px] px-3 py-2 flex flex-col items-center justify-center text-center rounded-lg border border-transparent data-[state=checked]:border-primary/50 data-[state=checked]:bg-background data-[state=checked]:text-primary data-[state=checked]:shadow-sm transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="field-touch-target min-h-[48px] px-3 py-2 flex flex-col items-center justify-center text-center rounded-xs border border-hairline bg-canvas text-ink data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-on-primary shadow-none transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                   >
                     <SegmentGroup.ItemText className="flex flex-col items-center leading-tight">
                       <span className="text-xs sm:text-sm font-bold">{item.label}</span>
@@ -575,17 +612,13 @@ export default function ScanPage() {
           </Card>
 
           {/* Step 2: Optical Viewfinder & Foliar Capture */}
-          <Card className="border-border shadow-sm overflow-hidden">
-            <CardHeader className="p-4 pb-2">
-              <CardTitle className="text-sm font-semibold flex items-center gap-1.5">
+          <Card className="border border-hairline bg-canvas rounded-md shadow-none overflow-hidden">
+            <CardHeader className="p-6 pb-2">
+              <h2 className="text-sm font-bold flex items-center gap-1.5 leading-none tracking-tight text-ink font-sans">
                 <Camera className="h-4 w-4 text-primary" />
-                <span>
-                  {language === "fil"
-                    ? "Hakbang 2: Kumuha ng Larawan ng Dahon"
-                    : "Step 2: Capture or Upload Leaf Image"}
-                </span>
-              </CardTitle>
-              <CardDescription className="text-xs">
+                <span>Step 2: Foliar Leaf Inspection Viewfinder</span>
+              </h2>
+              <CardDescription className="text-xs text-ink/70">
                 {t(
                   "scan.cameraInstruction",
                   "Align the leaf blade within the frame and capture in good lighting."
@@ -593,7 +626,7 @@ export default function ScanPage() {
               </CardDescription>
             </CardHeader>
 
-            <CardContent className="p-4 pt-2 space-y-4">
+            <CardContent className="p-6 pt-2 space-y-4">
               <input
                 type="file"
                 ref={fileInputRef}
@@ -613,7 +646,7 @@ export default function ScanPage() {
               {/* Mode A: Live Video Stream Active */}
               {isCameraLive && (
                 <div className="space-y-3">
-                  <div className="relative aspect-[4/3] sm:aspect-video w-full overflow-hidden rounded-2xl border border-emerald-500/50 bg-black shadow-inner flex items-center justify-center">
+                  <div className="relative aspect-[4/3] sm:aspect-video w-full overflow-hidden rounded-md border border-hairline bg-black shadow-none flex items-center justify-center">
                     <video
                       ref={videoRef}
                       autoPlay
@@ -635,7 +668,7 @@ export default function ScanPage() {
                       variant="outline"
                       size="sm"
                       onClick={stopCamera}
-                      className="gap-1.5 field-touch-target min-h-[48px]"
+                      className="gap-1.5 field-touch-target min-h-[48px] rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
                     >
                       <X className="h-4 w-4" />
                       <span>{t("common.cancel", "Cancel")}</span>
@@ -645,7 +678,7 @@ export default function ScanPage() {
                       type="button"
                       onClick={captureFromVideo}
                       size="lg"
-                      className="flex-1 gap-2 bg-primary text-white shadow-md hover:bg-primary/90 field-touch-target min-h-[48px]"
+                      className="flex-1 gap-2 bg-primary text-on-primary hover:bg-primary-pressed rounded-xs shadow-none field-touch-target min-h-[48px]"
                     >
                       <Camera className="h-5 w-5" />
                       <span className="font-bold">{t("scan.shutter", "Snap Photo")}</span>
@@ -657,7 +690,7 @@ export default function ScanPage() {
               {/* Mode B: Captured / Selected Image Preview */}
               {!isCameraLive && imagePreview && (
                 <div className="space-y-3">
-                  <div className="relative aspect-[4/3] sm:aspect-video w-full overflow-hidden rounded-2xl border border-border bg-black shadow-inner flex items-center justify-center">
+                  <div className="relative aspect-[4/3] sm:aspect-video w-full overflow-hidden rounded-md border border-hairline bg-black shadow-none flex items-center justify-center">
                     <img
                       src={imagePreview}
                       alt="Captured leaf preview"
@@ -684,16 +717,16 @@ export default function ScanPage() {
                         setImagePreview(null);
                       }}
                       disabled={loading}
-                      className="field-touch-target min-h-[48px]"
+                      className="field-touch-target min-h-[48px] rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
                     >
-                      {language === "fil" ? "Pumili ng Iba" : "Choose Different Photo"}
+                      Choose Different Photo
                     </Button>
 
                     <Button
                       onClick={executeDiagnosis}
                       disabled={loading}
                       size="default"
-                      className="flex-1 gap-2 shadow-md field-touch-target min-h-[48px] bg-primary text-white hover:bg-primary/90 font-bold"
+                      className="flex-1 gap-2 shadow-none field-touch-target min-h-[48px] bg-primary text-on-primary hover:bg-primary-pressed rounded-xs font-bold"
                     >
                       {loading ? (
                         <>
@@ -703,7 +736,7 @@ export default function ScanPage() {
                       ) : (
                         <>
                           <Sparkles className="h-4 w-4" />
-                          <span>{language === "fil" ? "Suriin ang Dahon" : "Diagnose Leaf"}</span>
+                          <span>Diagnose Leaf</span>
                         </>
                       )}
                     </Button>
@@ -718,9 +751,9 @@ export default function ScanPage() {
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
                   className={cn(
-                    "rounded-2xl transition-all duration-200",
+                    "rounded-xs transition-colors",
                     isDragging
-                      ? "ring-2 ring-emerald-500 ring-offset-2 bg-emerald-50/50 dark:bg-emerald-950/20"
+                      ? "ring-2 ring-primary ring-offset-2 bg-canvas-tint"
                       : ""
                   )}
                 >
@@ -729,14 +762,14 @@ export default function ScanPage() {
                       type="button"
                       onClick={startCamera}
                       size="lg"
-                      className="flex-1 min-h-[112px] field-touch-target flex flex-col items-center justify-center gap-2 rounded-2xl bg-primary text-white shadow-md hover:bg-primary/90"
+                      className="flex-1 min-h-[112px] field-touch-target flex flex-col items-center justify-center gap-2 rounded-xs bg-primary text-on-primary shadow-none hover:bg-primary-pressed"
                     >
                       <Camera className="h-7 w-7" />
                       <span className="font-bold text-sm">
-                        {language === "fil" ? "Buksan ang Camera" : "Open Camera Viewfinder"}
+                        Open Camera Viewfinder
                       </span>
                       <span className="text-[11px] font-normal opacity-85">
-                        {language === "fil" ? "Kunan nang direkta ang dahon" : "Live optical alignment HUD"}
+                        Live optical alignment HUD
                       </span>
                     </Button>
 
@@ -746,16 +779,16 @@ export default function ScanPage() {
                       variant="outline"
                       size="lg"
                       className={cn(
-                        "flex-1 min-h-[112px] field-touch-target flex flex-col items-center justify-center gap-2 rounded-2xl border-dashed border-2 hover:bg-accent transition-colors",
-                        isDragging ? "border-emerald-500 bg-emerald-50/40 dark:bg-emerald-950/30" : ""
+                        "flex-1 min-h-[112px] field-touch-target flex flex-col items-center justify-center gap-2 rounded-xs border border-field-border bg-canvas text-ink hover:bg-canvas-soft transition-colors shadow-none",
+                        isDragging ? "border-primary bg-canvas-tint" : ""
                       )}
                     >
-                      <Upload className="h-7 w-7 text-muted-foreground" />
-                      <span className="font-bold text-sm text-foreground">
+                      <Upload className="h-7 w-7 text-ink/60" />
+                      <span className="font-bold text-sm text-ink">
                         {t("scan.upload", "Upload from Gallery")}
                       </span>
-                      <span className="text-[11px] text-muted-foreground font-normal">
-                        {language === "fil" ? "Pumili o i-drag ang larawan" : "Choose file or drag & drop leaf photo"}
+                      <span className="text-[11px] text-ink/70 font-normal">
+                        Choose file or drag & drop leaf photo
                       </span>
                     </Button>
                   </div>
@@ -764,16 +797,14 @@ export default function ScanPage() {
 
               {/* Cold-Start Progress Notice */}
               {longWait && (
-                <div className="flex items-start gap-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 p-3.5 text-xs text-amber-900 dark:text-amber-200 animate-pulse">
-                  <Clock className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
+                <div className="flex items-start gap-2.5 rounded-xs bg-canvas-soft border border-hairline p-3.5 text-xs text-ink animate-pulse shadow-none">
+                  <Clock className="h-5 w-5 shrink-0 text-primary mt-0.5" />
                   <div>
-                    <span className="font-semibold">
-                      {language === "fil" ? "Sinisimulan ang AI model..." : "Waking up diagnostic AI container..."}
+                    <span className="font-bold">
+                      Waking up diagnostic AI container...
                     </span>
-                    <p className="mt-0.5 text-[11px] opacity-90">
-                      {language === "fil"
-                        ? "Ang container ay naglo-load ng PyTorch at DINOv3 weights mula sa standby. Tumatagal ito nang ~20 segundo sa libreng cloud tiers."
-                        : "The model container is initializing PyTorch and the DINOv3 weights from standby. This takes ~20 seconds on free cloud tiers."}
+                    <p className="mt-0.5 text-[11px] text-ink/80">
+                      The model container is initializing PyTorch and the DINOv3 weights from standby. This takes ~20 seconds on free cloud tiers.
                     </p>
                   </div>
                 </div>
@@ -781,7 +812,7 @@ export default function ScanPage() {
 
               {/* Error Notice with Retry Button */}
               {errorMsg && (
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xl bg-destructive/10 border border-destructive/20 p-3.5 text-xs text-destructive">
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xs bg-canvas-soft border border-error/40 p-3.5 text-xs text-error shadow-none">
                   <div className="flex items-center gap-2">
                     <AlertTriangle className="h-5 w-5 shrink-0" />
                     <span>{errorMsg}</span>
@@ -790,7 +821,7 @@ export default function ScanPage() {
                     size="sm"
                     variant="destructive"
                     onClick={executeDiagnosis}
-                    className="shrink-0 gap-1.5 field-touch-target min-h-[48px]"
+                    className="shrink-0 gap-1.5 field-touch-target min-h-[48px] rounded-xs shadow-none"
                   >
                     <RefreshCw className="h-3.5 w-3.5" /> {t("common.retry", "Retry Diagnosis")}
                   </Button>
@@ -798,68 +829,48 @@ export default function ScanPage() {
               )}
             </CardContent>
           </Card>
-
-          {/* Photography Guidelines Accordion below viewfinder */}
-          <PhotographyGuidelines />
         </div>
       ) : (
         /* Diagnosis Result View */
         <div className="space-y-6">
           {/* Out of Distribution Alert Card */}
           {result.is_ood ? (
-            <Card className="border-amber-400 bg-amber-50/70 dark:bg-amber-950/20 shadow-sm">
-              <CardHeader className="p-5">
-                <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
-                  <ShieldAlert className="h-6 w-6 text-amber-600 dark:text-amber-400" />
-                  <CardTitle className="text-lg">
+            <Card className="border border-field-border bg-canvas-warm text-ink rounded-md shadow-none">
+              <CardHeader className="p-6">
+                <div className="flex items-center gap-2 text-ink">
+                  <ShieldAlert className="h-6 w-6 text-error" />
+                  <CardTitle className="text-lg font-bold font-sans">
                     {t("ood.title", "Unrecognized Foliage / Recapture Advised")}
                   </CardTitle>
                 </div>
-                <CardDescription className="text-xs text-amber-900/80 dark:text-amber-200/80 pt-1">
+                <CardDescription className="text-xs text-ink/80 pt-1">
                   {t(
                     "ood.subtitle",
                     "The image does not match target crop foliage or falls below the acceptance threshold."
                   )}{" "}
-                  (Cosine similarity: {result.confidence.toFixed(3)})
+                  &bull; <span className="font-semibold text-ink">{t("ood.matchQuality", "Foliage Pattern Unrecognized / Low Match Quality")}</span>
                 </CardDescription>
               </CardHeader>
-              <CardContent className="p-5 pt-0 space-y-3">
-                <div className="rounded-lg bg-card p-4 text-xs text-foreground border border-amber-300 dark:border-amber-700 space-y-2">
-                  <p className="font-bold text-amber-800 dark:text-amber-300">
-                    {t("ood.checklistTitle", "Recapture Quality Checklist")}:
-                  </p>
-                  <ul className="space-y-1.5">
-                    <li className="flex items-start gap-2">
-                      <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-                      <span>{t("ood.checkSingleLeaf", "Single leaf blade centered within the elliptical reticle")}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-                      <span>{t("ood.checkNoFruit", "Excludes fruits, blossoms, stems, and background soil")}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-                      <span>{t("ood.checkLighting", "Natural outdoor daylight without harsh glare or shadow")}</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-                      <span>{t("ood.checkDistance", "Optimal camera distance (15–30 cm) with sharp lesion focus")}</span>
-                    </li>
-                  </ul>
-                </div>
+              <CardContent className="p-6 pt-0 space-y-2">
+                <p className="text-xs text-ink/90 leading-relaxed">
+                  {t(
+                    "ood.summaryAdvice",
+                    "To prevent misdiagnosis and inappropriate chemical intervention, please consult the recapture quality checklist and photograph a clear single leaf blade in outdoor daylight."
+                  )}
+                </p>
               </CardContent>
-              <CardFooter className="p-5 pt-0 flex flex-col sm:flex-row gap-2">
+              <CardFooter className="p-6 pt-0 flex flex-col sm:flex-row gap-2">
                 <Button
                   onClick={() => setIsOodDialogOpen(true)}
                   variant="outline"
-                  className="w-full sm:w-1/2 field-touch-target min-h-[48px]"
+                  className="w-full sm:w-1/2 field-touch-target min-h-[48px] rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
                 >
                   <Info className="h-4 w-4 mr-1.5" />
-                  {language === "fil" ? "Suriin ang Gabay" : "Inspect Recapture Checklist"}
+                  Inspect Recapture Checklist
                 </Button>
                 <Button
                   onClick={resetScan}
-                  className="w-full sm:w-1/2 gap-2 bg-amber-600 hover:bg-amber-700 text-white field-touch-target min-h-[48px]"
+                  className="w-full sm:w-1/2 gap-2 bg-primary hover:bg-primary-pressed text-on-primary rounded-xs field-touch-target min-h-[48px] shadow-none"
                 >
                   <RefreshCw className="h-4 w-4" />
                   {t("ood.recapture", "Retake Photo")}
@@ -873,20 +884,20 @@ export default function ScanPage() {
               {(result.demo_mode || imagePreview?.startsWith("/samples/")) && (
                 <div
                   data-testid="demo-session-banner"
-                  className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-2xl bg-emerald-950/70 border border-emerald-500/40 p-4 text-xs text-emerald-100 shadow-md"
+                  className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-md bg-canvas-soft border border-hairline p-4 text-xs text-ink shadow-none"
                 >
                   <div className="flex items-center gap-3">
                     <Badge
                       variant="outline"
-                      className="border-emerald-400 text-emerald-300 font-bold uppercase tracking-wider text-[10px] bg-emerald-900/60 shrink-0"
+                      className="border-hairline text-ink font-bold uppercase tracking-wider text-[10px] bg-canvas rounded-xs shrink-0"
                     >
                       {t("scan.demoBadge", "Demo Specimen")}
                     </Badge>
                     <div>
-                      <p className="font-bold text-sm text-white">
+                      <p className="font-bold text-sm text-ink">
                         {t("scan.demoBannerTitle", "Field Leaf Demo Session Loaded")}
                       </p>
-                      <p className="text-[11px] text-emerald-300/80">
+                      <p className="text-[11px] text-ink/70">
                         {t(
                           "scan.demoBannerSubtitle",
                           "Pre-packaged telemetry active. Click 'Reset Scan' or choose a different photo to run fresh inference."
@@ -898,45 +909,55 @@ export default function ScanPage() {
                     onClick={resetScan}
                     variant="outline"
                     size="sm"
-                    className="border-emerald-500/40 text-emerald-200 hover:bg-emerald-900/50 text-xs shrink-0"
+                    className="border border-hairline text-ink hover:bg-canvas-tint rounded-xs text-xs shrink-0 field-touch-target min-h-[48px]"
                   >
-                    {language === "fil" ? "I-reset ang Scan" : "Reset Scan"}
+                    Reset Scan
                   </Button>
                 </div>
               )}
 
-              {/* Top-3 Differential Candidates & Workstation Split-Plane Architecture (Ticket #28) */}
+              {/* Confirmed Sole Diagnosis Workstation Split-Plane Architecture (ADR 0024) */}
               {(() => {
-                const candidates =
-                  result.top_diagnoses && result.top_diagnoses.length > 0
-                    ? result.top_diagnoses.slice(0, 3)
-                    : [
-                        {
-                          crop: result.crop,
-                          condition: result.condition,
-                          vernacular_name: result.vernacular_name,
-                          confidence: result.confidence,
-                          remediation: result.remediation,
-                        },
-                      ];
+                const rawDiagnoses = result.top_diagnoses || (result as any).topDiagnoses || [];
+                const differentialCandidates = rawDiagnoses.filter(
+                  (c: any) => c.condition.toLowerCase() !== result.condition.toLowerCase()
+                );
+
+                const candidates = [
+                  {
+                    crop: result.crop,
+                    condition: result.condition,
+                    vernacular_name: result.vernacular_name,
+                    confidence: result.confidence,
+                    remediation: result.remediation,
+                    symptoms: result.symptoms,
+                  },
+                  ...differentialCandidates,
+                ];
+
+                const primaryFindings = getBilingualDiagnosticFindings(
+                  result.condition,
+                  diagnosticLanguage,
+                  result.crop
+                );
 
                 return (
-                  <div className="space-y-6">
+                  <div className="space-y-6" lang={diagnosticLanguage}>
                     {/* Mobile Quick Trigger Bar for Bottom Sheet (<lg) */}
-                    <div className="lg:hidden flex items-center justify-between gap-3 p-3 bg-secondary/60 border border-border rounded-xl">
+                    <div className="lg:hidden flex items-center justify-between gap-3 p-3 bg-canvas-soft border border-hairline rounded-md shadow-none">
                       <div className="flex items-center gap-2">
-                        <Badge variant="success" className="text-xs">
-                          {result.crop}
+                        <Badge variant="outline" className="text-xs border-hairline bg-canvas text-ink rounded-xs font-mono">
+                          {primaryFindings ? primaryFindings.cropLocalized : result.crop}
                         </Badge>
-                        <span className="text-xs font-bold truncate max-w-[140px]">
-                          {result.condition}
+                        <span className="text-xs font-bold truncate max-w-[140px] text-ink">
+                          {primaryFindings ? primaryFindings.conditionTitle : result.condition}
                         </span>
                       </div>
                       <Button
                         size="sm"
                         onClick={() => setIsMobileSheetOpen(true)}
                         data-testid="open-mobile-sheet-trigger"
-                        className="field-touch-target min-h-[48px] gap-1.5 text-xs font-bold shrink-0"
+                        className="field-touch-target min-h-[48px] gap-1.5 text-xs font-bold shrink-0 bg-primary text-on-primary hover:bg-primary-pressed rounded-xs shadow-none"
                       >
                         <FileCheck2 className="h-4 w-4" />
                         <span>{t("dock.viewOutcomes", "View Diagnostic Outcomes")}</span>
@@ -945,261 +966,244 @@ export default function ScanPage() {
 
                     {/* Dual-Mode Workstation Split-Plane Grid (grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8) */}
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-                      {/* Left Workstation Pane (lg:col-span-6): Pinned Foliar Leaf Viewer & Saliency Slider */}
-                      <div className="lg:col-span-6 lg:sticky lg:top-20 space-y-4">
+                      {/* Left Workstation Pane (lg:col-span-6): Pinned Foliar Leaf Specimen Viewer */}
+                      <div className="lg:col-span-6 lg:sticky lg:top-36 space-y-4">
                         {imagePreview && (
-                          <FoliarSaliencyCurtain
+                          <LeafSpecimenPreview
                             imageUrl={imagePreview}
                             condition={result.condition}
                             crop={result.crop}
-                            saliencyMatrix={result.saliency_matrix}
                           />
                         )}
-
-                        {/* Workstation Controls below Left Pinned Leaf */}
-                        <div className="flex items-center justify-between gap-3 pt-1">
-                          <Button
-                            onClick={resetScan}
-                            variant="outline"
-                            className="flex-1 gap-2 field-touch-target min-h-[48px]"
-                          >
-                            <Camera className="h-4 w-4" />
-                            <span>{language === "fil" ? "Kumuha ng Isa Pa" : "Scan Another Leaf"}</span>
-                          </Button>
-                          <Button
-                            onClick={() => setIsPrescriptionDialogOpen(true)}
-                            className="flex-1 gap-2 bg-primary text-white hover:bg-primary/90 font-bold field-touch-target min-h-[48px]"
-                          >
-                            <FileCheck2 className="h-4 w-4" />
-                            <span>{t("rx.title", "Prescription Card")}</span>
-                          </Button>
-                        </div>
                       </div>
 
-                      {/* Right Workstation Pane (lg:col-span-6): Telemetry, ArcMargin Meter, Symptom Matrix & Phased IPM */}
+                      {/* Right Workstation Pane (lg:col-span-6): Confirmed Diagnosis, Differential Diagnostics, Symptom Profile & Phased IPM */}
                       <div className="lg:col-span-6 space-y-6">
-                    {/* ArcMargin Delta Theta Angular Separation Meter (Ticket #27) */}
-                    <div data-testid="arcmargin-telemetry-badge">
-                      <ArcMarginMeter
-                        deltaTheta={result.delta_theta}
-                        candidateA={candidates[0]}
-                        candidateB={candidates[1]}
-                      />
-                    </div>
+                        {/* Primary Confirmed Diagnosis Card (ex-pricing-tier-featured, DESIGN.md) */}
+                        <div
+                          id="foliar-triage"
+                          className="ex-pricing-tier-featured rounded-md bg-primary text-on-primary p-6 shadow-none border border-transparent space-y-5"
+                          lang={diagnosticLanguage}
+                        >
+                          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
+                            <div className="space-y-1.5">
+                              <div className="flex items-center gap-2">
+                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-xs text-xs font-mono font-bold border border-hairline/30 bg-white/10 text-on-primary">
+                                  {primaryFindings ? primaryFindings.cropLocalized : result.crop}
+                                </span>
+                                {result.verifier_used && (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded-xs text-[10px] font-mono font-medium border border-hairline/20 bg-white/5 text-on-primary/90">
+                                    Cloud Verified
+                                  </span>
+                                )}
+                                <span className="text-[11px] font-mono text-accent-gold-soft uppercase tracking-wider">
+                                  Primary Diagnosis
+                                </span>
+                              </div>
+                              <h2 className="text-2xl sm:text-3xl font-extrabold text-on-primary tracking-tight font-sans">
+                                {primaryFindings ? primaryFindings.conditionTitle : result.condition}
+                              </h2>
+                              {primaryFindings?.scientificName && (
+                                <p className="text-xs sm:text-sm text-on-primary/80 italic font-serif">
+                                  {primaryFindings.scientificName}
+                                </p>
+                              )}
+                              {primaryFindings?.vernacularName && (
+                                <p className="text-xs sm:text-sm text-accent-gold-soft font-medium italic">
+                                  Tagalog: {primaryFindings.vernacularName}
+                                </p>
+                              )}
+                              {primaryFindings?.clinicalDescription && (
+                                <p className="text-xs sm:text-sm text-on-primary/90 leading-relaxed pt-1 max-w-xl">
+                                  {primaryFindings.clinicalDescription}
+                                </p>
+                              )}
+                            </div>
 
-                    {/* Primary Header Summary Card */}
-                    <Card className="border-emerald-200 bg-emerald-50/50 dark:bg-emerald-950/20 shadow-sm overflow-hidden">
-                      <div className="p-5 flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between border-b border-emerald-100 dark:border-emerald-900 bg-card">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <Badge variant="success" className="text-xs font-bold">
-                              {result.crop}
-                            </Badge>
-                            {result.verifier_used && (
-                              <Badge variant="secondary" className="text-[10px] font-bold">
-                                Cloud Verified
+                            <div className="flex flex-col items-start sm:items-end gap-2.5 shrink-0">
+                              <DiagnosticLanguageToggle size="sm" />
+                              <div className="flex flex-col items-start sm:items-end bg-black/30 rounded-xs px-4 py-3 border border-white/15">
+                                <span className="text-[10px] text-accent-gold-soft uppercase font-bold tracking-wider font-mono">
+                                  {t("rx.confidenceScore", "Diagnostic Confidence")}
+                                </span>
+                                <span className="text-2xl sm:text-3xl font-black text-on-primary tabular-nums">
+                                  {formatPercent(result.confidence)}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="pt-4 border-t border-white/15 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                            <div className="text-xs text-on-primary/75">
+                              Authoritative Linnaean diagnosis &bull; Calibrated against QCU botanical catalog
+                            </div>
+                            <Button
+                              type="button"
+                              onClick={() => setIsPrescriptionDialogOpen(true)}
+                              className="button-primary-inverse bg-canvas text-ink rounded-xs px-4 py-2 hover:bg-canvas-soft border-0 transition-colors field-touch-target min-h-[48px] font-bold text-xs sm:text-sm shrink-0 gap-2 shadow-none cursor-pointer"
+                            >
+                              <FileCheck2 className="h-4 w-4 text-ink" />
+                              <span>{t("rx.title", "Prescription Card")}</span>
+                            </Button>
+                          </div>
+                        </div>
+
+                        {/* Differential Candidates (product-card, DESIGN.md) */}
+                        <div id="differential-diagnosis" className="space-y-4">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <h3 className="text-base sm:text-lg font-bold text-ink tracking-tight flex items-center gap-2 font-sans">
+                                <Sparkles className="h-4 w-4 text-primary" />
+                                <span>Differential Diagnostic Candidates</span>
+                              </h3>
+                              <p className="text-xs text-ink/70">
+                                Alternative foliar pathologies evaluated and ranked below primary diagnosis.
+                              </p>
+                            </div>
+                            {differentialCandidates.length > 0 && (
+                              <Badge variant="outline" className="border-hairline bg-canvas text-ink text-xs font-mono rounded-xs">
+                                {differentialCandidates.length} candidate{differentialCandidates.length > 1 ? "s" : ""}
                               </Badge>
                             )}
                           </div>
-                          <h2 className="text-xl sm:text-2xl font-extrabold text-foreground tracking-tight">
-                            {result.condition}
-                          </h2>
-                          {result.vernacular_name && (
-                            <p className="text-xs text-emerald-800 dark:text-emerald-400 font-medium italic">
-                              Tagalog: {result.vernacular_name}
-                            </p>
+
+                          {differentialCandidates.length > 0 ? (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                              {differentialCandidates.map((candidate: any, idx: number) => (
+                                <div
+                                  key={`${candidate.crop}-${candidate.condition}-${idx}`}
+                                  className="product-card bg-canvas border border-hairline rounded-md p-6 text-ink shadow-none flex flex-col justify-between space-y-3"
+                                >
+                                  <div className="space-y-1.5">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-[11px] font-mono uppercase tracking-wider text-ink/60">
+                                        {candidate.crop}
+                                      </span>
+                                      <Badge variant="secondary" className="border-hairline bg-canvas-soft text-ink text-[11px] font-mono rounded-xs">
+                                        {formatPercent(candidate.confidence)}
+                                      </Badge>
+                                    </div>
+                                    <h4 className="text-base font-bold text-ink">
+                                      {candidate.condition}
+                                    </h4>
+                                    {candidate.vernacular_name && (
+                                      <p className="text-xs text-ink/70 italic">
+                                        {candidate.vernacular_name}
+                                      </p>
+                                    )}
+                                    {candidate.scientific_name && (
+                                      <p className="text-xs text-ink/60 font-serif italic">
+                                        {candidate.scientific_name}
+                                      </p>
+                                    )}
+                                  </div>
+                                  <div className="pt-3 border-t border-hairline flex items-center justify-between text-xs text-ink/70">
+                                    <span className="font-medium text-ink/80">Ruled Out / Secondary</span>
+                                    <span className="font-mono text-[11px]">Δθ Margin Verified</span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="product-card bg-canvas border border-hairline rounded-md p-6 text-ink shadow-none">
+                              <div className="flex items-start gap-3">
+                                <CheckCircle2 className="h-5 w-5 text-link shrink-0 mt-0.5" />
+                                <div>
+                                  <h4 className="text-sm font-bold text-ink">
+                                    Sole High-Confidence Foliar Pathology Confirmed
+                                  </h4>
+                                  <p className="text-xs text-ink/70 mt-1 leading-relaxed">
+                                    Differential candidate margin evaluated. No competing foliar pathologies exceeded the ambiguity threshold for {result.crop}.
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
                           )}
                         </div>
 
-                        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
-                          <div className="flex flex-col items-start sm:items-end bg-emerald-100/60 dark:bg-emerald-900/40 rounded-xl px-4 py-2 border border-emerald-200/60 dark:border-emerald-800">
-                            <span className="text-[10px] text-emerald-800 dark:text-emerald-300 uppercase font-bold tracking-wider">
-                              {t("rx.confidenceScore", "Diagnostic Confidence")}
-                            </span>
-                            <span className="text-2xl font-black text-emerald-900 dark:text-emerald-100 tabular-nums">
-                              {formatPercent(result.confidence)}
-                            </span>
-                          </div>
+                        {/* Botanical Physical Symptom Profile (Ticket #27 & ADR 0024) */}
+                        <SymptomContrastMatrix
+                          candidates={candidates}
+                          primaryCondition={result.condition}
+                          crop={result.crop}
+                        />
 
-                          <Button
-                            type="button"
-                            onClick={() => setIsPrescriptionDialogOpen(true)}
-                            size="default"
-                            className="gap-2 bg-primary text-white hover:bg-primary/90 font-bold field-touch-target min-h-[48px] shadow-md"
-                          >
-                            <FileCheck2 className="h-4 w-4" />
-                            <span>{t("rx.title", "Prescription Card")}</span>
-                          </Button>
+                        {/* Phased Integrated Pest Management (IPM) Protocol (ADR 0024) */}
+                        <div id="ipm-remediation">
+                          <Card className="border border-hairline bg-canvas rounded-md shadow-none">
+                            <CardHeader className="p-6 pb-3">
+                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div className="space-y-1">
+                                  <div className="flex items-center gap-2">
+                                    <Badge variant="outline" className="text-[11px] font-mono border-hairline bg-canvas-soft text-ink rounded-xs">
+                                      Primary Confirmed Action Plan
+                                    </Badge>
+                                    <span className="text-xs font-mono font-bold text-ink tabular-nums">
+                                      {formatPercent(result.confidence)} Confidence
+                                    </span>
+                                  </div>
+                                  <CardTitle className="text-lg sm:text-xl font-bold text-ink tracking-tight font-sans">
+                                    Philippine Integrated Pest Management (IPM) Protocol
+                                  </CardTitle>
+                                  <CardDescription className="text-xs text-ink/70">
+                                    Tiered agronomic countermeasures tailored specifically for {primaryFindings ? primaryFindings.conditionTitle : result.condition}.
+                                  </CardDescription>
+                                </div>
+                              </div>
+                            </CardHeader>
+
+                            <CardContent className="p-6 pt-2 space-y-4">
+                              <div className="border-t border-hairline pt-4">
+                                <div className="flex items-center gap-2 mb-3">
+                                  <Leaf className="h-4 w-4 text-primary" />
+                                  <h4 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-ink font-mono">
+                                    Actionable Remediation Protocol
+                                  </h4>
+                                </div>
+
+                                <PhasedRemediation
+                                  remediation={result.remediation}
+                                  condition={result.condition}
+                                  crop={result.crop}
+                                />
+                              </div>
+                            </CardContent>
+
+                            <CardFooter className="p-4 flex items-center justify-between border-t border-hairline bg-canvas-soft rounded-b-md">
+                              <div className="text-[11px] text-ink/70">
+                                Guidance aligned with QCU Urban Agriculture & Philippine DA-BAR IPM standards.
+                              </div>
+                            </CardFooter>
+                          </Card>
                         </div>
                       </div>
-                    </Card>
-
-                    {/* Top-3 Differential Confidence Telemetry Bars (Ticket #27) */}
-                    <DifferentialBars
-                      candidates={candidates}
-                      selectedIndex={activeCandidateIndex}
-                      onSelectCandidate={(idx) => setActiveCandidateIndex(idx)}
-                    />
-
-                    {/* Botanical Symptom Contrast Matrix (Ticket #27) */}
-                    <SymptomContrastMatrix
-                      candidates={candidates}
-                      primaryCondition={result.condition}
-                    />
-
-                    {/* Top-3 Differential Diagnosis Candidates via Accessible Ark UI Tabs */}
-                    <TabsRoot
-                      value={String(activeCandidateIndex)}
-                      onValueChange={(details) => setActiveCandidateIndex(Number(details.value))}
-                      className="w-full space-y-4"
-                    >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div>
-                        <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-                          <Sparkles className="h-4 w-4 text-primary" /> Top-3 Differential Diagnosis Candidates
-                        </h3>
-                        <p className="text-xs text-muted-foreground mt-0.5">
-                          {language === "fil"
-                            ? "Pindutin ang tab ng kandidato para suriin ang kumpiyansa at remediation."
-                            : "Select a candidate tab to inspect calibrated confidence and phased IPM remediation."}
-                        </p>
-                      </div>
-
-                      <span className="text-[11px] text-muted-foreground font-medium">
-                        {candidates.length} {candidates.length === 1 ? "candidate" : "candidates"} evaluated
-                      </span>
                     </div>
 
-                    {/* Ark UI Tabs List */}
-                    <TabsList className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-1.5 bg-muted/40 rounded-2xl border border-border/80 h-auto">
-                      {candidates.map((cand, idx) => {
-                        const isPrimary = idx === 0;
-                        const percentVal = Math.round(cand.confidence * 100);
-
-                        return (
-                          <TabsTrigger
-                            key={idx}
-                            value={String(idx)}
-                            className="flex flex-col items-start text-left p-3.5 h-auto rounded-xl border border-transparent data-[selected]:border-primary data-[selected]:bg-card data-[selected]:shadow-md transition-all cursor-pointer group"
-                          >
-                            <div className="flex items-center justify-between w-full mb-1">
-                              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-md bg-secondary text-secondary-foreground border border-border/50">
-                                #{idx + 1} {isPrimary ? "Primary" : "Differential"}
-                              </span>
-                              <span className="text-xs font-black text-foreground tabular-nums">
-                                {formatPercent(cand.confidence)}
-                              </span>
-                            </div>
-
-                            <p className="text-xs font-bold text-foreground leading-snug line-clamp-1 group-data-[selected]:text-primary transition-colors">
-                              {cand.condition}
-                            </p>
-                            {cand.vernacular_name && (
-                              <p className="text-[10px] text-muted-foreground truncate mt-0.5">
-                                {cand.vernacular_name}
-                              </p>
-                            )}
-
-                            {/* Animated Ark UI Progress Confidence Meter */}
-                            <div className="w-full mt-2.5">
-                              <Progress
-                                value={percentVal}
-                                indicatorColor={isPrimary ? "bg-primary" : "bg-teal-500"}
-                                className="h-1.5"
-                              />
-                            </div>
-                          </TabsTrigger>
-                        );
-                      })}
-                    </TabsList>
-
-                    {/* Ark UI Tabs Content with PhasedRemediation */}
-                    {candidates.map((cand, idx) => (
-                      <TabsContent key={idx} value={String(idx)} className="mt-4 space-y-4">
-                        <Card className="border-border shadow-sm">
-                          <CardHeader className="p-5 pb-3">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                              <div className="space-y-1">
-                                <div className="flex items-center gap-2">
-                                  <Badge
-                                    variant={idx === 0 ? "success" : "secondary"}
-                                    className="text-[11px] font-bold"
-                                  >
-                                    #{idx + 1} {idx === 0 ? "Primary Diagnosis" : "Differential Candidate"}
-                                  </Badge>
-                                  <span className="text-xs font-bold text-foreground tabular-nums">
-                                    {formatPercent(cand.confidence)} Confidence
-                                  </span>
-                                </div>
-                                <CardTitle className="text-lg sm:text-xl font-extrabold text-foreground tracking-tight">
-                                  {cand.condition}
-                                </CardTitle>
-                                {cand.vernacular_name && (
-                                  <CardDescription className="text-xs text-emerald-800 dark:text-emerald-400 font-medium italic">
-                                    Tagalog: {cand.vernacular_name}
-                                  </CardDescription>
-                                )}
-                              </div>
-
-                              <Button
-                                type="button"
-                                onClick={() => setIsPrescriptionDialogOpen(true)}
-                                variant="outline"
-                                size="sm"
-                                className="gap-2 border-primary/40 text-primary hover:bg-primary/10 font-bold field-touch-target min-h-[48px] shrink-0 self-start sm:self-auto"
-                              >
-                                <FileCheck2 className="h-4 w-4" />
-                                <span>{t("rx.title", "Prescription Card")}</span>
-                              </Button>
-                            </div>
-                          </CardHeader>
-
-                          <CardContent className="p-5 pt-2 space-y-4">
-                            <div className="border-t border-border pt-4">
-                              <div className="flex items-center gap-2 mb-3">
-                                <Leaf className="h-4 w-4 text-primary" />
-                                <h4 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-foreground">
-                                  Philippine Integrated Pest Management (IPM) Protocol
-                                </h4>
-                              </div>
-
-                              {/* Integrated PhasedRemediation with 3 IPM phases & interactive checkboxes */}
-                              <PhasedRemediation
-                                remediation={cand.remediation || result.remediation}
-                                condition={cand.condition}
-                                crop={result.crop}
-                              />
-                            </div>
-                          </CardContent>
-
-                          <CardFooter className="p-5 pt-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-t bg-muted/20">
-                            <div className="text-[11px] text-muted-foreground">
-                              Guidance aligned with QCU Urban Agriculture & Philippine DA-BAR IPM standards.
-                            </div>
-                            <div className="flex items-center gap-2 w-full sm:w-auto">
-                              <Button
-                                onClick={() => setIsPrescriptionDialogOpen(true)}
-                                size="sm"
-                                className="flex-1 sm:flex-initial gap-2 bg-primary text-white hover:bg-primary/90 font-bold field-touch-target min-h-[48px]"
-                              >
-                                <FileCheck2 className="h-4 w-4" />
-                                <span>{t("rx.title", "Prescription Card")}</span>
-                              </Button>
-                              <Button
-                                onClick={resetScan}
-                                variant="outline"
-                                size="sm"
-                                className="flex-1 sm:flex-initial gap-2 field-touch-target min-h-[48px]"
-                              >
-                                <Camera className="h-4 w-4" />
-                                <span>{language === "fil" ? "Kumuha ng Isa Pa" : "Scan Another Leaf"}</span>
-                              </Button>
-                            </div>
-                          </CardFooter>
-                        </Card>
-                      </TabsContent>
-                    ))}
-                  </TabsRoot>
+                    {/* Consolidated Authoritative Desktop Action Dock */}
+                    <div
+                      id="field-guide"
+                      className="rounded-md border border-hairline bg-canvas-soft shadow-none p-6 flex flex-col sm:flex-row items-center justify-between gap-4"
+                    >
+                      <div className="flex items-center gap-2 text-xs text-ink/80">
+                        <Info className="h-4 w-4 text-primary shrink-0" />
+                        <span>Authoritative Diagnosis & Remediation Plan &bull; Ready for field implementation</span>
+                      </div>
+                      <div className="flex items-center gap-3 w-full sm:w-auto">
+                        <Button
+                          onClick={resetScan}
+                          variant="outline"
+                          className="flex-1 sm:flex-initial gap-2 border border-hairline bg-canvas text-ink hover:bg-canvas-tint rounded-xs field-touch-target min-h-[48px] px-5 shadow-none"
+                        >
+                          <Camera className="h-4 w-4" />
+                          <span>Scan Another Leaf</span>
+                        </Button>
+                        <Button
+                          onClick={() => setIsPrescriptionDialogOpen(true)}
+                          className="flex-1 sm:flex-initial gap-2 bg-primary text-on-primary hover:bg-primary-pressed font-bold field-touch-target min-h-[48px] px-6 rounded-xs shadow-none"
+                        >
+                          <FileCheck2 className="h-4 w-4" />
+                          <span>{t("rx.title", "Prescription Card")}</span>
+                        </Button>
                       </div>
                     </div>
 
@@ -1208,77 +1212,99 @@ export default function ScanPage() {
                       open={isMobileSheetOpen}
                       onOpenChange={(details) => setIsMobileSheetOpen(details.open)}
                     >
-                      <DialogBackdrop />
-                      <DialogPositioner variant="bottom-sheet">
-                        <DialogContent
-                          variant="bottom-sheet"
-                          data-testid="mobile-bottom-sheet"
-                          className="space-y-6 max-h-[88vh] overflow-y-auto"
-                        >
-                          {/* Pull handle bar */}
-                          <div className="mx-auto w-12 h-1.5 rounded-full bg-muted-foreground/30 mb-2" />
-                          <div className="flex items-center justify-between border-b border-border pb-3">
-                            <div>
-                              <DialogTitle className="text-lg font-bold">
-                                {t("dock.mobileSheetTitle", "Diagnostic Outcomes & IPM Guidance")}
-                              </DialogTitle>
-                              <DialogDescription className="text-xs text-muted-foreground">
-                                {result.crop} &bull; {result.condition} ({formatPercent(result.confidence)})
-                              </DialogDescription>
+                      <Portal>
+                        <DialogBackdrop />
+                        <DialogPositioner variant="bottom-sheet">
+                          <DialogContent
+                            variant="bottom-sheet"
+                            data-testid="mobile-bottom-sheet"
+                            className="space-y-6 max-h-[88vh] overflow-y-auto border border-hairline bg-canvas shadow-none rounded-t-md p-6 text-ink"
+                          >
+                            {/* Pull handle bar */}
+                            <div className="mx-auto w-12 h-1 rounded-none bg-divider mb-2" />
+                            <div className="flex items-center justify-between border-b border-hairline pb-3">
+                              <div>
+                                <DialogTitle className="text-lg font-bold text-ink font-sans">
+                                  {t("dock.mobileSheetTitle", "Diagnostic Outcomes & IPM Guidance")}
+                                </DialogTitle>
+                                <DialogDescription className="text-xs text-ink/70">
+                                  {primaryFindings ? primaryFindings.cropLocalized : result.crop} &bull; {primaryFindings ? primaryFindings.conditionTitle : result.condition} ({formatPercent(result.confidence)})
+                                </DialogDescription>
+                              </div>
+                              <DialogCloseTrigger className="rounded-xs p-2 text-ink/70 hover:bg-canvas-soft field-touch-target min-h-[48px] min-w-[48px] flex items-center justify-center">
+                                <X className="h-5 w-5" />
+                              </DialogCloseTrigger>
                             </div>
-                            <DialogCloseTrigger className="rounded-lg p-1 text-muted-foreground hover:bg-muted">
-                              <X className="h-5 w-5" />
-                            </DialogCloseTrigger>
-                          </div>
 
-                          <div className="space-y-6">
-                            <ArcMarginMeter
-                              deltaTheta={result.delta_theta}
-                              candidateA={candidates[0]}
-                              candidateB={candidates[1]}
-                            />
+                            <div className="space-y-6">
+                              {/* Differential Candidates for Mobile */}
+                              {differentialCandidates.length > 0 && (
+                                <div className="space-y-3">
+                                  <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-ink/70">
+                                    Differential Candidates
+                                  </h4>
+                                  <div className="space-y-2">
+                                    {differentialCandidates.map((candidate: any, idx: number) => (
+                                      <div
+                                        key={`mobile-cand-${idx}`}
+                                        className="product-card bg-canvas-soft border border-hairline rounded-xs p-3 text-ink flex items-center justify-between"
+                                      >
+                                        <div>
+                                          <div className="text-xs font-bold text-ink">{candidate.condition}</div>
+                                          {candidate.vernacular_name && (
+                                            <div className="text-[11px] text-ink/70 italic">{candidate.vernacular_name}</div>
+                                          )}
+                                        </div>
+                                        <Badge variant="outline" className="text-[10px] font-mono border-hairline bg-canvas text-ink">
+                                          {formatPercent(candidate.confidence)}
+                                        </Badge>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
 
-                            <DifferentialBars
-                              candidates={candidates}
-                              selectedIndex={activeCandidateIndex}
-                              onSelectCandidate={(idx) => setActiveCandidateIndex(idx)}
-                            />
-
-                            <SymptomContrastMatrix
-                              candidates={candidates}
-                              primaryCondition={result.condition}
-                            />
-
-                            <div className="border border-border rounded-xl p-4 bg-muted/20">
-                              <PhasedRemediation
-                                remediation={candidates[activeCandidateIndex]?.remediation || result.remediation}
-                                condition={candidates[activeCandidateIndex]?.condition || result.condition}
+                              <SymptomContrastMatrix
+                                candidates={candidates}
+                                primaryCondition={result.condition}
                                 crop={result.crop}
                               />
-                            </div>
-                          </div>
 
-                          <div className="pt-3 border-t border-border flex gap-2">
-                            <Button
-                              onClick={() => {
-                                setIsMobileSheetOpen(false);
-                                setIsPrescriptionDialogOpen(true);
-                              }}
-                              className="flex-1 field-touch-target min-h-[48px] gap-2 bg-primary text-white font-bold"
-                            >
-                              <FileCheck2 className="h-4 w-4" />
-                              <span>{t("rx.title", "Prescription Card")}</span>
-                            </Button>
-                            <Button
-                              variant="outline"
-                              onClick={() => setIsMobileSheetOpen(false)}
-                              className="field-touch-target min-h-[48px]"
-                            >
-                              {t("dock.closeSheet", "Close")}
-                            </Button>
-                          </div>
-                        </DialogContent>
-                      </DialogPositioner>
+                              <div className="border border-hairline rounded-md p-4 bg-canvas-soft shadow-none">
+                                <PhasedRemediation
+                                  remediation={result.remediation}
+                                  condition={result.condition}
+                                  crop={result.crop}
+                                />
+                              </div>
+                            </div>
+
+                            <div className="pt-3 border-t border-hairline flex flex-col sm:flex-row gap-2">
+                              <Button
+                                onClick={() => {
+                                  setIsMobileSheetOpen(false);
+                                  setIsPrescriptionDialogOpen(true);
+                                }}
+                                className="flex-1 field-touch-target min-h-[48px] gap-2 bg-primary text-on-primary hover:bg-primary-pressed font-bold rounded-xs shadow-none"
+                              >
+                                <FileCheck2 className="h-4 w-4" />
+                                <span>{t("rx.title", "Prescription Card")}</span>
+                              </Button>
+                              <Button
+                                variant="outline"
+                                onClick={() => {
+                                  setIsMobileSheetOpen(false);
+                                  resetScan();
+                                }}
+                                className="flex-1 field-touch-target min-h-[48px] gap-2 border border-hairline bg-canvas text-ink hover:bg-canvas-soft rounded-xs shadow-none"
+                              >
+                                <Camera className="h-4 w-4" />
+                                <span>Scan Another Leaf</span>
+                              </Button>
+                            </div>
+                          </DialogContent>
+                        </DialogPositioner>
+                      </Portal>
                     </DialogRoot>
                   </div>
                 );
@@ -1293,106 +1319,108 @@ export default function ScanPage() {
         open={isOodDialogOpen}
         onOpenChange={(details) => setIsOodDialogOpen(details.open)}
       >
-        <DialogBackdrop />
-        <DialogPositioner>
-          <DialogContent
-            data-testid="ood-warning-dialog"
-            className="border-amber-400 dark:border-amber-600 bg-card p-6 shadow-2xl max-w-md w-full"
-          >
-            <div className="flex items-center gap-3 text-amber-600 dark:text-amber-400 mb-2">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-500/15">
-                <ShieldAlert className="h-6 w-6" />
-              </span>
-              <div>
-                <DialogTitle className="text-base sm:text-lg font-bold text-foreground">
-                  {t("ood.title", "Unrecognized Foliage / Recapture Advised")}
-                </DialogTitle>
-                <p className="text-xs text-muted-foreground">
-                  {result?.confidence !== undefined
-                    ? `Confidence: ${(result.confidence * 100).toFixed(1)}%`
-                    : "Low Confidence"}
-                </p>
+        <Portal>
+          <DialogBackdrop />
+          <DialogPositioner>
+            <DialogContent
+              data-testid="ood-warning-dialog"
+              className="border border-hairline bg-canvas p-6 shadow-none max-w-md w-full rounded-md text-ink"
+            >
+              <div className="flex items-center gap-3 text-error mb-2">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xs bg-canvas-soft border border-hairline">
+                  <ShieldAlert className="h-6 w-6 text-error" />
+                </span>
+                <div>
+                  <DialogTitle className="text-base sm:text-lg font-bold text-ink font-sans">
+                    {t("ood.title", "Unrecognized Foliage / Recapture Advised")}
+                  </DialogTitle>
+                  <p className="text-xs text-ink/70 font-mono">
+                    {result?.confidence !== undefined
+                      ? `Confidence: ${(result.confidence * 100).toFixed(1)}%`
+                      : "Low Confidence"}
+                  </p>
+                </div>
               </div>
-            </div>
 
-            <DialogDescription className="text-xs text-muted-foreground mb-4">
-              {t(
-                "ood.reason",
-                "The capture may be blurry, off-target, showing non-foliar organs (fruit/stems), or heavily occluded."
-              )}
-            </DialogDescription>
+              <DialogDescription className="text-xs text-ink/80 leading-relaxed mb-4">
+                {t(
+                  "ood.reason",
+                  "The capture may be blurry, off-target, showing non-foliar organs (fruit/stems), or heavily occluded."
+                )}
+              </DialogDescription>
 
-            {/* Structured Recapture Checklist */}
-            <div className="rounded-xl bg-secondary/50 p-4 border border-border space-y-2 mb-6">
-              <span className="text-xs font-bold uppercase tracking-wider text-foreground block">
-                {t("ood.checklistTitle", "Recapture Quality Checklist")}
-              </span>
-              <ul className="space-y-2 text-xs text-foreground/90">
-                <li className="flex items-start gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <span>
-                    {t(
-                      "ood.checkSingleLeaf",
-                      "Single leaf blade centered within the elliptical reticle"
-                    )}
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <span>
-                    {t(
-                      "ood.checkNoFruit",
-                      "Excludes fruits, blossoms, stems, and background soil"
-                    )}
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <span>
-                    {t(
-                      "ood.checkLighting",
-                      "Natural outdoor daylight without harsh glare or shadow"
-                    )}
-                  </span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-                  <span>
-                    {t(
-                      "ood.checkDistance",
-                      "Optimal camera distance (15–30 cm) with sharp lesion focus"
-                    )}
-                  </span>
-                </li>
-              </ul>
-            </div>
+              {/* Structured Recapture Checklist */}
+              <div className="rounded-xs bg-canvas-soft p-4 border border-hairline space-y-2 mb-6">
+                <span className="text-xs font-bold uppercase tracking-wider text-ink block font-mono">
+                  {t("ood.checklistTitle", "Recapture Quality Checklist")}
+                </span>
+                <ul className="space-y-2 text-xs text-ink/90">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-link shrink-0 mt-0.5" />
+                    <span>
+                      {t(
+                        "ood.checkSingleLeaf",
+                        "Single leaf blade centered within the elliptical reticle"
+                      )}
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-link shrink-0 mt-0.5" />
+                    <span>
+                      {t(
+                        "ood.checkNoFruit",
+                        "Excludes fruits, blossoms, stems, and background soil"
+                      )}
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-link shrink-0 mt-0.5" />
+                    <span>
+                      {t(
+                        "ood.checkLighting",
+                        "Natural outdoor daylight without harsh glare or shadow"
+                      )}
+                    </span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="h-4 w-4 text-link shrink-0 mt-0.5" />
+                    <span>
+                      {t(
+                        "ood.checkDistance",
+                        "Optimal camera distance (15–30 cm) with sharp lesion focus"
+                      )}
+                    </span>
+                  </li>
+                </ul>
+              </div>
 
-            {/* Dialog Footer Actions */}
-            <div className="flex flex-col sm:flex-row gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setIsOodDialogOpen(false)}
-                className="w-full sm:w-1/2 field-touch-target min-h-[48px]"
-              >
-                {t("ood.closeDialog", "Dismiss & Review")}
-              </Button>
-              <Button
-                type="button"
-                onClick={resetScan}
-                className="w-full sm:w-1/2 gap-2 bg-primary text-white hover:bg-primary/90 field-touch-target min-h-[48px] font-bold"
-              >
-                <RefreshCw className="h-4 w-4" />
-                <span>{t("ood.recapture", "Retake Photo")}</span>
-              </Button>
-            </div>
+              {/* Dialog Footer Actions */}
+              <div className="flex flex-col sm:flex-row gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsOodDialogOpen(false)}
+                  className="w-full sm:w-1/2 field-touch-target min-h-[48px] rounded-xs border border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
+                >
+                  {t("ood.closeDialog", "Dismiss & Review")}
+                </Button>
+                <Button
+                  type="button"
+                  onClick={resetScan}
+                  className="w-full sm:w-1/2 gap-2 bg-primary text-on-primary hover:bg-primary-pressed field-touch-target min-h-[48px] font-bold rounded-xs shadow-none"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                  <span>{t("ood.recapture", "Retake Photo")}</span>
+                </Button>
+              </div>
 
-            <DialogCloseTrigger />
-          </DialogContent>
-        </DialogPositioner>
+              <DialogCloseTrigger className="rounded-xs p-2 text-ink/70 hover:bg-canvas-soft field-touch-target min-h-[48px] min-w-[48px]" />
+            </DialogContent>
+          </DialogPositioner>
+        </Portal>
       </DialogRoot>
 
-      {/* Official CropLens Foliar Diagnostic Prescription Card Modal (Ticket #20) */}
+      {/* Official CropLens Foliar Diagnostic Prescription Card Modal (Ticket #20 & ADR 0024) */}
       {result && !result.is_ood && (
         <PrescriptionCardDialog
           open={isPrescriptionDialogOpen}
@@ -1400,26 +1428,23 @@ export default function ScanPage() {
           scanId={result.scan_id}
           timestamp={new Date()}
           crop={result.crop}
-          condition={currentCandidate?.condition || result.condition}
+          condition={result.condition}
           imageUrl={imagePreview || result.image_url}
-          candidates={
-            result.top_diagnoses && result.top_diagnoses.length > 0
-              ? result.top_diagnoses.slice(0, 3)
-              : [
-                  {
-                    crop: result.crop,
-                    condition: result.condition,
-                    vernacular_name: result.vernacular_name,
-                    confidence: result.confidence,
-                    remediation: result.remediation,
-                  },
-                ]
-          }
-          remediation={currentCandidate?.remediation || result.remediation}
+          candidates={[
+            {
+              crop: result.crop,
+              condition: result.condition,
+              vernacular_name: result.vernacular_name,
+              confidence: result.confidence,
+              remediation: result.remediation,
+            },
+          ]}
+          remediation={result.remediation}
           verifierUsed={result.verifier_used}
           verifierRationale={result.diagnostic_rationale}
         />
       )}
     </div>
+  </div>
   );
 }

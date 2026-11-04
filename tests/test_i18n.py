@@ -31,9 +31,10 @@ def i18n_source():
     return path.read_text(encoding="utf-8")
 
 
-def test_i18n_100_percent_key_parity(i18n_source):
+def test_i18n_scoped_key_contracts(i18n_source):
     """
-    Ticket #17: Contract test verifying 100% key parity between en and fil dictionaries.
+    ADR 0025: Contract test verifying scoped diagnostic vernacular localization.
+    fil dictionary must only contain diagnostic/remediation keys; shell keys default to en.
     """
     en_dict = parse_typescript_object(i18n_source, "en")
     fil_dict = parse_typescript_object(i18n_source, "fil")
@@ -44,12 +45,19 @@ def test_i18n_100_percent_key_parity(i18n_source):
     assert len(en_keys) > 0, "English dictionary must not be empty"
     assert len(fil_keys) > 0, "Filipino dictionary must not be empty"
 
-    missing_in_fil = en_keys - fil_keys
     extra_in_fil = fil_keys - en_keys
-
-    assert missing_in_fil == set(), f"Keys missing in Filipino dictionary: {missing_in_fil}"
     assert extra_in_fil == set(), f"Keys in Filipino dictionary not in English: {extra_in_fil}"
-    assert en_keys == fil_keys, "en and fil dictionaries must have exact 100% key parity"
+
+    # Verify shell keys are absent from fil
+    prohibited_in_fil = [
+        k for k in fil_keys
+        if k.startswith("nav.")
+        or k.startswith("auth.")
+        or k.startswith("admin.")
+        or k.startswith("guidelines.")
+        or k.startswith("home.")
+    ]
+    assert prohibited_in_fil == [], f"Non-diagnostic shell keys found in fil: {prohibited_in_fil}"
 
 
 def test_i18n_required_navigation_keys(i18n_source):

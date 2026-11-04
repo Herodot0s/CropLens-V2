@@ -36,13 +36,6 @@ def reticle_source() -> str:
 
 
 @pytest.fixture(scope="module")
-def guidelines_source() -> str:
-    path = Path("web/src/components/photography-guidelines.tsx")
-    assert path.exists(), f"photography-guidelines.tsx missing at {path}"
-    return path.read_text(encoding="utf-8")
-
-
-@pytest.fixture(scope="module")
 def scan_page_source() -> str:
     path = Path("web/src/app/scan/page.tsx")
     assert path.exists(), f"scan/page.tsx missing at {path}"
@@ -136,60 +129,7 @@ def test_foliar_reticle_animated_scanline_and_botanical_styling(reticle_source: 
 
 
 # =========================================================================
-# 2. Photography Guidelines Accordion Contract Tests
-# =========================================================================
-
-def test_photography_guidelines_file_and_client_directive(guidelines_source: str):
-    """PhotographyGuidelines must be a client component."""
-    assert '"use client"' in guidelines_source or "'use client'" in guidelines_source
-    assert "export function PhotographyGuidelines" in guidelines_source
-    assert 'data-testid="photography-guidelines-accordion"' in guidelines_source
-
-
-def test_photography_guidelines_uses_ark_ui_accordion(guidelines_source: str):
-    """
-    Guidelines component must use Ark UI Accordion primitive.
-    """
-    assert "@/components/ui/accordion" in guidelines_source or "@ark-ui/react" in guidelines_source
-    assert "Accordion" in guidelines_source
-    assert "AccordionItem" in guidelines_source
-    assert "AccordionItemTrigger" in guidelines_source
-    assert "AccordionItemContent" in guidelines_source
-
-
-def test_photography_guidelines_field_condition_items(guidelines_source: str):
-    """
-    Guidelines must provide collapsible items for:
-    1. Single leaf framing (excluding soil/canopy)
-    2. Non-foliar organ avoidance (fruits/flowers trigger OOD)
-    3. Outdoor daylight illumination & distance (15-30cm)
-    """
-    assert "guideline-item-single-leaf" in guidelines_source or "single-leaf" in guidelines_source
-    assert "guideline-item-avoid-organs" in guidelines_source or "avoid-organs" in guidelines_source
-    assert "guideline-item-lighting-distance" in guidelines_source or "lighting-distance" in guidelines_source
-
-
-def test_photography_guidelines_bilingual_contract(guidelines_source: str, i18n_source: str):
-    """
-    Guidelines must integrate useLanguage() and bind to bilingual translation keys.
-    """
-    assert "useLanguage" in guidelines_source
-    assert "t(" in guidelines_source
-
-    required_keys = [
-        "guidelines.title",
-        "guidelines.singleLeafTitle",
-        "guidelines.avoidOrgansTitle",
-        "guidelines.lightingDistanceTitle",
-    ]
-    for key in required_keys:
-        assert f'"{key}"' in i18n_source or f"'{key}'" in i18n_source, (
-            f"Missing i18n dictionary key: {key}"
-        )
-
-
-# =========================================================================
-# 3. Scan Page Crop Selector (Ark UI SegmentGroup) Contract Tests
+# 2. Scan Page Crop Selector (Ark UI SegmentGroup) Contract Tests
 # =========================================================================
 
 def test_scan_page_imports_and_uses_segment_group(scan_page_source: str):
@@ -238,16 +178,8 @@ def test_scan_page_integrates_foliar_reticle(scan_page_source: str):
     assert "imagePreview" in scan_page_source
 
 
-def test_scan_page_integrates_photography_guidelines(scan_page_source: str):
-    """
-    Scan page must mount PhotographyGuidelines beneath the viewfinder.
-    """
-    assert "@/components/photography-guidelines" in scan_page_source
-    assert "<PhotographyGuidelines" in scan_page_source
-
-
 # =========================================================================
-# 5. Out-of-Distribution (OOD) Dialog Contract Tests
+# 4. Out-of-Distribution (OOD) Dialog Contract Tests
 # =========================================================================
 
 def test_scan_page_ood_dialog_contract(scan_page_source: str, i18n_source: str):

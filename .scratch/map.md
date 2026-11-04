@@ -29,6 +29,7 @@ Deployable, field-grade CropLens V2 diagnostic system:
 - **ADR-0016**: Canonical flat `manifest.csv` referencing relative image paths, crops, conditions, class IDs, and splits.
 - **ADR-0017**: Local zero-dependency metric artifacts (`metrics.json` and `confusion_matrix.png`).
 - **ADR-0018**: Single-process FastAPI application serving both REST prediction API and static mobile PWA assets.
+- [CropLens Redwood Botanical System App Redesign](issues/map.md): CropLens Redwood Botanical System App Redesign
 
 ## Not yet specified
 *(None - the design tree frontier is completely resolved and ready for formal specification.)*

@@ -42,11 +42,6 @@
     --botanical-amber: 38 95% 48%;        /* Pathology rust / foliar blight lesion */
     --botanical-soil: 26 48% 30%;         /* Rich humus soil & cultural base */
 
-    /* High-glare outdoor sunlight tokens */
-    --sunlight-glare-border: 150 45% 15%; /* Stark border visible in 100k lux sunlight */
-    --sunlight-contrast-bg: 0 0% 100%;    /* Max luminance card background */
-    --sunlight-ring: 152 90% 22%;         /* Anti-glare optical focus ring */
-
     /* Agronomic status indicators */
     --success: 142 76% 34%;
     --success-foreground: 0 0% 100%;
@@ -54,6 +49,58 @@
     --warning-foreground: 0 0% 100%;
     --info: 199 89% 46%;
     --info-foreground: 0 0% 100%;
+
+    /* -------------------------------------------------------------
+     * CropLens Redwood Botanical System Tokens (DESIGN.md - Phase 1)
+     * ------------------------------------------------------------- */
+    /* 6-Rung Botanical Neutral Ladder */
+    --canvas: #ffffff;
+    --canvas-soft: #faf9f5;
+    --canvas-tint: #f4f3ec;
+    --canvas-warm: #ece9df;
+    --hairline: #dcd9ce;
+    --divider: #e2ded5;
+    --field-border: #ccc8bd;
+    --ink: #141813;
+    --ink-deep: #1b211a;
+
+    /* Brand mark & Action Charcoal */
+    --brand-mark: #15803d; /* QCU Leaf Green */
+    --action-charcoal: #2a2e2a; /* Primary Action */
+    --action-charcoal-pressed: #3e443e; /* Primary Pressed */
+    --action-charcoal-foreground: #ffffff; /* On-Primary */
+    --primary-pressed: #3e443e;
+    --on-primary: #ffffff;
+
+    /* Accents & Whole-band Chromatic Washes */
+    --accent-gold: #f0cc71;
+    --accent-gold-soft: #f7e0a1;
+    --band-forest: #2c4834;
+    --band-teal: #d6e5db;
+
+    /* Semantic Roles */
+    --link: #1b6e4e;
+    --focus: #1b6e4e;
+    --error: #d63b25;
+    --disabled-ink: #aba69e;
+
+    /* Typography Stacks */
+    --font-serif: Georgia, "Times New Roman", serif;
+    --font-sans: Inter, sans-serif;
+    --font-mono: "JetBrains Mono", Consolas, monospace;
+
+    /* Spacing Rhythm */
+    --spacing-section: 48px;
+    --spacing-gutter: 72px;
+
+    /* Botanical Radius Scale */
+    --radius-none: 0px;
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 15px;
+    --radius-full: 9999px;
   }
 
   .dark {
@@ -93,69 +140,40 @@
     --botanical-amber: 38 95% 58%;
     --botanical-soil: 26 38% 65%;
 
-    /* Sunlight glare tokens in dark mode (high contrast against dark canvas) */
-    --sunlight-glare-border: 152 40% 60%;
-    --sunlight-contrast-bg: 155 28% 12%;
-    --sunlight-ring: 152 70% 55%;
-
     --success: 142 70% 46%;
     --success-foreground: 155 35% 6%;
     --warning: 38 95% 58%;
     --warning-foreground: 155 35% 6%;
     --info: 199 89% 56%;
     --info-foreground: 155 35% 6%;
-  }
 
-  /* High-Contrast Sunlight Theme for outdoor direct sun on campus gardens */
-  .sunlight,
-  .sunlight-mode,
-  [data-theme="sunlight"],
-  [data-sunlight-mode="true"] {
-    --background: 0 0% 100%;
-    --foreground: 156 70% 8%; /* #052e16 high-contrast deep forest text */
+    /* CropLens Redwood Botanical System Tokens - Dark Mode Coexistence */
+    --canvas: #141813;
+    --canvas-soft: #181d17;
+    --canvas-tint: #1e241c;
+    --canvas-warm: #262c24;
+    --hairline: #333a31;
+    --divider: #2d342b;
+    --field-border: #444c41;
+    --ink: #f4f3ec;
+    --ink-deep: #ffffff;
 
-    --card: 0 0% 100%;
-    --card-foreground: 156 70% 8%;
+    --brand-mark: #15803d;
+    --action-charcoal: #2a2e2a;
+    --action-charcoal-pressed: #3e443e;
+    --action-charcoal-foreground: #ffffff;
+    --primary-pressed: #3e443e;
+    --on-primary: #ffffff;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 156 70% 8%;
+    --accent-gold: #f0cc71;
+    --accent-gold-soft: #f7e0a1;
+    --band-forest: #1e3325;
+    --band-teal: #1d382d;
 
-    --primary: 142 76% 36%; /* #16a34a */
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 145 30% 90%;
-    --secondary-foreground: 150 60% 8%;
-
-    --muted: 140 15% 90%;
-    --muted-foreground: 150 30% 25%;
-
-    --accent: 148 45% 84%;
-    --accent-foreground: 152 90% 18%;
-
-    --destructive: 0 90% 45%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 142 76% 36%; /* #16a34a 2px border */
-    --input: 142 76% 36%;
-    --ring: 142 76% 36%;
-
-    --botanical-chlorophyll: 142 76% 36%;
-    --botanical-foliar: 142 85% 25%;
-    --botanical-sprout: 125 75% 30%;
-    --botanical-canopy: 156 70% 8%;
-    --botanical-amber: 34 100% 38%;
-    --botanical-soil: 24 60% 22%;
-
-    --sunlight-glare-border: 142 76% 36%;
-    --sunlight-contrast-bg: 0 0% 100%;
-    --sunlight-ring: 142 76% 36%;
-
-    --success: 142 85% 28%;
-    --success-foreground: 0 0% 100%;
-    --warning: 34 100% 38%;
-    --warning-foreground: 0 0% 100%;
-    --info: 199 95% 38%;
-    --info-foreground: 0 0% 100%;
+    --link: #34d399;
+    --focus: #34d399;
+    --error: #f87171;
+    --disabled-ink: #78746d;
   }
 }
 
@@ -163,6 +181,16 @@
   * {
     @apply border-border;
   }
+
+  /* Absolute zero box-shadow baseline (CropLens Redwood Botanical System) */
+  *,
+  *::before,
+  *::after {
+    --tw-shadow: 0 0 #0000;
+    --tw-shadow-colored: 0 0 #0000;
+    box-shadow: none;
+  }
+
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
@@ -180,53 +208,27 @@
   .high-contrast-glare {
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
   }
-}
 
-/* =========================================================================
-   100k-Lux Sunlight Contrast Mode Styles (Ticket #28)
-   Guarantees WCAG 2.1 AA legibility under direct 100,000-lux ambient daylight
-   Stark 2px solid #16a34a borders, #ffffff surfaces, #052e16 text
-   ========================================================================= */
-.sunlight-mode,
-.sunlight-mode body {
-  background-color: #ffffff !important;
-  color: #052e16 !important;
-}
+  /* Urban Agriculture Cooperative Journal styling helpers */
+  .journal-parchment {
+    background-color: #fbfcf9;
+  }
 
-.sunlight-mode .card,
-.sunlight-mode [data-part="card"],
-.sunlight-mode [data-scope="card"],
-.sunlight-mode article,
-.sunlight-mode .rounded-xl,
-.sunlight-mode .rounded-2xl,
-.sunlight-mode .rounded-3xl {
-  background-color: #ffffff !important;
-  border: 2px solid #16a34a !important;
-  color: #052e16 !important;
-}
+  .journal-double-border {
+    border-top: 3px double hsl(var(--botanical-chlorophyll) / 0.35);
+    border-bottom: 1px solid hsl(var(--botanical-chlorophyll) / 0.15);
+  }
 
-.sunlight-mode header,
-.sunlight-mode nav,
-.sunlight-mode footer {
-  background-color: #ffffff !important;
-  border-color: #16a34a !important;
-}
+  .herbarium-plate {
+    background-color: var(--canvas, #ffffff);
+    border: 1px solid var(--hairline, #dcd9ce);
+    box-shadow: none;
+  }
 
-.sunlight-mode table,
-.sunlight-mode th,
-.sunlight-mode td {
-  background-color: #ffffff !important;
-  border: 2px solid #16a34a !important;
-  color: #052e16 !important;
-}
-
-.sunlight-mode h1,
-.sunlight-mode h2,
-.sunlight-mode h3,
-.sunlight-mode h4,
-.sunlight-mode p,
-.sunlight-mode label {
-  color: #052e16 !important;
+  .herbarium-plate:hover {
+    border-color: var(--field-border, #ccc8bd);
+    box-shadow: none;
+  }
 }
 
 /* Print layout media queries for field logs and academic prescription cards */

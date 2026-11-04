@@ -211,13 +211,17 @@ export const en = {
 
   // Scan viewfinder copy & instructions
   "scan.title": "Foliar Leaf Scanner",
-  "scan.subtitle": "Diagnose leaf diseases and pest damage in campus crops with calibrated Top-3 confidence.",
+  "scan.subtitle": "Diagnose foliar diseases and pest damage in campus crops with calibrated confidence and actionable Philippine IPM remediation.",
   "scan.cameraInstruction": "Align the leaf blade within the frame and capture in good lighting.",
   "scan.frameLeaf": "Frame single leaf blade",
   "scan.avoidFruit": "Exclude fruit, stems, and background soil",
   "scan.lighting": "Ensure bright, even natural daylight",
   "scan.shutter": "Snap Photo",
   "scan.upload": "Upload from Gallery",
+  "scan.subnavTriage": "Foliar Triage",
+  "scan.subnavDifferential": "Differential Diagnosis",
+  "scan.subnavRemediation": "IPM Remediation",
+  "scan.subnavGuide": "Field Guide",
 
   // Photography guidelines
   "guidelines.title": "Photography Guidelines for Accurate Diagnosis",
@@ -328,6 +332,7 @@ export const en = {
   "common.online": "Online",
 
   // History page
+  "history.archiveEyebrow": "Herbarium Diagnostic Archives",
   "history.title": "Diagnostic Scan History",
   "history.subtitle": "Review previously diagnosed foliage, differential candidates, and remediation guidance.",
   "history.filterCrop": "Crop Filter",
@@ -349,7 +354,7 @@ export const en = {
   "history.deleteConfirm": "Are you sure you want to delete this scan record? The associated leaf image will also be removed.",
   "history.loading": "Loading diagnostic scan records...",
   "history.cloudVerified": "Cloud Verified",
-  "history.edgeResolved": "On-Device SqueezeNet",
+  "history.edgeResolved": "On-Device DINOv3",
   "history.zoomImage": "High-Resolution Leaf Zoom",
   "history.zoomIn": "Zoom 2x",
   "history.zoomOut": "Fit 1x",
@@ -405,46 +410,120 @@ export const en = {
   "admin.filterCrop": "Filter Crop",
   "admin.exportSuccess": "Telemetry CSV exported successfully.",
 
-  // Strand-Style Diagnostic Command Center & Field Demo Tray (Ticket #25)
-  "home.badge": "Quezon City University ⁝ Urban Farming Initiative",
-  "home.headline": "The Foliar Diagnostic Layer for Urban Agriculture",
-  "home.subheadline": "High-density foliar pathology diagnostics for urban crops. Powered by DINOv3 ViT-B deep vision representation with Sub-Center ArcMargin metric projection.",
-  "home.ribbon.step1Title": "1. Optical Alignment",
-  "home.ribbon.step1Desc": "Elliptical reticle framing a single leaf blade.",
-  "home.ribbon.step2Title": "2. DINOv3 ViT-B Representation",
-  "home.ribbon.step2Desc": "512x512 resolution with Sub-Center ArcMargin metric projection.",
-  "home.ribbon.step3Title": "3. Phased IPM Remediation",
-  "home.ribbon.step3Desc": "Tiered Cultural, Organic, and DA-registered Chemical controls.",
-  "home.console.title": "Diagnostic Command Console",
-  "home.console.subtitle": "Drag-and-drop foliar imagery or trigger live optical camera viewfinder.",
-  "home.console.launchCamera": "Launch Camera Viewfinder",
+  // Urban Agriculture Cooperative Journal — Landing Page & Field Intake
+  "home.badge": "Quezon City University ⁝ Urban Agriculture",
+  "home.headline": "Healthy Leaves, Resilient Harvests for QCU Urban Farms",
+  "home.subheadline": "Instant foliar diagnostics and organic pest remedies suggestion designed for QCU urban farming.",
+
+  // 3-Step Botanical Value Ribbon (Practical Farmer Steps)
+  "home.ribbon.step1Title": "1. Capture the Leaf",
+  "home.ribbon.step1Desc": "Snap or upload a clear photo of the affected leaf in daylight.",
+  "home.ribbon.step2Title": "2. Instant AI Diagnosis",
+  "home.ribbon.step2Desc": "Detect 24 crop conditions across tomato, eggplant, and okra in seconds.",
+  "home.ribbon.step3Title": "3. Targeted IPM Solutions",
+  "home.ribbon.step3Desc": "Get cultural, organic, and DA-BAR approved treatments right away.",
+
+  // Field Leaf Diagnostic Intake Console
+  "home.console.title": "Leaf Diagnostic Intake",
+  "home.console.subtitle": "Drop a leaf photograph from your garden or capture with your camera.",
+  "home.console.launchCamera": "Open Field Camera",
   "home.console.uploadPhoto": "Upload Leaf Photo",
   "home.console.dropPrompt": "Drop leaf image here or click to browse",
-  "home.console.dropHelp": "Automated 512x512 normalization & inference",
-  "home.demo.title": "One-Click Field Leaf Demo Tray",
-  "home.demo.subtitle": "Instant diagnostic demonstration with pre-packaged field specimens and telemetry.",
+  "home.console.dropHelp": "Clear daylight shots of Tomato, Eggplant, or Okra leaves",
+  "home.console.statusOnline": "COOPERATIVE DIAGNOSTIC ENGINE: READY",
+
+  // Photography Guidance ("1 Leaf • Bright Daylight • Fill the Frame")
+  "home.photography.badge": "Field Photography Directives",
+  "home.photography.title": "Photography Directives for Clear Diagnosis",
+  "home.photography.leaf": "Capture a Single Leaf",
+  "home.photography.leafDesc": "Focus on a single affected leaf. Keep other leaves, background soil, and hands out of frame.",
+  "home.photography.daylight": "Use Good Natural Light",
+  "home.photography.daylightDesc": "Take the photo outdoors during the day in soft sunlight or shade. Avoid dark spots, strong shadows, and your camera's night flash.",
+  "home.photography.frame": "Get Close and Clear",
+  "home.photography.frameDesc": "Hold your camera about 6 to 12 inches away so the sick spots fill the screen, and make sure the picture is clear, not blurry.",
+  "home.photography.summary": "1 Leaf • Bright Daylight • Fill the Frame",
+
+  // Daylight Specimen Herbarium Tray
+  "home.demo.title": "Daylight Specimen Herbarium Tray",
+  "home.demo.subtitle": "Instant diagnostic demonstration with verified specimens from Quezon City community plots.",
+  "home.demo.tag": "QC URBAN HERBARIUM SAMPLES",
   "home.demo.loading": "Loading Field Specimen...",
   "home.demo.tomatoBacterial": "Tomato Bacterial Spot",
-  "home.demo.tomatoBacterialDesc": "Solanum lycopersicum with halo lesions",
+  "home.demo.tomatoBacterialDesc": "Solanum lycopersicum with water-soaked halo lesions",
   "home.demo.tomatoSeptoria": "Tomato Septoria Leaf Spot",
-  "home.demo.tomatoSeptoriaDesc": "Solanum lycopersicum with dark concentric rings",
+  "home.demo.tomatoSeptoriaDesc": "Solanum lycopersicum with dark concentric fungal rings",
   "home.demo.eggplantPhytophthora": "Eggplant Phytophthora Blight",
-  "home.demo.eggplantPhytophthoraDesc": "Solanum melongena with water-soaked margins",
+  "home.demo.eggplantPhytophthoraDesc": "Solanum melongena with expanding water-soaked margins",
   "home.demo.run": "Instant Diagnose",
-  "home.crops.title": "Supported Urban Crops",
-  "home.crops.subtitle": "Hierarchical species gating guarantees 0% cross-species confusion between crops.",
-  "home.telemetry.badge": "Telemetry & System Architecture",
-  "home.telemetry.backboneTitle": "Vision Backbone",
-  "home.telemetry.backboneVal": "DINOv3 ViT-B/16 @ 512px",
-  "home.telemetry.lossTitle": "Metric Projection",
-  "home.telemetry.lossVal": "Sub-Center ArcMargin (s=64, m=0.5)",
-  "home.telemetry.cropsTitle": "Taxonomic Classes",
-  "home.telemetry.cropsVal": "24 Pathological Classes Across 3 Crops",
-  "home.telemetry.controlsTitle": "Remediation Framework",
-  "home.telemetry.controlsVal": "Philippine DA-BAR IPM 3-Tier Protocol",
+  "home.demo.severityEarly": "Early Stage / Mild Lesions",
+  "home.demo.severityWaterSoaked": "Water-Soaked Margins",
+  "home.demo.severityConcentric": "Concentric Fungal Rings",
+  "home.demo.confidenceHigh": "High Diagnostic Confidence",
+  "home.demo.specimenVoucher": "Verified Voucher Specimen",
+
+  // Supported Urban Crops Section
+  "home.crops.title": "Crops in the Cooperative Roster",
+  "home.crops.subtitle": "Calibrated specifically for Solanaceous and Malvaceous staples grown in Quezon City community plots.",
+  "home.crops.tomatoTitle": "Kamatis (Tomato)",
+  "home.crops.tomatoDesc": "Bacterial Spot, Early Blight, Late Blight, Septoria Leaf Spot, Yellow Leaf Curl, Mosaic Virus.",
+  "home.crops.tomatoAction": "Diagnose Tomato",
+  "home.crops.eggplantTitle": "Talong (Eggplant)",
+  "home.crops.eggplantDesc": "Phytophthora Blight, Cercospora Spot, Aphids, Flea Beetles, Bacterial Wilt, Tobacco Mosaic Virus.",
+  "home.crops.eggplantAction": "Diagnose Eggplant",
+  "home.crops.okraTitle": "Okra (Lady's Finger)",
+  "home.crops.okraDesc": "Cercospora Leaf Spot, Powdery Mildew, Downy Mildew, Leaf Curl Virus, Alternaria Spot.",
+  "home.crops.okraAction": "Diagnose Okra",
+  "home.crops.conditionsLabel": "Conditions:",
+
+  // Community Impact & Field Guarantees (Primary Farmer View replacing ML Telemetry Wall)
+  "home.guarantees.badge": "Community Impact ⁝ Field Guarantees",
+  "home.guarantees.title": "Four Field-Tested Guarantees for QC Urban Farmers",
+  "home.guarantees.subtitle": "Practical, grounded foliar health protection built for community nurseries, school gardens, and barangay plots.",
+  "home.guarantees.conditionsTitle": "24 Local Plant Conditions",
+  "home.guarantees.conditionsDesc": "Fine-grained foliar identification across Tomato, Eggplant, and Okra pathologies common in Metro Manila.",
+  "home.guarantees.freeTitle": "100% Free for QC Gardeners",
+  "home.guarantees.freeDesc": "An open public service maintained by Quezon City University for barangay growers and cooperative urban farms.",
+  "home.guarantees.organicTitle": "DA-BAR Organic Treatments",
+  "home.guarantees.organicDesc": "Philippine Bureau of Agricultural Research approved cultural sanitation and bio-rational remedies.",
+  "home.guarantees.offlineTitle": "Zero Data Consumption in Offline Mode",
+  "home.guarantees.offlineDesc": "Diagnose crops directly on your phone in the garden bed without consuming mobile data.",
+
+  // Legacy Telemetry Mappings (Maintained with grounded farmer copy for backwards-compatibility)
+  "home.telemetry.badge": "Community Impact ⁝ Field Guarantees",
+  "home.telemetry.backboneTitle": "Pathology Coverage",
+  "home.telemetry.backboneVal": "24 Local Plant Conditions",
+  "home.telemetry.lossTitle": "Public Access",
+  "home.telemetry.lossVal": "100% Free for QC Gardeners",
+  "home.telemetry.cropsTitle": "Treatment Guidance",
+  "home.telemetry.cropsVal": "DA-BAR Organic Treatments",
+  "home.telemetry.controlsTitle": "Connectivity Freedom",
+  "home.telemetry.controlsVal": "Zero Data Consumption in Offline Mode",
+
+  // Collapsible Research & Methodology Drawer (For evaluators, researchers, and agronomists)
+  "home.research.badge": "Academic & Agronomic Research Notes",
+  "home.research.title": "Research & ML Architecture Methodology",
+  "home.research.subtitle": "Technical verification metrics and model architecture specs for academic evaluators and computer vision researchers.",
+  "home.research.toggleShow": "View Research & Model Architecture Specs (DINOv3 ViT-B)",
+  "home.research.toggleHide": "Hide Research & Model Architecture Specs",
+  "home.research.backboneTitle": "Vision Backbone Architecture",
+  "home.research.backboneVal": "DINOv3 ViT-B/16 @ 512px (CPU/Edge)",
+  "home.research.backboneDesc": "Self-supervised Vision Transformer extracting high-dimensional foliar embeddings at 512×512 resolution.",
+  "home.research.lossTitle": "Metric Projection Loss",
+  "home.research.lossVal": "Sub-Center ArcMargin (s=64, m=0.5, K=3)",
+  "home.research.lossDesc": "Enforces tight intra-class angular clusters and wide decision margins between subtle foliar lesion stages.",
+  "home.research.datasetTitle": "Taxonomic Classes & Coverage",
+  "home.research.datasetVal": "24 Pathological Classes Across 3 Solanaceous & Malvaceous Crops",
+  "home.research.datasetDesc": "Hierarchical species gating guarantees 0% cross-species confusion across Solanum lycopersicum, Solanum melongena, and Abelmoschus esculentus.",
+  "home.research.ipmTitle": "Remediation Framework",
+  "home.research.ipmVal": "Philippine DA-BAR IPM 3-Tier Protocol",
+  "home.research.ipmDesc": "Actionable triaged guidance from immediate cultural sanitation to organic bio-rationals and registered interventions.",
   "scan.demoBannerTitle": "Field Leaf Demo Session Loaded",
   "scan.demoBannerSubtitle": "Pre-packaged telemetry active. Click 'Reset Scan' or choose a different photo to run fresh inference.",
   "scan.demoBadge": "Demo Specimen",
+
+  // Leaf Specimen Preview (ADR 0024)
+  "specimen.title": "Field Foliar Specimen",
+  "specimen.verified": "Captured",
 
   // Foliar Saliency Curtain & Activation Heatmap (Ticket #26)
   "saliency.title": "Foliar Saliency & Lesion Activation Map",
@@ -483,9 +562,9 @@ export const en = {
   "telemetry.evaluatedCount": "candidates evaluated",
   "telemetry.selectToInspect": "Click a candidate to inspect remediation protocol",
 
-  // Botanical Symptom Contrast Matrix (Ticket #27)
-  "matrix.title": "Botanical Symptom Contrast Matrix",
-  "matrix.subtitle": "Structured morphological comparison contrasting physical lesion traits across competing diagnoses.",
+  // Botanical Physical Symptom Profile (ADR-0024)
+  "matrix.title": "Botanical Physical Symptom Profile",
+  "matrix.subtitle": "Authoritative physical morphological markers and diagnostic field characteristics for confirmed pathology.",
   "matrix.feature": "Physical Symptom",
   "matrix.spotDiameter": "Spot Diameter",
   "matrix.spotDiameterDesc": "Lesion diameter and geometric boundary shape",
@@ -498,14 +577,6 @@ export const en = {
   "matrix.leafTexture": "Leaf Texture",
   "matrix.leafTextureDesc": "Lamina surface texture (water-soaked, leathery, raised, or papery)",
 
-  // 100k-Lux Sunlight Contrast Mode & Dual-Mode Shell (Ticket #28)
-  "sunlight.toggleLabel": "Toggle Sunlight Mode",
-  "sunlight.enable": "Enable 100k-Lux Sunlight Mode",
-  "sunlight.disable": "Disable Sunlight Mode",
-  "sunlight.activeTitle": "100k-Lux Sunlight Contrast Mode Active",
-  "sunlight.inactiveTitle": "Switch to 100k-Lux Sunlight Contrast Mode",
-  "sunlight.shortLabel": "Sunlight",
-  "sunlight.description": "High-contrast borders and surfaces for outdoor direct sunlight",
   "dock.shutter": "Camera Shutter",
   "dock.scan": "Scan Leaf",
   "dock.history": "History",
@@ -514,54 +585,46 @@ export const en = {
   "dock.mobileSheetTitle": "Diagnostic Outcomes & IPM Guidance",
   "dock.viewOutcomes": "View Diagnostic Outcomes",
   "dock.closeSheet": "Close Outcomes Sheet",
+
+  // Authentication Suite (/auth/login and /auth/register)
+  "auth.signInTitle": "Sign In to CropLens",
+  "auth.signInSubtitle": "Quezon City University Urban Farming Diagnostic & Research Portal",
+  "auth.registerTitle": "Register Farmer Account",
+  "auth.registerSubtitle": "Join Quezon City University Urban Farming Community as an Urban Farmer",
+  "auth.emailLabel": "Campus Email Address",
+  "auth.emailPlaceholder": "farmer@qcu.edu.ph",
+  "auth.passwordLabel": "Password",
+  "auth.passwordPlaceholder": "••••••••",
+  "auth.passwordRegisterPlaceholder": "At least 6 characters",
+  "auth.fullNameLabel": "Full Name",
+  "auth.fullNamePlaceholder": "Juan Dela Cruz",
+  "auth.signInButton": "Sign In",
+  "auth.signingInButton": "Signing In...",
+  "auth.createAccountButton": "Create Farmer Account",
+  "auth.creatingAccountButton": "Creating Account...",
+  "auth.noAccountPrompt": "Don't have an account yet?",
+  "auth.registerLink": "Register as Urban Farmer",
+  "auth.hasAccountPrompt": "Already have an account?",
+  "auth.signInLink": "Sign In",
+  "auth.privilegeNotice": "Registered accounts are granted Urban Farmer privileges to diagnose crops, save scans, and view historical treatments.",
+  "auth.signInErrorGeneric": "Failed to sign in. Please verify your credentials.",
+  "auth.registerErrorGeneric": "Failed to create account. Please try again.",
+  "auth.registerSuccess": "Registration successful! Please check your email to confirm your account or sign in directly.",
+  "auth.institutionalSeal": "Linnaean Research Instrument",
+  "auth.campusEyebrow": "QCU Urban Agriculture",
 };
 
 /**
- * Filipino / Tagalog Dictionary (100% Key Parity with English)
+ * Filipino / Tagalog Dictionary
+ * Scoped strictly to foliar diagnostic outcomes, botanical physical symptoms, and Philippine IPM remediation (ADR 0025).
+ * Non-diagnostic web app shell strings default to English.
  */
-export const fil: Record<keyof typeof en, string> = {
-  // Navigation copy
-  "nav.home": "Tahanan",
-  "nav.scan": "I-scan ang Dahon",
-  "nav.history": "Kasaysayan",
-  "nav.admin": "Tagapangasiwa",
-  "nav.login": "Mag-sign In",
-  "nav.logout": "Mag-sign Out",
-  "nav.tagline": "Pagsusuri sa Sakit ng Halaman sa QCU",
-
+export const fil: Partial<Record<keyof typeof en, string>> = {
   // Crop species
   "crop.auto": "Awtomatiko",
   "crop.tomato": "Kamatis (Tomato)",
   "crop.eggplant": "Talong (Eggplant)",
   "crop.okra": "Okra (Lady's Finger)",
-
-  // Scan viewfinder copy & instructions
-  "scan.title": "Pansuri ng Dahon ng Halaman",
-  "scan.subtitle": "Suriin ang mga sakit sa dahon at pinsala ng peste sa pananim ng kampus na may tiyak na kumpiyansa ng Nangungunang 3.",
-  "scan.cameraInstruction": "Itapat ang dahon sa loob ng frame at kumuha sa maayos na liwanag.",
-  "scan.frameLeaf": "Itapat ang iisang dahon",
-  "scan.avoidFruit": "Iwasang isama ang bunga, tangkay, at lupa sa likod",
-  "scan.lighting": "Siguraduhing maliwanag at pantay ang natural na sikat ng araw",
-  "scan.shutter": "Kumuha ng Larawan",
-  "scan.upload": "Mag-upload mula sa Gallery",
-
-  // Photography guidelines
-  "guidelines.title": "Gabay sa Pagkuha ng Larawan para sa Tumpak na Pagsusuri",
-  "guidelines.centering": "Igitna ang pangunahing bahaging may sakit o pinsala sa loob ng bilog na reticle.",
-  "guidelines.lighting": "Iwasan ang labis na nakasisilaw na araw o madilim na anino; gumamit ng banayad na liwanag kung maaari.",
-  "guidelines.distance": "Hawakan ang camera nang 10–20 cm ang layo upang sakupin ng dahon ang di-baba sa 60% ng frame.",
-  "guidelines.singleLeaf": "Kumuha lamang ng iisang dahon. Iwasan ang maraming dahon, buong halaman, o daliri.",
-  "guidelines.singleLeafTitle": "Iisang Dahon Lamang (Ihiwalay ang Lupa at Halaman)",
-  "guidelines.singleLeafDesc": "Ihiwalay ang iisang dahon sa reticle. Iwasang isama ang maraming dahon, buong halaman, lupa sa likod, o mga daliri.",
-  "guidelines.avoidOrgansTitle": "Iwasan ang Bunga at Bulaklak (Dahon Lamang)",
-  "guidelines.avoidOrgansDesc": "Tumutok lamang sa dahon. Ang mga bunga, bulaklak, tangkay, at supot ng binhi ay magdudulot ng Out-of-Distribution (OOD) rejection.",
-  "guidelines.lightingDistanceTitle": "Natural na Liwanag sa Bukid at Distansya (15–30 cm)",
-  "guidelines.lightingDistanceDesc": "Hawakan ang camera sa layong 15–30 cm sa ilalim ng maliwanag at banayad na liwanag. Iwasan ang madilim na anino o matinding silaw ng araw.",
-
-  // Viewfinder reticle prompts
-  "reticle.alignPrompt": "Igitna ang dahon sa target zone",
-  "reticle.scanning": "Aktibo ang gabay sa optikal",
-
   // Out-of-Distribution & error handling
   "ood.title": "Hindi Makilalang Dahon / Pinapayuhan ang Muling Pagkuha",
   "ood.subtitle": "Ang larawan ay hindi tumutugma sa target na dahon o mas mababa sa pamantayan ng kumpiyansa.",
@@ -574,7 +637,6 @@ export const fil: Record<keyof typeof en, string> = {
   "ood.checkLighting": "Natural na liwanag sa labas nang walang matinding silaw o anino",
   "ood.checkDistance": "Tamang layo ng camera (15–30 cm) na may malinaw na tutok sa sira",
   "ood.closeDialog": "Isara at Suriin",
-
   // Phased IPM Remediation headers & status
   "ipm.sanitationTitle": "Kasanayan sa Kalinisan at Pag-aalaga (Agarang Hakbang)",
   "ipm.organicTitle": "Organiko at Biyolohikal na Lunas (Katamtamang Pangangailangan)",
@@ -582,7 +644,6 @@ export const fil: Record<keyof typeof en, string> = {
   "ipm.urgencyImmediate": "Kinakailangan ng Agarang Aksyon",
   "ipm.urgencyMedium": "Pang-iwas / Katamtamang Pangangailangan",
   "ipm.urgencyControlled": "Kontrolado / Huling Paraan",
-
   // Prescription Card modal copy
   "rx.title": "Reseta ng Pagsusuri sa Dahon ng CropLens",
   "rx.subtitle": "Opisyal na Buod ng Pagsusuri sa Bukid at Plano ng Aksyon ng QCU Urban Farming",
@@ -590,7 +651,6 @@ export const fil: Record<keyof typeof en, string> = {
   "rx.confidenceScore": "Kumpiyansa sa Pagsusuri",
   "rx.modelVerifier": "Paliwanag ng Pagsusuri sa Cloud",
   "rx.notes": "Mga Tala sa Bukid at Pagpapatunay ng Agronomo",
-
   // Botanical condition vernacular titles (Tagalog vernacular)
   "condition.Aphids": "Halamanong Kuto / Aphids ng Talong",
   "condition.Cercospora Leaf Spot": "Batik sa Dahon ng Talong (Cercospora)",
@@ -615,7 +675,6 @@ export const fil: Record<keyof typeof en, string> = {
   "condition.Target Spot": "Target Spot ng Kamatis (Corynespora)",
   "condition.Yellow Leaf Curl Virus": "Dilaw na Kulot ng Kamatis (TYLCV)",
   "condition.Out of Distribution / Non-Target Foliage": "Hindi Makilalang Dahon o Bagay",
-
   // Normalized snake_case botanical keys
   "condition.aphids": "Halamanong Kuto / Aphids ng Talong",
   "condition.cercospora_leaf_spot": "Batik sa Dahon ng Talong (Cercospora)",
@@ -640,7 +699,6 @@ export const fil: Record<keyof typeof en, string> = {
   "condition.target_spot": "Target Spot ng Kamatis (Corynespora)",
   "condition.yellow_leaf_curl_virus": "Dilaw na Kulot ng Kamatis (TYLCV)",
   "condition.ood": "Hindi Makilalang Dahon o Bagay",
-
   // Common UI labels
   "common.language": "Wika",
   "common.english": "Ingles",
@@ -652,142 +710,6 @@ export const fil: Record<keyof typeof en, string> = {
   "common.cancel": "Kanselahin",
   "common.offline": "Offline - Naka-pila nang lokal",
   "common.online": "Online",
-
-  // Kasaysayan (History page)
-  "history.title": "Kasaysayan ng Pagsusuri",
-  "history.subtitle": "Suriin ang mga nakaraang pagsusuri ng dahon, alternatibong diagnosis, at gabay sa paggamot.",
-  "history.filterCrop": "Salain ang Pananim",
-  "history.allCrops": "Lahat ng Pananim",
-  "history.allCropsSub": "Lahat ng Plot sa Kampus",
-  "history.tomato": "Kamatis (Tomato)",
-  "history.tomatoSub": "Solanum lycopersicum",
-  "history.eggplant": "Talong (Eggplant)",
-  "history.eggplantSub": "Solanum melongena",
-  "history.okra": "Okra (Lady's Finger)",
-  "history.okraSub": "Abelmoschus esculentus",
-  "history.emptyTitle": "Walang Nahanap na Scan",
-  "history.emptyDesc": "Wala ka pang na-scan na dahon. Pindutin sa ibaba upang simulan ang iyong unang pagsusuri.",
-  "history.emptyFiltered": "Walang nahanap na tala ng pagsusuri para sa napiling pananim.",
-  "history.newScan": "Bagong Scan",
-  "history.inspect": "Suriin ang Tala ng Pagsusuri",
-  "history.details": "Detalye",
-  "history.delete": "Burahin ang Scan",
-  "history.deleteConfirm": "Sigurado ka bang nais mong burahin ang talang ito ng pagsusuri? Ang nauugnay na larawan ay aalisin din.",
-  "history.loading": "Kinukuha ang mga tala ng pagsusuri...",
-  "history.cloudVerified": "Beripikado sa Cloud",
-  "history.edgeResolved": "Sa-Device na SqueezeNet",
-  "history.zoomImage": "Palakihin ang Larawan ng Dahon",
-  "history.zoomIn": "Palakihin 2x",
-  "history.zoomOut": "Ibalik 1x",
-  "history.highResPreview": "Mataas na Kalidad ng Pagsusuri ng Dahon",
-  "history.confidenceMeter": "Sukat ng Kumpiyansa",
-  "history.verifierRationale": "Paliwanag ng Cloud Verifier",
-  "history.phasedIpmSummary": "Protokol ng Phased IPM Remediation",
-  "history.noRationale": "Nalutas ng lokal na modelo ang diagnosis na may mataas na margin; hindi kinailangan ang cloud escalation.",
-  "history.recordsCount": "mga pagsusuri sa kampus",
-
-  // Tagapangasiwa (Admin portal)
-  "admin.badge": "Tagapangasiwa ng Kampus",
-  "admin.title": "Telemetriya ng Pagsusuri sa QCU Urban Farming",
-  "admin.subtitle": "Real-time na pagsubaybay sa sakit ng halaman sa mga taniman ng kampus.",
-  "admin.exportCsv": "I-export ang CSV (RFC 4180)",
-  "admin.exporting": "Iniluluwas...",
-  "admin.openScanner": "Buksan ang Scanner",
-  "admin.tabOverview": "Pangkalahatan",
-  "admin.tabDistribution": "Distribusyon ng Sakit",
-  "admin.tabRecords": "Talaan ng Pagsusuri",
-  "admin.totalScans": "Kabuuan ng mga Scan",
-  "admin.totalScansDesc": "Naproseso sa mga taniman ng Kamatis, Talong, at Okra",
-  "admin.verifierEscalation": "Bilis ng Pag-akyat sa Verifier",
-  "admin.verifierEscalationDesc": "Mga scan na naberipika ng sekundaryang modelo sa cloud",
-  "admin.outbreakAlerts": "Alerto ng Pagsiklab ng Sakit",
-  "admin.outbreakAlertsDesc": "Mga aktibong babala ng malubhang sakit sa kampus",
-  "admin.avgLatency": "Karaniwang Tagal",
-  "admin.avgLatencyDesc": "Bilis ng pag-uuri ng dahon mula dulo hanggang dulo",
-  "admin.urbanFarmers": "Mga Magsasaka sa Lungsod",
-  "admin.urbanFarmersDesc": "Mga aktibong mag-aaral at komunidad sa pagsasaka",
-  "admin.accounts": "Kabuuan ng mga Account",
-  "admin.accountsDesc": "Mga nakatalang mananaliksik at tagapamahala sa kampus",
-  "admin.cropSpeciesDistribution": "Mga Scan Ayon sa Uri ng Pananim",
-  "admin.cropSpeciesDesc": "Dami ng pagsusuri ng dahon sa bawat target na pananim.",
-  "admin.prevalentConditions": "Mga Karaniwang Sakit sa Dahon",
-  "admin.prevalentConditionsDesc": "Mga pinakamadalas makitang fungal, bakteryal, at peste.",
-  "admin.recordsTitle": "Campus Diagnostic Records",
-  "admin.recordsDesc": "Kumpletong talaan ng mga pagsusuri ng dahon sa kampus na may pagsasala.",
-  "admin.searchPlaceholder": "Salain ayon sa sakit, pananim, o magsasaka...",
-  "admin.filterAll": "Lahat ng Pananim",
-  "admin.colImage": "Dahon",
-  "admin.colId": "ID ng Scan",
-  "admin.colDate": "Petsa at Oras",
-  "admin.colFarmer": "Magsasaka / Handler",
-  "admin.colCrop": "Pananim",
-  "admin.colCondition": "Kondisyon",
-  "admin.colConfidence": "Kumpiyansa",
-  "admin.colVerifier": "Paraan ng Verifier",
-  "admin.colOod": "Katayuan ng OOD",
-  "admin.accessDenied": "Hindi Pinahintulutan: Ang iyong account ay walang pribilehiyo ng tagapangasiwa ng kampus.",
-  "admin.returnScanner": "Bumalik sa Pansuri ng Dahon",
-  "admin.noRecords": "Walang nahanap na tala na tumutugma sa pagsasala.",
-  "admin.filterCrop": "Salain ang Pananim",
-  "admin.exportSuccess": "Matagumpay na na-export ang Telemetry CSV.",
-
-  // Strand-Style Diagnostic Command Center & Field Demo Tray (Ticket #25)
-  "home.badge": "Pamantasan ng Lungsod Quezon ⁝ Inisyatiba sa Pagsasaka sa Lungsod",
-  "home.headline": "Ang Antas ng Pagsusuri sa Dahon para sa Pagsasaka sa Lungsod",
-  "home.subheadline": "Mataas na densidad na pagsusuri sa sakit ng dahon para sa pananim sa lungsod. Pinapagana ng DINOv3 ViT-B deep vision representation at Sub-Center ArcMargin metric projection.",
-  "home.ribbon.step1Title": "1. Pag-aakma ng Paningin",
-  "home.ribbon.step1Desc": "Elliptical reticle na nagkukulong sa iisang dahon.",
-  "home.ribbon.step2Title": "2. Representasyon ng DINOv3 ViT-B",
-  "home.ribbon.step2Desc": "512x512 resolusyon na may proyeksiyong metriko ng Sub-Center ArcMargin.",
-  "home.ribbon.step3Title": "3. Yugto-yugtong Lunas ng IPM",
-  "home.ribbon.step3Desc": "Naka-antas na Kultural, Organiko, at DA-rehistradong Kemikal na pangkontrol.",
-  "home.console.title": "Command Console ng Pagsusuri",
-  "home.console.subtitle": "I-drag at i-drop ang larawan ng dahon o buksan ang live camera viewfinder.",
-  "home.console.launchCamera": "Buksan ang Viewfinder ng Camera",
-  "home.console.uploadPhoto": "Mag-upload ng Larawan ng Dahon",
-  "home.console.dropPrompt": "I-drop ang larawan ng dahon dito o pumili ng file",
-  "home.console.dropHelp": "Awtomatikong normalisasyon at pagsusuri sa 512x512",
-  "home.demo.title": "Isang-Pindot na Demo Tray ng Dahon",
-  "home.demo.subtitle": "Mabilisang pagsusuri gamit ang mga nakahandang halimbawa mula sa bukid at telemetry.",
-  "home.demo.loading": "Kinakarga ang Halimbawang Dahon...",
-  "home.demo.tomatoBacterial": "Bakteryal na Batik ng Kamatis",
-  "home.demo.tomatoBacterialDesc": "Kamatis (Solanum lycopersicum) na may mga sugat na may halo",
-  "home.demo.tomatoSeptoria": "Septoria Batik ng Kamatis",
-  "home.demo.tomatoSeptoriaDesc": "Kamatis (Solanum lycopersicum) na may maiitim na bilog",
-  "home.demo.eggplantPhytophthora": "Phytophthora Blight ng Talong",
-  "home.demo.eggplantPhytophthoraDesc": "Talong (Solanum melongena) na may basang gilid",
-  "home.demo.run": "Agarang Pagsusuri",
-  "home.crops.title": "Mga Suportadong Pananim sa Lungsod",
-  "home.crops.subtitle": "Tinitiyak ng taxonomic species gating ang 0% pagkalito sa pagitan ng mga pananim.",
-  "home.telemetry.badge": "Telemetry at Arkitektura ng Sistema",
-  "home.telemetry.backboneTitle": "Pangunahing Vision Backbone",
-  "home.telemetry.backboneVal": "DINOv3 ViT-B/16 @ 512px (CPU/Edge)",
-  "home.telemetry.lossTitle": "Metrikong Proyeksyon",
-  "home.telemetry.lossVal": "Pormulang Sub-Center ArcMargin (s=64, m=0.5)",
-  "home.telemetry.cropsTitle": "Mga Klase ng Patolohiya",
-  "home.telemetry.cropsVal": "24 na Klase ng Sakit sa 3 Pananim",
-  "home.telemetry.controlsTitle": "Balangkas ng Remediation",
-  "home.telemetry.controlsVal": "Protokol ng Philippine DA-BAR IPM 3-Antas",
-  "scan.demoBannerTitle": "Nakahandang Demo Session ng Dahon",
-  "scan.demoBannerSubtitle": "Aktibo ang pre-packaged telemetry. Pindutin ang 'Reset' o pumili ng ibang larawan para sa bagong pagsusuri.",
-  "scan.demoBadge": "Halimbawang Demo",
-
-  // Foliar Saliency Curtain & Activation Heatmap (Ticket #26)
-  "saliency.title": "Mapa ng Saliency at Pag-aktibo ng Pinsala sa Dahon",
-  "saliency.subtitle": "Interaktibong projection ng atensyon ng DINOv3 ViT-B na nagpapakita ng may sakit na bahagi.",
-  "saliency.curtainSlider": "Kurtina ng Saliency sa Dahon",
-  "saliency.originalLeaf": "Orihinal na Dahon",
-  "saliency.heatmapOverlay": "Pag-aktibo ng Saliency",
-  "saliency.opacityLabel": "Kalabuan ng Heatmap",
-  "saliency.splitRatio": "Hati ng Kurtina",
-  "saliency.dragHint": "I-drag ang slider o gumamit ng Arrow keys (5% bawat hakbang) upang ihambing ang dahon",
-  "saliency.legendTitle": "Antas ng Pag-aktibo sa Dahon",
-  "saliency.legendHealthy": "<0.3 Malusog / Karaniwan",
-  "saliency.legendEarly": "0.3–0.6 Dilaw na Gilid (Halo)",
-  "saliency.legendNecrotic": ">0.6 Patay na Bahagi (Necrotic)",
-  "saliency.resetView": "Ibalik sa 50/50 Hati",
-  "saliency.resolutionBadge": "512x512 Pagkakatugma ng Espasyo",
-
   // ArcMargin Angular Separation Meter & Telemetry (Ticket #27)
   "telemetry.arcmarginTitle": "Anggular na Pagkahiwalay ng ArcMargin (Δθ)",
   "telemetry.arcmarginSubtitle": "Agwat ng geodesic sa hypersphere sa pagitan ng pangunahin at pangalawang kumpol ng sakit.",
@@ -808,10 +730,9 @@ export const fil: Record<keyof typeof en, string> = {
   "telemetry.differentialCandidate": "Kandidatong Pagkakaiba",
   "telemetry.evaluatedCount": "kandidatong sinuri",
   "telemetry.selectToInspect": "Pindutin ang kandidato upang suriin ang gabay sa remediation",
-
-  // Botanical Symptom Contrast Matrix (Ticket #27)
-  "matrix.title": "Talahanayan ng Pagkukumpara ng mga Sintomas",
-  "matrix.subtitle": "Paghahambing ng mga pisikal na katangian ng sugat sa mga pinagpipiliang pagsusuri.",
+  // Botanical Physical Symptom Profile (ADR-0024)
+  "matrix.title": "Pisikal na Sintomas ng Sakit",
+  "matrix.subtitle": "Opisyal na pisikal na katangian at obserbasyon sa sugat para sa kumpirmadong sakit.",
   "matrix.feature": "Pisikal na Sintomas",
   "matrix.spotDiameter": "Laki ng Batik",
   "matrix.spotDiameterDesc": "Laki ng sugat at hugis ng hangganan",
@@ -823,20 +744,6 @@ export const fil: Record<keyof typeof en, string> = {
   "matrix.sporulationDesc": "Nakikitang amag, fungal pycnidia, o katas ng bakterya",
   "matrix.leafTexture": "Tekstura ng Dahon",
   "matrix.leafTextureDesc": "Hitsura at pakiramdam ng dahon (basa, makunat, umbok, o parang papel)",
-
-  // 100k-Lux Sunlight Contrast Mode & Dual-Mode Shell (Ticket #28)
-  "sunlight.toggleLabel": "I-toggle ang Sunlight Mode",
-  "sunlight.enable": "Paganahin ang 100k-Lux Mode ng Araw",
-  "sunlight.disable": "I-disable ang Sunlight Mode",
-  "sunlight.activeTitle": "Aktibo ang 100k-Lux Mode ng Araw",
-  "sunlight.inactiveTitle": "Lumipat sa 100k-Lux Mode ng Araw",
-  "sunlight.shortLabel": "Sikat ng Araw",
-  "sunlight.description": "Mataas na contrast na gilid at background para sa sikat ng araw",
-  "dock.shutter": "Kumuha ng Larawan",
-  "dock.scan": "I-scan ang Dahon",
-  "dock.history": "Kasaysayan",
-  "dock.guidelines": "Gabay sa Pagkuha",
-  "dock.desktopWorkstation": "Istasyon ng Trabaho sa Desktop",
   "dock.mobileSheetTitle": "Mga Resulta ng Pagsusuri at Gabay sa IPM",
   "dock.viewOutcomes": "Tingnan ang Resulta ng Pagsusuri",
   "dock.closeSheet": "Isara ang Sheet ng Resulta",
@@ -844,7 +751,10 @@ export const fil: Record<keyof typeof en, string> = {
 
 export type TranslationKey = keyof typeof en;
 
-export const dictionaries: Record<Language, Record<TranslationKey, string>> = {
+export const dictionaries: {
+  en: Record<TranslationKey, string>;
+  fil: Partial<Record<TranslationKey, string>>;
+} = {
   en,
   fil,
 };
@@ -857,12 +767,11 @@ export function translate(
   lang: Language = "en",
   fallback?: string
 ): string {
-  const dict = dictionaries[lang] || dictionaries.en;
-  if (key in dict) {
-    return (dict as any)[key];
+  if (lang === "fil" && (fil as Record<string, string>)[key]) {
+    return (fil as Record<string, string>)[key];
   }
-  if (key in dictionaries.en) {
-    return (dictionaries.en as any)[key];
+  if (key in en) {
+    return (en as Record<string, string>)[key];
   }
   return fallback ?? key;
 }
@@ -873,9 +782,12 @@ export function translate(
  */
 export function getVernacularTitle(condition: string, lang: Language = "fil"): string {
   // Direct dictionary lookup first
-  const conditionKey = `condition.${condition}`;
-  if (conditionKey in dictionaries[lang]) {
-    return translate(conditionKey, lang);
+  const conditionKey = `condition.${condition}` as TranslationKey;
+  if (lang === "fil" && fil[conditionKey]) {
+    return fil[conditionKey]!;
+  }
+  if (conditionKey in en) {
+    return (en as Record<string, string>)[conditionKey];
   }
 
   // Fallback to BOTANICAL_TAXONOMY
@@ -887,6 +799,7 @@ export function getVernacularTitle(condition: string, lang: Language = "fil"): s
   return condition;
 }
 
+
 /**
  * Retrieve scientific binomial taxon name for a recognized condition.
  */
@@ -894,3 +807,16 @@ export function getScientificName(condition: string): string {
   const taxon = BOTANICAL_TAXONOMY[condition];
   return taxon?.scientificName || "Taxon unverified";
 }
+
+// Re-export authoritative bilingual remediation and diagnostic findings helpers
+export {
+  getBilingualRemediation,
+  getBilingualDiagnosticFindings,
+  getAllBilingualConditions,
+  getBilingualConditionRecord,
+  type RemediationTier,
+  type BotanicalSymptoms,
+  type BilingualConditionRecord,
+  type BilingualDiagnosticFindings,
+} from "./remediation-bilingual";
+

@@ -11,3 +11,9 @@ Canonical roles mapped 1:1 (`needs-triage`, `needs-info`, `ready-for-agent`, `re
 ### Domain docs
 
 Single-context (one `GLOSSARY.md` at repo root + `docs/adr/`). See `docs/agents/domain.md`.
+
+### Custom Experts & Personas
+
+- **Creation Guide & Algorithm**: See `docs/agents/custom-expert-creation-guide.md` for registering and activating custom experts in DSH Agency.
+- **CropLens AI Engineer**: See `docs/agents/croplens-ai-engineer.md`.
+- **CropLens Frontend Developer**: See `docs/agents/croplens-frontend-developer.md`.

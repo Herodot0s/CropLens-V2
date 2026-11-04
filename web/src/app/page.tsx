@@ -4,10 +4,16 @@ import React, { useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { toaster } from "@/components/ui/toast";
+import {
+  AccordionRoot,
+  AccordionItem,
+  AccordionItemTrigger,
+  AccordionItemContent,
+  AccordionItemIndicator,
+} from "@/components/ui/accordion";
 import { useLanguage } from "@/components/language-provider";
-import { CropLensLogo } from "@/components/brand-logo";
 import {
   FIELD_DEMO_SAMPLES,
   saveDemoSession,
@@ -17,62 +23,174 @@ import {
   Camera,
   Upload,
   Focus,
-  Cpu,
-  ShieldCheck,
   Leaf,
+  ShieldCheck,
   Sparkles,
   ArrowRight,
-  Activity,
-  Layers,
-  Compass,
-  CheckCircle2,
-  FileCheck2,
+  Sun,
+  Maximize2,
+  Sprout,
+  BookOpen,
+  WifiOff,
+  Loader2,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+/**
+ * Downsamples an image file on the client using an in-memory HTML5 Canvas
+ * to a maximum dimension (width or height <= 1024px) at JPEG quality 0.85.
+ * 
+ * Uses URL.createObjectURL(file) instead of FileReader.readAsDataURL(file)
+ * to avoid double-buffering large base64 strings in memory before canvas rendering,
+ * drastically reducing peak RAM pressure on low-spec mobile devices.
+ * 
+ * Properly revokes the Object URL in onload / onerror / finally.
+ * 
+ * Guarantees storage succeeds and transfers smoothly to /scan by preventing
+ * QuotaExceededError in sessionStorage (~5MB limit) from high-res phone uploads (10MB+).
+ */
+async function downsampleImage(
+  file: File,
+  maxDimension = 1024,
+  quality = 0.85
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith("image/")) {
+      reject(new Error("File is not an image"));
+      return;
+    }
+
+    let objectUrl: string | null = null;
+    try {
+      objectUrl = URL.createObjectURL(file);
+    } catch (err) {
+      reject(err);
+      return;
+    }
+
+    const img = new Image();
+
+    img.onerror = () => {
+      if (objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+        objectUrl = null;
+      }
+      reject(new Error("Failed to load image into element"));
+    };
+
+    img.onload = () => {
+      try {
+        let { width, height } = img;
+        if (width > maxDimension || height > maxDimension) {
+          if (width > height) {
+            height = Math.round((height * maxDimension) / width);
+            width = maxDimension;
+          } else {
+            width = Math.round((width * maxDimension) / height);
+            height = maxDimension;
+          }
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, width);
+        canvas.height = Math.max(1, height);
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("Failed to acquire 2D canvas rendering context"));
+          return;
+        }
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const compressedDataUrl = canvas.toDataURL("image/jpeg", quality);
+        resolve(compressedDataUrl);
+      } catch (err) {
+        reject(err);
+      } finally {
+        if (objectUrl) {
+          URL.revokeObjectURL(objectUrl);
+          objectUrl = null;
+        }
+      }
+    };
+
+    img.src = objectUrl;
+  });
+}
 
 export default function HomePage() {
-  const { t, language } = useLanguage();
+  const { tDiagnostic, diagnosticLanguage } = useLanguage();
+  const t = tDiagnostic;
   const router = useRouter();
 
   const [isDragging, setIsDragging] = useState(false);
   const [activeDemoId, setActiveDemoId] = useState<string | null>(null);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [failedSampleImages, setFailedSampleImages] = useState<Record<string, boolean>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Handle demo specimen selection
   const handleSelectDemo = (sample: FieldDemoSample) => {
+    if (isProcessing) return;
     setActiveDemoId(sample.id);
     saveDemoSession(sample);
     router.push("/scan");
   };
 
-  // Stage user-selected file and route to scan workstation
-  const stageFileAndNavigate = (file: File) => {
-    if (!file.type.startsWith("image/")) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const dataUrl = e.target?.result as string;
+  // Stage user-selected file with downsampling and route to scan workstation
+  const stageFileAndNavigate = async (file: File) => {
+    if (isProcessing) return;
+    if (!file.type.startsWith("image/")) {
+      toaster.create({
+        title: "Invalid File Type",
+        description: "Please select a valid leaf image (JPEG, PNG, or WebP).",
+        type: "error",
+      });
+      return;
+    }
+
+    setIsProcessing(true);
+    try {
+      const dataUrl = await downsampleImage(file, 1024, 0.85);
       if (typeof window !== "undefined") {
         try {
           sessionStorage.setItem("croplens_staged_image", dataUrl);
           sessionStorage.removeItem("croplens_demo_session");
-        } catch (err) {
-          console.warn("Storage write failed:", err);
+        } catch (storageErr) {
+          console.warn("Storage quota exceeded, retrying with 512px downsampling:", storageErr);
+          const fallbackDataUrl = await downsampleImage(file, 512, 0.8);
+          sessionStorage.setItem("croplens_staged_image", fallbackDataUrl);
+          sessionStorage.removeItem("croplens_demo_session");
         }
       }
       router.push("/scan");
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      console.error("Downsampling or staging error:", err);
+      toaster.create({
+        title: "Image Processing Error",
+        description: "Could not process leaf image. Please try again with another photo.",
+        type: "error",
+      });
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
-  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+  const handleDrop = async (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      stageFileAndNavigate(e.dataTransfer.files[0]);
+    if (isProcessing) return;
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      await stageFileAndNavigate(file);
     }
   };
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    if (isProcessing) return;
     setIsDragging(true);
   };
 
@@ -81,432 +199,753 @@ export default function HomePage() {
     setIsDragging(false);
   };
 
-  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      stageFileAndNavigate(e.target.files[0]);
+  const handleFileInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (isProcessing) return;
+    const file = e.target.files?.[0];
+    if (file) {
+      await stageFileAndNavigate(file);
     }
+    e.target.value = "";
   };
 
   return (
-    <div className="min-h-screen bg-[#070e0a] text-zinc-100 antialiased selection:bg-emerald-500 selection:text-black">
-      {/* Background Subtle Technical Grid */}
-      <div className="absolute inset-0 bg-[radial-gradient(#15803d_1px,transparent_1px)] [background-size:28px_28px] opacity-15 pointer-events-none" />
-
-      <main className="relative z-10 container max-w-6xl mx-auto px-4 py-8 sm:py-12 space-y-12">
-        {/* Header Hero Section */}
-        <header className="space-y-6 text-center max-w-4xl mx-auto pt-4 sm:pt-6">
-          {/* Institutional Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-emerald-500/30 bg-emerald-950/40 text-emerald-300 text-xs sm:text-sm font-mono tracking-wider backdrop-blur-md shadow-sm">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="font-semibold">{t("home.badge")}</span>
-          </div>
-
-          {/* Primary Strand-Inspired Headline */}
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.15]">
+    <div className="relative min-h-screen bg-canvas text-ink antialiased selection:bg-accent-gold-soft selection:text-ink">
+      {/* =========================================================================
+          BAND 1: Hero & Field Diagnostic Intake (Above-the-fold)
+          Rung 4 on Botanical Neutral Ladder: bg-canvas-warm, py-12, border-b border-hairline
+          ========================================================================= */}
+      <section className="w-full bg-canvas-warm py-12 border-b border-hairline">
+        <div className="container max-w-5xl mx-auto px-4 text-center">
+          {/* Primary Editorial Headline: Georgia display serif */}
+          <h1 className="font-serif text-3xl sm:text-5xl font-normal text-ink leading-[1.2] max-w-3xl mx-auto">
             {t("home.headline")}
           </h1>
 
-          {/* Subheadline Technical Summary */}
-          <p className="text-base sm:text-lg text-emerald-100/80 max-w-2xl mx-auto leading-relaxed">
+          {/* 40x4px Harvest Gold rule directly under the headline */}
+          <div
+            className="w-10 h-1 bg-accent-gold rounded-none mx-auto my-4 hero-eyebrow-rule"
+            aria-hidden="true"
+          />
+
+          {/* Grounded subheadline in text-ink/80 */}
+          <p className="text-base sm:text-lg text-ink/80 max-w-2xl mx-auto leading-relaxed mb-6">
             {t("home.subheadline")}
           </p>
-        </header>
 
-        {/* 3-Step Botanical Value Ribbon */}
-        <section
-          aria-label="Diagnostic Pipeline"
-          className="grid grid-cols-1 md:grid-cols-3 gap-4"
-        >
-          {/* Step 1: Optical Alignment */}
-          <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/20 p-5 sm:p-6 backdrop-blur-sm relative overflow-hidden transition-all duration-200 hover:border-emerald-500/40">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-2xl font-mono font-bold text-emerald-400/60">01</span>
-              <div className="p-2.5 rounded-xl bg-emerald-900/40 text-emerald-300 border border-emerald-500/20">
-                <Focus className="h-5 w-5" />
-              </div>
-            </div>
-            <h2 className="text-base font-bold text-white mb-2">
-              {t("home.ribbon.step1Title")}
-            </h2>
-            <p className="text-xs sm:text-sm text-zinc-300 leading-normal">
-              {t("home.ribbon.step1Desc")}
-            </p>
-          </div>
-
-          {/* Step 2: DINOv3 ViT-B Representation */}
-          <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/20 p-5 sm:p-6 backdrop-blur-sm relative overflow-hidden transition-all duration-200 hover:border-emerald-500/40">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-2xl font-mono font-bold text-emerald-400/60">02</span>
-              <div className="p-2.5 rounded-xl bg-emerald-900/40 text-emerald-300 border border-emerald-500/20">
-                <Cpu className="h-5 w-5" />
-              </div>
-            </div>
-            <h2 className="text-base font-bold text-white mb-2">
-              {t("home.ribbon.step2Title")}
-            </h2>
-            <p className="text-xs sm:text-sm text-zinc-300 leading-normal">
-              {t("home.ribbon.step2Desc")}
-            </p>
-          </div>
-
-          {/* Step 3: Phased IPM Remediation */}
-          <div className="rounded-2xl border border-emerald-500/20 bg-emerald-950/20 p-5 sm:p-6 backdrop-blur-sm relative overflow-hidden transition-all duration-200 hover:border-emerald-500/40">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-2xl font-mono font-bold text-emerald-400/60">03</span>
-              <div className="p-2.5 rounded-xl bg-emerald-900/40 text-emerald-300 border border-emerald-500/20">
-                <ShieldCheck className="h-5 w-5" />
-              </div>
-            </div>
-            <h2 className="text-base font-bold text-white mb-2">
-              {t("home.ribbon.step3Title")}
-            </h2>
-            <p className="text-xs sm:text-sm text-zinc-300 leading-normal">
-              {t("home.ribbon.step3Desc")}
-            </p>
-          </div>
-        </section>
-
-        {/* Central Interactive Console Card */}
-        <section aria-label="Interactive Diagnostic Console" className="space-y-4">
-          <Card className="border-emerald-500/30 bg-[#09150e]/90 backdrop-blur-md shadow-2xl rounded-3xl overflow-hidden">
-            {/* Console Control Bar */}
-            <div className="p-4 sm:p-6 border-b border-emerald-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 bg-emerald-950/40">
-              <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-emerald-900/50 border border-emerald-400/30 text-emerald-300">
-                  <CropLensLogo size="sm" />
+          {/* Central Diagnostic Intake Console: High-level intake console wrapped in content-card */}
+          <div className="max-w-2xl mx-auto rounded-xl border border-hairline bg-canvas p-6 sm:p-8 text-ink shadow-none text-left">
+            {/* Console Header & Status Telemetry Pin */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 mb-5 border-b border-hairline">
+              <div>
+                <div className="flex items-center gap-1.5 text-xs font-mono font-medium text-ink/75 mb-1">
+                  <Leaf className="h-3.5 w-3.5 text-ink shrink-0" />
+                  <span>{t("home.badge")}</span>
                 </div>
-                <div>
-                  <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                    {t("home.console.title")}
-                    <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                      LIVE
-                    </span>
-                  </h2>
-                  <p className="text-xs text-zinc-400">
-                    {t("home.console.subtitle")}
+                <h2 className="text-base sm:text-lg font-bold text-ink">
+                  {t("home.console.title")}
+                </h2>
+                <p className="text-xs text-ink/70 mt-0.5">
+                  {t("home.console.subtitle")}
+                </p>
+              </div>
+              <div className="inline-flex items-center gap-2 text-xs font-mono text-ink bg-canvas-soft px-3 py-1.5 rounded-xs border border-hairline shrink-0 shadow-none">
+                <span className="h-2 w-2 rounded-full bg-brand-mark animate-pulse" />
+                <span className="font-semibold tracking-wider">{t("home.console.statusOnline")}</span>
+              </div>
+            </div>
+
+            {/* Primary Action Buttons: Open Field Camera & Upload Leaf Photo */}
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mb-5">
+              <Button
+                disabled={isProcessing}
+                onClick={() => router.push("/scan?trigger=camera")}
+                size="lg"
+                className="w-full sm:w-1/2 min-h-[48px] bg-primary hover:bg-primary-pressed text-on-primary rounded-xs font-semibold gap-2.5 shadow-none field-touch-target disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Camera className="h-5 w-5" />
+                {t("home.console.launchCamera")}
+              </Button>
+
+              <Button
+                disabled={isProcessing}
+                onClick={() => fileInputRef.current?.click()}
+                size="lg"
+                variant="secondary"
+                className="w-full sm:w-1/2 min-h-[48px] border border-ink text-ink bg-transparent hover:bg-canvas-tint rounded-xs font-semibold gap-2.5 shadow-none field-touch-target disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isProcessing ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <Upload className="h-5 w-5" />
+                )}
+                {isProcessing ? t("home.demo.loading") : t("home.console.uploadPhoto")}
+              </Button>
+            </div>
+
+            {/* Streamlined Diagnostic Dropzone */}
+            <div
+              role="button"
+              tabIndex={isProcessing ? -1 : 0}
+              aria-disabled={isProcessing}
+              aria-label={t("home.console.dropPrompt")}
+              onDrop={isProcessing ? undefined : handleDrop}
+              onDragOver={isProcessing ? undefined : handleDragOver}
+              onDragLeave={isProcessing ? undefined : handleDragLeave}
+              onClick={() => {
+                if (!isProcessing) {
+                  fileInputRef.current?.click();
+                }
+              }}
+              onKeyDown={(e) => {
+                if (!isProcessing && (e.key === "Enter" || e.key === " ")) {
+                  e.preventDefault();
+                  fileInputRef.current?.click();
+                }
+              }}
+              className={cn(
+                "rounded-sm border border-dashed border-field-border bg-canvas-soft hover:bg-canvas-tint hover:border-ink p-5 sm:p-6 text-center transition-all duration-200 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus group",
+                isDragging && !isProcessing && "border-ink bg-canvas-tint scale-[1.01]",
+                isProcessing && "opacity-60 cursor-not-allowed pointer-events-none"
+              )}
+            >
+              <input
+                type="file"
+                ref={fileInputRef}
+                disabled={isProcessing}
+                onChange={handleFileInputChange}
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                aria-label={t("home.console.uploadPhoto")}
+              />
+
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 text-center sm:text-left">
+                <div className="w-10 h-10 rounded-xs bg-canvas border border-hairline flex items-center justify-center text-ink shrink-0 group-hover:scale-105 transition-transform shadow-none">
+                  {isProcessing ? (
+                    <Loader2 className="h-5 w-5 animate-spin text-ink" />
+                  ) : (
+                    <Upload className="h-5 w-5" />
+                  )}
+                </div>
+                <div className="space-y-0.5">
+                  <p className="text-sm sm:text-base font-bold text-ink">
+                    {isProcessing ? t("home.demo.loading") : t("home.console.dropPrompt")}
+                  </p>
+                  <p className="text-xs text-ink/70">
+                    {t("home.console.dropHelp")}
                   </p>
                 </div>
               </div>
-
-              {/* Status Telemetry Pin */}
-              <div className="hidden sm:flex items-center gap-2 text-[11px] font-mono text-emerald-400/90 bg-black/40 px-3 py-1.5 rounded-full border border-emerald-500/20">
-                <Activity className="h-3.5 w-3.5 animate-pulse text-emerald-400" />
-                <span>ViT-B ENGINE: ONLINE</span>
-              </div>
             </div>
+          </div>
+        </div>
+      </section>
 
-            <CardContent className="p-6 sm:p-8 space-y-8">
-              {/* Central Drag-and-Drop Zone */}
-              <div
-                onDrop={handleDrop}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onClick={() => fileInputRef.current?.click()}
-                className={`relative group cursor-pointer rounded-2xl border-2 border-dashed p-8 sm:p-12 text-center transition-all duration-200 ${
-                  isDragging
-                    ? "border-emerald-400 bg-emerald-950/60 scale-[1.01]"
-                    : "border-emerald-500/30 hover:border-emerald-400/60 bg-black/30 hover:bg-black/50"
-                }`}
-              >
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={handleFileInputChange}
-                  accept="image/jpeg,image/png,image/webp"
-                  className="hidden"
-                />
-
-                {/* Reticle Visual Accent Overlay */}
-                <div className="absolute inset-4 sm:inset-6 pointer-events-none opacity-40 group-hover:opacity-80 transition-opacity">
-                  <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-emerald-400" />
-                  <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-emerald-400" />
-                  <div className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-emerald-400" />
-                  <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-emerald-400" />
-                </div>
-
-                <div className="max-w-md mx-auto space-y-4">
-                  <div className="mx-auto w-14 h-14 rounded-2xl bg-emerald-900/40 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shadow-inner group-hover:scale-105 transition-transform">
-                    <Upload className="h-6 w-6" />
-                  </div>
-                  <div className="space-y-1">
-                    <p className="text-base sm:text-lg font-bold text-white">
-                      {t("home.console.dropPrompt")}
-                    </p>
-                    <p className="text-xs text-zinc-400">
-                      {t("home.console.dropHelp")}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Viewfinder & Scanner Quick Action Buttons */}
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
-                <Button
-                  onClick={() => router.push("/scan?trigger=camera")}
-                  size="lg"
-                  className="w-full sm:w-auto min-w-[220px] bg-emerald-600 hover:bg-emerald-500 text-white font-bold gap-2.5 shadow-lg shadow-emerald-900/30 field-touch-target"
-                >
+      {/* =========================================================================
+          BAND 2: Diagnostic Pipeline Ribbon (01-02-03)
+          Rung 1 on Botanical Neutral Ladder: bg-canvas, py-12, border-b border-hairline
+          ========================================================================= */}
+      <section
+        aria-label="Diagnostic Pipeline"
+        className="w-full bg-canvas py-12 border-b border-hairline"
+      >
+        <div className="container max-w-5xl mx-auto px-4">
+          <div className="rounded-md border border-hairline bg-canvas-soft shadow-none overflow-hidden grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-divider">
+            {/* Step 1: Field Capture */}
+            <div className="p-6 transition-colors">
+              <div className="flex items-center justify-between mb-4">
+                <span className="text-2xl font-mono font-bold text-ink/80">01</span>
+                <div className="p-2.5 rounded-xs bg-canvas text-ink border border-hairline shadow-none">
                   <Camera className="h-5 w-5" />
-                  {t("home.console.launchCamera")}
-                </Button>
-
-                <Button
-                  onClick={() => fileInputRef.current?.click()}
-                  size="lg"
-                  variant="outline"
-                  className="w-full sm:w-auto min-w-[220px] border-emerald-500/40 text-emerald-200 hover:bg-emerald-950/50 hover:text-white font-semibold gap-2.5 field-touch-target"
-                >
-                  <Upload className="h-5 w-5" />
-                  {t("home.console.uploadPhoto")}
-                </Button>
+                </div>
               </div>
+              <h2 className="text-base font-bold text-ink mb-2">
+                {t("home.ribbon.step1Title").replace(/^\d+\.\s*/, "")}
+              </h2>
+              <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
+                {t("home.ribbon.step1Desc")}
+              </p>
+            </div>
 
-              {/* One-Click Field Leaf Demo Tray */}
-              <div className="pt-6 border-t border-emerald-500/20 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-2">
-                      <Sparkles className="h-4 w-4 text-emerald-400" />
-                      <h3 className="text-sm sm:text-base font-bold text-white">
-                        {t("home.demo.title")}
-                      </h3>
+            {/* Step 2: Instant Botanical Triage */}
+            <div className="p-6 transition-colors">
+              <div className="flex items-center justify-between mb-4">
+                <span className="text-2xl font-mono font-bold text-ink/80">02</span>
+                <div className="p-2.5 rounded-xs bg-canvas text-ink border border-hairline shadow-none">
+                  <Leaf className="h-5 w-5" />
+                </div>
+              </div>
+              <h2 className="text-base font-bold text-ink mb-2">
+                {t("home.ribbon.step2Title").replace(/^\d+\.\s*/, "")}
+              </h2>
+              <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
+                {t("home.ribbon.step2Desc")}
+              </p>
+            </div>
+
+            {/* Step 3: Phased IPM Remedies */}
+            <div className="p-6 transition-colors">
+              <div className="flex items-center justify-between mb-4">
+                <span className="text-2xl font-mono font-bold text-ink/80">03</span>
+                <div className="p-2.5 rounded-xs bg-canvas text-ink border border-hairline shadow-none">
+                  <ShieldCheck className="h-5 w-5" />
+                </div>
+              </div>
+              <h2 className="text-base font-bold text-ink mb-2">
+                {t("home.ribbon.step3Title").replace(/^\d+\.\s*/, "")}
+              </h2>
+              <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
+                {t("home.ribbon.step3Desc")}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================================
+          BAND 3: Field Photography Directives
+          Rung 2 on Botanical Neutral Ladder: bg-canvas-soft, py-12, border-b border-hairline
+          ========================================================================= */}
+      <section
+        id="guidelines"
+        aria-label={t("home.photography.title")}
+        className="w-full bg-canvas-soft py-12 border-b border-hairline scroll-mt-24"
+      >
+        <div className="container max-w-5xl mx-auto px-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Focus className="h-5 w-5 text-ink" />
+                <h2 className="font-serif text-xl sm:text-2xl font-normal text-ink">
+                  {t("home.photography.title")}
+                </h2>
+              </div>
+              <p className="text-xs sm:text-sm text-ink/70">
+                {t("home.photography.summary")}
+              </p>
+            </div>
+            <Badge
+              variant="outline"
+              className="border-hairline bg-canvas text-ink text-xs font-mono font-medium self-start sm:self-auto rounded-xs px-2.5 py-1"
+            >
+              {t("home.photography.badge")}
+            </Badge>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="rounded-md border border-hairline bg-canvas p-5 space-y-2 shadow-none">
+              <div className="flex items-center gap-2 text-sm font-bold text-ink">
+                <Leaf className="h-4 w-4 text-ink shrink-0" />
+                <span>{t("home.photography.leaf")}</span>
+              </div>
+              <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
+                {t("home.photography.leafDesc")}
+              </p>
+            </div>
+
+            <div className="rounded-md border border-hairline bg-canvas p-5 space-y-2 shadow-none">
+              <div className="flex items-center gap-2 text-sm font-bold text-ink">
+                <Sun className="h-4 w-4 text-ink shrink-0" />
+                <span>{t("home.photography.daylight")}</span>
+              </div>
+              <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
+                {t("home.photography.daylightDesc")}
+              </p>
+            </div>
+
+            <div className="rounded-md border border-hairline bg-canvas p-5 space-y-2 shadow-none">
+              <div className="flex items-center gap-2 text-sm font-bold text-ink">
+                <Maximize2 className="h-4 w-4 text-ink shrink-0" />
+                <span>{t("home.photography.frame")}</span>
+              </div>
+              <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
+                {t("home.photography.frameDesc")}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================================
+          BAND 4: Daylight Specimen Herbarium Tray
+          Rung 1 on Botanical Neutral Ladder: bg-canvas, py-12, border-b border-hairline
+          ========================================================================= */}
+      <section
+        aria-label={t("home.demo.title")}
+        className="w-full bg-canvas py-12 border-b border-hairline"
+      >
+        <div className="container max-w-5xl mx-auto px-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-ink" />
+                <h2 className="font-serif text-xl sm:text-2xl font-normal text-ink">
+                  {t("home.demo.title")}
+                </h2>
+              </div>
+              <p className="text-xs sm:text-sm text-ink/70">
+                {t("home.demo.subtitle")}
+              </p>
+            </div>
+            <span className="text-xs font-mono text-ink font-semibold bg-canvas-soft px-3 py-1.5 rounded-xs border border-hairline self-start sm:self-auto shadow-none">
+              {t("home.demo.tag")}
+            </span>
+          </div>
+
+          {/* 3 Interactive Specimen Plates */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {FIELD_DEMO_SAMPLES.map((sample) => {
+              const isSelected = activeDemoId === sample.id;
+              const hasImageError = failedSampleImages[sample.id];
+
+              return (
+                <div
+                  key={sample.id}
+                  role="button"
+                  tabIndex={isProcessing ? -1 : 0}
+                  aria-disabled={isProcessing}
+                  onClick={() => {
+                    if (!isProcessing) {
+                      handleSelectDemo(sample);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (!isProcessing && (e.key === "Enter" || e.key === " ")) {
+                      e.preventDefault();
+                      handleSelectDemo(sample);
+                    }
+                  }}
+                  data-testid={`demo-chip-${sample.id}`}
+                  className={cn(
+                    "group relative rounded-md border border-hairline bg-canvas hover:border-ink p-5 text-left transition-all duration-200 cursor-pointer overflow-hidden shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
+                    isSelected && "border-ink bg-canvas-soft ring-1 ring-ink/20",
+                    isProcessing && "opacity-60 cursor-not-allowed pointer-events-none"
+                  )}
+                >
+                  {/* Sample Specimen Image Thumbnail with Graceful Botanical Fallback */}
+                  <div className="relative aspect-[16/10] w-full rounded-md overflow-hidden mb-4 border border-hairline bg-canvas-soft">
+                    {hasImageError ? (
+                      <div
+                        className="h-full w-full flex flex-col items-center justify-center p-4 bg-canvas-soft text-ink/60 select-none"
+                        role="img"
+                        aria-label={`${sample.title} specimen fallback`}
+                      >
+                        <Leaf className="h-7 w-7 text-ink/40 mb-1.5" />
+                        <span className="text-[11px] font-mono font-semibold text-ink/70 uppercase tracking-wider text-center">
+                          {diagnosticLanguage === "fil" ? (sample.crop_fil || sample.crop) : sample.crop} Specimen Voucher
+                        </span>
+                        <span className="text-[10px] font-serif italic text-ink/50 text-center mt-0.5 line-clamp-1">
+                          {sample.scientific_name}
+                        </span>
+                      </div>
+                    ) : (
+                      <img
+                        src={sample.image_url}
+                        alt={diagnosticLanguage === "fil" ? (sample.title_fil || sample.title) : sample.title}
+                        loading="lazy"
+                        decoding="async"
+                        onError={() => {
+                          setFailedSampleImages((prev) => ({ ...prev, [sample.id]: true }));
+                        }}
+                        className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    )}
+                    <div className="absolute top-2.5 left-2.5">
+                      <Badge
+                        variant="outline"
+                        className="bg-canvas border-hairline text-xs text-ink font-mono font-semibold rounded-xs shadow-none px-2 py-0.5"
+                      >
+                        {diagnosticLanguage === "fil" ? (sample.crop_fil || sample.crop) : sample.crop}
+                      </Badge>
                     </div>
-                    <p className="text-xs text-zinc-400">
-                      {t("home.demo.subtitle")}
+                    <div className="absolute bottom-2.5 right-2.5">
+                      <Badge className="bg-primary text-on-primary text-xs font-mono rounded-xs shadow-none px-2 py-0.5">
+                        {t("home.demo.specimenVoucher")}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  {/* Title & Vernacular Name */}
+                  <div className="space-y-1 mb-3.5">
+                    <h3 className="text-base font-bold text-ink group-hover:text-ink-deep transition-colors">
+                      {diagnosticLanguage === "fil" ? (sample.title_fil || sample.title) : sample.title}
+                    </h3>
+                    <p className="text-xs font-serif italic text-ink/80 line-clamp-1">
+                      {sample.scientific_name}
+                    </p>
+                    <p className="text-xs text-ink/75 line-clamp-2 leading-relaxed">
+                      {diagnosticLanguage === "fil" ? (sample.description_fil || sample.description_en) : sample.description_en}
                     </p>
                   </div>
-                  <span className="text-[11px] font-mono text-emerald-400/80">
-                    ONE-CLICK LIVE DEMO
-                  </span>
+
+                  {/* Bottom Trigger Action */}
+                  <div className="pt-3 border-t border-hairline flex items-center justify-between">
+                    <span className="text-xs font-semibold text-ink group-hover:text-link group-hover:underline transition-colors flex items-center gap-1.5">
+                      {isSelected ? (
+                        <>
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          {t("home.demo.loading")}
+                        </>
+                      ) : (
+                        <>
+                          {t("home.demo.run")}
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </>
+                      )}
+                    </span>
+                    <span className="text-xs font-mono text-ink/75 font-medium">
+                      {t("home.demo.confidenceHigh")}
+                    </span>
+                  </div>
                 </div>
-
-                {/* 3 Interactive Specimen Chips */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-1">
-                  {FIELD_DEMO_SAMPLES.map((sample) => {
-                    const isSelected = activeDemoId === sample.id;
-                    return (
-                      <div
-                        key={sample.id}
-                        onClick={() => handleSelectDemo(sample)}
-                        data-testid={`demo-chip-${sample.id}`}
-                        className={`group relative rounded-2xl border p-3.5 sm:p-4 text-left transition-all duration-200 cursor-pointer overflow-hidden ${
-                          isSelected
-                            ? "border-emerald-400 bg-emerald-950/70 shadow-lg shadow-emerald-900/40"
-                            : "border-emerald-500/20 bg-zinc-950/50 hover:border-emerald-500/50 hover:bg-zinc-950/80"
-                        }`}
-                      >
-                        {/* Sample Specimen Image Thumbnail */}
-                        <div className="relative aspect-[16/10] w-full rounded-xl overflow-hidden mb-3 border border-emerald-500/20 bg-black/60">
-                          <img
-                            src={sample.image_url}
-                            alt={sample.title}
-                            className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                          />
-                          <div className="absolute top-2 left-2">
-                            <Badge
-                              variant="outline"
-                              className="bg-black/70 backdrop-blur-sm border-emerald-500/40 text-[10px] text-emerald-300 font-mono"
-                            >
-                              {sample.crop}
-                            </Badge>
-                          </div>
-                          <div className="absolute bottom-2 right-2">
-                            <Badge className="bg-emerald-600/90 text-white text-[10px] font-mono">
-                              Δθ {sample.delta_theta.radians.toFixed(3)} rad
-                            </Badge>
-                          </div>
-                        </div>
-
-                        {/* Title & Vernacular Name */}
-                        <div className="space-y-1 mb-3">
-                          <h4 className="text-sm font-bold text-white group-hover:text-emerald-300 transition-colors">
-                            {language === "fil" ? sample.title_fil : sample.title}
-                          </h4>
-                          <p className="text-[11px] text-zinc-400 italic line-clamp-1">
-                            {sample.scientific_name}
-                          </p>
-                          <p className="text-xs text-zinc-300 line-clamp-1">
-                            {language === "fil"
-                              ? sample.description_fil
-                              : sample.description_en}
-                          </p>
-                        </div>
-
-                        {/* Bottom Trigger Action */}
-                        <div className="pt-2 border-t border-emerald-500/10 flex items-center justify-between">
-                          <span className="text-[11px] font-semibold text-emerald-400 group-hover:underline flex items-center gap-1">
-                            {t("home.demo.run")}
-                            <ArrowRight className="h-3 w-3" />
-                          </span>
-                          <span className="text-[10px] font-mono text-zinc-400">
-                            {(sample.confidence * 100).toFixed(1)}% conf
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </section>
-
-        {/* Technical Architecture & Telemetry Ribbon */}
-        <section
-          aria-label="System Architecture Telemetry"
-          className="rounded-3xl border border-emerald-500/20 bg-[#09150e]/60 p-6 sm:p-8 backdrop-blur-md"
-        >
-          <div className="flex items-center gap-2 mb-6 text-emerald-400">
-            <Layers className="h-5 w-5" />
-            <h3 className="text-sm font-mono uppercase tracking-wider font-bold">
-              {t("home.telemetry.badge")}
-            </h3>
+              );
+            })}
           </div>
+        </div>
+      </section>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="rounded-xl border border-emerald-500/10 bg-black/40 p-4 space-y-1">
-              <span className="text-[11px] font-mono text-zinc-400 block">
-                {t("home.telemetry.backboneTitle")}
-              </span>
-              <p className="text-sm font-mono font-bold text-emerald-300">
-                {t("home.telemetry.backboneVal")}
-              </p>
+      {/* =========================================================================
+          BAND 5: Supported Urban Crops (Kamatis, Talong, Okra)
+          Rung 2 on Botanical Neutral Ladder: bg-canvas-soft, py-12, border-b border-hairline
+          ========================================================================= */}
+      <section
+        aria-label={t("home.crops.title")}
+        className="w-full bg-canvas-soft py-12 border-b border-hairline"
+      >
+        <div className="container max-w-5xl mx-auto px-4">
+          <div className="space-y-1 mb-6">
+            <div className="flex items-center gap-2">
+              <Sprout className="h-5 w-5 text-ink" />
+              <h2 className="font-serif text-xl sm:text-2xl font-normal text-ink">
+                {t("home.crops.title")}
+              </h2>
             </div>
-
-            <div className="rounded-xl border border-emerald-500/10 bg-black/40 p-4 space-y-1">
-              <span className="text-[11px] font-mono text-zinc-400 block">
-                {t("home.telemetry.lossTitle")}
-              </span>
-              <p className="text-sm font-mono font-bold text-emerald-300">
-                {t("home.telemetry.lossVal")}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-emerald-500/10 bg-black/40 p-4 space-y-1">
-              <span className="text-[11px] font-mono text-zinc-400 block">
-                {t("home.telemetry.cropsTitle")}
-              </span>
-              <p className="text-sm font-mono font-bold text-emerald-300">
-                {t("home.telemetry.cropsVal")}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-emerald-500/10 bg-black/40 p-4 space-y-1">
-              <span className="text-[11px] font-mono text-zinc-400 block">
-                {t("home.telemetry.controlsTitle")}
-              </span>
-              <p className="text-sm font-mono font-bold text-emerald-300">
-                {t("home.telemetry.controlsVal")}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Supported Urban Crops Section */}
-        <section aria-label="Supported Crops" className="space-y-4">
-          <div className="space-y-1">
-            <h3 className="text-xl font-bold text-white flex items-center gap-2">
-              <Leaf className="h-5 w-5 text-emerald-400" />
-              {t("home.crops.title")}
-            </h3>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs sm:text-sm text-ink/70">
               {t("home.crops.subtitle")}
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* Tomato */}
-            <Card className="border-emerald-500/20 bg-zinc-950/60 hover:border-emerald-500/40 transition-all">
-              <CardHeader className="p-4 pb-2">
+            <div className="rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-3 flex flex-col justify-between">
+              <div className="space-y-3">
                 <div className="flex justify-between items-start">
-                  <CardTitle className="text-base text-white">
-                    Kamatis (Tomato)
-                  </CardTitle>
-                  <Badge variant="secondary" className="font-mono text-[10px]">
+                  <div>
+                    <h3 className="text-base font-bold text-ink">
+                      {t("home.crops.tomatoTitle")}
+                    </h3>
+                    <p className="text-xs font-serif italic text-ink/80">
+                      Solanum lycopersicum
+                    </p>
+                  </div>
+                  <Badge variant="outline" className="font-mono text-xs bg-canvas-soft border-hairline text-ink rounded-xs">
                     Solanaceae
                   </Badge>
                 </div>
-                <CardDescription className="text-xs font-mono text-emerald-400/80">
-                  Solanum lycopersicum
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="p-4 pt-2 text-xs text-zinc-300 space-y-2">
-                <p>
-                  <strong>{language === "fil" ? "Mga Sakit:" : "Conditions:"}</strong> Bacterial Spot, Early Blight, Late Blight, Septoria Leaf Spot, Yellow Leaf Curl, Mosaic Virus.
+                <p className="text-xs text-ink/80 leading-relaxed">
+                  <strong className="text-ink">{t("home.crops.conditionsLabel")}</strong> {t("home.crops.tomatoDesc")}
                 </p>
-                <div className="pt-2">
-                  <Link
-                    href="/scan"
-                    className="text-[11px] font-mono text-emerald-400 hover:underline inline-flex items-center gap-1"
-                  >
-                    {language === "fil" ? "Suriin ang Kamatis" : "Diagnose Tomato"} &rarr;
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
+              </div>
+              <div className="pt-2">
+                <Link
+                  href="/scan?crop=Tomato"
+                  aria-disabled={isProcessing}
+                  tabIndex={isProcessing ? -1 : 0}
+                  className={cn(
+                    "min-h-[48px] inline-flex items-center py-2.5 px-4 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas text-xs font-semibold text-link hover:underline focus-visible:ring-2 focus-visible:ring-focus field-touch-target",
+                    isProcessing && "pointer-events-none opacity-60"
+                  )}
+                >
+                  {t("home.crops.tomatoAction")} &rarr;
+                </Link>
+              </div>
+            </div>
 
             {/* Eggplant */}
-            <Card className="border-emerald-500/20 bg-zinc-950/60 hover:border-emerald-500/40 transition-all">
-              <CardHeader className="p-4 pb-2">
+            <div className="rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-3 flex flex-col justify-between">
+              <div className="space-y-3">
                 <div className="flex justify-between items-start">
-                  <CardTitle className="text-base text-white">
-                    Talong (Eggplant)
-                  </CardTitle>
-                  <Badge variant="secondary" className="font-mono text-[10px]">
+                  <div>
+                    <h3 className="text-base font-bold text-ink">
+                      {t("home.crops.eggplantTitle")}
+                    </h3>
+                    <p className="text-xs font-serif italic text-ink/80">
+                      Solanum melongena
+                    </p>
+                  </div>
+                  <Badge variant="outline" className="font-mono text-xs bg-canvas-soft border-hairline text-ink rounded-xs">
                     Solanaceae
                   </Badge>
                 </div>
-                <CardDescription className="text-xs font-mono text-emerald-400/80">
-                  Solanum melongena
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="p-4 pt-2 text-xs text-zinc-300 space-y-2">
-                <p>
-                  <strong>{language === "fil" ? "Mga Sakit:" : "Conditions:"}</strong> Phytophthora Blight, Cercospora Spot, Aphids, Flea Beetles, Bacterial Wilt, Tobacco Mosaic Virus.
+                <p className="text-xs text-ink/80 leading-relaxed">
+                  <strong className="text-ink">{t("home.crops.conditionsLabel")}</strong> {t("home.crops.eggplantDesc")}
                 </p>
-                <div className="pt-2">
-                  <Link
-                    href="/scan"
-                    className="text-[11px] font-mono text-emerald-400 hover:underline inline-flex items-center gap-1"
-                  >
-                    {language === "fil" ? "Suriin ang Talong" : "Diagnose Eggplant"} &rarr;
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
+              </div>
+              <div className="pt-2">
+                <Link
+                  href="/scan?crop=Eggplant"
+                  aria-disabled={isProcessing}
+                  tabIndex={isProcessing ? -1 : 0}
+                  className={cn(
+                    "min-h-[48px] inline-flex items-center py-2.5 px-4 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas text-xs font-semibold text-link hover:underline focus-visible:ring-2 focus-visible:ring-focus field-touch-target",
+                    isProcessing && "pointer-events-none opacity-60"
+                  )}
+                >
+                  {t("home.crops.eggplantAction")} &rarr;
+                </Link>
+              </div>
+            </div>
 
             {/* Okra */}
-            <Card className="border-emerald-500/20 bg-zinc-950/60 hover:border-emerald-500/40 transition-all">
-              <CardHeader className="p-4 pb-2">
+            <div className="rounded-md border border-hairline bg-canvas hover:border-ink shadow-none transition-colors p-6 space-y-3 flex flex-col justify-between">
+              <div className="space-y-3">
                 <div className="flex justify-between items-start">
-                  <CardTitle className="text-base text-white">
-                    Okra (Lady&apos;s Finger)
-                  </CardTitle>
-                  <Badge variant="secondary" className="font-mono text-[10px]">
+                  <div>
+                    <h3 className="text-base font-bold text-ink">
+                      {t("home.crops.okraTitle")}
+                    </h3>
+                    <p className="text-xs font-serif italic text-ink/80">
+                      Abelmoschus esculentus
+                    </p>
+                  </div>
+                  <Badge variant="outline" className="font-mono text-xs bg-canvas-soft border-hairline text-ink rounded-xs">
                     Malvaceae
                   </Badge>
                 </div>
-                <CardDescription className="text-xs font-mono text-emerald-400/80">
-                  Abelmoschus esculentus
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="p-4 pt-2 text-xs text-zinc-300 space-y-2">
-                <p>
-                  <strong>{language === "fil" ? "Mga Sakit:" : "Conditions:"}</strong> Cercospora Leaf Spot, Powdery Mildew, Downy Mildew, Leaf Curl Virus, Alternaria Spot.
+                <p className="text-xs text-ink/80 leading-relaxed">
+                  <strong className="text-ink">{t("home.crops.conditionsLabel")}</strong> {t("home.crops.okraDesc")}
                 </p>
-                <div className="pt-2">
-                  <Link
-                    href="/scan"
-                    className="text-[11px] font-mono text-emerald-400 hover:underline inline-flex items-center gap-1"
-                  >
-                    {language === "fil" ? "Suriin ang Okra" : "Diagnose Okra"} &rarr;
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
+              </div>
+              <div className="pt-2">
+                <Link
+                  href="/scan?crop=Okra"
+                  aria-disabled={isProcessing}
+                  tabIndex={isProcessing ? -1 : 0}
+                  className={cn(
+                    "min-h-[48px] inline-flex items-center py-2.5 px-4 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas text-xs font-semibold text-link hover:underline focus-visible:ring-2 focus-visible:ring-focus field-touch-target",
+                    isProcessing && "pointer-events-none opacity-60"
+                  )}
+                >
+                  {t("home.crops.okraAction")} &rarr;
+                </Link>
+              </div>
+            </div>
           </div>
-        </section>
-      </main>
+        </div>
+      </section>
+
+      {/* =========================================================================
+          BAND 6: Four Field-Tested Guarantees for QC Urban Farmers
+          Band Forest: bg-band-forest text-white, py-12, border-b border-hairline
+          ========================================================================= */}
+      <section
+        aria-label={t("home.guarantees.title")}
+        className="w-full bg-band-forest text-white py-12 border-b border-hairline"
+      >
+        <div className="container max-w-5xl mx-auto px-4">
+          <div className="mb-8">
+            <div className="flex items-center gap-2 mb-2">
+              <ShieldCheck className="h-5 w-5 text-accent-gold shrink-0" />
+              <h2 className="font-serif text-2xl sm:text-3xl font-normal text-white">
+                {t("home.guarantees.title")}
+              </h2>
+            </div>
+            <p className="text-sm text-white/80 max-w-2xl leading-relaxed">
+              {t("home.guarantees.subtitle")}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* Card 1: Conditions */}
+            <div className="rounded-md border border-white/15 bg-white/5 p-5 space-y-2.5 hover:bg-white/10 transition-colors shadow-none">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xs bg-white/10 text-accent-gold shadow-none">
+                  <Leaf className="h-4 w-4" />
+                </div>
+                <span className="text-xs font-mono text-accent-gold uppercase tracking-wider font-semibold">
+                  {t("home.telemetry.backboneTitle")}
+                </span>
+              </div>
+              <h3 className="text-base font-bold text-white">
+                {t("home.guarantees.conditionsTitle")}
+              </h3>
+              <p className="text-xs text-white/80 leading-relaxed">
+                {t("home.guarantees.conditionsDesc")}
+              </p>
+            </div>
+
+            {/* Card 2: Free */}
+            <div className="rounded-md border border-white/15 bg-white/5 p-5 space-y-2.5 hover:bg-white/10 transition-colors shadow-none">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xs bg-white/10 text-accent-gold shadow-none">
+                  <ShieldCheck className="h-4 w-4" />
+                </div>
+                <span className="text-xs font-mono text-accent-gold uppercase tracking-wider font-semibold">
+                  {t("home.telemetry.lossTitle")}
+                </span>
+              </div>
+              <h3 className="text-base font-bold text-white">
+                {t("home.guarantees.freeTitle")}
+              </h3>
+              <p className="text-xs text-white/80 leading-relaxed">
+                {t("home.guarantees.freeDesc")}
+              </p>
+            </div>
+
+            {/* Card 3: Organic */}
+            <div className="rounded-md border border-white/15 bg-white/5 p-5 space-y-2.5 hover:bg-white/10 transition-colors shadow-none">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xs bg-white/10 text-accent-gold shadow-none">
+                  <Sprout className="h-4 w-4" />
+                </div>
+                <span className="text-xs font-mono text-accent-gold uppercase tracking-wider font-semibold">
+                  {t("home.telemetry.cropsTitle")}
+                </span>
+              </div>
+              <h3 className="text-base font-bold text-white">
+                {t("home.guarantees.organicTitle")}
+              </h3>
+              <p className="text-xs text-white/80 leading-relaxed">
+                {t("home.guarantees.organicDesc")}
+              </p>
+            </div>
+
+            {/* Card 4: Offline */}
+            <div className="rounded-md border border-white/15 bg-white/5 p-5 space-y-2.5 hover:bg-white/10 transition-colors shadow-none">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xs bg-white/10 text-accent-gold shadow-none">
+                  <WifiOff className="h-4 w-4" />
+                </div>
+                <span className="text-xs font-mono text-accent-gold uppercase tracking-wider font-semibold">
+                  {t("home.telemetry.controlsTitle")}
+                </span>
+              </div>
+              <h3 className="text-base font-bold text-white">
+                {t("home.guarantees.offlineTitle")}
+              </h3>
+              <p className="text-xs text-white/80 leading-relaxed">
+                {t("home.guarantees.offlineDesc")}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =========================================================================
+          BAND 7: Research & Methodology Drawer
+          Rung 3 on Botanical Neutral Ladder: bg-canvas-tint, py-12, border-b border-hairline
+          ========================================================================= */}
+      <section
+        aria-label={t("home.research.title")}
+        className="w-full bg-canvas-tint py-12 border-b border-hairline"
+      >
+        <div className="container max-w-5xl mx-auto px-4">
+          <AccordionRoot
+            defaultValue={[]}
+            multiple
+            collapsible
+            className="border border-hairline bg-canvas rounded-md shadow-none overflow-hidden divide-y divide-hairline"
+          >
+            <AccordionItem value="methodology" className="border-none">
+              <AccordionItemTrigger className="px-5 py-4 hover:bg-canvas-soft transition-colors">
+                <div className="flex items-center gap-3.5 text-left">
+                  <div className="p-2.5 rounded-xs bg-canvas-soft text-ink border border-hairline shrink-0 shadow-none">
+                    <BookOpen className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm sm:text-base font-bold text-ink">
+                      {t("home.research.title")}
+                    </h3>
+                    <p className="text-xs text-ink/70 mt-0.5">
+                      {t("home.research.badge")}
+                    </p>
+                  </div>
+                </div>
+                <AccordionItemIndicator />
+              </AccordionItemTrigger>
+
+              <AccordionItemContent className="px-5 pb-6 pt-4 border-t border-hairline bg-canvas-soft">
+                <p className="text-xs text-ink/75 mb-4 leading-relaxed">
+                  {t("home.research.subtitle")}
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {/* Vision Backbone */}
+                  <div className="rounded-md border border-hairline bg-canvas p-4 space-y-1 shadow-none">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-ink">
+                        {t("home.research.backboneTitle")}
+                      </span>
+                      <Badge variant="outline" className="font-mono text-xs bg-canvas-soft border-hairline text-ink rounded-xs">
+                        ViT-B/16
+                      </Badge>
+                    </div>
+                    <p className="text-xs font-mono font-bold text-ink">
+                      {t("home.research.backboneVal")}
+                    </p>
+                    <p className="text-xs text-ink/75 leading-normal pt-1">
+                      {t("home.research.backboneDesc")}
+                    </p>
+                  </div>
+
+                  {/* Metric Projection Loss */}
+                  <div className="rounded-md border border-hairline bg-canvas p-4 space-y-1 shadow-none">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-ink">
+                        {t("home.research.lossTitle")}
+                      </span>
+                      <Badge variant="outline" className="font-mono text-xs bg-canvas-soft border-hairline text-ink rounded-xs">
+                        s=64, m=0.5
+                      </Badge>
+                    </div>
+                    <p className="text-xs font-mono font-bold text-ink">
+                      {t("home.research.lossVal")}
+                    </p>
+                    <p className="text-xs text-ink/75 leading-normal pt-1">
+                      {t("home.research.lossDesc")}
+                    </p>
+                  </div>
+
+                  {/* Taxonomic Classes */}
+                  <div className="rounded-md border border-hairline bg-canvas p-4 space-y-1 shadow-none">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-ink">
+                        {t("home.research.datasetTitle")}
+                      </span>
+                      <Badge variant="outline" className="font-mono text-xs bg-canvas-soft border-hairline text-ink rounded-xs">
+                        24 Classes
+                      </Badge>
+                    </div>
+                    <p className="text-xs font-mono font-bold text-ink">
+                      {t("home.research.datasetVal")}
+                    </p>
+                    <p className="text-xs text-ink/75 leading-normal pt-1">
+                      {t("home.research.datasetDesc")}
+                    </p>
+                  </div>
+
+                  {/* Remediation Framework */}
+                  <div className="rounded-md border border-hairline bg-canvas p-4 space-y-1 shadow-none">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-ink">
+                        {t("home.research.ipmTitle")}
+                      </span>
+                      <Badge variant="outline" className="font-mono text-xs bg-canvas-soft border-hairline text-ink rounded-xs">
+                        DA-BAR
+                      </Badge>
+                    </div>
+                    <p className="text-xs font-mono font-bold text-ink">
+                      {t("home.research.ipmVal")}
+                    </p>
+                    <p className="text-xs text-ink/75 leading-normal pt-1">
+                      {t("home.research.ipmDesc")}
+                    </p>
+                  </div>
+                </div>
+              </AccordionItemContent>
+            </AccordionItem>
+          </AccordionRoot>
+        </div>
+      </section>
     </div>
   );
 }

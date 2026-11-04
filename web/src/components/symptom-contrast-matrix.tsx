@@ -484,188 +484,187 @@ export interface CandidateForMatrix {
 }
 
 export interface SymptomContrastMatrixProps {
-  candidates: CandidateForMatrix[];
+  candidates?: CandidateForMatrix[];
   primaryCondition?: string;
   className?: string;
+  crop?: string;
 }
 
 /**
- * Botanical Symptom Contrast Matrix (Ticket #27)
+ * Botanical Physical Symptom Profile (ADR-0024)
  * 
- * Structured comparison table contrasting physical symptoms (Spot Diameter,
- * Chlorotic Halo, Concentric Rings, Sporulation, Leaf Texture) across competing candidates.
+ * Structured single-diagnosis physical symptom card detailing five morphological markers
+ * (Spot Diameter, Chlorotic Halo, Concentric Rings, Sporulation, Leaf Texture) specific
+ * to the primary confirmed condition. High-contrast, sunlight-legible layout.
  */
 export function SymptomContrastMatrix({
   candidates,
   primaryCondition,
   className,
+  crop,
 }: SymptomContrastMatrixProps) {
   const { t, language } = useLanguage();
 
-  const topCandidates = useMemo(() => {
-    return candidates.slice(0, 3);
-  }, [candidates]);
+  const soleCandidate = useMemo(() => {
+    if (candidates && candidates.length > 0) {
+      return candidates[0];
+    }
+    return {
+      condition: primaryCondition || "Healthy",
+      confidence: 1.0,
+      crop: crop,
+    };
+  }, [candidates, primaryCondition, crop]);
 
-  // Precompute localized symptoms for each candidate
-  const candidateSymptoms = useMemo(() => {
-    return topCandidates.map((cand) => ({
-      ...cand,
-      symptoms: getBotanicalSymptoms(cand.condition, language, cand.symptoms),
-      binomial:
-        cand.scientific_name ||
-        getScientificName(cand.condition) ||
-        BOTANICAL_TAXONOMY[cand.condition]?.scientificName ||
-        cand.condition,
-      vernacular:
-        cand.vernacular_name ||
-        getVernacularTitle(cand.condition, language) ||
-        cand.condition,
-    }));
-  }, [topCandidates, language]);
+  const activeCondition = soleCandidate.condition;
+  const symptoms = useMemo(() => {
+    return getBotanicalSymptoms(activeCondition, language, soleCandidate.symptoms);
+  }, [activeCondition, language, soleCandidate.symptoms]);
+
+  const binomial = useMemo(() => {
+    return (
+      soleCandidate.scientific_name ||
+      getScientificName(activeCondition) ||
+      BOTANICAL_TAXONOMY[activeCondition]?.scientificName ||
+      activeCondition
+    );
+  }, [soleCandidate, activeCondition]);
+
+  const vernacular = useMemo(() => {
+    return (
+      soleCandidate.vernacular_name ||
+      getVernacularTitle(activeCondition, language) ||
+      activeCondition
+    );
+  }, [soleCandidate, activeCondition, language]);
 
   return (
     <div
       data-testid="symptom-contrast-matrix"
       className={cn(
-        "rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-3.5",
+        "rounded-md border border-hairline bg-canvas p-4 sm:p-5 shadow-none space-y-3.5",
         className
       )}
     >
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border/80 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-hairline pb-3">
         <div>
-          <h4 className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-1.5 uppercase tracking-wider">
-            <TableIcon className="h-4 w-4 text-primary" />
-            <span>{t("matrix.title", "Botanical Symptom Contrast Matrix")}</span>
+          <h4 className="text-xs sm:text-sm font-extrabold text-ink flex items-center gap-2 uppercase tracking-wider">
+            <TableIcon className="h-4 w-4 text-brand-mark" />
+            <span>
+              {language === "fil"
+                ? "Pisikal na Sintomas ng Sakit"
+                : t("matrix.title", "Botanical Physical Symptom Profile")}
+            </span>
           </h4>
-          <p className="text-xs text-muted-foreground mt-0.5">
+          <p className="text-xs text-ink/75 font-medium mt-0.5">
             {t(
               "matrix.subtitle",
-              "Structured morphological comparison contrasting physical lesion traits across competing diagnoses."
+              "Authoritative physical morphological markers and diagnostic field characteristics for confirmed pathology."
             )}
           </p>
         </div>
 
-        <Badge variant="outline" className="text-[10px] uppercase font-bold tracking-wider self-start sm:self-auto">
-          {topCandidates.length} {t("telemetry.evaluatedCount", "candidates evaluated")}
+        <Badge variant="success" className="text-[10px] uppercase font-bold tracking-wider self-start sm:self-auto shadow-none">
+          {activeCondition}
         </Badge>
       </div>
 
-      {/* Accessible Responsive Comparison Table */}
-      <div className="overflow-x-auto rounded-xl border border-border/80 shadow-2xs">
+      {/* Accessible Responsive Physical Symptom Profile Table */}
+      <div className="overflow-x-auto rounded-xs border border-hairline shadow-none">
         <table
           role="table"
-          aria-label="Botanical Symptom Contrast Matrix"
+          aria-label={
+            language === "fil"
+              ? "Pisikal na Sintomas ng Sakit"
+              : "Botanical Physical Symptom Profile"
+          }
           className="w-full text-left text-xs border-collapse"
         >
           <thead>
-            <tr className="bg-muted/50 border-b border-border">
+            <tr className="bg-canvas-soft border-b border-hairline">
               {/* Feature Header */}
               <th
                 scope="col"
-                className="p-3 sm:p-3.5 font-bold text-foreground w-[28%] min-w-[130px] border-r border-border/60"
+                className="p-3.5 sm:p-4 font-extrabold text-ink w-[38%] min-w-[160px] border-r border-hairline"
               >
-                <span className="uppercase text-[11px] tracking-wider text-muted-foreground block">
+                <span className="uppercase text-[11px] tracking-wider text-ink/80 block font-bold">
                   {t("matrix.feature", "Physical Symptom")}
                 </span>
               </th>
 
-              {/* Candidate Columns */}
-              {candidateSymptoms.map((cand, idx) => {
-                const isPrimary = idx === 0;
-
-                return (
-                  <th
-                    key={idx}
-                    scope="col"
-                    className={cn(
-                      "p-3 sm:p-3.5 font-semibold align-top min-w-[170px]",
-                      isPrimary
-                        ? "bg-primary/10 border-b-2 border-primary text-foreground"
-                        : "border-l border-border/60 text-muted-foreground"
-                    )}
+              {/* Sole Confirmed Diagnosis Column */}
+              <th
+                scope="col"
+                className="p-3.5 sm:p-4 font-semibold align-top bg-canvas-warm/40 border-b border-hairline text-ink"
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <Badge
+                    variant="success"
+                    className="text-[9px] font-black uppercase px-2 py-0.5 tracking-wide shadow-none"
                   >
-                    <div className="flex items-center gap-1.5 mb-1">
-                      <Badge
-                        variant={isPrimary ? "success" : "secondary"}
-                        className="text-[9px] font-black uppercase px-1.5 py-0 tracking-wide"
-                      >
-                        #{idx + 1} {isPrimary ? t("telemetry.primaryCandidate", "Primary") : t("telemetry.differentialCandidate", "Differential")}
-                      </Badge>
-                      {cand.confidence !== undefined && (
-                        <span className="text-[11px] font-mono font-bold text-foreground tabular-nums">
-                          {Math.round(cand.confidence * 100)}%
-                        </span>
-                      )}
-                    </div>
+                    {t("telemetry.primaryCandidate", "Confirmed Diagnosis")}
+                  </Badge>
+                  {soleCandidate.confidence !== undefined && (
+                    <span className="text-xs font-mono font-extrabold text-ink tabular-nums">
+                      {Math.round(soleCandidate.confidence * 100)}%
+                    </span>
+                  )}
+                </div>
 
-                    <p className="font-bold text-xs sm:text-sm text-foreground line-clamp-1">
-                      {cand.condition}
-                    </p>
-                    <p className="font-serif italic text-[10px] text-muted-foreground truncate">
-                      {cand.binomial}
-                    </p>
-                    {cand.vernacular && (
-                      <p className="text-[10px] text-emerald-800 dark:text-emerald-400 font-medium truncate mt-0.5">
-                        {cand.vernacular}
-                      </p>
-                    )}
-                  </th>
-                );
-              })}
+                <p className="font-extrabold text-xs sm:text-sm text-ink line-clamp-1">
+                  {activeCondition}
+                </p>
+                <p className="font-serif italic text-[11px] text-ink/80 truncate">
+                  {binomial}
+                </p>
+                {vernacular && (
+                  <p className="text-[11px] text-link font-semibold truncate mt-0.5">
+                    {vernacular}
+                  </p>
+                )}
+              </th>
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-border/60">
+          <tbody className="divide-y divide-hairline">
             {SYMPTOM_DEFINITIONS.map((def) => {
               const Icon = def.icon;
               const featureLabel = language === "fil" ? def.labelFil : def.labelEn;
               const featureDesc = language === "fil" ? def.descFil : def.descEn;
+              const value = symptoms[def.key];
 
               return (
                 <tr
                   key={def.key}
-                  className="hover:bg-muted/30 transition-colors"
+                  className="hover:bg-canvas-soft/70 transition-colors"
                 >
                   {/* Feature Label Cell */}
                   <th
                     scope="row"
-                    className="p-3 sm:p-3.5 font-medium text-foreground bg-secondary/20 border-r border-border/60 align-top"
+                    className="p-3.5 sm:p-4 font-medium text-ink bg-canvas-soft/50 border-r border-hairline align-top"
                   >
-                    <div className="flex items-start gap-2">
-                      <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary mt-0.5">
-                        <Icon className="h-3 w-3" />
+                    <div className="flex items-start gap-2.5">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xs bg-canvas-warm text-ink border border-hairline mt-0.5">
+                        <Icon className="h-4 w-4" />
                       </div>
                       <div>
-                        <span className="font-bold text-xs text-foreground block">
+                        <span className="font-extrabold text-xs sm:text-sm text-ink block tracking-tight">
                           {featureLabel}
                         </span>
-                        <span className="text-[10px] text-muted-foreground leading-tight block mt-0.5">
+                        <span className="text-[11px] text-ink/75 font-medium leading-snug block mt-0.5">
                           {featureDesc}
                         </span>
                       </div>
                     </div>
                   </th>
 
-                  {/* Contrasting Values across Candidates */}
-                  {candidateSymptoms.map((cand, idx) => {
-                    const isPrimary = idx === 0;
-                    const value = cand.symptoms[def.key];
-
-                    return (
-                      <td
-                        key={idx}
-                        className={cn(
-                          "p-3 sm:p-3.5 align-top leading-relaxed",
-                          isPrimary
-                            ? "bg-primary/5 font-semibold text-foreground border-r border-border/40"
-                            : "border-l border-border/60 text-muted-foreground"
-                        )}
-                      >
-                        <span className="text-xs">{value}</span>
-                      </td>
-                    );
-                  })}
+                  {/* Sole Diagnosis Morphological Trait */}
+                  <td className="p-3.5 sm:p-4 align-top leading-relaxed bg-canvas-warm/20 font-semibold text-ink">
+                    <span className="text-xs sm:text-sm font-semibold text-ink block leading-relaxed">
+                      {value}
+                    </span>
+                  </td>
                 </tr>
               );
             })}
@@ -675,5 +674,7 @@ export function SymptomContrastMatrix({
     </div>
   );
 }
+
+export const BotanicalSymptomProfile = SymptomContrastMatrix;
 
 export default SymptomContrastMatrix;

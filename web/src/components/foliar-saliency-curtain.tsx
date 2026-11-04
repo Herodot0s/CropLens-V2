@@ -292,15 +292,15 @@ export function FoliarSaliencyCurtain({
   };
 
   return (
-    <Card className={cn("overflow-hidden border-border bg-card shadow-md space-y-4 p-4", className)}>
+    <Card className={cn("overflow-hidden border border-hairline bg-canvas shadow-none space-y-4 p-4 rounded-md", className)}>
       {/* Header bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-extrabold text-foreground flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-emerald-500" />
+          <h3 className="text-sm font-extrabold text-ink flex items-center gap-1.5">
+            <Sparkles className="w-4 h-4 text-brand-mark" />
             <span>{t("saliency.title", "Foliar Saliency & Lesion Activation Map")}</span>
           </h3>
-          <p className="text-xs text-muted-foreground mt-0.5">
+          <p className="text-xs text-ink/70 mt-0.5">
             {t(
               "saliency.subtitle",
               "Interactive DINOv3 ViT-B attention projection highlighting symptomatic foliar regions."
@@ -312,7 +312,7 @@ export function FoliarSaliencyCurtain({
           <Badge
             variant="outline"
             data-testid="split-position-indicator"
-            className="font-mono text-[11px] font-bold border-emerald-500/40 text-emerald-600 dark:text-emerald-300 bg-emerald-950/20"
+            className="font-mono text-[11px] font-bold border-hairline text-ink bg-canvas-warm/50 rounded-xs shadow-none"
           >
             {Math.round(splitPosition)}% Split
           </Badge>
@@ -321,7 +321,7 @@ export function FoliarSaliencyCurtain({
             variant="ghost"
             size="sm"
             onClick={() => setSplitPosition(50)}
-            className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
+            className="h-7 px-2 text-xs text-ink/70 hover:text-ink hover:bg-canvas-soft gap-1 rounded-xs shadow-none"
             title={t("saliency.resetView", "Reset 50/50 View")}
           >
             <RotateCcw className="w-3 h-3" />
@@ -337,7 +337,7 @@ export function FoliarSaliencyCurtain({
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="relative w-full aspect-square max-w-[512px] mx-auto rounded-2xl overflow-hidden bg-slate-950 border border-border shadow-inner cursor-ew-resize select-none touch-none"
+        className="relative w-full aspect-square max-w-[512px] mx-auto rounded-md overflow-hidden bg-slate-950 border border-hairline shadow-none cursor-ew-resize select-none touch-none"
       >
         {/* Hardware-Accelerated Canvas Element */}
         <canvas
@@ -348,14 +348,14 @@ export function FoliarSaliencyCurtain({
 
         {/* Top-Left Overlay: Raw Leaf Blade Label */}
         <div className="absolute top-3 left-3 pointer-events-none z-10">
-          <span className="px-2.5 py-1 rounded-md text-[10px] font-bold bg-black/75 text-white/90 border border-white/20 backdrop-blur-sm shadow-sm">
+          <span className="px-2.5 py-1 rounded-xs text-[10px] font-bold bg-black/85 text-white/90 border border-white/20 backdrop-blur-sm shadow-none">
             {t("saliency.originalLeaf", "Original Leaf")}
           </span>
         </div>
 
         {/* Top-Right Overlay: Saliency Activation Heatmap Label */}
         <div className="absolute top-3 right-3 pointer-events-none z-10">
-          <span className="px-2.5 py-1 rounded-md text-[10px] font-bold bg-black/75 text-emerald-300 border border-emerald-500/30 backdrop-blur-sm shadow-sm flex items-center gap-1.5">
+          <span className="px-2.5 py-1 rounded-xs text-[10px] font-bold bg-black/85 text-emerald-300 border border-emerald-500/30 backdrop-blur-sm shadow-none flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
             {t("saliency.heatmapOverlay", "Saliency Activation")}
           </span>
@@ -363,7 +363,7 @@ export function FoliarSaliencyCurtain({
 
         {/* Bottom-Left Overlay: 512x512 DINOv3 Alignment Badge */}
         <div className="absolute bottom-3 left-3 pointer-events-none z-10">
-          <div className="bg-black/80 backdrop-blur-sm px-2.5 py-1 rounded-lg text-[10px] text-emerald-300 border border-emerald-500/30 font-mono flex items-center gap-1.5 shadow-sm">
+          <div className="bg-black/90 backdrop-blur-sm px-2.5 py-1 rounded-xs text-[10px] text-emerald-300 border border-emerald-500/30 font-mono flex items-center gap-1.5 shadow-none">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
             <span>
               {t("saliency.resolutionBadge", "512x512 Spatial Alignment")}
@@ -387,29 +387,29 @@ export function FoliarSaliencyCurtain({
           className="absolute top-0 bottom-0 -translate-x-1/2 w-9 flex items-center justify-center cursor-ew-resize group focus:outline-none z-20 touch-none select-none"
         >
           {/* Vertical Divider Line with Glow */}
-          <div className="absolute top-0 bottom-0 w-0.5 bg-white/90 shadow-[0_0_8px_rgba(0,0,0,0.8)] group-hover:bg-emerald-400 group-focus-visible:bg-emerald-400 transition-colors" />
+          <div className="absolute top-0 bottom-0 w-0.5 bg-white/90 group-hover:bg-emerald-400 group-focus-visible:bg-emerald-400 transition-colors shadow-none" />
 
           {/* Ergonomic Circular Thumb Handle */}
-          <div className="relative w-8 h-8 rounded-full bg-slate-900/95 border-2 border-emerald-400 text-emerald-300 shadow-xl flex items-center justify-center backdrop-blur-sm group-hover:scale-110 group-focus-visible:ring-2 group-focus-visible:ring-emerald-400 group-hover:border-white transition-all">
+          <div className="relative w-8 h-8 rounded-full bg-slate-900 border border-hairline text-emerald-300 shadow-none flex items-center justify-center backdrop-blur-sm group-hover:scale-110 group-focus-visible:ring-2 focus-visible:ring-focus group-hover:border-white transition-all">
             <ChevronsLeftRight className="w-4 h-4" />
           </div>
         </div>
       </div>
 
       {/* Interactive Heatmap Opacity Alpha Slider */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 bg-secondary/30 rounded-xl border border-border/80">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 bg-canvas-soft rounded-xs border border-hairline shadow-none">
         <div className="flex items-center gap-2">
-          <Layers className="w-4 h-4 text-emerald-500" />
-          <label htmlFor="heatmap-opacity-range" className="text-xs font-bold text-foreground">
+          <Layers className="w-4 h-4 text-brand-mark" />
+          <label htmlFor="heatmap-opacity-range" className="text-xs font-bold text-ink">
             {t("saliency.opacityLabel", "Heatmap Opacity")}:
           </label>
-          <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+          <span className="text-xs font-mono font-bold text-link tabular-nums">
             {opacity}%
           </span>
         </div>
 
         <div className="w-full sm:w-56 flex items-center gap-2">
-          <span className="text-[10px] text-muted-foreground font-mono">0%</span>
+          <span className="text-[10px] text-ink/60 font-mono">0%</span>
           <input
             id="heatmap-opacity-range"
             type="range"
@@ -419,28 +419,28 @@ export function FoliarSaliencyCurtain({
             value={opacity}
             onChange={(e) => setOpacity(Number(e.target.value))}
             aria-label={t("saliency.opacityLabel", "Heatmap Opacity")}
-            className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-emerald-500 field-touch-target min-h-[32px]"
+            className="w-full h-2 bg-canvas-warm rounded-xs appearance-none cursor-pointer accent-[#2a2e2a] field-touch-target min-h-[32px] shadow-none"
           />
-          <span className="text-[10px] text-muted-foreground font-mono">100%</span>
+          <span className="text-[10px] text-ink/60 font-mono">100%</span>
         </div>
       </div>
 
       {/* Botanical Activation Colormap Legend */}
       <div
         data-testid="botanical-colormap-legend"
-        className="space-y-2 p-3.5 bg-card/60 rounded-xl border border-border/80"
+        className="space-y-2 p-3.5 bg-canvas-soft rounded-xs border border-hairline shadow-none"
       >
         <div className="flex items-center justify-between">
-          <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
+          <span className="text-xs font-bold text-ink flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-brand-mark" />
             <span>{t("saliency.legendTitle", "Botanical Activation Gradient")}</span>
           </span>
-          <span className="text-[10px] text-muted-foreground font-mono">DINOv3 Attention Range</span>
+          <span className="text-[10px] text-ink/60 font-mono">DINOv3 Attention Range</span>
         </div>
 
         {/* Continuous Colormap Gradient Bar */}
         <div
-          className="h-2.5 w-full rounded-full border border-border/60 shadow-inner"
+          className="h-2.5 w-full rounded-xs border border-hairline shadow-none"
           style={{
             background:
               "linear-gradient(to right, rgba(34, 197, 94, 0.3) 0%, rgba(34, 197, 94, 0.5) 30%, rgba(245, 158, 11, 0.75) 60%, rgba(239, 68, 68, 0.95) 100%)",

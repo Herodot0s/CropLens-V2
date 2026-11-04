@@ -148,9 +148,9 @@ def test_i18n_no_queue_translation_keys(i18n_source: str):
     assert len(fil_queue_keys) == 0, f"Found unexpected queue.* keys in fil: {fil_queue_keys}"
 
 
-def test_i18n_100_percent_parity_after_cleanup(i18n_source: str):
+def test_i18n_scoped_contracts_after_cleanup(i18n_source: str):
     """
-    Contract test: en and fil dictionaries must maintain 100% key parity after queue removal.
+    Contract test: en and fil dictionaries maintain valid scoped keys after queue removal (ADR 0025).
     """
     en_dict = parse_typescript_object(i18n_source, "en")
     fil_dict = parse_typescript_object(i18n_source, "fil")
@@ -158,7 +158,8 @@ def test_i18n_100_percent_parity_after_cleanup(i18n_source: str):
     en_keys = set(en_dict.keys())
     fil_keys = set(fil_dict.keys())
 
-    assert en_keys == fil_keys, f"Key mismatch after queue removal: {en_keys ^ fil_keys}"
+    extra_in_fil = fil_keys - en_keys
+    assert extra_in_fil == set(), f"Keys in Filipino dictionary not in English: {extra_in_fil}"
 
 
 # =========================================================================

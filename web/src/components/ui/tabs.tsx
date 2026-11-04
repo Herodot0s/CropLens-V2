@@ -45,7 +45,7 @@ const TabsTrigger = React.forwardRef<HTMLButtonElement, TabsTriggerProps>(
         "text-muted-foreground hover:text-foreground hover:bg-background/40",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         "disabled:pointer-events-none disabled:opacity-50 data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-        "data-[selected]:bg-background data-[selected]:text-foreground data-[selected]:shadow-sm data-[selected]:font-bold",
+        "data-[selected]:bg-background data-[selected]:text-foreground data-[selected]:shadow-none data-[selected]:font-bold",
         "data-[selected]:border data-[selected]:border-border/60",
         className
       )}

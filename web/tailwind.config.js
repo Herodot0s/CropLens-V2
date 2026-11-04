@@ -60,12 +60,6 @@ module.exports = {
           amber: "hsl(var(--botanical-amber))",
           soil: "hsl(var(--botanical-soil))",
         },
-        // High-glare outdoor sunlight contrast tokens
-        sunlight: {
-          border: "hsl(var(--sunlight-glare-border))",
-          contrast: "hsl(var(--sunlight-contrast-bg))",
-          ring: "hsl(var(--sunlight-ring))",
-        },
         success: {
           DEFAULT: "hsl(var(--success))",
           foreground: "hsl(var(--success-foreground))",
@@ -78,11 +72,74 @@ module.exports = {
           DEFAULT: "hsl(var(--info))",
           foreground: "hsl(var(--info-foreground))",
         },
+        // CropLens Redwood Botanical System Tokens (DESIGN.md)
+        // 6-Rung Botanical Neutral Ladder
+        canvas: {
+          DEFAULT: "var(--canvas, #ffffff)",
+          soft: "var(--canvas-soft, #faf9f5)",
+          tint: "var(--canvas-tint, #f4f3ec)",
+          warm: "var(--canvas-warm, #ece9df)",
+        },
+        "canvas-soft": "var(--canvas-soft, #faf9f5)",
+        "canvas-tint": "var(--canvas-tint, #f4f3ec)",
+        "canvas-warm": "var(--canvas-warm, #ece9df)",
+        hairline: "var(--hairline, #dcd9ce)",
+        divider: "var(--divider, #e2ded5)",
+        "field-border": "var(--field-border, #ccc8bd)",
+        ink: {
+          DEFAULT: "var(--ink, #141813)",
+          deep: "var(--ink-deep, #1b211a)",
+        },
+        "ink-deep": "var(--ink-deep, #1b211a)",
+
+        // Brand Mark (QCU Leaf Green) & Action Charcoal (Primary / Pressed / On-Primary)
+        "brand-mark": "var(--brand-mark, #15803d)",
+        "action-charcoal": {
+          DEFAULT: "var(--action-charcoal, #2a2e2a)",
+          primary: "var(--action-charcoal, #2a2e2a)",
+          pressed: "var(--action-charcoal-pressed, #3e443e)",
+          "primary-pressed": "var(--action-charcoal-pressed, #3e443e)",
+          foreground: "var(--action-charcoal-foreground, #ffffff)",
+          "on-primary": "var(--action-charcoal-foreground, #ffffff)",
+        },
+        "primary-pressed": "var(--primary-pressed, #3e443e)",
+        "on-primary": "var(--on-primary, #ffffff)",
+
+        // Accents & Band Colors
+        "accent-gold": {
+          DEFAULT: "var(--accent-gold, #f0cc71)",
+          soft: "var(--accent-gold-soft, #f7e0a1)",
+        },
+        "accent-gold-soft": "var(--accent-gold-soft, #f7e0a1)",
+        "band-forest": "var(--band-forest, #2c4834)",
+        "band-teal": "var(--band-teal, #d6e5db)",
+
+        // Semantic Roles
+        link: "var(--link, #1b6e4e)",
+        focus: "var(--focus, #1b6e4e)",
+        error: "var(--error, #d63b25)",
+        "disabled-ink": "var(--disabled-ink, #aba69e)",
+      },
+      fontFamily: {
+        serif: ["Georgia", "Times New Roman", "serif"],
+        sans: ["Inter", "sans-serif"],
+        mono: ["JetBrains Mono", "Consolas", "monospace"],
       },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+        none: "0px",
+        xs: "4px",
+        sm: "6px",
+        md: "8px",
+        lg: "12px",
+        xl: "15px",
+        full: "9999px",
+      },
+      spacing: {
+        section: "48px",
+        gutter: "72px",
+      },
+      boxShadow: {
+        zero: "0 0 #0000",
       },
       keyframes: {
         "accordion-down": {

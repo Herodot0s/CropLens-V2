@@ -4,18 +4,42 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { useLanguage } from "@/components/language-provider";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
-import { Sprout, UserPlus, AlertCircle, CheckCircle } from "lucide-react";
+import { UserPlus, AlertCircle, CheckCircle, ShieldCheck, Info, Loader2 } from "lucide-react";
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { t, diagnosticLanguage } = useLanguage();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const getLocalizedErrorMessage = (msg: string): string => {
+    const isFil = diagnosticLanguage === "fil";
+    const lower = msg.toLowerCase();
+    if (lower.includes("user already registered") || lower.includes("already registered")) {
+      return isFil
+        ? "Mayroon nang account na nakarehistro sa email address na ito."
+        : "An account with this email address already exists. Please sign in instead.";
+    }
+    if (lower.includes("password should be at least") || lower.includes("password must be at least")) {
+      return isFil
+        ? "Dapat hindi bababa sa 6 na karakter ang password."
+        : "Password must be at least 6 characters long.";
+    }
+    if (lower.includes("valid email") || lower.includes("invalid email")) {
+      return isFil
+        ? "Maglagay ng wastong campus email address."
+        : "Please provide a valid campus email address.";
+    }
+    return isFil
+      ? t("auth.registerErrorGeneric", "Nabigong lumikha ng account. Pakisubukan muli.")
+      : t("auth.registerErrorGeneric", "Failed to create account. Please try again.");
+  };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -44,108 +68,170 @@ export default function RegisterPage() {
         router.refresh();
       } else {
         setSuccessMsg(
-          "Registration successful! Please check your email to confirm your account or sign in directly if email verification is turned off."
+          t(
+            "auth.registerSuccess",
+            "Registration successful! Please check your email to confirm your account or sign in directly."
+          )
         );
       }
     } catch (err: any) {
-      setErrorMsg(err.message || "Failed to create account. Please try again.");
+      setErrorMsg(getLocalizedErrorMessage(err.message || ""));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="container flex min-h-[calc(100vh-8rem)] items-center justify-center py-8">
-      <Card className="w-full max-w-md shadow-lg border-emerald-100">
-        <CardHeader className="text-center space-y-2">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-sm mb-1">
-            <Sprout className="h-6 w-6" />
+    <div className="min-h-[calc(100vh-8rem)] bg-canvas-warm flex items-center justify-center py-10 px-4">
+      {/* ex-auth-form-card */}
+      <div className="w-full max-w-md bg-canvas border border-hairline rounded-md p-6 sm:p-8 shadow-none space-y-6">
+        {/* Card Header */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-start border-b border-hairline pb-3">
+            <span className="font-mono text-xs uppercase tracking-wider text-ink/60 font-semibold flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-brand-mark" />
+              <span>{t("auth.campusEyebrow", "QCU Urban Agriculture")}</span>
+            </span>
           </div>
-          <CardTitle className="text-2xl font-bold">Register Account</CardTitle>
-          <CardDescription className="text-xs">
-            Join Quezon City University Urban Farming Community as an Urban Farmer
-          </CardDescription>
-        </CardHeader>
 
-        <form onSubmit={handleRegister}>
-          <CardContent className="space-y-4">
-            {errorMsg && (
-              <div className="flex items-center gap-2 rounded-lg bg-destructive/10 p-3 text-xs font-medium text-destructive">
-                <AlertCircle className="h-4 w-4 shrink-0" />
-                <span>{errorMsg}</span>
-              </div>
-            )}
+          <div className="text-center pt-2 space-y-1.5">
+            <h1 className="font-serif text-2xl sm:text-3xl font-normal text-ink leading-tight tracking-tight">
+              {t("auth.registerTitle", "Register Farmer Account")}
+            </h1>
+            <p className="font-sans text-xs sm:text-sm text-ink/70 leading-relaxed">
+              {t(
+                "auth.registerSubtitle",
+                "Join Quezon City University Urban Farming Community as an Urban Farmer"
+              )}
+            </p>
+          </div>
+        </div>
 
-            {successMsg && (
-              <div className="flex items-center gap-2 rounded-lg bg-emerald-500/10 p-3 text-xs font-medium text-emerald-800">
-                <CheckCircle className="h-4 w-4 shrink-0" />
-                <span>{successMsg}</span>
-              </div>
-            )}
+        {/* Feedback Alerts */}
+        {errorMsg && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-xs bg-canvas-tint border border-error/40 p-3 text-xs text-error shadow-none"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+            <span className="leading-relaxed font-sans">{errorMsg}</span>
+          </div>
+        )}
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Full Name
-              </label>
-              <input
-                type="text"
-                required
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                placeholder="Juan Dela Cruz"
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              />
-            </div>
+        {successMsg && (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-xs bg-canvas-soft border border-brand-mark/40 p-3 text-xs text-ink font-sans shadow-none"
+          >
+            <CheckCircle className="h-4 w-4 shrink-0 mt-0.5 text-brand-mark" />
+            <span className="leading-relaxed">{successMsg}</span>
+          </div>
+        )}
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Campus Email Address
-              </label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="juan.delacruz@qcu.edu.ph"
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              />
-            </div>
+        {/* Registration Form */}
+        <form onSubmit={handleRegister} className="space-y-4">
+          <div className="space-y-1.5">
+            <label
+              htmlFor="register-fullname"
+              className="block font-sans text-xs font-semibold text-ink/80 uppercase tracking-wider"
+            >
+              {t("auth.fullNameLabel", "Full Name")}
+            </label>
+            <input
+              id="register-fullname"
+              type="text"
+              required
+              autoComplete="name"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder={t("auth.fullNamePlaceholder", "Juan Dela Cruz")}
+              className="w-full rounded-xs border border-field-border bg-canvas px-3.5 py-2.5 text-sm text-ink font-sans placeholder:text-ink/40 min-h-[48px] shadow-none focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
+            />
+          </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Password
-              </label>
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters"
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              />
-            </div>
+          <div className="space-y-1.5">
+            <label
+              htmlFor="register-email"
+              className="block font-sans text-xs font-semibold text-ink/80 uppercase tracking-wider"
+            >
+              {t("auth.emailLabel", "Campus Email Address")}
+            </label>
+            <input
+              id="register-email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={t("auth.emailPlaceholder", "juan.delacruz@qcu.edu.ph")}
+              className="w-full rounded-xs border border-field-border bg-canvas px-3.5 py-2.5 text-sm text-ink font-sans placeholder:text-ink/40 min-h-[48px] shadow-none focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
+            />
+          </div>
 
-            <div className="rounded-lg bg-emerald-50 p-3 text-[11px] text-emerald-800 border border-emerald-200/50">
-              ℹ️ Registered accounts are granted <strong>Urban Farmer</strong> privileges to diagnose crops, save scans, and view historical treatments.
-            </div>
-          </CardContent>
+          <div className="space-y-1.5">
+            <label
+              htmlFor="register-password"
+              className="block font-sans text-xs font-semibold text-ink/80 uppercase tracking-wider"
+            >
+              {t("auth.passwordLabel", "Password")}
+            </label>
+            <input
+              id="register-password"
+              type="password"
+              required
+              minLength={6}
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={t("auth.passwordRegisterPlaceholder", "At least 6 characters")}
+              className="w-full rounded-xs border border-field-border bg-canvas px-3.5 py-2.5 text-sm text-ink font-sans placeholder:text-ink/40 min-h-[48px] shadow-none focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
+            />
+          </div>
 
-          <CardFooter className="flex flex-col space-y-3">
-            <Button type="submit" disabled={loading} className="w-full gap-2">
-              <UserPlus className="h-4 w-4" />
-              {loading ? "Creating Account..." : "Create Farmer Account"}
+          {/* Privilege Notice Well */}
+          <div className="rounded-xs bg-canvas-soft border border-hairline p-3 text-xs text-ink/80 flex items-start gap-2 shadow-none">
+            <Info className="h-4 w-4 shrink-0 text-ink/60 mt-0.5" />
+            <p className="leading-relaxed font-sans">
+              {t(
+                "auth.privilegeNotice",
+                "Registered accounts are granted Urban Farmer privileges to diagnose crops, save scans, and view historical treatments."
+              )}
+            </p>
+          </div>
+
+          <div className="pt-2">
+            <Button
+              type="submit"
+              disabled={loading}
+              size="lg"
+              className="w-full min-h-[48px] bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs font-semibold gap-2 shadow-none transition-colors field-touch-target"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>{t("auth.creatingAccountButton", "Creating Account...")}</span>
+                </>
+              ) : (
+                <>
+                  <UserPlus className="h-4 w-4" />
+                  <span>{t("auth.createAccountButton", "Create Farmer Account")}</span>
+                </>
+              )}
             </Button>
-
-            <div className="text-center text-xs text-muted-foreground">
-              Already have an account?{" "}
-              <Link href="/auth/login" className="font-semibold text-primary hover:underline">
-                Sign In
-              </Link>
-            </div>
-          </CardFooter>
+          </div>
         </form>
-      </Card>
+
+        {/* Card Footer */}
+        <div className="pt-2 border-t border-hairline text-center text-xs font-sans text-ink/70">
+          <span>{t("auth.hasAccountPrompt", "Already have an account?")} </span>
+          <Link
+            href="/auth/login"
+            className="font-medium text-link hover:underline ml-1"
+          >
+            {t("auth.signInLink", "Sign In")}
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

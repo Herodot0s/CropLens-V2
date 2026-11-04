@@ -9,19 +9,20 @@ import {
   DialogTitle,
   DialogDescription,
   DialogCloseTrigger,
+  Portal,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { CropLensLogo } from "@/components/brand-logo";
 import { useLanguage } from "@/components/language-provider";
+import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
+import { getBilingualRemediation, getBilingualDiagnosticFindings } from "@/lib/remediation-bilingual";
 import { formatPercent } from "@/lib/utils";
 import {
   Printer,
-  Calendar,
   FileCheck2,
   CheckCircle2,
-  AlertTriangle,
   Sparkles,
   Sprout,
   ShieldCheck,
@@ -76,7 +77,7 @@ export function PrescriptionCardDialog({
   verifierRationale,
   fieldPlot = "QCU Campus Urban Farm - San Bartolome",
 }: PrescriptionCardDialogProps) {
-  const { t, language } = useLanguage();
+  const { t, tDiagnostic, diagnosticLanguage } = useLanguage();
 
   const handlePrint = () => {
     if (typeof window !== "undefined") {
@@ -87,7 +88,7 @@ export function PrescriptionCardDialog({
   const formattedDate = React.useMemo(() => {
     const dateObj = timestamp ? new Date(timestamp) : new Date();
     try {
-      return dateObj.toLocaleDateString(language === "fil" ? "fil-PH" : "en-US", {
+      return dateObj.toLocaleDateString(diagnosticLanguage === "fil" ? "fil-PH" : "en-US", {
         year: "numeric",
         month: "long",
         day: "numeric",
@@ -97,7 +98,7 @@ export function PrescriptionCardDialog({
     } catch {
       return dateObj.toISOString();
     }
-  }, [timestamp, language]);
+  }, [timestamp, diagnosticLanguage]);
 
   const effectiveScanId = scanId || `QCU-SCAN-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
 
@@ -105,342 +106,421 @@ export function PrescriptionCardDialog({
   const primaryCandidate = candidates[0];
   const primaryCondition = condition || primaryCandidate?.condition || "Diagnosed Foliar Condition";
 
-  // Phased directives
+  const primaryFindings = React.useMemo(() => {
+    return getBilingualDiagnosticFindings(primaryCondition, diagnosticLanguage, crop);
+  }, [primaryCondition, diagnosticLanguage, crop]);
+
+  // Phased directives resolved bilingually
+  const effectiveRemediation = React.useMemo(() => {
+    if (primaryCondition) {
+      const bilingual = getBilingualRemediation(primaryCondition, diagnosticLanguage, crop);
+      return {
+        cultural: bilingual.cultural || remediation?.cultural || primaryCandidate?.remediation?.cultural,
+        organic: bilingual.organic || remediation?.organic || primaryCandidate?.remediation?.organic,
+        chemical: bilingual.chemical || remediation?.chemical || primaryCandidate?.remediation?.chemical,
+      };
+    }
+    return remediation || primaryCandidate?.remediation;
+  }, [primaryCondition, diagnosticLanguage, crop, remediation, primaryCandidate]);
+
   const culturalDirectives = parseDirectives(
-    remediation?.cultural || primaryCandidate?.remediation?.cultural,
+    effectiveRemediation?.cultural,
     "Inspect undersides of leaves weekly; isolate and prune symptomatic leaves; maintain field sanitation."
   );
   const organicDirectives = parseDirectives(
-    remediation?.organic || primaryCandidate?.remediation?.organic,
+    effectiveRemediation?.organic,
     "Apply neem oil solution (5ml/L) or botanical chili-garlic spray during early morning; introduce beneficial predators."
   );
   const chemicalDirectives = parseDirectives(
-    remediation?.chemical || primaryCandidate?.remediation?.chemical,
+    effectiveRemediation?.chemical,
     "Apply Philippine DA registered selective fungicides/insecticides strictly according to label rates."
   );
 
+  // Clean, plain-language botanical verifier rationale (purging academic ML telemetry)
+  const cleanRationale = React.useMemo(() => {
+    if (verifierRationale) {
+      return verifierRationale
+        .replace(/high-resolution deep feature embeddings/gi, "foliar physical symptom patterns")
+        .replace(/deep feature embeddings/gi, "foliar symptom characteristics")
+        .replace(/DINOv3 foliar feature vectors reveal/gi, "Physical botanical examination reveals")
+        .replace(/foliar feature vectors/gi, "foliar physical characteristics")
+        .replace(/feature vectors/gi, "symptom patterns")
+        .replace(/feature embeddings/gi, "botanical observations")
+        .replace(/cosine similarity/gi, "botanical match quality")
+        .replace(/angular margin/gi, "diagnostic certainty");
+    }
+
+    return diagnosticLanguage === "fil"
+      ? `Ang mga pisikal na sintomas sa dahon ay tumutugma sa mga katangian ng ${primaryCondition}. Ang hugis ng gilid ng sugat, paglawak ng naninilaw na halo, at kalagayan ng tisyu ng dahon ay nagpapatunay sa sakit na ito.`
+      : `Foliar physical symptomology aligns with verified ${primaryCondition} botanical markers. Lesion margin geometry, chlorotic halo expansion, and physical leaf tissue observations confirm this diagnosis.`;
+  }, [verifierRationale, diagnosticLanguage, primaryCondition]);
+
   return (
     <DialogRoot open={open} onOpenChange={onOpenChange}>
-      <DialogBackdrop className="no-print" />
-      <DialogPositioner className="p-2 sm:p-4 md:p-6">
-        <DialogContent
-          data-testid="prescription-dialog-content"
-          className="printable-card relative z-50 max-w-3xl w-full max-h-[92vh] overflow-y-auto bg-card text-card-foreground p-0 rounded-2xl border border-border shadow-2xl print:max-w-none print:w-full print:max-h-none print:overflow-visible print:border print:border-black print:shadow-none print:rounded-none"
-        >
-          {/* Header Action Bar (Hidden in Print) */}
-          <div className="no-print sticky top-0 z-20 flex items-center justify-between border-b border-border bg-card/95 backdrop-blur-sm px-6 py-3">
-            <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
-              <FileCheck2 className="h-4 w-4 text-primary" />
-              <span>{t("rx.title", "CropLens Foliar Diagnostic Prescription Card")}</span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <Button
-                type="button"
-                onClick={handlePrint}
-                size="sm"
-                className="gap-2 bg-primary text-white hover:bg-primary/90 font-bold field-touch-target min-h-[48px] px-4 shadow-sm"
-              >
-                <Printer className="h-4 w-4" />
-                <span>{t("rx.printButton", "Print / Save PDF Prescription")}</span>
-              </Button>
-              <DialogCloseTrigger className="static p-2 hover:bg-secondary rounded-lg text-muted-foreground hover:text-foreground">
-                <X className="h-4 w-4" />
-              </DialogCloseTrigger>
-            </div>
-          </div>
-
-          {/* Printable Official Document Body */}
-          <div className="p-6 sm:p-8 space-y-6 print:p-6 print:space-y-4 text-foreground">
-            {/* 1. QCU Urban Farming Official Header */}
-            <header className="border-b-2 border-primary/80 pb-5 print:pb-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-3.5">
-                <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-primary/10 border border-primary/30 p-2 print:border-black">
-                  <CropLensLogo size={42} variant="badge" />
-                </div>
-                <div>
-                  <h1 className="text-base sm:text-lg font-black uppercase tracking-wider text-primary print:text-black">
-                    Quezon City University
-                  </h1>
-                  <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide print:text-black">
-                    Center for Urban Agriculture and Innovation (CUAI)
-                  </p>
-                  <p className="text-[11px] text-foreground/80 font-medium">
-                    CropLens Foliar Diagnostic Pathology & Integrated Pest Management
-                  </p>
-                </div>
+      <Portal>
+        <DialogBackdrop className="no-print bg-ink/60 backdrop-blur-sm" />
+        <DialogPositioner className="p-2 sm:p-4 md:p-6 flex items-center justify-center">
+          <DialogContent
+            data-testid="prescription-dialog-content"
+            lang={diagnosticLanguage}
+            className="printable-card relative z-50 max-w-3xl w-full max-h-[92vh] overflow-y-auto bg-canvas text-ink p-0 rounded-md border border-hairline shadow-none print:max-w-none print:w-full print:max-h-none print:overflow-visible print:border print:border-black print:shadow-none print:rounded-none print:bg-white print:text-black"
+          >
+            {/* Header Action Bar (Hidden in Print) */}
+            <div className="no-print sticky top-0 z-20 flex items-center justify-between border-b border-hairline bg-canvas/95 px-6 py-3.5 backdrop-blur-xs">
+              <div className="flex items-center gap-2 text-xs font-mono font-medium text-ink/70 uppercase tracking-wider">
+                <FileCheck2 className="h-4 w-4 text-ink" />
+                <span>{t("rx.title", "CropLens Foliar Diagnostic Prescription Card")}</span>
               </div>
 
-              <div className="text-left sm:text-right text-xs space-y-1">
-                <div className="inline-block px-2.5 py-1 rounded-md bg-secondary text-secondary-foreground font-mono font-bold text-[11px] border border-border print:border-black print:bg-transparent">
-                  {effectiveScanId}
-                </div>
-                <p className="text-[11px] text-muted-foreground flex items-center gap-1 sm:justify-end print:text-black">
-                  <Clock className="h-3 w-3" />
-                  <span>{formattedDate}</span>
-                </p>
+              <div className="flex items-center gap-2">
+                <DiagnosticLanguageToggle size="sm" />
+                <Button
+                  type="button"
+                  onClick={handlePrint}
+                  size="sm"
+                  className="gap-2 bg-primary text-on-primary hover:bg-primary-pressed font-medium text-xs rounded-xs field-touch-target min-h-[48px] px-4 shadow-none"
+                >
+                  <Printer className="h-4 w-4" />
+                  <span>{t("rx.printButton", "Print / Save PDF Prescription")}</span>
+                </Button>
+                <DialogCloseTrigger
+                  aria-label={t("common.close", "Close prescription dialog")}
+                  className="static min-h-[48px] min-w-[48px] flex items-center justify-center p-2.5 hover:bg-canvas-tint rounded-xs text-ink/70 hover:text-ink field-touch-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus transition-colors cursor-pointer"
+                >
+                  <X className="h-5 w-5" />
+                </DialogCloseTrigger>
               </div>
-            </header>
+            </div>
 
-            <DialogTitle className="sr-only">
-              {t("rx.title", "CropLens Foliar Diagnostic Prescription Card")}
-            </DialogTitle>
-            <DialogDescription className="sr-only">
-              {t("rx.subtitle", "Official QCU Urban Farming Field Diagnostic Summary & Action Plan")}
-            </DialogDescription>
-
-            {/* 2. Metadata & Specimen Thumbnail Card */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 rounded-xl border border-border/80 bg-muted/20 p-4 print:border-black print:bg-transparent">
-              <div className="md:col-span-2 space-y-3">
-                <div className="grid grid-cols-2 gap-3 text-xs">
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider block print:text-black">
-                      Crop Specimen / Species
-                    </span>
-                    <span className="font-extrabold text-sm sm:text-base text-foreground capitalize">
-                      {crop}
-                    </span>
+            {/* Printable Official Document Body */}
+            <div className="p-6 sm:p-8 space-y-6 print:p-6 print:space-y-4 text-ink">
+              {/* 1. QCU Urban Farming Official Linnaean Header */}
+              <header className="border-b border-hairline pb-5 print:pb-3 print:border-black flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5">
+                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xs bg-canvas-soft border border-hairline p-2 print:border-black shadow-none">
+                    <CropLensLogo size={42} variant="badge" />
                   </div>
-
                   <div>
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider block print:text-black">
-                      Primary Diagnosis
-                    </span>
-                    <span className="font-extrabold text-sm sm:text-base text-primary print:text-black">
-                      {primaryCondition}
-                    </span>
+                    <h1 className="font-serif text-lg sm:text-xl font-normal text-ink tracking-tight print:text-black">
+                      Quezon City University
+                    </h1>
+                    <p className="font-mono text-xs font-medium uppercase tracking-wider text-ink/70 print:text-black">
+                      Center for Urban Agriculture and Innovation (CUAI)
+                    </p>
+                    <p className="font-sans text-xs text-ink/80 font-normal">
+                      CropLens Foliar Diagnostic Pathology & Integrated Pest Management
+                    </p>
                   </div>
+                </div>
 
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider block print:text-black">
-                      Field Plot Location
-                    </span>
-                    <span className="font-medium text-foreground">
-                      {fieldPlot}
-                    </span>
+                <div className="text-left sm:text-right text-xs space-y-1">
+                  <div className="inline-block px-2.5 py-1 rounded-xs bg-canvas-soft text-ink font-mono text-xs border border-hairline print:border-black print:bg-transparent shadow-none">
+                    {effectiveScanId}
                   </div>
+                  <p className="text-xs font-mono text-ink/70 flex items-center gap-1.5 sm:justify-end print:text-black">
+                    <Clock className="h-3 w-3" />
+                    <span>{formattedDate}</span>
+                  </p>
+                </div>
+              </header>
 
-                  <div>
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground tracking-wider block print:text-black">
-                      Cloud Verification
-                    </span>
-                    <span className="font-semibold text-foreground flex items-center gap-1.5">
-                      {verifierUsed ? (
-                        <>
-                          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 print:text-black" />
-                          <span>DINOv3 ViT-B/16 Verified</span>
-                        </>
-                      ) : (
-                        <span>Edge Model Calibrated</span>
+              <DialogTitle className="sr-only">
+                {t("rx.title", "CropLens Foliar Diagnostic Prescription Card")}
+              </DialogTitle>
+              <DialogDescription className="sr-only">
+                {t("rx.subtitle", "Official QCU Urban Farming Field Diagnostic Summary & Action Plan")}
+              </DialogDescription>
+
+              {/* 2. Metadata & Specimen Thumbnail Card */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 rounded-md border border-hairline bg-canvas-soft p-4 sm:p-5 print:border-black print:bg-transparent shadow-none">
+                <div className="md:col-span-2 space-y-3">
+                  <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div>
+                      <span className="text-[10px] font-mono uppercase font-semibold text-ink/60 tracking-wider block print:text-black">
+                        Crop Specimen / Species
+                      </span>
+                      <span className="font-sans font-bold text-sm sm:text-base text-ink capitalize">
+                        {primaryFindings ? primaryFindings.cropLocalized : crop}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="text-[10px] font-mono uppercase font-semibold text-ink/60 tracking-wider block print:text-black">
+                        Primary Diagnosis
+                      </span>
+                      <span className="font-serif text-base sm:text-lg font-normal text-ink print:text-black block">
+                        {primaryFindings ? primaryFindings.conditionTitle : primaryCondition}
+                      </span>
+                      {primaryFindings?.vernacularName && (
+                        <span className="text-xs font-sans text-link font-medium italic print:text-black block">
+                          Tagalog: {primaryFindings.vernacularName}
+                        </span>
                       )}
-                    </span>
+                      {primaryFindings?.scientificName && (
+                        <span className="font-serif text-xs text-ink/70 italic print:text-black block">
+                          {primaryFindings.scientificName}
+                        </span>
+                      )}
+                    </div>
+
+                    <div>
+                      <span className="text-[10px] font-mono uppercase font-semibold text-ink/60 tracking-wider block print:text-black">
+                        Field Plot Location
+                      </span>
+                      <span className="font-sans text-xs text-ink font-medium">
+                        {fieldPlot}
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="text-[10px] font-mono uppercase font-semibold text-ink/60 tracking-wider block print:text-black">
+                        Cloud Verification
+                      </span>
+                      <span className="font-sans text-xs text-ink font-medium flex items-center gap-1.5">
+                        {verifierUsed ? (
+                          <>
+                            <CheckCircle2 className="h-3.5 w-3.5 text-link print:text-black" />
+                            <span>{diagnosticLanguage === "fil" ? "Kumpirmadong Pagsusuri sa Dahon" : "Botanical Verifier Confirmed"}</span>
+                          </>
+                        ) : (
+                          <span>{diagnosticLanguage === "fil" ? "Naka-calibrate na Pagsusuri" : "Field Diagnostic Calibrated"}</span>
+                        )}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Verifier Rationale Summary */}
+                  <div className="rounded-xs bg-canvas p-3 border border-hairline print:border-black print:bg-transparent text-xs space-y-1 shadow-none">
+                    <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-ink uppercase tracking-wider mb-1">
+                      <Sparkles className="h-3.5 w-3.5 text-ink print:text-black" />
+                      <span>{t("rx.modelVerifier", "Cloud Verifier Rationale")}</span>
+                    </div>
+                    <p className="text-xs leading-relaxed text-ink/80 print:text-black font-sans">
+                      {cleanRationale}
+                    </p>
                   </div>
                 </div>
 
-                {/* Verifier Rationale Summary */}
-                <div className="rounded-lg bg-card p-3 border border-border/70 print:border-black print:bg-transparent text-xs">
-                  <div className="flex items-center gap-1.5 font-bold text-foreground mb-1">
-                    <Sparkles className="h-3.5 w-3.5 text-primary print:text-black" />
-                    <span>{t("rx.modelVerifier", "Cloud Verifier Rationale")}</span>
-                  </div>
-                  <p className="text-[11px] leading-relaxed text-muted-foreground print:text-black italic">
-                    {verifierRationale ||
-                      `Foliar symptomology aligns with verified ${primaryCondition} botanical patterns. High-resolution deep feature embeddings exhibit dominant lesion margin characteristics and chlorotic halo presentation.`}
-                  </p>
+                {/* Specimen Thumbnail Image */}
+                <div className="flex flex-col items-center justify-center p-2 rounded-xs border border-hairline bg-canvas print:border-black print:bg-transparent shadow-none">
+                  {imageUrl ? (
+                    <div className="relative aspect-square w-full max-w-[140px] overflow-hidden rounded-xs border border-hairline print:border-black">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={imageUrl}
+                        alt="Diagnosed leaf specimen"
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  ) : (
+                    <div className="flex aspect-square w-full max-w-[140px] flex-col items-center justify-center rounded-xs bg-canvas-soft text-ink/60 border border-hairline print:border-black">
+                      <Sprout className="h-8 w-8 text-ink/50 mb-1" />
+                      <span className="text-[10px] font-mono">Leaf Specimen</span>
+                    </div>
+                  )}
+                  <span className="text-[10px] text-ink/60 mt-1.5 font-mono print:text-black">
+                    Foliar Sample Image
+                  </span>
                 </div>
               </div>
 
-              {/* Specimen Thumbnail Image */}
-              <div className="flex flex-col items-center justify-center p-2 rounded-lg border border-border/60 bg-card print:border-black print:bg-transparent">
-                {imageUrl ? (
-                  <div className="relative aspect-square w-full max-w-[140px] overflow-hidden rounded-md border border-border print:border-black">
-                    <img
-                      src={imageUrl}
-                      alt="Diagnosed leaf specimen"
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                ) : (
-                  <div className="flex aspect-square w-full max-w-[140px] flex-col items-center justify-center rounded-md bg-secondary text-muted-foreground border border-dashed border-border print:border-black">
-                    <Sprout className="h-8 w-8 text-primary/60 mb-1" />
-                    <span className="text-[10px] font-medium">Leaf Specimen</span>
-                  </div>
-                )}
-                <span className="text-[10px] text-muted-foreground mt-1.5 font-mono print:text-black">
-                  Foliar Sample Image
-                </span>
-              </div>
-            </div>
+              {/* 3. Diagnostic Confirmation & Calibrated Confidence (ADR 0024) */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between border-b border-hairline pb-2 print:border-black">
+                  <h3 className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-ink flex items-center gap-2">
+                    <FileCheck2 className="h-4 w-4 text-ink print:text-black" />
+                    <span>Diagnostic Confirmation & Confidence</span>
+                  </h3>
+                  <span className="text-xs font-mono text-ink/70 print:text-black">
+                    Calibrated Confidence
+                  </span>
+                </div>
 
-            {/* 3. Top-3 Differential Diagnosis Candidates with Confidence Bars */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between border-b border-border pb-1.5 print:border-black">
-                <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-foreground flex items-center gap-2">
-                  <FileCheck2 className="h-4 w-4 text-primary print:text-black" />
-                  Top-3 Differential Diagnosis Breakdown
-                </h3>
-                <span className="text-[11px] text-muted-foreground print:text-black font-semibold">
-                  Calibrated Confidence
-                </span>
-              </div>
-
-              <div className="space-y-2.5">
-                {candidates.length > 0 ? (
-                  candidates.slice(0, 3).map((candidate, idx) => {
-                    const isPrimary = idx === 0;
-                    const percentVal = Math.round(candidate.confidence * 100);
+                <div className="space-y-2.5">
+                  {(() => {
+                    const soleCandidate = candidates.length > 0 ? candidates[0] : {
+                      crop,
+                      condition,
+                      confidence: 1.0,
+                      remediation,
+                      vernacular_name: undefined,
+                    };
+                    const activeCondition = soleCandidate.condition || condition || "Healthy";
+                    const percentVal = Math.round((soleCandidate.confidence ?? 1.0) * 100);
+                    const candFindings = getBilingualDiagnosticFindings(
+                      activeCondition,
+                      diagnosticLanguage,
+                      soleCandidate.crop || crop
+                    );
 
                     return (
-                      <div
-                        key={idx}
-                        className="rounded-lg border border-border/80 p-3 bg-card print:border-black print:bg-transparent space-y-1.5"
-                      >
+                      <div className="rounded-md border border-hairline p-4 bg-canvas print:border-black print:bg-transparent space-y-2.5 shadow-none">
                         <div className="flex items-center justify-between text-xs">
                           <div className="flex items-center gap-2">
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-black uppercase bg-secondary text-secondary-foreground border border-border/60 print:border-black print:bg-transparent">
-                              #{idx + 1} {isPrimary ? "Primary" : "Differential"}
+                            <span className="px-2 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase bg-canvas-warm text-ink border border-hairline print:border-black print:bg-transparent">
+                              Primary Confirmed Diagnosis
                             </span>
-                            <span className="font-bold text-foreground">
-                              {candidate.condition}
+                            <span className="font-serif text-base sm:text-lg font-normal text-ink">
+                              {candFindings ? candFindings.conditionTitle : activeCondition}
                             </span>
-                            {candidate.vernacular_name && (
-                              <span className="text-muted-foreground text-[11px] print:text-black hidden sm:inline">
-                                ({candidate.vernacular_name})
+                            {(candFindings?.vernacularName || soleCandidate.vernacular_name) && (
+                              <span className="text-ink/70 text-xs font-sans print:text-black hidden sm:inline italic">
+                                ({candFindings?.vernacularName || soleCandidate.vernacular_name})
                               </span>
                             )}
                           </div>
-                          <span className="font-black tabular-nums text-foreground">
-                            {formatPercent(candidate.confidence)}
+                          <span className="font-mono font-bold tabular-nums text-ink text-sm">
+                            {formatPercent(soleCandidate.confidence ?? 1.0)}
                           </span>
                         </div>
 
-                        {/* Animated Confidence Meter */}
+                        {/* Calibrated Confidence Meter */}
                         <Progress
                           value={percentVal}
-                          indicatorColor={isPrimary ? "bg-primary" : "bg-teal-600 print:bg-black"}
-                          className="h-2"
+                          indicatorColor="bg-primary print:bg-black"
+                          className="h-2 rounded-none bg-canvas-warm"
                         />
                       </div>
                     );
-                  })
-                ) : (
-                  <div className="text-xs text-muted-foreground italic">
-                    Single diagnosis recorded without differential candidate table.
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* 4. Phased IPM Action Protocol */}
-            <div className="space-y-3">
-              <div className="border-b border-border pb-1.5 print:border-black">
-                <h3 className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-foreground flex items-center gap-2">
-                  <Sprout className="h-4 w-4 text-primary print:text-black" />
-                  Official Phased IPM Field Protocol
-                </h3>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 print:grid-cols-3">
-                {/* Cultural Sanitation */}
-                <div className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/20 p-3.5 print:border-black print:bg-transparent space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-rose-700 dark:text-rose-400 print:text-black flex items-center gap-1.5">
-                      <Sprout className="h-3.5 w-3.5" /> Cultural Sanitation
-                    </span>
-                    <Badge variant="destructive" className="text-[9px] px-1.5 py-0 print:border print:border-black print:bg-transparent print:text-black">
-                      Urgent / Immediate
-                    </Badge>
-                  </div>
-                  <ul className="space-y-1.5 text-[11px] text-foreground leading-snug">
-                    {culturalDirectives.map((d, i) => (
-                      <li key={i} className="flex items-start gap-1.5">
-                        <span className="text-rose-600 print:text-black font-bold">•</span>
-                        <span>{d}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* Organic Solutions */}
-                <div className="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/20 p-3.5 print:border-black print:bg-transparent space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-amber-700 dark:text-amber-400 print:text-black flex items-center gap-1.5">
-                      <ShieldCheck className="h-3.5 w-3.5" /> Organic Solutions
-                    </span>
-                    <Badge variant="warning" className="text-[9px] px-1.5 py-0 print:border print:border-black print:bg-transparent print:text-black">
-                      Medium Urgency
-                    </Badge>
-                  </div>
-                  <ul className="space-y-1.5 text-[11px] text-foreground leading-snug">
-                    {organicDirectives.map((d, i) => (
-                      <li key={i} className="flex items-start gap-1.5">
-                        <span className="text-amber-600 print:text-black font-bold">•</span>
-                        <span>{d}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                {/* DA Chemical Controls */}
-                <div className="rounded-xl border border-blue-200 dark:border-blue-900/60 bg-blue-50/20 p-3.5 print:border-black print:bg-transparent space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-blue-700 dark:text-blue-400 print:text-black flex items-center gap-1.5">
-                      <FlaskConical className="h-3.5 w-3.5" /> DA Chemical Controls
-                    </span>
-                    <Badge variant="secondary" className="text-[9px] px-1.5 py-0 print:border print:border-black print:bg-transparent print:text-black">
-                      Controlled / Licensed
-                    </Badge>
-                  </div>
-                  <ul className="space-y-1.5 text-[11px] text-foreground leading-snug">
-                    {chemicalDirectives.map((d, i) => (
-                      <li key={i} className="flex items-start gap-1.5">
-                        <span className="text-blue-600 print:text-black font-bold">•</span>
-                        <span>{d}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  })()}
                 </div>
               </div>
-            </div>
 
-            {/* 5. Field Inspector Sign-Off Line */}
-            <div className="border-t-2 border-dashed border-border pt-5 print:pt-4 space-y-4 print:border-black">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-extrabold uppercase tracking-wider text-muted-foreground print:text-black">
-                  Agronomic Verification & Inspector Sign-Off
-                </span>
-                <span className="text-[11px] text-muted-foreground print:text-black italic">
-                  Prescription valid for 14 field days
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
-                <div className="space-y-1">
-                  <div className="h-10 border-b border-foreground/70 print:border-black flex items-end pb-1">
-                    <span className="text-xs text-muted-foreground italic print:text-black">
-                      Agronomist / Field Inspector Signature
-                    </span>
-                  </div>
-                  <p className="text-[10px] text-muted-foreground print:text-black">
-                    Authorized Field Inspector / Extension Agronomist
-                  </p>
+              {/* 4. Phased IPM Action Protocol */}
+              <div className="space-y-3">
+                <div className="border-b border-hairline pb-2 print:border-black">
+                  <h3 className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-ink flex items-center gap-2">
+                    <Sprout className="h-4 w-4 text-ink print:text-black" />
+                    <span>Official Phased IPM Field Protocol</span>
+                  </h3>
                 </div>
 
-                <div className="space-y-1">
-                  <div className="h-10 border-b border-foreground/70 print:border-black flex items-end pb-1">
-                    <span className="text-xs text-muted-foreground italic print:text-black">
-                      Date & Verification Seal
-                    </span>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 print:grid-cols-3">
+                  {/* Cultural Sanitation */}
+                  <div className="rounded-md border border-hairline bg-canvas p-4 print:border-black print:bg-transparent space-y-2.5 shadow-none">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-ink print:text-black flex items-center gap-1.5">
+                        <Sprout className="h-3.5 w-3.5 text-link" /> {tDiagnostic("ipm.sanitationTitle", "Cultural Sanitation")}
+                      </span>
+                      <Badge variant="destructive" className="text-[10px] px-1.5 py-0 font-mono font-bold uppercase tracking-wider print:border print:border-black print:bg-transparent print:text-black shadow-none rounded-xs">
+                        {tDiagnostic("ipm.urgencyImmediate", "Urgent / Immediate")}
+                      </Badge>
+                    </div>
+                    <ul className="space-y-1.5 text-xs text-ink/85 leading-relaxed font-sans">
+                      {culturalDirectives.map((d, i) => (
+                        <li key={i} className="flex items-start gap-1.5">
+                          <span className="text-ink font-bold">•</span>
+                          <span>{d}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                  <p className="text-[10px] text-muted-foreground print:text-black">
-                    QCU Urban Agriculture Center Seal & Timestamp
-                  </p>
+
+                  {/* Organic Solutions */}
+                  <div className="rounded-md border border-hairline bg-canvas p-4 print:border-black print:bg-transparent space-y-2.5 shadow-none">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-ink print:text-black flex items-center gap-1.5">
+                        <ShieldCheck className="h-3.5 w-3.5 text-link" /> {tDiagnostic("ipm.organicTitle", "Organic Solutions")}
+                      </span>
+                      <Badge variant="warning" className="text-[10px] px-1.5 py-0 font-mono font-bold uppercase tracking-wider print:border print:border-black print:bg-transparent print:text-black shadow-none rounded-xs">
+                        {tDiagnostic("ipm.urgencyMedium", "Medium Urgency")}
+                      </Badge>
+                    </div>
+                    <ul className="space-y-1.5 text-xs text-ink/85 leading-relaxed font-sans">
+                      {organicDirectives.map((d, i) => (
+                        <li key={i} className="flex items-start gap-1.5">
+                          <span className="text-ink font-bold">•</span>
+                          <span>{d}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* DA Chemical Controls */}
+                  <div className="rounded-md border border-hairline bg-canvas p-4 print:border-black print:bg-transparent space-y-2.5 shadow-none">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-ink print:text-black flex items-center gap-1.5">
+                        <FlaskConical className="h-3.5 w-3.5 text-ink" /> {tDiagnostic("ipm.chemicalTitle", "DA Chemical Controls")}
+                      </span>
+                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0 font-mono font-bold uppercase tracking-wider print:border print:border-black print:bg-transparent print:text-black shadow-none rounded-xs">
+                        {tDiagnostic("ipm.urgencyControlled", "Controlled / Licensed")}
+                      </Badge>
+                    </div>
+                    <ul className="space-y-1.5 text-xs text-ink/85 leading-relaxed font-sans">
+                      {chemicalDirectives.map((d, i) => (
+                        <li key={i} className="flex items-start gap-1.5">
+                          <span className="text-ink font-bold">•</span>
+                          <span>{d}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+
+              {/* 5. Field Inspector Sign-Off Line */}
+              <div className="border-t border-hairline pt-5 print:pt-4 space-y-4 print:border-black">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink/70 print:text-black">
+                    Agronomic Verification & Inspector Sign-Off
+                  </span>
+                  <span className="text-xs font-mono text-ink/60 print:text-black italic">
+                    Prescription valid for 14 field days
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-2">
+                  <div className="space-y-1">
+                    <div className="h-10 border-b border-ink/40 print:border-black flex items-end pb-1">
+                      <span className="text-xs text-ink/60 italic print:text-black font-sans">
+                        Agronomist / Field Inspector Signature
+                      </span>
+                    </div>
+                    <p className="text-[10px] font-mono text-ink/60 print:text-black">
+                      Authorized Field Inspector / Extension Agronomist
+                    </p>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="h-10 border-b border-ink/40 print:border-black flex items-end pb-1">
+                      <span className="text-xs text-ink/60 italic print:text-black font-sans">
+                        Date & Verification Seal
+                      </span>
+                    </div>
+                    <p className="text-[10px] font-mono text-ink/60 print:text-black">
+                      QCU Urban Agriculture Center Seal & Timestamp
+                    </p>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        </DialogContent>
-      </DialogPositioner>
+
+            {/* Bottom Action Footer for Mobile & Field Accessibility (Hidden in Print) */}
+            <div className="no-print sticky bottom-0 z-20 flex items-center justify-between border-t border-hairline bg-canvas/95 px-6 py-3.5 backdrop-blur-xs">
+              <p className="text-xs font-sans text-ink/70 hidden sm:block">
+                {t("rx.notes", "Prescription valid for 14 field days. Apply IPM protocols in sequence.")}
+              </p>
+              <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+                <Button
+                  type="button"
+                  onClick={handlePrint}
+                  variant="outline"
+                  className="gap-2 font-medium text-xs field-touch-target min-h-[48px] px-4 rounded-xs border border-hairline bg-canvas hover:bg-canvas-soft text-ink shadow-none"
+                >
+                  <Printer className="h-4 w-4" />
+                  <span>{t("rx.printButton", "Print / Save PDF")}</span>
+                </Button>
+                <DialogCloseTrigger
+                  aria-label={t("common.close", "Close prescription dialog")}
+                  className="static min-h-[48px] px-5 py-2.5 bg-primary text-on-primary hover:bg-primary-pressed font-medium text-xs rounded-xs field-touch-target flex items-center justify-center transition-colors shadow-none cursor-pointer"
+                >
+                  <span>{t("common.close", "Close")}</span>
+                </DialogCloseTrigger>
+              </div>
+            </div>
+          </DialogContent>
+        </DialogPositioner>
+      </Portal>
     </DialogRoot>
   );
 }

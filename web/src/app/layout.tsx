@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Navbar } from "@/components/navbar";
 import { LanguageProvider } from "@/components/language-provider";
-import { SunlightModeProvider } from "@/components/sunlight-mode-provider";
 import { BottomActionDock } from "@/components/bottom-action-dock";
 import { Toaster } from "@/components/ui/toast";
 
@@ -28,19 +27,17 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col font-sans antialiased bg-slate-50/50">
+      <body className="min-h-screen flex flex-col font-sans antialiased bg-canvas text-ink">
         <LanguageProvider>
-          <SunlightModeProvider>
-            <Navbar />
-            <main className="flex-1 pb-24 md:pb-16">{children}</main>
-            <footer className="border-t py-6 bg-white/60 text-center text-xs text-muted-foreground">
-              <div className="container">
-                CropLens V2 &bull; Quezon City University Urban Farming Program &bull; Proof of Concept
-              </div>
-            </footer>
-            <BottomActionDock />
-            <Toaster />
-          </SunlightModeProvider>
+          <Navbar />
+          <main className="flex-1 pb-24 md:pb-16">{children}</main>
+          <footer className="border-t border-hairline py-6 bg-canvas text-center text-xs text-ink/70 rounded-none">
+            <div className="container">
+              CropLens V2 &bull; Quezon City University Urban Farming Program
+            </div>
+          </footer>
+          <BottomActionDock />
+          <Toaster />
         </LanguageProvider>
       </body>
     </html>

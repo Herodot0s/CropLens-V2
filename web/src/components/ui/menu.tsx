@@ -22,7 +22,7 @@ export const MenuContent = React.forwardRef<HTMLDivElement, MenuContentProps>(
     <ArkMenu.Content
       ref={ref}
       className={cn(
-        "z-50 min-w-[12rem] overflow-hidden rounded-xl border border-stone-200 bg-white p-1.5 text-stone-900 shadow-lg dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100",
+        "z-50 min-w-[12rem] overflow-hidden rounded-md border border-hairline bg-canvas p-1.5 text-ink shadow-none",
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
         className
       )}
@@ -44,10 +44,10 @@ export const MenuItem = React.forwardRef<HTMLDivElement, MenuItemProps>(
     <ArkMenu.Item
       ref={ref}
       className={cn(
-        "relative flex cursor-pointer select-none items-center gap-2 rounded-lg px-3 py-2 text-sm outline-none transition-colors",
-        "hover:bg-emerald-50 hover:text-emerald-900 focus:bg-emerald-50 focus:text-emerald-900 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-100 dark:focus:bg-emerald-950/40 dark:focus:text-emerald-100",
+        "relative flex cursor-pointer select-none items-center gap-2 rounded-xs px-3 py-2 text-sm outline-none transition-colors",
+        "hover:bg-canvas-soft hover:text-ink focus:bg-canvas-soft focus:text-ink",
         "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
-        "field-touch-target min-h-[44px]",
+        "field-touch-target min-h-[48px]",
         className
       )}
       {...props}

@@ -70,22 +70,22 @@ export function FoliarReticle({
         {/* Top-Left Bracket */}
         <div
           data-testid="reticle-corner-tl"
-          className="reticle-corner reticle-corner-tl absolute top-0 left-0 w-8 h-8 border-t-[3px] border-l-[3px] border-emerald-400 dark:border-emerald-300 rounded-tl-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]"
+          className="reticle-corner reticle-corner-tl absolute top-0 left-0 w-8 h-8 border-t-[3px] border-l-[3px] border-emerald-400 dark:border-emerald-300 rounded-none shadow-none"
         />
         {/* Top-Right Bracket */}
         <div
           data-testid="reticle-corner-tr"
-          className="reticle-corner reticle-corner-tr absolute top-0 right-0 w-8 h-8 border-t-[3px] border-r-[3px] border-emerald-400 dark:border-emerald-300 rounded-tr-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]"
+          className="reticle-corner reticle-corner-tr absolute top-0 right-0 w-8 h-8 border-t-[3px] border-r-[3px] border-emerald-400 dark:border-emerald-300 rounded-none shadow-none"
         />
         {/* Bottom-Left Bracket */}
         <div
           data-testid="reticle-corner-bl"
-          className="reticle-corner reticle-corner-bl absolute bottom-0 left-0 w-8 h-8 border-b-[3px] border-l-[3px] border-emerald-400 dark:border-emerald-300 rounded-bl-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]"
+          className="reticle-corner reticle-corner-bl absolute bottom-0 left-0 w-8 h-8 border-b-[3px] border-l-[3px] border-emerald-400 dark:border-emerald-300 rounded-none shadow-none"
         />
         {/* Bottom-Right Bracket */}
         <div
           data-testid="reticle-corner-br"
-          className="reticle-corner reticle-corner-br absolute bottom-0 right-0 w-8 h-8 border-b-[3px] border-r-[3px] border-emerald-400 dark:border-emerald-300 rounded-br-sm drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]"
+          className="reticle-corner reticle-corner-br absolute bottom-0 right-0 w-8 h-8 border-b-[3px] border-r-[3px] border-emerald-400 dark:border-emerald-300 rounded-none shadow-none"
         />
       </div>
 
@@ -95,11 +95,12 @@ export function FoliarReticle({
         viewBox="0 0 400 400"
         preserveAspectRatio="none"
         fill="none"
+        filter="none"
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          <filter id="foliar-reticle-shadow" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="1" stdDeviation="2" floodColor="#000" floodOpacity="0.8" />
+          <filter id="foliar-reticle-filter" x="0" y="0" width="100%" height="100%">
+            <feColorMatrix type="saturate" values="1" />
           </filter>
         </defs>
 
@@ -117,7 +118,6 @@ export function FoliarReticle({
           rx="125"
           ry="155"
           strokeDasharray="10 5"
-          filter="url(#foliar-reticle-shadow)"
         />
 
         {/* Secondary Inner Framing Guide */}
@@ -139,7 +139,6 @@ export function FoliarReticle({
           y1="25"
           x2="200"
           y2="45"
-          filter="url(#foliar-reticle-shadow)"
         />
         {/* South Tick */}
         <line
@@ -149,7 +148,6 @@ export function FoliarReticle({
           y1="355"
           x2="200"
           y2="375"
-          filter="url(#foliar-reticle-shadow)"
         />
         {/* West Tick */}
         <line
@@ -159,7 +157,6 @@ export function FoliarReticle({
           y1="200"
           x2="45"
           y2="200"
-          filter="url(#foliar-reticle-shadow)"
         />
         {/* East Tick */}
         <line
@@ -169,7 +166,6 @@ export function FoliarReticle({
           y1="200"
           x2="375"
           y2="200"
-          filter="url(#foliar-reticle-shadow)"
         />
 
         {/* Inner Lesion Crosshair Ticks */}
@@ -179,7 +175,6 @@ export function FoliarReticle({
           x2="200"
           y2="192"
           className="stroke-emerald-300 stroke-[1.5]"
-          filter="url(#foliar-reticle-shadow)"
         />
         <line
           x1="200"
@@ -187,7 +182,6 @@ export function FoliarReticle({
           x2="200"
           y2="220"
           className="stroke-emerald-300 stroke-[1.5]"
-          filter="url(#foliar-reticle-shadow)"
         />
         <line
           x1="180"
@@ -195,7 +189,6 @@ export function FoliarReticle({
           x2="192"
           y2="200"
           className="stroke-emerald-300 stroke-[1.5]"
-          filter="url(#foliar-reticle-shadow)"
         />
         <line
           x1="208"
@@ -203,7 +196,6 @@ export function FoliarReticle({
           x2="220"
           y2="200"
           className="stroke-emerald-300 stroke-[1.5]"
-          filter="url(#foliar-reticle-shadow)"
         />
 
         {/* Center Bullseye Dot */}
@@ -213,7 +205,6 @@ export function FoliarReticle({
           cx="200"
           cy="200"
           r="3.5"
-          filter="url(#foliar-reticle-shadow)"
         />
         <circle
           className="stroke-emerald-400/80 stroke-[1] fill-none"
@@ -228,18 +219,18 @@ export function FoliarReticle({
       {showScanline && active && (
         <div
           data-testid="reticle-scanline"
-          className="reticle-scanline animate-foliar-scan absolute left-6 right-6 h-[2px] bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_rgba(52,211,153,0.95)]"
+          className="reticle-scanline animate-foliar-scan absolute left-6 right-6 h-[2px] bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-none"
         />
       )}
 
       {/* Top Status Indicators (Species / Mode) */}
-      <div className="w-full flex items-center justify-between text-[11px] font-mono font-bold text-emerald-300 drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] z-10">
-        <div className="flex items-center gap-1.5 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-md border border-emerald-500/30">
+      <div className="w-full flex items-center justify-between text-[11px] font-mono font-bold text-emerald-300 z-10">
+        <div className="flex items-center gap-1.5 bg-ink-deep/85 px-2.5 py-1 rounded-xs border border-emerald-500/40 shadow-none">
           <Focus className="h-3 w-3 text-emerald-400 animate-pulse" />
           <span>FOLIAR OPTICAL HUD</span>
         </div>
         {species && (
-          <div className="flex items-center gap-1 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-md border border-emerald-500/30 uppercase">
+          <div className="flex items-center gap-1 bg-ink-deep/85 px-2.5 py-1 rounded-xs border border-emerald-500/40 uppercase shadow-none">
             <Leaf className="h-3 w-3 text-emerald-400" />
             <span>{species}</span>
           </div>
@@ -249,7 +240,7 @@ export function FoliarReticle({
       {/* Dynamic Alignment Prompt Badge */}
       <div
         data-testid="reticle-prompt-badge"
-        className="reticle-prompt-badge z-10 mt-auto mb-2 flex items-center gap-2 rounded-full bg-black/75 backdrop-blur-md px-3.5 py-1.5 border border-emerald-400/50 text-white shadow-xl max-w-[90%] text-center"
+        className="reticle-prompt-badge z-10 mt-auto mb-2 flex items-center gap-2 rounded-xs bg-ink-deep/90 px-3.5 py-1.5 border border-emerald-500/40 text-on-primary shadow-none max-w-[90%] text-center"
       >
         <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
         <span className="text-xs font-semibold tracking-wide text-emerald-100">

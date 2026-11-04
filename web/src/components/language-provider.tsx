@@ -11,63 +11,92 @@ import React, {
 import { Language, TranslationKey, translate } from "@/lib/i18n";
 
 export interface LanguageContextValue {
+  /**
+   * The overarching web app shell language is strictly English ('en')
+   * as per user directive. Navigation, photography guidelines, camera viewfinder HUD,
+   * crop selector filters, and admin dashboard remain in English.
+   */
+  appLanguage: "en";
+
+  /**
+   * Scoped bilingual language for diagnostic findings, vernacular naming,
+   * and IPM remediation suggestions. Defaults to 'en', can be toggled to 'fil'.
+   */
+  diagnosticLanguage: Language;
+  setDiagnosticLanguage: (lang: Language) => void;
+  toggleDiagnosticLanguage: () => void;
+
+  /**
+   * Global web app shell translation function `t`:
+   * Always translates web app shell keys using English ("en") as the default
+   * single web app shell language.
+   */
+  t: (key: TranslationKey | string, fallback?: string) => string;
+
+  /**
+   * Scoped translation function `tDiagnostic`:
+   * Translates diagnostic findings, botanical taxonomy, and remedy suggestions
+   * using `diagnosticLanguage`.
+   */
+  tDiagnostic: (key: TranslationKey | string, fallback?: string) => string;
+
+  /**
+   * Backward-compatibility aliases:
+   * `language` points to `diagnosticLanguage` so components displaying results/remedies
+   * that currently use `language` will respect the findings/remedy toggle,
+   * while `setLanguage` points to `setDiagnosticLanguage`.
+   */
   language: Language;
   setLanguage: (lang: Language) => void;
   toggleLanguage: () => void;
-  t: (key: TranslationKey | string, fallback?: string) => string;
 }
 
-const STORAGE_KEY = "croplens_lang";
+const STORAGE_KEY = "croplens_diagnostic_lang";
+const LEGACY_STORAGE_KEY = "croplens_lang";
 
 export const LanguageContext = createContext<LanguageContextValue | null>(null);
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   // Hydration-safe initial state: always start with 'en' to match server-rendered markup
-  const [language, setLanguageState] = useState<Language>("en");
+  const [diagnosticLanguage, setDiagnosticLanguageState] = useState<Language>("en");
   const [isHydrated, setIsHydrated] = useState(false);
 
   // Sync with localStorage on client mount without causing hydration mismatch
   useEffect(() => {
     try {
-      const stored = localStorage.getItem(STORAGE_KEY) as Language | null;
+      const stored = (localStorage.getItem(STORAGE_KEY) ||
+        localStorage.getItem(LEGACY_STORAGE_KEY)) as Language | null;
       if (stored === "en" || stored === "fil") {
-        setLanguageState(stored);
-        if (typeof document !== "undefined") {
-          document.documentElement.lang = stored;
-        }
-      } else if (typeof document !== "undefined") {
+        setDiagnosticLanguageState(stored);
+      }
+      if (typeof document !== "undefined") {
         document.documentElement.lang = "en";
       }
     } catch (err) {
-      // Storage access might fail in privacy-restricted browser modes
-      console.warn("Unable to access localStorage for language preference:", err);
+      console.warn("Unable to access localStorage for diagnostic language preference:", err);
     } finally {
       setIsHydrated(true);
     }
   }, []);
 
-  const setLanguage = useCallback((newLang: Language) => {
-    setLanguageState(newLang);
+  const setDiagnosticLanguage = useCallback((newLang: Language) => {
+    setDiagnosticLanguageState(newLang);
     try {
       localStorage.setItem(STORAGE_KEY, newLang);
-      if (typeof document !== "undefined") {
-        document.documentElement.lang = newLang;
-      }
+      localStorage.setItem(LEGACY_STORAGE_KEY, newLang);
     } catch (err) {
-      console.warn("Unable to persist language preference:", err);
+      console.warn("Unable to persist diagnostic language preference:", err);
     }
   }, []);
 
-  const toggleLanguage = useCallback(() => {
-    setLanguageState((prev) => {
+  const toggleDiagnosticLanguage = useCallback(() => {
+    setDiagnosticLanguageState((prev) => {
       const next: Language = prev === "en" ? "fil" : "en";
       try {
         localStorage.setItem(STORAGE_KEY, next);
-        if (typeof document !== "undefined") {
-          document.documentElement.lang = next;
-        }
+        localStorage.setItem(LEGACY_STORAGE_KEY, next);
       } catch (err) {
-        console.warn("Unable to persist language toggle:", err);
+        console.warn("Unable to persist diagnostic language toggle:", err);
       }
       return next;
     });
@@ -75,19 +104,31 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   const t = useCallback(
     (key: TranslationKey | string, fallback?: string): string => {
-      return translate(key, language, fallback);
+      return translate(key, "en", fallback);
     },
-    [language]
+    []
+  );
+
+  const tDiagnostic = useCallback(
+    (key: TranslationKey | string, fallback?: string): string => {
+      return translate(key, diagnosticLanguage, fallback);
+    },
+    [diagnosticLanguage]
   );
 
   const value = useMemo<LanguageContextValue>(
     () => ({
-      language,
-      setLanguage,
-      toggleLanguage,
+      appLanguage: "en",
+      diagnosticLanguage,
+      setDiagnosticLanguage,
+      toggleDiagnosticLanguage,
       t,
+      tDiagnostic,
+      language: diagnosticLanguage,
+      setLanguage: setDiagnosticLanguage,
+      toggleLanguage: toggleDiagnosticLanguage,
     }),
-    [language, setLanguage, toggleLanguage, t]
+    [diagnosticLanguage, setDiagnosticLanguage, toggleDiagnosticLanguage, t, tDiagnostic]
   );
 
   return (
@@ -99,7 +140,8 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
 /**
  * Hook to consume the LanguageContext.
- * Guaranteed to provide the active language ('en' | 'fil') and translation helper.
+ * Guaranteed to provide the app shell language ('en'), diagnosticLanguage ('en' | 'fil'),
+ * and translation helpers (t for app shell, tDiagnostic for findings/remedies).
  */
 export function useLanguage(): LanguageContextValue {
   const context = useContext(LanguageContext);

@@ -81,12 +81,16 @@ An administrative campus role with elevated access to inspect aggregate diagnost
 _Avoid_: Superuser, Moderator, Master account
 
 **Diagnostic Scan Record**:
-An immutable log of a single leaf diagnostic event capturing the uploaded image reference, timestamp, crop context, top-3 differential diagnosis candidates with confidence scores, and remediation protocol.
+An immutable log of a single leaf diagnostic event capturing the uploaded image reference, timestamp, crop context, primary confirmed diagnosis with confidence score, and remediation protocol.
 _Avoid_: Plant log, Crop tracking entry, Advisory ticket
 
-**Differential Diagnosis Candidates**:
-The top-three ranked foliar condition hypotheses produced by the diagnostic engine, ordered by softmax confidence, allowing the user to inspect secondary pathological possibilities.
+**Primary Confirmed Diagnosis**:
+The single authoritative foliar condition identified by the diagnostic engine and presented to the urban farmer, accompanied by calibrated confidence and IPM remediation.
 _Avoid_: Multiple predictions, alternative guesses, secondary labels
+
+**Differential Diagnosis Candidates**:
+The internal ranked foliar condition hypotheses retained in diagnostic telemetry for administrative audit and model monitoring, while user-facing workflows display the sole Primary Confirmed Diagnosis.
+_Avoid_: Client tabs, multiple farmer predictions
 
 **Remediation Tier**:
 The three distinct Philippine Integrated Pest Management (IPM) agronomic action categories (Cultural, Organic, Chemical) prescribed for a diagnosed condition.
@@ -97,7 +101,7 @@ A dedicated administrative credential restoration protocol using the Supabase Se
 _Avoid_: Forgot password email, backdoor, master key
 
 **Diagnostic Prescription Card**:
-An exportable, structured summary artifact of a confirmed diagnostic scan record containing leaf imagery, top-3 differential diagnosis candidates, and phased remediation checklists for field agronomic record-keeping.
+An exportable, structured summary artifact of a confirmed diagnostic scan record containing leaf imagery, the primary confirmed diagnosis with calibrated confidence, and phased remediation checklists for field agronomic record-keeping.
 _Avoid_: Scan receipt, PDF dump, disease certificate
 
 **Foliar Alignment Reticle**:
@@ -105,13 +109,17 @@ An interactive visual framing guide rendered over the camera viewfinder that ass
 _Avoid_: Camera box, crosshair, photo frame
 
 **Vernacular Localization**:
-A bilingual presentation capability allowing instantaneous toggling between English and Filipino (Tagalog) across agronomic terminology and remediation directives while preserving canonical botanical and pathological taxonomy.
-_Avoid_: Multi-language translation, Tagalog hack, bilingual patch
+A scoped bilingual presentation capability allowing instantaneous toggling between English and Filipino (Tagalog) exclusively across diagnostic findings (Primary Confirmed Diagnosis, botanical physical symptoms) and Philippine Integrated Pest Management (IPM) remediation protocols, while the overarching web application shell defaults strictly to English.
+_Avoid_: Full-site translation, Tagalog hack, bilingual patch, untranslated remediation
 
 **Foliar Saliency Map**:
-A spatial activation grid (16x16 to 32x32 patch resolution) mapped onto foliar imagery indicating the high-weight DINOv3 Vision Transformer attention patches that drove the diagnostic classification.
+A spatial activation grid (16x16 to 32x32 patch resolution) mapped onto foliar imagery indicating high-weight DINOv3 Vision Transformer attention patches, retained for offline model evaluation rather than client-facing scan views.
 _Avoid_: Heatmap filter, attention blur, AI vision glow
 
 **Angular Separation Margin**:
-The geodesic distance (Delta theta) on the unit hypersphere between the primary diagnostic embedding and the nearest competing diagnostic class center, quantifying classification certainty under ArcMargin metric projection.
+The geodesic distance (Delta theta) on the unit hypersphere between the primary diagnostic embedding and the nearest competing diagnostic class center, quantifying classification certainty in backend telemetry.
 _Avoid_: Margin score, distance gap, softmax diff
+
+**Botanical Physical Symptom Profile**:
+A structured morphological profile presenting five physical symptom traits (spot diameter, chlorotic halo, concentric rings, sporulation, leaf texture) specific to the primary confirmed diagnosis.
+_Avoid_: Comparison matrix, symptom table, contrast grid

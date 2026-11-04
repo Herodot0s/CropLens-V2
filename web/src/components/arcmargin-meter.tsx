@@ -202,7 +202,7 @@ export function ArcMarginMeter({
       aria-valuetext={`${radians.toFixed(3)} rad (${degrees.toFixed(1)}°) - ${tierLabel}`}
       tabIndex={0}
       className={cn(
-        "rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring space-y-4",
+        "rounded-md border border-hairline bg-canvas p-4 sm:p-5 shadow-none transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus space-y-4",
         className
       )}
     >
@@ -318,7 +318,6 @@ export function ArcMarginMeter({
               fill={tierInfo.strokeColor}
               stroke="white"
               strokeWidth="2.5"
-              className="drop-shadow-md"
               style={{
                 transition: "cx 0.6s cubic-bezier(0.16, 1, 0.3, 1), cy 0.6s cubic-bezier(0.16, 1, 0.3, 1)",
               }}
@@ -425,15 +424,15 @@ export function DifferentialBars({
   return (
     <div
       data-testid="differential-bars"
-      className={cn("rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm space-y-3.5", className)}
+      className={cn("rounded-md border border-hairline bg-canvas p-4 sm:p-5 shadow-none space-y-3.5", className)}
     >
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-border/80 pb-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 border-b border-hairline pb-3">
         <div>
-          <h4 className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-1.5 uppercase tracking-wider">
-            <Sparkles className="h-4 w-4 text-primary" />
+          <h4 className="text-xs sm:text-sm font-bold text-ink flex items-center gap-1.5 uppercase tracking-wider">
+            <Sparkles className="h-4 w-4 text-brand-mark" />
             <span>{t("telemetry.differentialTitle", "Top-3 Differential Confidence Telemetry")}</span>
           </h4>
-          <p className="text-xs text-muted-foreground mt-0.5">
+          <p className="text-xs text-ink/75 mt-0.5">
             {t(
               "telemetry.differentialSubtitle",
               "Calibrated softmax comparison displaying binomial taxonomy and Tagalog vernacular names."
@@ -441,7 +440,7 @@ export function DifferentialBars({
           </p>
         </div>
 
-        <span className="text-[11px] text-muted-foreground font-medium shrink-0">
+        <span className="text-[11px] text-ink/70 font-medium shrink-0">
           {top3.length} {t("telemetry.evaluatedCount", "candidates evaluated")}
         </span>
       </div>
@@ -478,11 +477,11 @@ export function DifferentialBars({
               data-testid={`differential-bar-${idx}`}
               onClick={() => onSelectCandidate?.(idx)}
               className={cn(
-                "rounded-xl border p-3.5 transition-all text-left block w-full",
-                onSelectCandidate ? "cursor-pointer hover:border-primary/50" : "",
+                "rounded-xs border p-3.5 transition-all text-left block w-full",
+                onSelectCandidate ? "cursor-pointer hover:border-ink" : "",
                 isSelected
-                  ? "border-primary bg-primary/5 shadow-xs"
-                  : "border-border/80 bg-background hover:bg-muted/30"
+                  ? "border-ink bg-canvas-warm/50 shadow-none"
+                  : "border-hairline bg-canvas hover:bg-canvas-soft shadow-none"
               )}
             >
               {/* Row Header: Rank Badge, Condition, Softmax Percent */}

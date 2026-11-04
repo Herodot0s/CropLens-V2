@@ -34,7 +34,7 @@ const ToastRoot = React.forwardRef<HTMLDivElement, ToastRootProps>(
     <ArkToast.Root
       ref={ref}
       className={cn(
-        "relative flex w-full items-center justify-between space-x-4 overflow-hidden rounded-xl border border-border bg-card p-4 shadow-lg transition-all",
+        "relative flex w-full items-center justify-between space-x-4 overflow-hidden rounded-md border border-hairline bg-canvas p-4 shadow-none transition-all",
         "pointer-events-auto",
         "data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=open]:fade-in-0",
         "data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:slide-out-to-right",

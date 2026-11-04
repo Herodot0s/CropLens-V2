@@ -18,8 +18,12 @@ export type DialogTitleProps = ArkDialog.TitleProps;
 export type DialogDescriptionProps = ArkDialog.DescriptionProps;
 export type DialogCloseTriggerProps = ArkDialog.CloseTriggerProps;
 
-const DialogRoot: React.FC<DialogRootProps> = (props) => (
-  <ArkDialog.Root {...props} />
+const DialogRoot: React.FC<DialogRootProps> = ({
+  lazyMount = true,
+  unmountOnExit = true,
+  ...props
+}) => (
+  <ArkDialog.Root lazyMount={lazyMount} unmountOnExit={unmountOnExit} {...props} />
 );
 DialogRoot.displayName = "DialogRoot";
 
@@ -35,7 +39,7 @@ const DialogBackdrop = React.forwardRef<HTMLDivElement, DialogBackdropProps>(
     <ArkDialog.Backdrop
       ref={ref}
       className={cn(
-        "fixed inset-0 z-50 bg-black/60 backdrop-blur-sm",
+        "fixed inset-0 z-50 bg-black/60 backdrop-blur-sm pointer-events-auto",
         "data-[state=open]:animate-in data-[state=open]:fade-in-0",
         "data-[state=closed]:animate-out data-[state=closed]:fade-out-0",
         className
@@ -60,7 +64,7 @@ const DialogPositioner = React.forwardRef<HTMLDivElement, DialogPositionerProps>
       <ArkDialog.Positioner
         ref={ref}
         className={cn(
-          "fixed inset-0 z-50",
+          "fixed inset-0 z-50 pointer-events-auto",
           isDrawer
             ? "flex justify-end p-0 sm:p-0 overflow-hidden items-stretch"
             : isBottomSheet
@@ -86,12 +90,12 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
       <ArkDialog.Content
         ref={ref}
         className={cn(
-          "relative z-50 bg-card text-card-foreground shadow-2xl focus-visible:outline-none",
+          "relative z-50 bg-canvas text-ink focus-visible:outline-none pointer-events-auto",
           isDrawer
-            ? "h-full h-[100dvh] w-full max-w-full sm:max-w-md border-l border-border p-6 flex flex-col rounded-none sm:rounded-l-2xl data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right duration-300"
+            ? "h-full h-[100dvh] w-full max-w-full sm:max-w-md border-l border-divider rounded-none bg-canvas p-6 flex flex-col data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right duration-300"
             : isBottomSheet
-            ? "w-full max-w-full rounded-t-3xl border-t border-border p-6 max-h-[88vh] overflow-y-auto data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom duration-300"
-            : "w-full max-w-lg rounded-xl border border-border p-6 shadow-xl data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
+            ? "w-full max-w-full rounded-t-xl border-t border-hairline bg-canvas text-ink p-6 max-h-[88vh] overflow-y-auto data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom duration-300"
+            : "w-full max-w-lg rounded-md border border-hairline bg-canvas text-ink p-6 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
           className
         )}
         {...props}
@@ -107,7 +111,7 @@ const DialogTitle = React.forwardRef<HTMLHeadingElement, DialogTitleProps>(
   ({ className, ...props }, ref) => (
     <ArkDialog.Title
       ref={ref}
-      className={cn("text-lg font-bold text-foreground leading-tight tracking-tight", className)}
+      className={cn("font-sans text-xl font-semibold text-ink leading-tight tracking-normal", className)}
       {...props}
     />
   )
@@ -118,7 +122,7 @@ const DialogDescription = React.forwardRef<HTMLParagraphElement, DialogDescripti
   ({ className, ...props }, ref) => (
     <ArkDialog.Description
       ref={ref}
-      className={cn("text-sm text-muted-foreground mt-1.5", className)}
+      className={cn("font-sans text-sm text-ink/70 mt-1.5 leading-normal", className)}
       {...props}
     />
   )
@@ -130,9 +134,9 @@ const DialogCloseTrigger = React.forwardRef<HTMLButtonElement, DialogCloseTrigge
     <ArkDialog.CloseTrigger
       ref={ref}
       className={cn(
-        "absolute right-4 top-4 rounded-md p-1.5 text-muted-foreground hover:text-foreground",
-        "hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        "disabled:pointer-events-none transition-colors",
+        "absolute right-4 top-4 rounded-xs p-2 text-ink/70 hover:text-ink min-h-[44px] min-w-[44px] flex items-center justify-center",
+        "hover:bg-canvas-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
+        "disabled:pointer-events-none transition-colors pointer-events-auto cursor-pointer",
         className
       )}
       {...props}
