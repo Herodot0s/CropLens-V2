@@ -6,7 +6,13 @@ const FASTAPI_URL = process.env.FASTAPI_BACKEND_URL || "http://127.0.0.1:8000";
 
 export async function POST(request: Request) {
   try {
-    const user = await getAuthenticatedUser(request);
+    let user = null;
+    try {
+      user = await getAuthenticatedUser(request);
+    } catch (authErr) {
+      console.warn("Notice: Auth verification non-blocking error:", authErr);
+    }
+
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
     const crop = formData.get("crop") as string | null;
@@ -31,22 +37,52 @@ export async function POST(request: Request) {
         signal: AbortSignal.timeout(60000),
       });
     } catch (fetchErr: any) {
-      if (fetchErr.name === "TimeoutError") {
+      console.error("Diagnostic backend fetch error:", fetchErr);
+      const isTimeout =
+        fetchErr?.name === "TimeoutError" ||
+        fetchErr?.name === "AbortError" ||
+        fetchErr?.code === "ETIMEDOUT" ||
+        fetchErr?.cause?.name === "TimeoutError" ||
+        fetchErr?.cause?.name === "AbortError" ||
+        fetchErr?.cause?.code === "ETIMEDOUT" ||
+        (typeof fetchErr?.message === "string" &&
+          (fetchErr.message.toLowerCase().includes("timeout") ||
+            fetchErr.message.toLowerCase().includes("aborted")));
+
+      if (isTimeout) {
         return NextResponse.json(
-          { error: "Diagnostic backend timed out after 60s while waking up. Please retry." },
+          {
+            error: "Diagnostic backend timed out after 60s while waking up. Please retry.",
+            code: "BACKEND_TIMEOUT",
+            is_backend_error: true,
+          },
           { status: 504 }
         );
       }
+
       return NextResponse.json(
-        { error: `Failed to reach diagnostic engine at ${FASTAPI_URL}: ${fetchErr.message}` },
-        { status: 502 }
+        {
+          error: "Diagnostic backend is currently offline or unreachable. Please verify service status or test with a sample leaf.",
+          code: "BACKEND_UNAVAILABLE",
+          is_backend_error: true,
+        },
+        { status: 503 }
       );
     }
 
     if (!fastApiResponse.ok) {
-      const errText = await fastApiResponse.text();
+      let errText = "";
+      try {
+        errText = await fastApiResponse.text();
+      } catch {
+        // Fallback if response text cannot be read
+      }
       return NextResponse.json(
-        { error: `Model service error: ${errText}` },
+        {
+          error: `Model service error: ${errText || fastApiResponse.statusText}`,
+          code: "UPSTREAM_SERVICE_ERROR",
+          is_backend_error: true,
+        },
         { status: fastApiResponse.status }
       );
     }
@@ -119,7 +155,10 @@ export async function POST(request: Request) {
   } catch (err: any) {
     console.error("Diagnostic scan route failure:", err);
     return NextResponse.json(
-      { error: "Internal server error during diagnosis", details: err.message },
+      {
+        error: "Internal server error during diagnosis processing",
+        code: "INTERNAL_ERROR",
+      },
       { status: 500 }
     );
   }
