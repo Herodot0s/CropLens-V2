@@ -195,6 +195,51 @@ def read_home_page_composite_source() -> str:
     return composite
 
 
+def read_scan_page_composite_source() -> str:
+    """Reads web/src/app/scan/page.tsx and all co-located sub-components in web/src/app/scan/_components/.
+
+    Composes them in architectural render sequence to verify DOM IDs, ARIA contracts,
+    botanical conditions, and styling rules across the modularized Scan route.
+    """
+    scan_dir = APP_DIR / "scan"
+    page_path = scan_dir / "page.tsx"
+    components_dir = scan_dir / "_components"
+
+    crop_file = components_dir / "CropSelectorCard.tsx"
+    viewfinder_file = components_dir / "ViewfinderConsole.tsx"
+    diagnosis_file = components_dir / "DiagnosisWorkstation.tsx"
+    differential_file = components_dir / "DifferentialList.tsx"
+    symptom_file = components_dir / "SymptomMatrixSection.tsx"
+    ood_file = components_dir / "OodWarningDialog.tsx"
+    sheet_file = components_dir / "MobileOutcomesSheet.tsx"
+
+    crop_code = crop_file.read_text(encoding="utf-8") if crop_file.exists() else ""
+    viewfinder_code = viewfinder_file.read_text(encoding="utf-8") if viewfinder_file.exists() else ""
+    diagnosis_code = diagnosis_file.read_text(encoding="utf-8") if diagnosis_file.exists() else ""
+    differential_code = differential_file.read_text(encoding="utf-8") if differential_file.exists() else ""
+    symptom_code = symptom_file.read_text(encoding="utf-8") if symptom_file.exists() else ""
+    ood_code = ood_file.read_text(encoding="utf-8") if ood_file.exists() else ""
+    sheet_code = sheet_file.read_text(encoding="utf-8") if sheet_file.exists() else ""
+    page_code = page_path.read_text(encoding="utf-8") if page_path.exists() else ""
+
+    sub_codes = [
+        crop_code,
+        viewfinder_code,
+        diagnosis_code,
+        differential_code,
+        symptom_code,
+        ood_code,
+        sheet_code,
+    ]
+
+    composite = page_code
+    for sub in sub_codes:
+        if sub:
+            composite = f"{composite}\n{sub}"
+
+    return composite
+
+
 def parse_directives(text: str | None = None, fallback: str | None = None) -> list[str]:
     """
     Python implementation mirroring web/src/components/phased-remediation.tsx:parseDirectives.
@@ -1161,7 +1206,7 @@ class TestArcMarginDifferentialAndSymptomMatrixContract:
         """Verifies web/src/app/scan/page.tsx renders single-diagnosis workstation with LeafSpecimenPreview and SymptomContrastMatrix (ADR 0024)."""
         scan_page_path = APP_DIR / "scan" / "page.tsx"
         assert scan_page_path.exists()
-        code = scan_page_path.read_text(encoding="utf-8")
+        code = read_scan_page_composite_source()
 
         # Clean specimen inspection & single-diagnosis symptom profile
         assert "LeafSpecimenPreview" in code
@@ -1302,7 +1347,7 @@ class TestDualModeSplitPlaneAndSunlightModeContract:
         """Verifies web/src/app/scan/page.tsx implements desktop two-column split plane and Ark UI bottom sheet."""
         scan_page_path = APP_DIR / "scan" / "page.tsx"
         assert scan_page_path.exists(), f"scan/page.tsx missing at {scan_page_path}"
-        code = scan_page_path.read_text(encoding="utf-8")
+        code = read_scan_page_composite_source()
 
         # Desktop split-plane columns
         assert "lg:grid-cols-12" in code

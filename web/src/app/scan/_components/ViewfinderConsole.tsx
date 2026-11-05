@@ -1,0 +1,429 @@
+"use client";
+
+import React, { useState, useRef, useEffect, useCallback } from "react";
+import { Camera, Upload, RefreshCw, AlertTriangle, Sparkles, Clock, X, FlipHorizontal } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardHeader,
+  CardDescription,
+  CardContent,
+} from "@/components/ui/card";
+import { FoliarReticle } from "@/components/foliar-reticle";
+import { LeafSpecimenPreview } from "@/components/leaf-specimen-preview";
+import { useLanguage } from "@/components/language-provider";
+import { cn } from "@/lib/utils";
+import type { CropChoice } from "./CropSelectorCard";
+
+export interface ViewfinderConsoleProps {
+  selectedCrop: CropChoice;
+  imagePreview: string | null;
+  loading: boolean;
+  longWait?: boolean;
+  errorMsg?: string | null;
+  onImageCaptured: (file: File, previewUrl: string) => void;
+  onClearImage: () => void;
+  onDiagnose: () => void;
+  autoTriggerCamera?: boolean;
+  specimenResult?: {
+    condition: string;
+    crop: string;
+  } | null;
+}
+
+export function ViewfinderConsole({
+  selectedCrop,
+  imagePreview,
+  loading,
+  longWait = false,
+  errorMsg = null,
+  onImageCaptured,
+  onClearImage,
+  onDiagnose,
+  autoTriggerCamera = false,
+  specimenResult = null,
+}: ViewfinderConsoleProps) {
+  const { t } = useLanguage();
+
+  const [isCameraLive, setIsCameraLive] = useState<boolean>(false);
+  const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
+  const [isDragging, setIsDragging] = useState<boolean>(false);
+
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+
+  // Stop camera helper with strict track cleanup
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setIsCameraLive(false);
+  }, []);
+
+  // Cleanup media stream tracks on unmount to prevent camera resource leaks
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
+    };
+  }, []);
+
+  // Start live camera stream
+  const startCamera = useCallback(async (mode: "environment" | "user" = facingMode) => {
+    try {
+      // Clean previous stream if any
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+      }
+
+      setIsCameraLive(true);
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: mode },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false,
+      });
+
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+      }
+    } catch (err: any) {
+      console.warn("Unable to start live camera stream:", err);
+      setIsCameraLive(false);
+      // Fallback to native camera input dialog
+      cameraInputRef.current?.click();
+    }
+  }, [facingMode]);
+
+  // Toggle between environment (rear) and user (front) facing modes
+  const toggleFacingMode = async () => {
+    const nextMode = facingMode === "environment" ? "user" : "environment";
+    setFacingMode(nextMode);
+    if (isCameraLive) {
+      await startCamera(nextMode);
+    }
+  };
+
+  // Auto trigger camera when requested via query param or prop
+  useEffect(() => {
+    if (autoTriggerCamera && !imagePreview && !isCameraLive) {
+      const timer = setTimeout(() => {
+        startCamera();
+      }, 200);
+      return () => clearTimeout(timer);
+    }
+  }, [autoTriggerCamera, imagePreview, isCameraLive, startCamera]);
+
+  // Capture frame from active live video stream
+  const captureFromVideo = () => {
+    if (!videoRef.current) return;
+    const video = videoRef.current;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          const file = new File([blob], `leaf-capture-${Date.now()}.jpg`, {
+            type: "image/jpeg",
+          });
+          const previewUrl = URL.createObjectURL(blob);
+          stopCamera();
+          onImageCaptured(file, previewUrl);
+        }
+      },
+      "image/jpeg",
+      0.9
+    );
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      const previewUrl = URL.createObjectURL(file);
+      stopCamera();
+      onImageCaptured(file, previewUrl);
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      const file = e.dataTransfer.files[0];
+      if (file.type.startsWith("image/")) {
+        const previewUrl = URL.createObjectURL(file);
+        stopCamera();
+        onImageCaptured(file, previewUrl);
+      }
+    }
+  };
+
+  return (
+    <Card className="border border-hairline bg-canvas rounded-md shadow-none overflow-hidden">
+      <CardHeader className="p-6 pb-2">
+        <h2 className="text-sm font-bold flex items-center gap-1.5 leading-none tracking-tight text-ink font-sans">
+          <Camera className="h-4 w-4 text-primary" />
+          <span>Step 2: Foliar Leaf Inspection Viewfinder</span>
+        </h2>
+        <CardDescription className="text-xs text-ink/70">
+          {t(
+            "scan.cameraInstruction",
+            "Align the leaf blade within the frame and capture in good lighting."
+          )}
+        </CardDescription>
+      </CardHeader>
+
+      <CardContent className="p-6 pt-2 space-y-4">
+        <input
+          type="file"
+          ref={fileInputRef}
+          accept="image/*"
+          onChange={handleFileChange}
+          className="hidden"
+        />
+        <input
+          type="file"
+          ref={cameraInputRef}
+          accept="image/*"
+          capture="environment"
+          onChange={handleFileChange}
+          className="hidden"
+        />
+
+        {/* Mode A: Live Video Stream Active */}
+        {isCameraLive && (
+          <div className="space-y-3">
+            <div className="relative aspect-[4/3] sm:aspect-video w-full overflow-hidden rounded-md border border-hairline bg-black shadow-none flex items-center justify-center">
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className="h-full w-full object-cover"
+              />
+              <FoliarReticle
+                active={true}
+                showScanline={true}
+                species={selectedCrop !== "auto" ? selectedCrop : undefined}
+                prompt={t("reticle.alignPrompt", "Align leaf blade within target zone")}
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={stopCamera}
+                className="gap-1.5 field-touch-target min-h-[48px] rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
+              >
+                <X className="h-4 w-4" />
+                <span>{t("common.cancel", "Cancel")}</span>
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={toggleFacingMode}
+                className="gap-1.5 field-touch-target min-h-[48px] rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
+                title="Switch Camera"
+              >
+                <FlipHorizontal className="h-4 w-4" />
+                <span className="hidden sm:inline">Flip</span>
+              </Button>
+
+              <Button
+                type="button"
+                onClick={captureFromVideo}
+                size="lg"
+                className="flex-1 gap-2 bg-primary text-on-primary hover:bg-primary-pressed rounded-xs shadow-none field-touch-target min-h-[48px]"
+              >
+                <Camera className="h-5 w-5" />
+                <span className="font-bold">{t("scan.shutter", "Snap Photo")}</span>
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Mode B: Captured / Selected Image Preview */}
+        {!isCameraLive && imagePreview && (
+          <div className="space-y-3">
+            {specimenResult ? (
+              <LeafSpecimenPreview
+                imageUrl={imagePreview}
+                condition={specimenResult.condition}
+                crop={specimenResult.crop}
+              />
+            ) : (
+              <div className="relative aspect-[4/3] sm:aspect-video w-full overflow-hidden rounded-md border border-hairline bg-black shadow-none flex items-center justify-center">
+                <img
+                  src={imagePreview}
+                  alt="Captured leaf preview"
+                  className="max-h-80 w-auto object-contain mx-auto"
+                />
+                <FoliarReticle
+                  active={false}
+                  showScanline={loading}
+                  species={selectedCrop !== "auto" ? selectedCrop : undefined}
+                  prompt={
+                    loading
+                      ? t("common.analyzing", "Analyzing leaf...")
+                      : t("reticle.alignPrompt", "Align leaf blade within target zone")
+                  }
+                />
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onClearImage}
+                disabled={loading}
+                className="field-touch-target min-h-[48px] rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
+              >
+                Choose Different Photo
+              </Button>
+
+              <Button
+                onClick={onDiagnose}
+                disabled={loading}
+                size="default"
+                className="flex-1 gap-2 shadow-none field-touch-target min-h-[48px] bg-primary text-on-primary hover:bg-primary-pressed rounded-xs font-bold"
+              >
+                {loading ? (
+                  <>
+                    <RefreshCw className="h-4 w-4 animate-spin" />
+                    <span>{t("common.analyzing", "Analyzing leaf...")}</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4" />
+                    <span>Diagnose Leaf</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Mode C: Initial Capture Options (Camera / File / Drag-and-Drop) */}
+        {!isCameraLive && !imagePreview && (
+          <div
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            className={cn(
+              "rounded-xs transition-colors",
+              isDragging
+                ? "ring-2 ring-primary ring-offset-2 bg-canvas-tint"
+                : ""
+            )}
+          >
+            <div className="flex flex-col sm:flex-row gap-3">
+              <Button
+                type="button"
+                onClick={() => startCamera()}
+                size="lg"
+                className="flex-1 min-h-[112px] field-touch-target flex flex-col items-center justify-center gap-2 rounded-xs bg-primary text-on-primary shadow-none hover:bg-primary-pressed"
+              >
+                <Camera className="h-7 w-7" />
+                <span className="font-bold text-sm">
+                  Open Camera Viewfinder
+                </span>
+                <span className="text-[11px] font-normal opacity-85">
+                  Live optical alignment HUD
+                </span>
+              </Button>
+
+              <Button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                variant="outline"
+                size="lg"
+                className={cn(
+                  "flex-1 min-h-[112px] field-touch-target flex flex-col items-center justify-center gap-2 rounded-xs border border-field-border bg-canvas text-ink hover:bg-canvas-soft transition-colors shadow-none",
+                  isDragging ? "border-primary bg-canvas-tint" : ""
+                )}
+              >
+                <Upload className="h-7 w-7 text-ink/60" />
+                <span className="font-bold text-sm text-ink">
+                  {t("scan.upload", "Upload from Gallery")}
+                </span>
+                <span className="text-[11px] text-ink/70 font-normal">
+                  Choose file or drag & drop leaf photo
+                </span>
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Cold-Start Progress Notice */}
+        {longWait && (
+          <div className="flex items-start gap-2.5 rounded-xs bg-canvas-soft border border-hairline p-3.5 text-xs text-ink animate-pulse shadow-none">
+            <Clock className="h-5 w-5 shrink-0 text-primary mt-0.5" />
+            <div>
+              <span className="font-bold">
+                Waking up diagnostic AI container...
+              </span>
+              <p className="mt-0.5 text-[11px] text-ink/80">
+                The model container is initializing PyTorch and the DINOv3 weights from standby. This takes ~20 seconds on free cloud tiers.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Error Notice with Retry Button */}
+        {errorMsg && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xs bg-canvas-soft border border-error/40 p-3.5 text-xs text-error shadow-none">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+            <Button
+              size="sm"
+              variant="destructive"
+              onClick={onDiagnose}
+              className="shrink-0 gap-1.5 field-touch-target min-h-[48px] rounded-xs shadow-none"
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> {t("common.retry", "Retry Diagnosis")}
+            </Button>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export default ViewfinderConsole;

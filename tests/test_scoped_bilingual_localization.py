@@ -113,9 +113,8 @@ def advisories_data() -> dict[str, Any]:
 
 @pytest.fixture(scope="module")
 def scan_page_source() -> str:
-    path = APP_DIR / "scan" / "page.tsx"
-    assert path.exists(), f"scan/page.tsx missing at {path}"
-    return path.read_text(encoding="utf-8")
+    from tests.test_web_pwa_arkui import read_scan_page_composite_source
+    return read_scan_page_composite_source()
 
 
 @pytest.fixture(scope="module")

@@ -1,0 +1,78 @@
+"use client";
+
+import React from "react";
+import { Leaf } from "lucide-react";
+import {
+  Card,
+  CardHeader,
+  CardDescription,
+  CardContent,
+} from "@/components/ui/card";
+import { SegmentGroup } from "@/components/ui/segment-group";
+import { useLanguage } from "@/components/language-provider";
+
+export type CropChoice = "auto" | "tomato" | "eggplant" | "okra";
+
+export interface CropSelectorCardProps {
+  selectedCrop: CropChoice;
+  onCropChange: (crop: CropChoice) => void;
+  disabled?: boolean;
+}
+
+export function CropSelectorCard({
+  selectedCrop,
+  onCropChange,
+  disabled = false,
+}: CropSelectorCardProps) {
+  const { t } = useLanguage();
+
+  const cropChoices: Array<{ id: CropChoice; label: string; sub: string }> = [
+    { id: "auto", label: t("crop.auto", "Auto-Detect"), sub: "All Crops" },
+    { id: "tomato", label: t("crop.tomato", "Tomato"), sub: "Kamatis" },
+    { id: "eggplant", label: t("crop.eggplant", "Eggplant"), sub: "Talong" },
+    { id: "okra", label: t("crop.okra", "Okra"), sub: "Lady's Finger" },
+  ];
+
+  return (
+    <Card className="border border-hairline bg-canvas rounded-md shadow-none">
+      <CardHeader className="p-6 pb-2">
+        <h2 className="text-sm font-bold flex items-center gap-1.5 leading-none tracking-tight text-ink font-sans">
+          <Leaf className="h-4 w-4 text-primary" />
+          <span>Step 1: Select Target Crop</span>
+        </h2>
+        <CardDescription className="text-xs text-ink/70">
+          Pinning the crop conditions the model to that species and eliminates cross-crop false positives.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="p-6 pt-2">
+        <SegmentGroup
+          value={selectedCrop}
+          disabled={disabled}
+          onValueChange={(details) => {
+            if (details.value) {
+              onCropChange(details.value as CropChoice);
+            }
+          }}
+          className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full bg-canvas-soft p-1.5 rounded-xs border border-hairline"
+        >
+          <SegmentGroup.Indicator />
+          {cropChoices.map((item) => (
+            <SegmentGroup.Item
+              key={item.id}
+              value={item.id}
+              className="field-touch-target min-h-[48px] px-3 py-2 flex flex-col items-center justify-center text-center rounded-xs border border-hairline bg-canvas text-ink data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-on-primary shadow-none transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            >
+              <SegmentGroup.ItemText className="flex flex-col items-center leading-tight">
+                <span className="text-xs sm:text-sm font-bold">{item.label}</span>
+                <span className="text-[10px] opacity-75 font-normal">{item.sub}</span>
+              </SegmentGroup.ItemText>
+              <SegmentGroup.ItemControl />
+            </SegmentGroup.Item>
+          ))}
+        </SegmentGroup>
+      </CardContent>
+    </Card>
+  );
+}
+
+export default CropSelectorCard;
