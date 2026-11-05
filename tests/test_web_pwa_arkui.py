@@ -151,6 +151,50 @@ def parse_typescript_object(ts_text: str, object_name: str) -> dict[str, str]:
     return result
 
 
+def read_home_page_composite_source() -> str:
+    """Reads web/src/app/page.tsx and all co-located sub-components in web/src/app/_components/.
+
+    Composes them in architectural render sequence to verify DOM IDs, ARIA contracts,
+    botanical conditions, and styling rules across the modularized Home route.
+    """
+    page_path = APP_DIR / "page.tsx"
+    components_dir = APP_DIR / "_components"
+
+    hero_file = components_dir / "HeroIntakeConsole.tsx"
+    photo_file = components_dir / "PhotographyDirectives.tsx"
+    herb_file = components_dir / "HerbariumSpecimenTray.tsx"
+    crops_file = components_dir / "SupportedCropsRoster.tsx"
+
+    hero_code = hero_file.read_text(encoding="utf-8") if hero_file.exists() else ""
+    photo_code = photo_file.read_text(encoding="utf-8") if photo_file.exists() else ""
+    herb_code = herb_file.read_text(encoding="utf-8") if herb_file.exists() else ""
+    crops_code = crops_file.read_text(encoding="utf-8") if crops_file.exists() else ""
+    page_code = page_path.read_text(encoding="utf-8") if page_path.exists() else ""
+
+    composite = page_code
+    if "<HeroIntakeConsole" in composite:
+        composite = composite.replace("<HeroIntakeConsole />", f"\n{hero_code}\n")
+    else:
+        composite = f"{hero_code}\n{composite}"
+
+    if "<PhotographyDirectives" in composite:
+        composite = composite.replace("<PhotographyDirectives />", f"\n{photo_code}\n")
+    else:
+        composite = f"{composite}\n{photo_code}"
+
+    if "<HerbariumSpecimenTray" in composite:
+        composite = composite.replace("<HerbariumSpecimenTray />", f"\n{herb_code}\n")
+    else:
+        composite = f"{composite}\n{herb_code}"
+
+    if "<SupportedCropsRoster" in composite:
+        composite = composite.replace("<SupportedCropsRoster />", f"\n{crops_code}\n")
+    else:
+        composite = f"{composite}\n{crops_code}"
+
+    return composite
+
+
 def parse_directives(text: str | None = None, fallback: str | None = None) -> list[str]:
     """
     Python implementation mirroring web/src/components/phased-remediation.tsx:parseDirectives.
@@ -818,7 +862,7 @@ class TestStrandCommandCenterAndDemoTrayContract:
         """Verifies web/src/app/page.tsx renders the Strand command center architecture."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
-        content = page_path.read_text(encoding="utf-8")
+        content = read_home_page_composite_source()
 
         # Command center structure & copy keys
         assert "home.badge" in content or "Quezon City University" in content
@@ -1354,7 +1398,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         """Verifies static section tags for photography and herbarium do not use interactive bordered box styling."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
-        code = page_path.read_text(encoding="utf-8")
+        code = read_home_page_composite_source()
 
         # Photography Directives header badge must use typographic eyebrow, not interactive Badge outline
         assert 'home.photography.badge' in code
@@ -1395,7 +1439,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         """Verifies herbarium cards feature the full-width Action Charcoal Run Sample Diagnosis button with min-h-[48px]."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
-        code = page_path.read_text(encoding="utf-8")
+        code = read_home_page_composite_source()
 
         # Herbarium card must feature full-width Action Charcoal button with min-h-[48px]
         assert "min-h-[48px]" in code
@@ -1410,7 +1454,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         """Verifies herbarium specimen cards use semantic article containers without nested role='button' or tabIndex conflict."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
-        code = page_path.read_text(encoding="utf-8")
+        code = read_home_page_composite_source()
 
         herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[1].split("BAND 5:")[0]
         # Outer element is <article>
@@ -1425,7 +1469,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         """Verifies page.tsx has eliminated the redundant standalone upload button and unified dropzone is present."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
-        code = page_path.read_text(encoding="utf-8")
+        code = read_home_page_composite_source()
 
         en_dict = parse_typescript_object(i18n_source, "en")
         assert en_dict.get("home.console.unifiedDropPrompt") == "Drop leaf photo here, or click to browse"
@@ -1434,8 +1478,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         # Redundant standalone Upload Leaf Photo button eliminated from intake console
         assert 't("home.console.uploadPhoto")' not in code
 
-        # Unified browse-or-dropzone present alongside Open Field Camera
-        assert 't("home.console.launchCamera")' in code
+        # Unified browse-or-dropzone present as full-width hero intake without camera button
         assert 't("home.console.unifiedDropPrompt")' in code
         assert 't("home.console.unifiedDropSub")' in code
         assert "fileInputRef" in code
@@ -1443,18 +1486,13 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert "onDragOver" in code
         assert "onDrop" in code
         assert "fileInputRef.current?.click()" in code
-
-        # Mobile dropzone condensing: compact secondary browse button and desktop dropzone
-        assert 't("home.console.compactBrowse")' in code
         assert 't("home.console.browseOrLink")' in code
-        assert "md:hidden" in code
-        assert "hidden md:flex" in code
 
     def test_crop_scope_badges_rendered_in_intake_card(self, i18n_source: str):
         """Verifies Kamatis, Talong, and Okra crop scope badges are present in the intake console."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
-        code = page_path.read_text(encoding="utf-8")
+        code = read_home_page_composite_source()
 
         # i18n keys present in dictionary
         en_dict = parse_typescript_object(i18n_source, "en")
@@ -1475,7 +1513,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         """Verifies the 3 checklist tags ("1 Leaf", "Bright Daylight", "Fill the Frame") exist in dropzone subtext."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
-        code = page_path.read_text(encoding="utf-8")
+        code = read_home_page_composite_source()
 
         # i18n keys present in dictionary
         en_dict = parse_typescript_object(i18n_source, "en")
@@ -1496,7 +1534,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         """Verifies 'No photo? Test with a sample leaf' sample row and specimen triggers exist within the intake console."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
-        code = page_path.read_text(encoding="utf-8")
+        code = read_home_page_composite_source()
 
         # i18n keys present in dictionary
         en_dict = parse_typescript_object(i18n_source, "en")
@@ -1520,7 +1558,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         """Verifies all 3 photography cards render DO and DON'T comparative visual elements and rules."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
-        code = page_path.read_text(encoding="utf-8")
+        code = read_home_page_composite_source()
 
         en_dict = parse_typescript_object(i18n_source, "en")
         # Check i18n keys in en dictionary
@@ -1553,7 +1591,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         """Verifies botanical visual indicators/icons exist in Kamatis, Talong, and Okra cards."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
-        code = page_path.read_text(encoding="utf-8")
+        code = read_home_page_composite_source()
 
         # Botanical visual elements / test IDs / tint styling in crop roster
         assert 'data-testid="crop-icon-tomato"' in code
@@ -1567,7 +1605,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         """Verifies conditions are rendered as structured pill badges rather than a single flat comma-separated paragraph, covering all 24 diagnostic classes."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
-        code = page_path.read_text(encoding="utf-8")
+        code = read_home_page_composite_source()
 
         # Flat comma-separated descriptions must not be rendered
         assert 't("home.crops.tomatoDesc")' not in code
@@ -1614,7 +1652,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         """Verifies Photography Directives, Herbarium Tray, and Crop Roster containers use responsive scroll-snap carousels."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
-        code = page_path.read_text(encoding="utf-8")
+        code = read_home_page_composite_source()
 
         # Photography Directives section scroll-snap container
         assert "BAND 3: Field Photography Directives" in code
@@ -1650,7 +1688,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         """Verifies child cards in Photography Directives, Herbarium Tray, and Crop Roster contain snap-start and responsive dimensions."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
-        code = page_path.read_text(encoding="utf-8")
+        code = read_home_page_composite_source()
 
         # Directives section cards (3 cards)
         photo_sec = code.split("BAND 3: Field Photography Directives")[1].split("BAND 4:")[0]
@@ -1692,7 +1730,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         """Verifies all key CTA buttons and cards across the intake, herbarium, and roster satisfy >=48px minimum touch targets."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
-        code = page_path.read_text(encoding="utf-8")
+        code = read_home_page_composite_source()
 
         # Herbarium run sample button has min-h-[48px]
         herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[1].split("BAND 5:")[0]
@@ -1735,22 +1773,19 @@ class TestFieldReadyDiagnosticIntakeContract:
         # page.tsx Band 3 must have id="photography-directives"
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
-        page_code = page_path.read_text(encoding="utf-8")
+        page_code = read_home_page_composite_source()
         assert 'id="photography-directives"' in page_code
 
     def test_camera_first_mobile_shutter_button_dimensions(self):
-        """Verifies 'Open Field Camera' primary button has min-h-[56px] or h-14 class on mobile."""
-        page_path = APP_DIR / "page.tsx"
-        assert page_path.exists(), "web/src/app/page.tsx missing"
-        code = page_path.read_text(encoding="utf-8")
+        """Verifies bottom-action-dock provides the prominent mobile camera shutter button."""
+        dock_path = COMPONENTS_DIR / "bottom-action-dock.tsx"
+        assert dock_path.exists(), "web/src/components/bottom-action-dock.tsx missing"
+        code = dock_path.read_text(encoding="utf-8")
 
-        # Open Field Camera shutter button must have min-h-[56px] or h-14 for mobile prominence
-        assert "home.console.launchCamera" in code
-        launch_idx = code.find('t("home.console.launchCamera")')
-        button_start = code.rfind("<Button", 0, launch_idx)
-        button_snippet = code[button_start:launch_idx + 100]
-        assert "min-h-[56px]" in button_snippet or "h-14" in button_snippet
-        assert "w-full" in button_snippet
+        # Bottom action dock must supply the camera shutter action with 56px touch target
+        assert "dock-shutter-button" in code
+        assert "/scan?trigger=camera" in code
+        assert "h-14 w-14" in code
 
     def test_desktop_floating_navbar_hidden_or_streamlined_on_mobile(self):
         """Verifies floating pill navbar is hidden on mobile screens (hidden md:flex or similar mobile suppression)."""
@@ -1762,20 +1797,16 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert "hidden md:flex" in code
 
     def test_camera_first_mobile_fold_ordering(self):
-        """Verifies Open Field Camera is positioned before the unified dropzone in the mobile fold hierarchy."""
+        """Verifies unified dropzone is the prominent intake component in the mobile fold hierarchy."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
-        code = page_path.read_text(encoding="utf-8")
+        code = read_home_page_composite_source()
 
         intake_start = code.find('t("home.console.title")')
         assert intake_start != -1, "Leaf Diagnostic Intake section not found in page.tsx"
 
-        camera_btn_idx = code.find('t("home.console.launchCamera")', intake_start)
         dropzone_prompt_idx = code.find('t("home.console.unifiedDropPrompt")', intake_start)
-
-        assert camera_btn_idx != -1, "Camera button not found in intake console"
         assert dropzone_prompt_idx != -1, "Unified dropzone not found in intake console"
-        assert camera_btn_idx < dropzone_prompt_idx, "Camera button must precede the dropzone in mobile fold ordering"
 
     def test_root_layout_integrates_bottom_action_dock(self):
         """Verifies web/src/app/layout.tsx mounts BottomActionDock with viewport padding clearance."""
@@ -1837,7 +1868,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         """Verifies Redwood Botanical System absolute zero drop-shadow rule (shadow-none) across landing and intake components."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
-        page_code = page_path.read_text(encoding="utf-8")
+        page_code = read_home_page_composite_source()
 
         dock_path = COMPONENTS_DIR / "bottom-action-dock.tsx"
         assert dock_path.exists(), "web/src/components/bottom-action-dock.tsx missing"
