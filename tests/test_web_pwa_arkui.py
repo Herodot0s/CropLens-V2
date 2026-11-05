@@ -38,6 +38,11 @@ Validates high-level system boundaries and behavioral contracts across CropLens 
    - Verifies 56px camera button dimensions and camera-first mobile fold.
    - Verifies high-contrast outdoor tokens and responsive scroll-snap carousels.
    - Verifies 100% bilingual parity and build verification.
+13. Dev Performance and Cloud Deployment Resilience (Ticket 06):
+   - Verifies BFF /api/scan resilient error handling (503 BACKEND_UNAVAILABLE, 504 BACKEND_TIMEOUT, 60s timeout, non-leaking payloads).
+   - Verifies client graceful degradation (backend-error-banner, load-demo-fallback-button, FIELD_DEMO_SAMPLES, croplens_demo_session).
+   - Verifies 100% bilingual parity for resilience and degradation keys.
+   - Verifies co-located component architecture and parallel build configuration.
 """
 
 from __future__ import annotations
@@ -1925,6 +1930,202 @@ class TestFieldReadyDiagnosticIntakeContract:
         # Forbid unauthorized drop shadows (e.g. shadow-lg, shadow-xl, shadow-md, shadow-sm, shadow-2xl)
         forbidden_shadow_pattern = re.compile(r'\bshadow-(?:sm|md|lg|xl|2xl)\b')
         assert not forbidden_shadow_pattern.search(dock_code), "Forbidden shadow class in bottom dock"
+
+
+# =========================================================================
+# 13. Dev Performance and Cloud Deployment Resilience Contract Tests (Ticket 06)
+# =========================================================================
+
+class TestDevPerformanceAndCloudResilienceContract:
+    """
+    Contract tests verifying BFF resilience, client graceful degradation, zero-dependency vouchers,
+    modularized co-located components, build concurrency, and bilingual dictionary parity
+    under the Dev Performance and Cloud Deployment Resilience Architecture (Ticket 06).
+    """
+
+    def test_bff_resilient_diagnostic_error_contracts(self):
+        """Verifies web/src/app/api/scan/route.ts source code contract:
+        - 504 Gateway Timeout return with code: 'BACKEND_TIMEOUT' and is_backend_error: true
+        - 503 Service Unavailable return with code: 'BACKEND_UNAVAILABLE' and is_backend_error: true
+        - 60-second AbortSignal timeout (60000)
+        - Non-leaking error responses (no stack trace or internal network topology leaked)
+        """
+        route_path = APP_DIR / "api" / "scan" / "route.ts"
+        assert route_path.exists(), f"Route file missing at {route_path}"
+        code = route_path.read_text(encoding="utf-8")
+
+        # 1. 60-second AbortSignal timeout (ADR-0021)
+        assert "60000" in code, "Expected 60000ms timeout in /api/scan/route.ts"
+        assert "AbortSignal.timeout(60000)" in code, (
+            "Expected AbortSignal.timeout(60000) in /api/scan/route.ts"
+        )
+
+        # 2. 504 Gateway Timeout contract
+        assert "status: 504" in code, "Expected HTTP status 504 in /api/scan/route.ts"
+        assert '"BACKEND_TIMEOUT"' in code or "'BACKEND_TIMEOUT'" in code, (
+            "Expected error code 'BACKEND_TIMEOUT' in /api/scan/route.ts"
+        )
+
+        # 3. 503 Service Unavailable contract
+        assert "status: 503" in code, "Expected HTTP status 503 in /api/scan/route.ts"
+        assert '"BACKEND_UNAVAILABLE"' in code or "'BACKEND_UNAVAILABLE'" in code, (
+            "Expected error code 'BACKEND_UNAVAILABLE' in /api/scan/route.ts"
+        )
+
+        # 4. is_backend_error: true flag contract
+        assert "is_backend_error: true" in code, (
+            "Expected is_backend_error: true in /api/scan/route.ts"
+        )
+
+        # 5. Non-leaking error responses (no stack trace or internal network topology leaked)
+        assert "err.stack" not in code, "Raw error stack must not be referenced in route handlers"
+        assert "fetchErr.stack" not in code, "Fetch error stack must not be referenced in route handlers"
+
+        # Check outer catch (err: any) block returning status 500
+        match_500 = re.search(r'catch\s*\((?:err|error)[^)]*\)\s*\{(?P<body>[\s\S]*?status:\s*500[\s\S]*?)\}', code)
+        assert match_500, "Expected outer catch block returning status 500"
+        body_500 = match_500.group("body")
+        assert "err.message" not in body_500 and "error.message" not in body_500, (
+            "Internal 500 handler must not leak raw error message to client"
+        )
+        assert "FASTAPI_URL" not in body_500, "Internal API URL must not be leaked in 500 payload"
+
+    def test_client_graceful_degradation_and_zero_dependency_vouchers(self):
+        """Verifies scan route and viewfinder console contracts:
+        - Checks data-testid="backend-error-banner" in ViewfinderConsole.tsx
+        - Checks data-testid="load-demo-fallback-button" in ViewfinderConsole.tsx
+        - Checks FIELD_DEMO_SAMPLES and croplens_demo_session zero-network execution contract
+        """
+        viewfinder_path = APP_DIR / "scan" / "_components" / "ViewfinderConsole.tsx"
+        assert viewfinder_path.exists(), f"ViewfinderConsole.tsx missing at {viewfinder_path}"
+        viewfinder_code = viewfinder_path.read_text(encoding="utf-8")
+
+        # 1. Backend error banner testid
+        assert 'data-testid="backend-error-banner"' in viewfinder_code, (
+            'Expected data-testid="backend-error-banner" in ViewfinderConsole.tsx'
+        )
+
+        # 2. Load demo fallback button testid
+        assert 'data-testid="load-demo-fallback-button"' in viewfinder_code, (
+            'Expected data-testid="load-demo-fallback-button" in ViewfinderConsole.tsx'
+        )
+        assert "onLoadDemoFallback" in viewfinder_code, (
+            "Expected onLoadDemoFallback handler in ViewfinderConsole.tsx"
+        )
+
+        # 3. FIELD_DEMO_SAMPLES and croplens_demo_session zero-network execution contract
+        scan_page_path = APP_DIR / "scan" / "page.tsx"
+        assert scan_page_path.exists(), f"scan/page.tsx missing at {scan_page_path}"
+        scan_code = scan_page_path.read_text(encoding="utf-8")
+
+        assert "FIELD_DEMO_SAMPLES" in scan_code, (
+            "Expected FIELD_DEMO_SAMPLES in scan/page.tsx"
+        )
+        assert "croplens_demo_session" in scan_code, (
+            "Expected croplens_demo_session in scan/page.tsx"
+        )
+
+        # Verify fallback execution does not invoke network fetch
+        start_fn = scan_code.find("const handleLoadDemoFallback")
+        assert start_fn != -1, "handleLoadDemoFallback missing in scan/page.tsx"
+        end_fn = scan_code.find("const resetScan", start_fn)
+        assert end_fn != -1, "resetScan marker missing in scan/page.tsx"
+        fallback_fn_code = scan_code[start_fn:end_fn]
+
+        assert "fetch(" not in fallback_fn_code, (
+            "handleLoadDemoFallback must execute completely client-side without network calls"
+        )
+        assert 'sessionStorage.setItem("croplens_demo_session"' in fallback_fn_code, (
+            "handleLoadDemoFallback must persist demo session to sessionStorage"
+        )
+        assert "setResult(sampleData)" in fallback_fn_code, (
+            "handleLoadDemoFallback must transition directly to confirmed result workstation"
+        )
+
+        # Verify demo-samples.ts contracts
+        demo_path = LIB_DIR / "demo-samples.ts"
+        assert demo_path.exists(), f"demo-samples.ts missing at {demo_path}"
+        demo_code = demo_path.read_text(encoding="utf-8")
+
+        assert "FIELD_DEMO_SAMPLES" in demo_code, "FIELD_DEMO_SAMPLES missing in demo-samples.ts"
+        assert "croplens_demo_session" in demo_code, "croplens_demo_session missing in demo-samples.ts"
+        assert "saveDemoSession" in demo_code, "saveDemoSession helper missing in demo-samples.ts"
+
+    def test_i18n_resilience_and_degradation_keys_parity(self, i18n_source: str):
+        """Verifies bilingual parity for new error and fallback keys in web/src/lib/i18n.ts:
+        - error.backendUnavailableTitle
+        - error.backendUnavailableDesc
+        - error.backendTimeoutTitle
+        - error.backendTimeoutDesc
+        - error.loadDemoFallback
+        """
+        en_dict = parse_typescript_object(i18n_source, "en")
+        fil_dict = parse_typescript_object(i18n_source, "fil")
+
+        required_keys = [
+            "error.backendUnavailableTitle",
+            "error.backendUnavailableDesc",
+            "error.backendTimeoutTitle",
+            "error.backendTimeoutDesc",
+            "error.loadDemoFallback",
+        ]
+
+        for key in required_keys:
+            assert key in en_dict, f"Missing {key} in English dictionary (en)"
+            assert key in fil_dict, f"Missing {key} in Filipino dictionary (fil)"
+            assert len(en_dict[key].strip()) > 0, f"English key {key} is empty"
+            assert len(fil_dict[key].strip()) > 0, f"Filipino key {key} is empty"
+            assert en_dict[key] != fil_dict[key], (
+                f"Filipino key {key} is identical to English; expected genuine Filipino translation"
+            )
+
+    def test_modularized_co_located_components_architecture(self):
+        """Verifies modularized co-located components for Home and Scan routes."""
+        home_components_dir = APP_DIR / "_components"
+        assert home_components_dir.exists(), f"{home_components_dir} missing"
+        for comp in [
+            "HeroIntakeConsole.tsx",
+            "PhotographyDirectives.tsx",
+            "HerbariumSpecimenTray.tsx",
+            "SupportedCropsRoster.tsx",
+        ]:
+            comp_path = home_components_dir / comp
+            assert comp_path.exists(), f"Home co-located component {comp} missing"
+            assert comp_path.stat().st_size > 0, f"Component {comp} is empty"
+
+        scan_components_dir = APP_DIR / "scan" / "_components"
+        assert scan_components_dir.exists(), f"{scan_components_dir} missing"
+        for comp in [
+            "CropSelectorCard.tsx",
+            "ViewfinderConsole.tsx",
+            "DiagnosisWorkstation.tsx",
+            "DifferentialList.tsx",
+            "SymptomMatrixSection.tsx",
+            "OodWarningDialog.tsx",
+            "MobileOutcomesSheet.tsx",
+        ]:
+            comp_path = scan_components_dir / comp
+            assert comp_path.exists(), f"Scan co-located component {comp} missing"
+            assert comp_path.stat().st_size > 0, f"Component {comp} is empty"
+
+    def test_turbopack_and_parallel_compiler_configuration(self):
+        """Verifies package.json and next.config.mjs enable Turbopack and parallel compilation worker threads."""
+        pkg_path = WEB_DIR / "package.json"
+        assert pkg_path.exists(), "web/package.json missing"
+        with open(pkg_path, encoding="utf-8") as f:
+            pkg_data = json.load(f)
+        scripts = pkg_data.get("scripts", {})
+        assert "next dev --turbo" in scripts.get("dev", ""), "package.json dev script must use next dev --turbo"
+        assert "dev:webpack" in scripts, "package.json must provide dev:webpack fallback"
+
+        config_path = WEB_DIR / "next.config.mjs"
+        assert config_path.exists(), "web/next.config.mjs missing"
+        config_code = config_path.read_text(encoding="utf-8")
+        assert "webpackBuildWorker: true" in config_code
+        assert "parallelServerBuildTraces: true" in config_code
+        assert "parallelServerCompiles: true" in config_code
+        assert "workerThreads: true" in config_code
+
 
 
 
