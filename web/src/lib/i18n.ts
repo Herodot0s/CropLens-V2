@@ -331,6 +331,13 @@ export const en = {
   "common.offline": "Offline - Queued locally",
   "common.online": "Online",
 
+  // Backend degradation and offline recovery
+  "error.backendUnavailableTitle": "Diagnostic Engine Offline / Unreachable",
+  "error.backendUnavailableDesc": "The inference backend is currently offline or warming up. Test with a verified demo specimen instead.",
+  "error.backendTimeoutTitle": "Diagnostic Engine Cold-Starting",
+  "error.backendTimeoutDesc": "The diagnostic backend timed out while starting up. Test with a verified demo specimen instead.",
+  "error.loadDemoFallback": "Test with Demo Leaf Instead",
+
   // History page
   "history.archiveEyebrow": "Herbarium Diagnostic Archives",
   "history.title": "Diagnostic Scan History",
@@ -734,6 +741,12 @@ export const fil: Partial<Record<keyof typeof en, string>> = {
   "common.cancel": "Kanselahin",
   "common.offline": "Offline - Naka-pila nang lokal",
   "common.online": "Online",
+  // Backend degradation and offline recovery
+  "error.backendUnavailableTitle": "Offline o Hindi Maabot ang Diagnostic Engine",
+  "error.backendUnavailableDesc": "Kasalukuyang offline o nag-iinit ang inference backend. Subukan ang isang sertipikadong specimen sa halip.",
+  "error.backendTimeoutTitle": "Nagsisimula Pa Lamang ang Diagnostic Engine",
+  "error.backendTimeoutDesc": "Nag-timeout ang diagnostic backend habang nagpapasimula. Subukan ang isang sertipikadong specimen sa halip.",
+  "error.loadDemoFallback": "Subukan ang Sample Leaf",
   // ArcMargin Angular Separation Meter & Telemetry (Ticket #27)
   "telemetry.arcmarginTitle": "Anggular na Pagkahiwalay ng ArcMargin (Δθ)",
   "telemetry.arcmarginSubtitle": "Agwat ng geodesic sa hypersphere sa pagitan ng pangunahin at pangalawang kumpol ng sakit.",

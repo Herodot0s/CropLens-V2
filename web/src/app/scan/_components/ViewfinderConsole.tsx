@@ -21,6 +21,9 @@ export interface ViewfinderConsoleProps {
   loading: boolean;
   longWait?: boolean;
   errorMsg?: string | null;
+  backendErrorCode?: "BACKEND_UNAVAILABLE" | "BACKEND_TIMEOUT" | null;
+  onLoadDemoFallback?: () => void;
+  onLoadDemoSpecimen?: () => void;
   onImageCaptured: (file: File, previewUrl: string) => void;
   onClearImage: () => void;
   onDiagnose: () => void;
@@ -37,6 +40,9 @@ export function ViewfinderConsole({
   loading,
   longWait = false,
   errorMsg = null,
+  backendErrorCode = null,
+  onLoadDemoFallback,
+  onLoadDemoSpecimen,
   onImageCaptured,
   onClearImage,
   onDiagnose,
@@ -404,8 +410,52 @@ export function ViewfinderConsole({
           </div>
         )}
 
+        {/* Backend Graceful Degradation & Fallback Voucher Banner */}
+        {backendErrorCode && (
+          <div
+            data-testid="backend-error-banner"
+            className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-md bg-amber-500/10 border border-amber-500/40 p-4 text-xs text-ink shadow-none"
+          >
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
+              <div className="space-y-1">
+                <span className="font-bold text-sm block text-ink">
+                  {backendErrorCode === "BACKEND_TIMEOUT"
+                    ? t("error.backendTimeoutTitle", "Diagnostic Engine Cold-Starting")
+                    : t("error.backendUnavailableTitle", "Diagnostic Engine Offline / Unreachable")}
+                </span>
+                <p className="text-[11px] text-ink/80 leading-relaxed">
+                  {backendErrorCode === "BACKEND_TIMEOUT"
+                    ? t(
+                        "error.backendTimeoutDesc",
+                        "The diagnostic backend timed out while starting up. Test with a verified demo specimen instead."
+                      )
+                    : t(
+                        "error.backendUnavailableDesc",
+                        "The inference backend is currently offline or warming up. Test with a verified demo specimen instead."
+                      )}
+                </p>
+              </div>
+            </div>
+            {(onLoadDemoFallback || onLoadDemoSpecimen) && (
+              <div className="flex items-center gap-2 w-full sm:w-auto shrink-0">
+                <Button
+                  type="button"
+                  data-testid="load-demo-fallback-button"
+                  onClick={onLoadDemoFallback || onLoadDemoSpecimen}
+                  size="sm"
+                  className="w-full sm:w-auto gap-1.5 field-touch-target min-h-[48px] bg-primary text-on-primary hover:bg-primary-pressed rounded-xs font-bold shadow-none whitespace-nowrap"
+                >
+                  <Sparkles className="h-4 w-4 text-accent-gold-soft" />
+                  <span>{t("error.loadDemoFallback", "Test with Demo Leaf Instead")}</span>
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Error Notice with Retry Button */}
-        {errorMsg && (
+        {errorMsg && !backendErrorCode && (
           <div className="flex flex-col sm:flex-row items-center justify-between gap-3 rounded-xs bg-canvas-soft border border-error/40 p-3.5 text-xs text-error shadow-none">
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 shrink-0" />

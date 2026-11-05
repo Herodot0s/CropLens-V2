@@ -11,6 +11,11 @@ import { useLanguage } from "@/components/language-provider";
 import { cn } from "@/lib/utils";
 import { Camera, Sparkles } from "lucide-react";
 import {
+  FIELD_DEMO_SAMPLES,
+  getDemoSampleById,
+  generateFoliarSaliencyGrid,
+} from "@/lib/demo-samples";
+import {
   CropSelectorCard,
   CropChoice,
   ViewfinderConsole,
@@ -34,6 +39,7 @@ export default function ScanPage() {
   const [loading, setLoading] = useState(false);
   const [longWait, setLongWait] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [backendErrorCode, setBackendErrorCode] = useState<"BACKEND_UNAVAILABLE" | "BACKEND_TIMEOUT" | null>(null);
   const [result, setResult] = useState<DiagnosisResultData | null>(null);
   const [isOodDialogOpen, setIsOodDialogOpen] = useState(false);
   const [isPrescriptionDialogOpen, setIsPrescriptionDialogOpen] = useState(false);
@@ -64,14 +70,41 @@ export default function ScanPage() {
       }
       const demoId = searchParams.get("demo");
       if (demoId) {
-        fetch(`/samples/${demoId}.json`).then((r) => (r.ok ? r.json() : null)).then((data) => {
-          if (data?.crop && data?.condition) {
-            setResult(data);
-            if (data.image_url) setImagePreview(data.image_url);
-            const cropVal = String(data.crop).toLowerCase();
-            if (["tomato", "eggplant", "okra"].includes(cropVal)) setSelectedCrop(cropVal as CropChoice);
-          }
-        }).catch(() => {});
+        const localSpecimen = getDemoSampleById(demoId);
+        if (localSpecimen) {
+          const sampleData: DiagnosisResultData = {
+            crop: localSpecimen.crop,
+            condition: localSpecimen.condition,
+            vernacular_name: localSpecimen.vernacular_name,
+            confidence: localSpecimen.confidence,
+            is_ood: localSpecimen.is_ood,
+            remediation: localSpecimen.remediation,
+            top_diagnoses: localSpecimen.top_diagnoses,
+            verifier_used: localSpecimen.verifier_used,
+            verification_status: localSpecimen.verification_status,
+            diagnostic_rationale: localSpecimen.diagnostic_rationale,
+            image_url: localSpecimen.image_url,
+            delta_theta: localSpecimen.delta_theta,
+            symptoms: localSpecimen.symptoms,
+            sample_id: localSpecimen.id,
+            demo_mode: true,
+            saliency_matrix: localSpecimen.saliency_matrix || generateFoliarSaliencyGrid(localSpecimen.condition, 32),
+          };
+          sessionStorage.setItem("croplens_demo_session", JSON.stringify(sampleData));
+          setResult(sampleData);
+          if (localSpecimen.image_url) setImagePreview(localSpecimen.image_url);
+          const cropVal = String(localSpecimen.crop).toLowerCase();
+          if (["tomato", "eggplant", "okra"].includes(cropVal)) setSelectedCrop(cropVal as CropChoice);
+        } else {
+          fetch(`/samples/${demoId}.json`).then((r) => (r.ok ? r.json() : null)).then((data) => {
+            if (data?.crop && data?.condition) {
+              setResult(data);
+              if (data.image_url) setImagePreview(data.image_url);
+              const cropVal = String(data.crop).toLowerCase();
+              if (["tomato", "eggplant", "okra"].includes(cropVal)) setSelectedCrop(cropVal as CropChoice);
+            }
+          }).catch(() => {});
+        }
       }
       const stagedRaw = sessionStorage.getItem("croplens_staged_image");
       if (stagedRaw) {
@@ -113,7 +146,7 @@ export default function ScanPage() {
 
   const executeDiagnosis = async () => {
     if (!imageFile) return;
-    setLoading(true); setLongWait(false); setErrorMsg(null);
+    setLoading(true); setLongWait(false); setErrorMsg(null); setBackendErrorCode(null);
     const timer = setTimeout(() => setLongWait(true), 6000);
     if (typeof navigator !== "undefined" && !navigator.onLine) {
       clearTimeout(timer);
@@ -137,6 +170,43 @@ export default function ScanPage() {
       clearTimeout(timer);
       if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
+        const rawCode = errData?.code;
+        const code: "BACKEND_UNAVAILABLE" | "BACKEND_TIMEOUT" | null =
+          rawCode === "BACKEND_UNAVAILABLE" || rawCode === "BACKEND_TIMEOUT"
+            ? rawCode
+            : response.status === 504
+            ? "BACKEND_TIMEOUT"
+            : response.status === 503
+            ? "BACKEND_UNAVAILABLE"
+            : null;
+
+        if (code) {
+          setBackendErrorCode(code);
+          const isTimeout = code === "BACKEND_TIMEOUT";
+          toaster.create({
+            title: isTimeout
+              ? t("error.backendTimeoutTitle", "Diagnostic Engine Cold-Starting")
+              : t("error.backendUnavailableTitle", "Diagnostic Engine Offline / Unreachable"),
+            description: isTimeout
+              ? t(
+                  "error.backendTimeoutDesc",
+                  "The diagnostic backend timed out while starting up. Test with a verified demo specimen instead."
+                )
+              : t(
+                  "error.backendUnavailableDesc",
+                  "The inference backend is currently offline or warming up. Test with a verified demo specimen instead."
+                ),
+            type: "warning",
+          });
+          setErrorMsg(
+            errData.error ||
+              (isTimeout
+                ? "Diagnostic backend timed out while starting up. Please retry or test with a sample leaf."
+                : "Diagnostic backend is currently offline or unreachable. Please verify status or test with a sample leaf.")
+          );
+          return;
+        }
+
         throw new Error(errData.error || `Server responded with status ${response.status}`);
       }
       const data: DiagnosisResultData = await response.json();
@@ -146,8 +216,25 @@ export default function ScanPage() {
       clearTimeout(timer);
       const isNet = (typeof navigator !== "undefined" && !navigator.onLine) || err?.name === "TypeError";
       if (isNet) {
-        toaster.create({ title: "Network Connection Error", description: "Unable to reach the diagnostic server. Please check your internet connection and try again.", type: "error" });
-        setErrorMsg("Network connection error. Please verify your internet connection and try again.");
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          toaster.create({
+            title: "Network Connection Error",
+            description: "Unable to reach the diagnostic server. Please check your internet connection and try again.",
+            type: "error",
+          });
+          setErrorMsg("Network connection error. Please verify your internet connection and try again.");
+        } else {
+          setBackendErrorCode("BACKEND_UNAVAILABLE");
+          toaster.create({
+            title: t("error.backendUnavailableTitle", "Diagnostic Engine Offline / Unreachable"),
+            description: t(
+              "error.backendUnavailableDesc",
+              "The inference backend is currently offline or warming up. Test with a verified demo specimen instead."
+            ),
+            type: "warning",
+          });
+          setErrorMsg("Diagnostic backend is currently offline or unreachable. Please verify status or test with a sample leaf.");
+        }
       } else {
         setErrorMsg(err.message || "Failed to analyze leaf. Check your connection and retry.");
       }
@@ -156,8 +243,50 @@ export default function ScanPage() {
     }
   };
 
+  const handleLoadDemoFallback = () => {
+    const voucher = FIELD_DEMO_SAMPLES[0];
+    if (!voucher) return;
+    const sampleData: DiagnosisResultData = {
+      crop: voucher.crop,
+      condition: voucher.condition,
+      vernacular_name: voucher.vernacular_name,
+      confidence: voucher.confidence,
+      is_ood: voucher.is_ood,
+      remediation: voucher.remediation,
+      top_diagnoses: voucher.top_diagnoses,
+      verifier_used: voucher.verifier_used,
+      verification_status: voucher.verification_status,
+      diagnostic_rationale: voucher.diagnostic_rationale,
+      image_url: voucher.image_url,
+      delta_theta: voucher.delta_theta,
+      symptoms: voucher.symptoms,
+      sample_id: voucher.id,
+      demo_mode: true,
+      saliency_matrix: voucher.saliency_matrix || generateFoliarSaliencyGrid(voucher.condition, 32),
+    };
+
+    try {
+      sessionStorage.setItem("croplens_demo_session", JSON.stringify(sampleData));
+    } catch (e) {
+      console.warn("Unable to write demo session to sessionStorage:", e);
+    }
+
+    setResult(sampleData);
+    setImagePreview(voucher.image_url);
+    setImageFile(null);
+    setErrorMsg(null);
+    setBackendErrorCode(null);
+    setLoading(false);
+    setLongWait(false);
+    const cropVal = String(voucher.crop).toLowerCase();
+    if (["tomato", "eggplant", "okra"].includes(cropVal)) {
+      setSelectedCrop(cropVal as CropChoice);
+    }
+  };
+
   const resetScan = () => {
     setImageFile(null); setImagePreview(null); setResult(null); setErrorMsg(null);
+    setBackendErrorCode(null);
     setIsOodDialogOpen(false); setIsPrescriptionDialogOpen(false); setIsMobileSheetOpen(false);
     setActiveSubnav("triage");
     try { sessionStorage.removeItem("croplens_demo_session"); } catch {}
@@ -209,9 +338,29 @@ export default function ScanPage() {
           <div id="capture-triage" className="space-y-6">
             <CropSelectorCard selectedCrop={selectedCrop} onCropChange={setSelectedCrop} />
             <ViewfinderConsole
-              selectedCrop={selectedCrop} imagePreview={imagePreview} loading={loading} longWait={longWait} errorMsg={errorMsg}
-              onImageCaptured={(file, preview) => { setImageFile(file); setImagePreview(preview); setResult(null); setErrorMsg(null); }}
-              onClearImage={() => { setImageFile(null); setImagePreview(null); }} onDiagnose={executeDiagnosis} autoTriggerCamera={autoTriggerCamera}
+              selectedCrop={selectedCrop}
+              imagePreview={imagePreview}
+              loading={loading}
+              longWait={longWait}
+              errorMsg={errorMsg}
+              backendErrorCode={backendErrorCode}
+              onLoadDemoFallback={handleLoadDemoFallback}
+              onLoadDemoSpecimen={handleLoadDemoFallback}
+              onImageCaptured={(file, preview) => {
+                setImageFile(file);
+                setImagePreview(preview);
+                setResult(null);
+                setErrorMsg(null);
+                setBackendErrorCode(null);
+              }}
+              onClearImage={() => {
+                setImageFile(null);
+                setImagePreview(null);
+                setErrorMsg(null);
+                setBackendErrorCode(null);
+              }}
+              onDiagnose={executeDiagnosis}
+              autoTriggerCamera={autoTriggerCamera}
             />
           </div>
         ) : (
