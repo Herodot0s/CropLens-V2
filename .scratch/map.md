@@ -30,6 +30,7 @@ Deployable, field-grade CropLens V2 diagnostic system:
 - **ADR-0017**: Local zero-dependency metric artifacts (`metrics.json` and `confusion_matrix.png`).
 - **ADR-0018**: Single-process FastAPI application serving both REST prediction API and static mobile PWA assets.
 - [CropLens Redwood Botanical System App Redesign](issues/map.md): CropLens Redwood Botanical System App Redesign
+- [Field-Ready Diagnostic Intake Card, Visual Scannability, and Mobile Ergonomics Overhaul](issues/spec.md): Field-Ready Diagnostic Intake Card, Visual Scannability, and Mobile Ergonomics Overhaul
 
 ## Not yet specified
 *(None - the design tree frontier is completely resolved and ready for formal specification.)*

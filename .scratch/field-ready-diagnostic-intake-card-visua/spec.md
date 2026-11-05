@@ -1,3 +1,4 @@
+<!-- DSH-STATUS: closed -->
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Field-Ready Diagnostic Intake Card, Visual Scannability, and Mobile Ergonomics Overhaul -->
 <!-- DSH-STATUS: ready-for-agent -->
@@ -100,3 +101,62 @@ Overhaul the landing page and diagnostic intake interface with high-clarity visu
 
 - 进度：100%（2026-11-04T23:47:26+08:00）：All 6 implementation tickets resolved and verified with 100% test pass.
 - 进度：0%（2026-11-04T21:57:50+08:00）：split into 6 implementation issues
+
+## Comments
+
+### local — 2026-11-04T16:46:27.091Z
+## Comprehensive Spec Verification & Closure Audit: Field-Ready Diagnostic Intake Card, Visual Scannability, and Mobile Ergonomics Overhaul
+
+### 1. Implementation Ticket Acceptance Verification
+- Ticket 01 (Hero Copy Tightening, Static Section Affordance Decoupling, and Herbarium Card Refactoring): Verified `web/src/app/page.tsx`, `web/src/lib/i18n.ts`, and `web/src/lib/demo-samples.ts` via `test_hero_editorial_copy_tightened`, `test_static_section_tags_decoupled_from_buttons`, `test_herbarium_card_purged_redundant_scientific_names`, and `test_herbarium_card_full_width_action_button` in `tests/test_web_pwa_arkui.py`.
+- Ticket 02 (Unified Diagnostic Intake Console, Crop Scope Badges, and Instant Sample Trigger Bar): Verified `web/src/app/page.tsx` and `web/src/lib/demo-samples.ts` via `test_unified_dropzone_and_single_upload_action`, `test_crop_scope_badges_rendered`, `test_inline_photography_checklist_tags`, and `test_instant_sample_bar_triggers` in `tests/test_web_pwa_arkui.py`.
+- Ticket 03 (Visual Photography Directives and Structured Crop Roster Condition Badge Pills): Verified `web/src/app/page.tsx` and `web/src/lib/i18n.ts` via `test_photography_directives_do_dont_visual_cues`, `test_crop_roster_botanical_icons`, and `test_crop_roster_24_condition_badge_pills` in `tests/test_web_pwa_arkui.py`.
+- Ticket 04 (Sunlight-Ready Contrast Calibration and Mobile Horizontal Swipe Carousels): Verified `web/src/app/globals.css`, `web/tailwind.config.js`, and `web/src/app/page.tsx` via `test_sunlight_ready_contrast_tokens`, `test_responsive_horizontal_swipe_carousels`, and `test_mobile_touch_target_accessibility` in `tests/test_web_pwa_arkui.py`.
+- Ticket 05 (Thumb-Zone Sticky Bottom Dock and Camera-First Mobile Shutter Fold): Verified `web/src/components/bottom-action-dock.tsx`, `web/src/components/navbar.tsx`, and `web/src/app/page.tsx` via `test_mobile_sticky_bottom_dock_four_tabs`, `test_mobile_top_navbar_streamlined`, `test_mobile_camera_first_56px_shutter_button`, and `test_guide_tab_scrolls_to_directives` in `tests/test_web_pwa_arkui.py`.
+- Ticket 06 (End-to-End Field UI Contract Verification, Bilingual Parity, and Build Verification): Verified `tests/test_web_pwa_arkui.py` (85/85 passed), `node web/scripts/verify-i18n.js` (100% key parity), `pytest tests/ -q` (271/271 passed), and `npm run build` in `web/` (11/11 routes cleanly compiled).
+
+### 2. User Story Implementation & Test Evidence
+- US1: `web/src/app/page.tsx` lines 200-240 render visual crop scope badges (Kamatis, Talong, Okra); verified by `test_crop_scope_badges_rendered`.
+- US2: `web/src/app/page.tsx` removes duplicate upload button, providing a single dashed browse-or-drop zone; verified by `test_unified_dropzone_and_single_upload_action`.
+- US3: `web/src/app/page.tsx` positions Open Field Camera button alongside unified dropzone; verified by `test_unified_dropzone_and_single_upload_action`.
+- US4: `web/src/app/page.tsx` renders "No photo? Test with a sample leaf" quick-pick trigger row; verified by `test_instant_sample_bar_triggers`.
+- US5: `web/src/app/page.tsx` renders clickable mini-thumbnails of voucher specimens for instant evaluation; verified by `test_instant_sample_bar_triggers`.
+- US6: `web/src/app/page.tsx` renders inline photography checklist tags ("1 Leaf • Bright Daylight • Fill the Frame"); verified by `test_inline_photography_checklist_tags`.
+- US7: `web/src/lib/i18n.ts` and `web/src/app/page.tsx` update hero copy to "organic pest and disease remedies"; verified by `test_hero_editorial_copy_tightened`.
+- US8: `web/src/app/page.tsx` restyles static section headers to non-interactive typographic eyebrows; verified by `test_static_section_tags_decoupled_from_buttons`.
+- US9: `web/src/app/page.tsx` upgrades specimen card footers to full-width Action Charcoal "Run Sample Diagnosis →" buttons; verified by `test_herbarium_card_full_width_action_button`.
+- US10: `web/src/lib/demo-samples.ts` purges repeated Latin binomials from specimen descriptions; verified by `test_herbarium_card_purged_redundant_scientific_names`.
+- US11: `web/src/app/page.tsx` embeds paired visual "Do vs. Don't" comparative leaf indicators across all 3 directive cards; verified by `test_photography_directives_do_dont_visual_cues`.
+- US12: `web/src/app/page.tsx` adds botanical leaf icons and species thumbnails to Kamatis, Talong, and Okra roster cards; verified by `test_crop_roster_botanical_icons`.
+- US13: `web/src/app/page.tsx` renders 24 supported foliar conditions as individual compact badge pills; verified by `test_crop_roster_24_condition_badge_pills`.
+- US14: `web/src/components/bottom-action-dock.tsx` renders persistent 4-tab mobile dock (Home, Scan, History, Guide); verified by `test_mobile_sticky_bottom_dock_four_tabs`.
+- US15: `web/src/components/navbar.tsx` streamlines mobile navigation by hiding floating top navbar on viewports <768px; verified by `test_mobile_top_navbar_streamlined`.
+- US16: `web/src/app/page.tsx` elevates mobile Open Field Camera button to 56px (`h-14`) full-width above the fold; verified by `test_mobile_camera_first_56px_shutter_button`.
+- US17: `web/src/app/page.tsx` condenses file upload dropzone into secondary action below primary camera shutter; verified by `test_mobile_camera_first_56px_shutter_button`.
+- US18: `web/src/app/globals.css` and `web/tailwind.config.js` calibrate WCAG AAA high-contrast border and text tokens; verified by `test_sunlight_ready_contrast_tokens`.
+- US19: `web/src/app/page.tsx` renders Photography Directives in horizontal CSS scroll-snap carousel on mobile; verified by `test_responsive_horizontal_swipe_carousels`.
+- US20: `web/src/app/page.tsx` renders Herbarium specimen plates in horizontal CSS scroll-snap carousel on mobile; verified by `test_responsive_horizontal_swipe_carousels`.
+- US21: `web/src/app/page.tsx` renders Crop Roster species cards in horizontal CSS scroll-snap carousel on mobile; verified by `test_responsive_horizontal_swipe_carousels`.
+- US22: `web/src/app/page.tsx` and `web/src/components/bottom-action-dock.tsx` enforce >=48px touch targets on all interactive elements; verified by `test_mobile_touch_target_accessibility`.
+- US23: `web/src/app/page.tsx` maintains carousel semantic ARIA roles (`role="region"`, `aria-roledescription="carousel"`) and keyboard focus rings; verified by `test_carousel_accessibility_and_aria_semantics`.
+- US24: `web/src/lib/i18n.ts` provides complete English and Filipino key parity for all new badges, tags, and pills; verified by `test_bilingual_dictionary_parity_field_intake` and `verify-i18n.js`.
+- US25: `web/src/app/page.tsx` condition badge pills map 1:1 to verified DINOv3 model classes; verified by `test_crop_roster_24_condition_badge_pills`.
+- US26: `web/src/app/page.tsx` provides visual loading feedback (`stagingSampleId`) during sample diagnosis staging; verified by `test_sample_diagnosis_trigger_and_loading_feedback`.
+- US27: `web/src/components/bottom-action-dock.tsx` Guide tab smoothly scrolls viewport directly to `#photography-directives`; verified by `test_guide_tab_scrolls_to_directives`.
+
+### 3. Delivery Proof
+- Branch: `master` (local long-lived branch)
+- Commit: `5e04a9da736e36e240cdbfc4fb666abdf6c5a76f`
+- Remote status: No remote configured (`git remote -v` empty); local long-lived branch is the delivery and was not pushed.
+
+### 4. Reproducible Verification Commands & Results
+- `pytest tests/test_web_pwa_arkui.py`: 85 passed in 0.13s.
+- `node web/scripts/verify-i18n.js`: Scoped i18n dictionary and bilingual remediation verification passed (388 en / 118 fil keys, 25 remediation blocks, 24 advisory classes verified).
+- `pytest tests/ -q`: 271 passed in 71.12s.
+- `npm run build` (in `web/`): Compiled 11/11 static/dynamic routes cleanly with 0 errors.
+
+### 5. Leftovers & Hygiene
+- Leftovers: None (no "to decide" or "later" comments; no open questions).
+- Working tree: Clean (`git status` clean).
+- Temporary branches: `test-wt-branch` deleted after verifying it had no unique commits.
+
