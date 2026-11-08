@@ -12,6 +12,13 @@ Adheres strictly to the Academic Agronomy Palette:
 import os
 import re
 import sys
+from pathlib import Path
+
+ACADEMIC_DIR = Path(__file__).resolve().parent
+ROOT_DIR = ACADEMIC_DIR.parent.parent
+
+if str(ACADEMIC_DIR) not in sys.path:
+    sys.path.insert(0, str(ACADEMIC_DIR))
 import docx
 from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH

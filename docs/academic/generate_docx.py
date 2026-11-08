@@ -7,6 +7,13 @@ Adheres strictly to the Academic Agronomy Palette and QCU / IPT102 specification
 import os
 import re
 import sys
+from pathlib import Path
+
+ACADEMIC_DIR = Path(__file__).resolve().parent
+ROOT_DIR = ACADEMIC_DIR.parent.parent
+
+if str(ACADEMIC_DIR) not in sys.path:
+    sys.path.insert(0, str(ACADEMIC_DIR))
 import docx
 from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -38,7 +45,7 @@ def compile_document():
     add_table_of_contents(doc)
     
     print("Reading croplens_academic_doc_draft.md...")
-    draft_path = "croplens_academic_doc_draft.md"
+    draft_path = ACADEMIC_DIR / "croplens_academic_doc_draft.md"
     with open(draft_path, "r", encoding="utf-8") as f:
         full_text = f.read()
         
@@ -297,14 +304,16 @@ def compile_document():
         
         # Check if we should insert Confusion Matrix image
         if "Confusion Matrix & Disambiguation Analysis" in current_h4 and not confusion_matrix_added:
-            cm_path = "confusion_matrix.png"
-            if os.path.exists(cm_path):
+            cm_path = ROOT_DIR / "reports" / "confusion_matrix.png"
+            if not cm_path.exists():
+                cm_path = ACADEMIC_DIR / "confusion_matrix.png"
+            if cm_path.exists():
                 p_img = doc.add_paragraph()
                 p_img.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 p_img.paragraph_format.space_before = Pt(8)
                 p_img.paragraph_format.space_after = Pt(2)
                 run_img = p_img.add_run()
-                run_img.add_picture(cm_path, width=Inches(5.5))
+                run_img.add_picture(str(cm_path), width=Inches(5.5))
                 
                 p_cap = doc.add_paragraph()
                 p_cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -319,7 +328,7 @@ def compile_document():
                 r_cap.font.color.rgb = COLOR_MUTED_GRAY
                 confusion_matrix_added = True
 
-    output_filename = "CropLens_IPT2_Technical_Documentation.docx"
+    output_filename = ACADEMIC_DIR / "CropLens_IPT2_Technical_Documentation.docx"
     print(f"Saving compiled document to {output_filename}...")
     doc.save(output_filename)
     print(f"Successfully generated {output_filename}!")

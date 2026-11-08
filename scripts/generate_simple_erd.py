@@ -14,6 +14,7 @@ Follows the exact 2-column textbook style requested by the user.
 
 import os
 import sys
+from pathlib import Path
 import xml.etree.ElementTree as ET
 import json
 import html
@@ -298,9 +299,14 @@ def main():
     ET.indent(tree, space="  ", level=0)
 
     # Overwrite the primary diagram files
+    root_dir = Path(__file__).resolve().parent.parent
+    diagrams_dir = root_dir / "docs" / "diagrams"
+    diagrams_dir.mkdir(parents=True, exist_ok=True)
+
     for filename in ["croplens_physical_erd.drawio", "croplens_erd.drawio", "croplens_erd_simple.drawio"]:
-        tree.write(filename, encoding="utf-8", xml_declaration=True)
-        print(f"  [OK] Updated {filename} ({os.path.getsize(filename):,} bytes)")
+        target_path = str(diagrams_dir / filename)
+        tree.write(target_path, encoding="utf-8", xml_declaration=True)
+        print(f"  [OK] Updated {target_path} ({os.path.getsize(target_path):,} bytes)")
 
     # Generate interactive HTML viewer for instant browser viewing
     xml_str = ET.tostring(mxfile, encoding="utf-8").decode("utf-8")
@@ -377,14 +383,14 @@ def main():
 </body>
 </html>"""
 
-    with open("view_simple_erd.html", "w", encoding="utf-8") as f:
+    with open(diagrams_dir / "view_simple_erd.html", "w", encoding="utf-8") as f:
         f.write(html_content)
-    with open("view_physical_erd.html", "w", encoding="utf-8") as f:
+    with open(diagrams_dir / "view_physical_erd.html", "w", encoding="utf-8") as f:
         f.write(html_content)
     print("  [OK] Updated view_simple_erd.html and view_physical_erd.html")
 
     # Update multi-page consolidated workbook Tab 1
-    multi_file = "croplens_architecture_diagrams.drawio"
+    multi_file = str(diagrams_dir / "croplens_architecture_diagrams.drawio")
     if os.path.exists(multi_file):
         try:
             m_tree = ET.parse(multi_file)

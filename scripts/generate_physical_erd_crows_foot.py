@@ -6,6 +6,7 @@ Zero HTML table breakage, zero unrendered tags, perfectly routed Crow's Foot con
 
 import os
 import sys
+from pathlib import Path
 import xml.etree.ElementTree as ET
 
 # Ensure UTF-8 console output
@@ -595,17 +596,21 @@ def main():
     ET.indent(tree, space="  ", level=0)
 
     # Write croplens_physical_erd.drawio
-    erd_crows_foot_file = "croplens_physical_erd.drawio"
+    root_dir = Path(__file__).resolve().parent.parent
+    diagrams_dir = root_dir / "docs" / "diagrams"
+    diagrams_dir.mkdir(parents=True, exist_ok=True)
+
+    erd_crows_foot_file = str(diagrams_dir / "croplens_physical_erd.drawio")
     tree.write(erd_crows_foot_file, encoding="utf-8", xml_declaration=True)
     print(f"  [OK] Created {erd_crows_foot_file} ({os.path.getsize(erd_crows_foot_file):,} bytes).")
 
     # Overwrite croplens_erd.drawio to make the master ERD conform to Crow's Foot
-    master_erd_file = "croplens_erd.drawio"
+    master_erd_file = str(diagrams_dir / "croplens_erd.drawio")
     tree.write(master_erd_file, encoding="utf-8", xml_declaration=True)
     print(f"  [OK] Created {master_erd_file} ({os.path.getsize(master_erd_file):,} bytes).")
 
     # 2. Update croplens_architecture_diagrams.drawio (Consolidated Engineering Workbook)
-    multi_file = "croplens_architecture_diagrams.drawio"
+    multi_file = str(diagrams_dir / "croplens_architecture_diagrams.drawio")
     if os.path.exists(multi_file):
         try:
             existing_tree = ET.parse(multi_file)
@@ -714,7 +719,7 @@ def main():
     <script type="text/javascript" src="https://viewer.diagrams.net/js/viewer-static.min.js"></script>
 </body>
 </html>"""
-        with open("view_physical_erd.html", "w", encoding="utf-8") as f:
+        with open(diagrams_dir / "view_physical_erd.html", "w", encoding="utf-8") as f:
             f.write(html_template)
         print(f"  [OK] Updated interactive browser viewer view_physical_erd.html")
     except Exception as e:

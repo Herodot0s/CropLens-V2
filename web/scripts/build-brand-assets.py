@@ -168,7 +168,9 @@ def render_raster_image(paths_data: dict, target_size: int, round_corners: bool 
 
 def main():
     repo_root = Path(__file__).resolve().parent.parent.parent
-    icon_svg_path = repo_root / "Croplens logo" / "Icon.svg"
+    icon_svg_path = repo_root / "docs" / "assets" / "croplens-logo" / "Icon.svg"
+    if not icon_svg_path.exists():
+        icon_svg_path = repo_root / "Croplens logo" / "Icon.svg"
     public_dir = repo_root / "web" / "public"
     static_dir = repo_root / "static"
 

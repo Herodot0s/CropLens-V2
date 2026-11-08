@@ -10,6 +10,12 @@ import os
 import re
 from pathlib import Path
 
+ACADEMIC_DIR = Path(__file__).resolve().parent
+ROOT_DIR = ACADEMIC_DIR.parent.parent
+
+if str(ACADEMIC_DIR) not in sys.path:
+    sys.path.insert(0, str(ACADEMIC_DIR))
+
 sys.stdout.reconfigure(encoding='utf-8')
 
 import docx
@@ -572,7 +578,7 @@ def verify_generated_docx(docx_path):
 
 
 if __name__ == "__main__":
-    md_file = "croplens_academic_doc_draft.md"
-    docx_file = "CropLens_IPT2_Technical_Documentation.docx"
+    md_file = ACADEMIC_DIR / "croplens_academic_doc_draft.md"
+    docx_file = ACADEMIC_DIR / "CropLens_IPT2_Technical_Documentation.docx"
     build_docx_from_markdown(md_file, docx_file)
     verify_generated_docx(docx_file)

@@ -1,5 +1,12 @@
 import os
 import sys
+from pathlib import Path
+
+ACADEMIC_DIR = Path(__file__).resolve().parent
+ROOT_DIR = ACADEMIC_DIR.parent.parent
+
+if str(ACADEMIC_DIR) not in sys.path:
+    sys.path.insert(0, str(ACADEMIC_DIR))
 
 from draft_sections import (
     sec0_front_matter,
@@ -23,7 +30,7 @@ sections = [
     sec7_database_reports.text,
 ]
 
-output_path = "croplens_academic_doc_draft.md"
+output_path = ACADEMIC_DIR / "croplens_academic_doc_draft.md"
 
 full_text = "\n\n".join(s.strip() for s in sections) + "\n"
 

@@ -9,6 +9,7 @@ Generates:
 
 import os
 import sys
+from pathlib import Path
 import xml.etree.ElementTree as ET
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -881,7 +882,11 @@ def main():
     
     # 1. Generate Individual Files
     # Diagram 1: Physical ERD (Crow's Foot Notation)
-    erd_file = "croplens_erd.drawio"
+    root_dir = Path(__file__).resolve().parent.parent
+    diagrams_dir = root_dir / "docs" / "diagrams"
+    diagrams_dir.mkdir(parents=True, exist_ok=True)
+
+    erd_file = str(diagrams_dir / "croplens_erd.drawio")
     erd_root = create_base_mxfile()
     erd_diag = build_physical_erd_crows_foot_diagram()
     erd_root.append(erd_diag)
@@ -891,12 +896,12 @@ def main():
     print(f"  [OK] Created {erd_file}")
 
     # Also keep dedicated croplens_physical_erd.drawio
-    erd_cf_file = "croplens_physical_erd.drawio"
+    erd_cf_file = str(diagrams_dir / "croplens_physical_erd.drawio")
     erd_tree.write(erd_cf_file, encoding="utf-8", xml_declaration=True)
     print(f"  [OK] Created {erd_cf_file}")
 
     # Diagram 2: Relational Model
-    rel_file = "croplens_relational_model.drawio"
+    rel_file = str(diagrams_dir / "croplens_relational_model.drawio")
     rel_root = create_base_mxfile()
     rel_diag = build_relational_diagram()
     rel_root.append(rel_diag)
@@ -906,7 +911,7 @@ def main():
     print(f"  [OK] Created {rel_file}")
 
     # Diagram 3: Deployment Architecture
-    dep_file = "croplens_db_deployment_architecture.drawio"
+    dep_file = str(diagrams_dir / "croplens_db_deployment_architecture.drawio")
     dep_root = create_base_mxfile()
     dep_diag = build_deployment_diagram()
     dep_root.append(dep_diag)
@@ -916,7 +921,7 @@ def main():
     print(f"  [OK] Created {dep_file}")
 
     # Diagram 4: Multi-page Consolidated File
-    multi_file = "croplens_architecture_diagrams.drawio"
+    multi_file = str(diagrams_dir / "croplens_architecture_diagrams.drawio")
     multi_root = create_base_mxfile()
     multi_root.append(build_physical_erd_crows_foot_diagram())
     multi_root.append(build_relational_diagram())

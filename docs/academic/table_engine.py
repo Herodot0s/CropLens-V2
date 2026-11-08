@@ -4,6 +4,12 @@ Provides markdown table parsing and precision column width distribution.
 Total printable width = 6.5 inches (9360 dxa) on standard 8.5x11 Letter page with 1.0 inch margins.
 """
 
+from pathlib import Path
+
+ACADEMIC_DIR = Path(__file__).resolve().parent
+ROOT_DIR = ACADEMIC_DIR.parent.parent
+
+
 def parse_markdown_table(lines):
     """Parse markdown table lines into header list and list of row lists."""
     if len(lines) < 2:

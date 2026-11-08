@@ -12,6 +12,13 @@ Adheres strictly to the Academic Agronomy Palette:
 import os
 import re
 import sys
+from pathlib import Path
+
+ACADEMIC_DIR = Path(__file__).resolve().parent
+ROOT_DIR = ACADEMIC_DIR.parent.parent
+
+if str(ACADEMIC_DIR) not in sys.path:
+    sys.path.insert(0, str(ACADEMIC_DIR))
 import docx
 from docx.shared import Inches, Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -91,14 +98,16 @@ def add_cover_page(doc):
     r_dept.font.color.rgb = COLOR_MUTED_GRAY
     
     # App Logo
-    logo_path = os.path.join("static", "icon-192.png")
-    if os.path.exists(logo_path):
+    logo_path = ROOT_DIR / "web" / "public" / "icon-192.png"
+    if not logo_path.exists():
+        logo_path = ROOT_DIR / "static" / "icon-192.png"
+    if logo_path.exists():
         p_logo = doc.add_paragraph()
         p_logo.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p_logo.paragraph_format.space_before = Pt(14)
         p_logo.paragraph_format.space_after = Pt(14)
         run_logo = p_logo.add_run()
-        run_logo.add_picture(logo_path, width=Inches(1.2))
+        run_logo.add_picture(str(logo_path), width=Inches(1.2))
         
     # Course Code
     p_course = doc.add_paragraph()

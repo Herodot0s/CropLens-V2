@@ -10,6 +10,7 @@ Strictly adheres to the real Supabase PostgreSQL database schema.
 
 import os
 import sys
+from pathlib import Path
 import xml.etree.ElementTree as ET
 import json
 import html
@@ -363,11 +364,15 @@ def main():
     ET.indent(tree, space="  ", level=0)
 
     # Save to dedicated Drawio files
-    er_model_file = "croplens_er_model.drawio"
+    root_dir = Path(__file__).resolve().parent.parent
+    diagrams_dir = root_dir / "docs" / "diagrams"
+    diagrams_dir.mkdir(parents=True, exist_ok=True)
+
+    er_model_file = str(diagrams_dir / "croplens_er_model.drawio")
     tree.write(er_model_file, encoding="utf-8", xml_declaration=True)
     print(f"  [OK] Created {er_model_file} ({os.path.getsize(er_model_file):,} bytes)")
 
-    chen_file = "croplens_chen_crows_foot_erd.drawio"
+    chen_file = str(diagrams_dir / "croplens_chen_crows_foot_erd.drawio")
     tree.write(chen_file, encoding="utf-8", xml_declaration=True)
     print(f"  [OK] Created {chen_file} ({os.path.getsize(chen_file):,} bytes)")
 
@@ -454,12 +459,12 @@ def main():
 </body>
 </html>"""
 
-    with open("view_er_model.html", "w", encoding="utf-8") as f:
+    with open(diagrams_dir / "view_er_model.html", "w", encoding="utf-8") as f:
         f.write(html_content)
     print("  [OK] Created view_er_model.html")
 
     # Add as Tab 1 in croplens_architecture_diagrams.drawio
-    multi_file = "croplens_architecture_diagrams.drawio"
+    multi_file = str(diagrams_dir / "croplens_architecture_diagrams.drawio")
     if os.path.exists(multi_file):
         try:
             m_tree = ET.parse(multi_file)
