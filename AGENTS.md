@@ -35,3 +35,4 @@ The CropLens V2 codebase follows a modular, decoupled architecture organized acr
   - `docs/assets/croplens-logo/`: Vector brand logo assets.
 - **`scripts/`**: Dataset auditing, reproduction utilities, custom expert registration, and ERD diagram generators.
 - **`.scratch/`**: Single canonical local Markdown issue tracker (`map.md` and `<feature-slug>/`).
+- **`.agents/`**: Workspace agent skills (`tdd`, `code-review`, `implement`, `domain-modeling`, etc.).

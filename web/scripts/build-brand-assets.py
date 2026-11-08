@@ -1,14 +1,11 @@
 """
 CropLens Official Brand Asset Generation Script
-Synchronizes the official CropLens brand identity (from 'Croplens logo/Icon.svg') across:
+Synchronizes the official CropLens brand identity (from 'docs/assets/croplens-logo/Icon.svg') across:
 - web/public/favicon.svg (clean vector SVG)
 - web/public/favicon.ico (multi-resolution ICO: 16x16, 32x32, 48x48, 64x64)
 - web/public/icon-192.png (192x192 maskable PWA icon)
 - web/public/icon-512.png (512x512 high-res PWA icon)
 - web/public/apple-touch-icon.png (180x180 iOS touch icon)
-- static/icon-192.png (static PWA icon)
-- static/icon-512.png (static PWA icon)
-- static/favicon.ico (static favicon)
 """
 
 import math
@@ -169,13 +166,9 @@ def render_raster_image(paths_data: dict, target_size: int, round_corners: bool 
 def main():
     repo_root = Path(__file__).resolve().parent.parent.parent
     icon_svg_path = repo_root / "docs" / "assets" / "croplens-logo" / "Icon.svg"
-    if not icon_svg_path.exists():
-        icon_svg_path = repo_root / "Croplens logo" / "Icon.svg"
     public_dir = repo_root / "web" / "public"
-    static_dir = repo_root / "static"
 
     public_dir.mkdir(parents=True, exist_ok=True)
-    static_dir.mkdir(parents=True, exist_ok=True)
 
     if not icon_svg_path.exists():
         raise FileNotFoundError(f"Source icon not found at {icon_svg_path}")
@@ -194,21 +187,11 @@ def main():
     img_512.save(path_512, format="PNG")
     print(f"Generated {path_512} ({path_512.stat().st_size} bytes)")
 
-    # Also sync to static/icon-512.png
-    static_512 = static_dir / "icon-512.png"
-    img_512.save(static_512, format="PNG")
-    print(f"Generated {static_512} ({static_512.stat().st_size} bytes)")
-
     # 3. web/public/icon-192.png (192x192 maskable PWA icon)
     img_192 = render_raster_image(paths_data, 192)
     path_192 = public_dir / "icon-192.png"
     img_192.save(path_192, format="PNG")
     print(f"Generated {path_192} ({path_192.stat().st_size} bytes)")
-
-    # Also sync to static/icon-192.png
-    static_192 = static_dir / "icon-192.png"
-    img_192.save(static_192, format="PNG")
-    print(f"Generated {static_192} ({static_192.stat().st_size} bytes)")
 
     # 4. web/public/apple-touch-icon.png (180x180 iOS icon)
     img_apple = render_raster_image(paths_data, 180)
@@ -222,21 +205,16 @@ def main():
     img_ico_source.save(path_ico, format="ICO", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
     print(f"Generated {path_ico} ({path_ico.stat().st_size} bytes)")
 
-    # Also sync to static/favicon.ico
-    static_ico = static_dir / "favicon.ico"
-    img_ico_source.save(static_ico, format="ICO", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
-    print(f"Generated {static_ico} ({static_ico.stat().st_size} bytes)")
-
     # Verify binary signatures
     png_header = b"\x89PNG\r\n\x1a\n"
     ico_header = b"\x00\x00\x01\x00"
 
-    for p in [path_512, path_192, path_apple, static_512, static_192]:
+    for p in [path_512, path_192, path_apple]:
         data = p.read_bytes()
         assert data.startswith(png_header), f"Invalid PNG header for {p}"
         assert len(data) > 1024, f"{p} unexpectedly small ({len(data)} bytes)"
 
-    for p in [path_ico, static_ico]:
+    for p in [path_ico]:
         ico_data = p.read_bytes()
         assert ico_data.startswith(ico_header), f"Invalid ICO header for {p}"
 
