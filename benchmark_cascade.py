@@ -553,9 +553,9 @@ class CascadeBenchmarkRunner:
     def save_artifacts(
         self,
         benchmark_data: Dict[str, Any],
-        output_json: str = "metrics.json",
-        output_dir: str = ".",
-        output_md: str = "benchmark_report.md",
+        output_json: Union[str, Path] = "reports/metrics.json",
+        output_dir: Union[str, Path] = "reports",
+        output_md: Union[str, Path] = "benchmark_report.md",
     ) -> Dict[str, str]:
         """
         Saves benchmark results to metrics.json (updating or adding tri_modal_benchmark section),
@@ -585,6 +585,7 @@ class CascadeBenchmarkRunner:
 
         # 2. Update / Write metrics.json
         json_path = Path(output_json)
+        json_path.parent.mkdir(parents=True, exist_ok=True)
         existing_data: Dict[str, Any] = {}
         if json_path.exists():
             try:
@@ -618,7 +619,12 @@ class CascadeBenchmarkRunner:
 
         # 3. Generate Markdown Report
         md_text = format_markdown_report(benchmark_data)
-        md_path = out_dir_path / output_md
+        md_target = Path(output_md)
+        if md_target.is_absolute() or len(md_target.parts) > 1:
+            md_path = md_target
+        else:
+            md_path = out_dir_path / output_md
+        md_path.parent.mkdir(parents=True, exist_ok=True)
         with open(md_path, "w", encoding="utf-8") as f:
             f.write(md_text)
         artifacts["report_md"] = str(md_path)
@@ -831,14 +837,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--output-json",
         type=str,
-        default="metrics.json",
-        help="Path to output metrics JSON file (default: metrics.json)",
+        default="reports/metrics.json",
+        help="Path to output metrics JSON file (default: reports/metrics.json)",
     )
     parser.add_argument(
         "--output-dir",
         type=str,
-        default=".",
-        help="Output directory for confusion matrices and reports (default: .)",
+        default="reports",
+        help="Output directory for confusion matrices and reports (default: reports)",
     )
     parser.add_argument(
         "--output-md",

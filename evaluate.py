@@ -80,7 +80,7 @@ def compute_metrics_from_confusion_matrix(cm: List[List[int]]) -> Dict[str, Any]
 
 def render_confusion_matrix_png(
     cm: List[List[int]],
-    output_path: str = "confusion_matrix.png",
+    output_path: str = "reports/confusion_matrix.png",
     img_size: int = 960,
 ) -> None:
     """
@@ -141,8 +141,8 @@ def evaluate_model(
     manifest_path: str = "manifest.csv",
     batch_size: int = 8,
     max_test_samples: Optional[int] = 100,
-    output_metrics: str = "metrics.json",
-    output_cm: str = "confusion_matrix.png",
+    output_metrics: str = "reports/metrics.json",
+    output_cm: str = "reports/confusion_matrix.png",
     device: str = "cpu",
 ) -> Dict[str, Any]:
     dataset = FoliarLeafDataset(manifest_path, split="test", max_samples_per_class=max_test_samples)
@@ -179,9 +179,11 @@ def evaluate_model(
     metrics = compute_metrics_from_confusion_matrix(cm)
 
     # Save metrics.json (ADR-0017)
-    with open(output_metrics, "w", encoding="utf-8") as f:
+    out_metrics_path = Path(output_metrics)
+    out_metrics_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(out_metrics_path, "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2)
-    print(f"Metrics saved: {output_metrics}")
+    print(f"Metrics saved: {out_metrics_path}")
 
     # Render confusion matrix (ADR-0017)
     render_confusion_matrix_png(cm, output_path=output_cm)
@@ -195,13 +197,32 @@ def evaluate_model(
     return metrics
 
 
-def main():
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Evaluate CropLens V2 Model")
     parser.add_argument("--model", type=str, default="croplens_dinov3_vitb16_512.pt")
     parser.add_argument("--manifest", type=str, default="manifest.csv")
-    parser.add_argument("--metrics-out", type=str, default="metrics.json")
-    parser.add_argument("--cm-out", type=str, default="confusion_matrix.png")
+    parser.add_argument(
+        "--metrics-out",
+        "--output-metrics",
+        dest="metrics_out",
+        type=str,
+        default="reports/metrics.json",
+        help="Path to output metrics JSON file (default: reports/metrics.json)",
+    )
+    parser.add_argument(
+        "--cm-out",
+        "--output-cm",
+        dest="cm_out",
+        type=str,
+        default="reports/confusion_matrix.png",
+        help="Path to output confusion matrix PNG file (default: reports/confusion_matrix.png)",
+    )
     parser.add_argument("--max-samples", type=int, default=50)
+    return parser
+
+
+def main():
+    parser = build_parser()
     args = parser.parse_args()
 
     evaluate_model(

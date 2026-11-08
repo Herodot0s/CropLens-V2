@@ -602,6 +602,44 @@ def test_cli_argument_parsing():
     assert args.paradigms == "local,cascade"
 
 
+def test_cli_default_argument_paths():
+    """Verifies that default CLI paths point to reports/ directory."""
+    parser = build_parser()
+    defaults = parser.parse_args([])
+    assert defaults.output_json == "reports/metrics.json"
+    assert defaults.output_dir == "reports"
+    assert defaults.output_md == "benchmark_report.md"
+
+
+def test_save_artifacts_creates_nested_output_directory(temp_benchmark_dir):
+    """Verifies that save_artifacts creates parent and output directories automatically."""
+    nested_dir = temp_benchmark_dir / "nested" / "reports"
+    out_json = nested_dir / "metrics.json"
+    out_md = "benchmark_report.md"
+
+    mock_engine = DeterministicMockDiagnosticEngine(default_confidence=0.95)
+    mock_verifier = MockVisionVerifier(mode="agreement")
+    runner = CascadeBenchmarkRunner(engine=mock_engine, verifier=mock_verifier)
+
+    records = [
+        {"image_path": f"sample_{i}.jpg", "class_id": i % 24, "crop": "Tomato", "condition": "Bacterial Spot"}
+        for i in range(2)
+    ]
+    benchmark_data = runner.run_benchmark(records=records, paradigms=[PARADIGM_LOCAL])
+
+    artifacts = runner.save_artifacts(
+        benchmark_data=benchmark_data,
+        output_json=str(out_json),
+        output_dir=str(nested_dir),
+        output_md=out_md,
+    )
+
+    assert nested_dir.exists()
+    assert out_json.exists()
+    assert (nested_dir / out_md).exists()
+    assert (nested_dir / f"confusion_matrix_{PARADIGM_LOCAL}.png").exists()
+
+
 def test_main_cli_execution_with_mock_verifier(temp_benchmark_dir):
     """
     Tests end-to-end execution of main() using a mini synthesized manifest

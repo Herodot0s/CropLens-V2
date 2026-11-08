@@ -5,7 +5,11 @@ import pytest
 from PIL import Image
 import torch
 
-from evaluate import compute_metrics_from_confusion_matrix, render_confusion_matrix_png
+from evaluate import (
+    build_parser,
+    compute_metrics_from_confusion_matrix,
+    render_confusion_matrix_png,
+)
 from export import export_torchscript, CropLensInferenceModel
 from models.dinov3 import DinoVisionTransformer
 from models.classifier import ArcMarginCosineClassifier
@@ -48,13 +52,27 @@ def test_render_confusion_matrix_png():
         cm[i][i] = 50
     cm[0][1] = 5  # minor confusion
 
-    out_png = SCRATCH_DIR / "test_cm.png"
+    out_png = SCRATCH_DIR / "nested" / "reports" / "test_cm.png"
     render_confusion_matrix_png(cm, str(out_png), img_size=480)
 
     assert out_png.exists()
     with Image.open(out_png) as img:
         assert img.size == (480, 480)
         assert img.format == "PNG"
+
+
+def test_evaluate_cli_defaults_and_options():
+    parser = build_parser()
+    defaults = parser.parse_args([])
+    assert defaults.metrics_out == "reports/metrics.json"
+    assert defaults.cm_out == "reports/confusion_matrix.png"
+
+    custom_out = parser.parse_args([
+        "--output-metrics", "custom/out_metrics.json",
+        "--output-cm", "custom/out_cm.png",
+    ])
+    assert custom_out.metrics_out == "custom/out_metrics.json"
+    assert custom_out.cm_out == "custom/out_cm.png"
 
 
 def test_torchscript_export_and_bit_exact_parity():
