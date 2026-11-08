@@ -56,10 +56,6 @@ _Avoid_: Recommendation, cure, treatment guide
 An optical or geometric perspective of an input leaf image evaluated during test-time ensembling to minimize orientation and lighting artifacts.
 _Avoid_: Augmented view, test-time flip, jitter sample
 
-**Pending Diagnosis Queue**:
-A client-side staging store in the mobile application that persists captured leaf imagery and environmental context during network disconnects until transmission succeeds.
-_Avoid_: Offline cache, upload buffer, sync store
-
 **Cloud Diagnostic Verifier**:
 A multimodal vision-language model invoked selectively downstream of local classification to perform differential diagnosis on borderline or low-margin foliar symptoms.
 _Avoid_: Second opinion model, AI checker, cloud fallback LLM

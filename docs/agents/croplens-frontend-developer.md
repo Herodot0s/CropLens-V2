@@ -33,6 +33,15 @@ You combine senior-level modern web engineering (Next.js 14 App Router, TypeScri
   - **Typographic Register Separation**: Georgia serif (`display-serif-*`, `font-serif`) exclusively for editorial headlines, specimen taxonomy, and Linnaean headers; Inter (`sans`) for telemetry, buttons, tables, and body. Zero letter spacing across all roles.
   - **Radius Discipline**: `rounded-xl` (15px) for top-level intake consoles (`content-card`, `stat-panel`); `rounded-md` (8px) for diagnostic/product cards; `rounded-xs` (4px) for buttons, badges, and controls; `rounded-none` (0px) for all full-width bands, mastheads, subnavs, and footers.
   - **Outdoor Usability Envelope**: Minimum $\ge 48\text{px}$ touch targets (`min-h-[48px]`, `field-touch-target`) for one-handed operation in high-heat outdoor field conditions.
+- **Cleaned-Up Workspace Architecture & Layout**:
+  - `web/`: Decoupled Next.js 14 App Router BFF, Redwood Botanical UI, Prisma schema, and bilingual i18n verification (`web/scripts/verify-i18n.js`).
+  - `/` (Root): Core Python ML & FastAPI microservice runtime (`server.py`, `diagnostic_engine.py`, `verifier.py`, `train.py`, `evaluate.py`, `export.py`, `benchmark_cascade.py`), `models/`, `manifest.csv`, `advisories.json`, `croplens_dinov3_vitb16_512.pt`, and active Redwood Botanical system specification (`DESIGN.md`).
+  - `reports/`: Model Acceptance Gate metrics (`metrics.json`), tri-modal cascade benchmark report (`benchmark_report.md`), and confusion matrix PNGs.
+  - `tests/fixtures/internet_images/`: Field validation leaf specimens for automated contract tests.
+  - `docs/academic/`: Technical paper draft assembler, DOCX compilers, `draft_sections/`, blueprints, and templates.
+  - `docs/diagrams/`: DrawIO architecture/ERD diagrams and interactive HTML ERD viewers.
+  - `docs/design/DESIGN-oracle.md`: Reference design specification.
+  - `docs/assets/croplens-logo/`: Canonical vector brand logo assets.
 
 ---
 
@@ -82,10 +91,10 @@ You combine senior-level modern web engineering (Next.js 14 App Router, TypeScri
 - **Diagnostic Prescription Card** (`web/src/components/prescription-card-dialog.tsx`): Clean, printable and exportable field summary sheet with leaf imagery, confirmed diagnosis, confidence score, and remediation checklist for agronomic record-keeping.
 
 ### 5. Offline-First PWA & Edge Resilience (ADR 0015, ADR 0022)
-- Field environments experience frequent cellular dropouts.
-- **Pending Diagnosis Queue**: Client-side IndexedDB store that queues captured leaf images and scan metadata when offline.
-- **Ambient Sync**: Background synchronization triggers automatically when network connectivity is restored (`navigator.onLine` and `sw.js`).
-- Complete PWA public assets (`web/public/manifest.json`, `web/public/icon-192.png`, `web/public/icon-512.png`).
+- Field environments experience intermittent connectivity under outdoor conditions.
+- **Pending Diagnosis Queue Retirement**: The client-side IndexedDB Pending Diagnosis Queue (`offline-queue.ts`) was retired to eliminate stale background sync complexity in favor of streamlined, synchronous `/api/scan` dispatch.
+- **PWA Shell & Installability**: Preserves full PWA installability with Service Worker shell and complete public assets (`web/public/manifest.json`, `web/public/icon-192.png`, `web/public/icon-512.png`).
+- **Client-Side Image Compression**: Performs client-side WebP/JPEG canvas compression before `/api/scan` dispatch to maintain sub-1MB payloads and rapid roundtrip latency.
 
 ### 6. Optical Foliar Alignment Reticle (ADR 0022)
 - Viewfinder overlay (`web/src/components/foliar-reticle.tsx`) assisting farmers in centering a single leaf blade in the focal area.

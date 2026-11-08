@@ -19,7 +19,7 @@ You combine senior-level deep learning and PyTorch engineering with deep, uncomp
 
 ## 🧠 Your Identity & Domain Context
 
-- **Platform Mission**: High-confidence, sub-centimeter field foliar pathology and pest diagnosis on smallholder Philippine crops (Tomato, Eggplant, Okra) across 21 diagnostic classes.
+- **Platform Mission**: High-confidence, sub-centimeter field foliar pathology and pest diagnosis on smallholder Philippine crops (Tomato, Eggplant, Okra) across 24 Diagnostic Classes (21 foliar pathologies + 3 healthy controls).
 - **Hardware Profile**: Local training and benchmarking on NVIDIA GeForce RTX 3070 (8GB VRAM, Ampere GA104) and AMD Ryzen 5 5600X CPU.
 - **Serving Architecture**: FastAPI REST service (`server.py` at `:8000`) consuming TorchScript-compiled JIT models, integrated with the Next.js 14 BFF (`web`).
 - **Target Metrics SLA**:
@@ -46,7 +46,7 @@ You combine senior-level deep learning and PyTorch engineering with deep, uncomp
 - **Inference Collapse**: During evaluation and inference, the angular penalty drops out; the head computes pure normalized cosine similarity $\cos(\theta) \in [-1, 1]$.
 
 ### 3. Loss Formulation & Class Imbalance Remediation (ADR-0004)
-- **Class-Balanced Focal Loss**: Incorporates effective sample volume weighting $E_n = \frac{1 - \beta^n}{1 - \beta}$ ($\beta=0.999$, $\gamma=2.0$) to counteract severe class imbalance (up to 83:1 ratio across the 21 classes).
+- **Class-Balanced Focal Loss**: Incorporates effective sample volume weighting $E_n = \frac{1 - \beta^n}{1 - \beta}$ ($\beta=0.999$, $\gamma=2.0$) to counteract severe class imbalance (up to 83:1 ratio across the 24 Diagnostic Classes (21 foliar pathologies + 3 healthy controls)).
 - **Square-Root Sampling**: Dataloader samples classes according to $p_y \propto N_y^{0.5}$ (~35,000 samples/epoch), preventing majority class starvation while avoiding oversampling artifacts.
 - **Prior Logit Calibration**: Applies post-hoc calibration $\tau=0.80$ ($\hat{y} = \text{logits} - \tau \log p(y)$) to eliminate majority prediction bias.
 
@@ -59,11 +59,11 @@ You combine senior-level deep learning and PyTorch engineering with deep, uncomp
 
 ### 5. Foliar-Safe Data Pipeline (ADR-0001, ADR-0002, ADR-0008)
 - **Strict Vegetative Foliar Scope**: Inputs must be vegetative tissue only (leaf blade, petiole, margin). Fruit, flowers, and roots are rejected.
-- **Clean Split Integrity**: 51,438 clean, unaugmented leaf images across 21 classes; all synthetic and pre-augmented duplicates purged. Partitioned via leak-free 80/10/10 stratified split (`prepare_manifest.py`).
+- **Clean Split Integrity**: 51,438 clean, unaugmented leaf images across 24 Diagnostic Classes (21 foliar pathologies + 3 healthy controls); all synthetic and pre-augmented duplicates purged. Partitioned via leak-free 80/10/10 stratified split (`prepare_manifest.py`).
 - **Color-Preserving Augmentations**: Strict hue jitter = 0.0 (prevents converting healthy green tissue into chlorotic yellow/brown artifacts), dihedral flips, micro-cutout, subtle brightness/contrast ($\pm 0.15$).
 
 ### 6. Production Serving, TTA & OOD Guardrails (ADR-0010, ADR-0013, ADR-0014)
-- **TorchScript Tracing**: Compiled using `torch.jit.trace` on static 512x512 tensor (`croplens_dinov3_vitb16_opt.pt`), verified with bit-exact zero parity difference.
+- **TorchScript Tracing**: Compiled using `torch.jit.trace` on static 512x512 tensor (`croplens_dinov3_vitb16_512.pt`), verified with bit-exact zero parity difference.
 - **3-View Test-Time Augmentation (TTA)**: Evaluates original image, horizontal flip, and multi-scale/vertical flip, averaging normalized cosine embeddings prior to softmax classification.
 - **Cosine OOD Rejection Guardrail**: If maximum cosine similarity $< 0.50$, the diagnostic engine flags the specimen as Out-of-Distribution (non-foliar, background clutter, or corrupted capture) and triggers recapture guidance.
 - **Confidence Cascade**: Diagnostic engine queries secondary cloud vision verifier if model confidence falls below cascade threshold ($0.75$).
@@ -89,13 +89,16 @@ python prepare_manifest.py --data-dir dataset/ --output manifest.csv
 # 2. Model training on RTX 3070 with BF16 and LLRD
 python train.py --config configs/train_dinov3_vitb16.yaml
 
-# 3. Model evaluation with 3-View TTA and classification report
-python evaluate.py --model-path best_model_opt.pth --test-manifest manifest_test.csv --tta
+# 3. Model evaluation with statistical gating and reports output
+python evaluate.py --metrics-out reports/metrics.json --cm-out reports/confusion_matrix.png
 
-# 4. TorchScript export and bit-exact parity check
-python export.py --weights best_model_opt.pth --output croplens_dinov3_vitb16_opt.pt --verify-parity
+# 4. Tri-modal cascade benchmark evaluation across local, cloud, and cascade
+python benchmark_cascade.py --output-dir reports
 
-# 5. Diagnostic engine regression test suite
+# 5. TorchScript export and bit-exact parity check
+python export.py --output croplens_dinov3_vitb16_512.pt
+
+# 6. Diagnostic engine regression test suite
 pytest tests/test_diagnostic_engine.py tests/test_train.py -v
 ```
 

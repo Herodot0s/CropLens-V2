@@ -25,12 +25,20 @@ Deployable, field-grade CropLens V2 diagnostic system:
 - **ADR-0012**: Two-phase training: 2-epoch head-only warmup + 8-epoch fine-tuning with 4-stage LLRD ($\lambda=0.75$) and Cosine Annealing.
 - **ADR-0013**: 3-view Test-Time Augmentation (resize, flip, zoom) averaged in cosine embedding space.
 - **ADR-0014**: Bit-exact TorchScript graph tracing (`croplens_dinov3_vitb16_512.pt`) with parity verification.
-- **ADR-0015**: Offline-first PWA with Service Worker shell and IndexedDB pending diagnosis queue.
+- **ADR-0015**: [Superseded by ADR-0021, ADR-0024] Offline-first PWA with Service Worker shell and client-side IndexedDB pending diagnosis queue (retired in favor of streamlined synchronous BFF scan flow with client compression).
 - **ADR-0016**: Canonical flat `manifest.csv` referencing relative image paths, crops, conditions, class IDs, and splits.
-- **ADR-0017**: Local zero-dependency metric artifacts (`metrics.json` and `confusion_matrix.png`).
-- **ADR-0018**: Single-process FastAPI application serving both REST prediction API and static mobile PWA assets.
-- [CropLens Redwood Botanical System App Redesign](issues/map.md): CropLens Redwood Botanical System App Redesign
-- [Field-Ready Diagnostic Intake Card, Visual Scannability, and Mobile Ergonomics Overhaul](issues/spec.md): Field-Ready Diagnostic Intake Card, Visual Scannability, and Mobile Ergonomics Overhaul
+- **ADR-0017**: Local zero-dependency metric artifacts in dedicated `reports/` directory (`reports/metrics.json`, `reports/benchmark_report.md`, and `reports/confusion_matrix*.png`).
+- **ADR-0018**: [Superseded by ADR-0021] Single-process FastAPI application serving both REST prediction API and static mobile PWA assets (retired legacy root `static/` PWA mount in favor of decoupled Next.js 14 BFF).
+- **ADR-0019**: Confidence-Gated Cascade architecture routing low-confidence / low-margin predictions to Google Gemini Flash-Lite multimodal cloud verifier.
+- **ADR-0020**: Hierarchical Crop Gating conditioning disease prediction on verified crop taxonomy with dual-mode vision and user selection.
+- **ADR-0021**: Decoupled Next.js 14 App Router Backend-for-Frontend (BFF) on Vercel with Prisma ORM, Supabase Storage, and dedicated Python FastAPI model backend.
+- **ADR-0022**: Ark UI headless component architecture (`@ark-ui/react`, Zag.js state machines), vector brand identity, PWA manifest/shell, and optical foliar alignment reticle.
+- **ADR-0023**: Strand-inspired diagnostic command center console, monoline vector brand identity, and hardware-accelerated foliar saliency split-curtain visualization.
+- **ADR-0024**: Clutter-free single-diagnosis farmer workstation, elevation of Primary Confirmed Diagnosis with phased IPM remediation, clean leaf preview, and 5-trait botanical physical symptom profile.
+- **ADR-0025**: English-default web application shell with scoped vernacular diagnostic localization (zero-reload Tagalog toggling exclusively on diagnostic findings and IPM remediation).
+- [CropLens Redwood Botanical System App Redesign](redwood-redesign/map.md): Redwood Botanical design tokens, warm neutral ladders, and Ark UI headless component architecture.
+- [Field-Ready Diagnostic Intake Card, Visual Scannability, and Mobile Ergonomics Overhaul](field-ready-diagnostic-intake-card-visua/spec.md): Clutter-free single-diagnosis workstation and vernacular localization.
+- [Workspace Cleanup, Directory Reorganization, and Domain Map Synchronization](workspace-cleanup-and-directory-organization/spec.md): Cleaned-up workspace layout, consolidated academic docs/diagrams, reports/ directory, and ADR/persona synchronization.
 
 ## Not yet specified
 *(None - the design tree frontier is completely resolved and ready for formal specification.)*
@@ -39,3 +47,18 @@ Deployable, field-grade CropLens V2 diagnostic system:
 - Fruit defect grading and non-foliar crop organs.
 - Client-side in-browser WebAssembly/WebGPU weight execution (due to mobile RAM/bandwidth limits).
 - Third-party cloud tracking platforms (Weights & Biases, MLflow) requiring external network authentication.
+
+## Repository Directory Map
+- **Root (`/`)**: Core Python ML & FastAPI runtime (`server.py`, `diagnostic_engine.py`, `verifier.py`, `train.py`, `evaluate.py`, `export.py`, `benchmark_cascade.py`, `dataset.py`, `prepare_manifest.py`), `models/` (`dinov3.py`, `classifier.py`), `manifest.csv`, `advisories.json`, `croplens_dinov3_vitb16_512.pt`, `checkpoints/`, `DESIGN.md`, `GLOSSARY.md`, `AGENTS.md`.
+- **`web/`**: Decoupled Next.js 14 App Router BFF, Redwood Botanical UI, Prisma schema, and bilingual i18n verification (`web/scripts/verify-i18n.js`).
+- **`reports/`**: Model Acceptance Gate metrics (`metrics.json`), tri-modal cascade benchmark report (`benchmark_report.md`), and confusion matrix PNGs (`confusion_matrix*.png`).
+- **`tests/`**: Unified `pytest` contract & integration test suite and `tests/fixtures/internet_images/` field validation leaf specimens.
+- **`docs/`**:
+  - `docs/adr/`: Architecture Decision Records (`ADR-0001` through `ADR-0025`).
+  - `docs/agents/`: Agent tracker conventions, triage labels, domain docs guide, and Custom Expert Personas.
+  - `docs/academic/`: Academic technical documentation draft assembler, DOCX compilers, `draft_sections/`, blueprints, and templates.
+  - `docs/diagrams/`: DrawIO architecture/ERD diagrams (`.drawio`) and interactive HTML ERD viewers.
+  - `docs/design/`: Reference design specifications (`DESIGN-oracle.md`).
+  - `docs/assets/croplens-logo/`: Vector brand logo assets.
+- **`scripts/`**: Dataset auditing, reproduction utilities, custom expert registration, and ERD diagram generators.
+- **`.scratch/`**: Single canonical local Markdown issue tracker (`map.md` and `<feature-slug>/`).

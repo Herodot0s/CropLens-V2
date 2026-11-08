@@ -1,7 +1,7 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Workspace Cleanup, Directory Reorganization, and Domain Map Synchronization -->
-<!-- DSH-STATUS: ready-for-agent -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-STATUS: done -->
+<!-- DSH-LABELS: done -->
 <!-- DSH-IDEMPOTENCY-KEY: spec-workspace-cleanup-directory-org-20261108 -->
 <!-- DSH-CREATED: 2026-11-08T07:42:00.000Z -->
 

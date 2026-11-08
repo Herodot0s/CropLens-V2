@@ -17,6 +17,7 @@ SCRATCH_DIR = Path("tests/_test_engine_scratch")
 
 @pytest.fixture(scope="module")
 def mock_artifact():
+    torch.manual_seed(42)
     SCRATCH_DIR.mkdir(parents=True, exist_ok=True)
     backbone = DinoVisionTransformer(img_size=512, patch_size=16, embed_dim=768, depth=2)
     classifier = ArcMarginCosineClassifier(in_features=768, num_classes=24, scale=16.0, margin=0.30)
