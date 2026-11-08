@@ -26,7 +26,9 @@ $RECYCLE.BIN/
 # Large datasets & local test directories
 Datasets/
 IPT2 CropLens - Documentation Sample/
+docs/academic/IPT2 CropLens - Documentation Sample/
 Internet Images test/
+tests/fixtures/internet_images/
 
 # Frontend dependencies and build caches
 web/node_modules/
@@ -35,3 +37,10 @@ web/out/
 *.tsbuildinfo
 .npm-cache/
 web/.npm-cache/
+.pnpm-store/
+
+# Transient tool caches and backup files
+.impeccable-cache/
+.scratch/impeccable/
+*.bkp
+.$*
