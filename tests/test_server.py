@@ -118,7 +118,7 @@ def test_server_instant_bypass_high_confidence():
     )
     client = TestClient(app)
 
-    field_img_path = Path("Internet Images test/Tomato-bacterial-internet.jpg")
+    field_img_path = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg")
     assert field_img_path.exists(), "Field image missing for test"
     img_bytes = field_img_path.read_bytes()
 
@@ -150,7 +150,7 @@ def test_server_escalation_agreement():
     )
     client = TestClient(app)
 
-    field_img_path = Path("Internet Images test/Tomato-bacterial-internet.jpg")
+    field_img_path = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg")
     img_bytes = field_img_path.read_bytes()
 
     response = client.post(
@@ -188,7 +188,7 @@ def test_server_escalation_differential_correction():
     )
     client = TestClient(app)
 
-    field_img_path = Path("Internet Images test/Tomato-bacterial-internet.jpg")
+    field_img_path = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg")
     img_bytes = field_img_path.read_bytes()
 
     response = client.post(
@@ -222,7 +222,7 @@ def test_server_timeout_error_fallback():
     )
     client = TestClient(app)
 
-    field_img_path = Path("Internet Images test/Tomato-bacterial-internet.jpg")
+    field_img_path = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg")
     img_bytes = field_img_path.read_bytes()
 
     response = client.post(
@@ -256,7 +256,7 @@ def test_server_hierarchical_crop_gating_query_param(client):
     """
     Ticket 11: /api/predict?crop=... query parameter gates prediction strictly to specified crop.
     """
-    tomato_img_bytes = Path("Internet Images test/Tomato-bacterial-internet.jpg").read_bytes()
+    tomato_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
 
     # Query param: Tomato
     r_tomato = client.post(
@@ -293,7 +293,7 @@ def test_server_hierarchical_crop_gating_multipart_form(client):
     """
     Ticket 11: /api/predict accepts crop parameter from multipart form-data (e.g. 'tomato', 'eggplant', 'okra', 'auto').
     """
-    tomato_img_bytes = Path("Internet Images test/Tomato-bacterial-internet.jpg").read_bytes()
+    tomato_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
 
     # Form field: lowercase tomato
     r_tomato = client.post(

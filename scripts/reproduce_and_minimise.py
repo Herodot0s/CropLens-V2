@@ -62,7 +62,7 @@ def evaluate_variant(engine: FoliarDiagnosticEngine, img: Image.Image):
 
 def main():
     engine = FoliarDiagnosticEngine(device="cpu")
-    test_images = sorted(list(Path("Internet Images test").glob("*.*")))
+    test_images = sorted(list(Path("tests/fixtures/internet_images").glob("*.*")))
 
     print("\n" + "=" * 80)
     print("PHASE 2 REPRODUCTION AND MINIMISATION MATRIX")

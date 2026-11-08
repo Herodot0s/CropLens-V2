@@ -13,7 +13,7 @@ import torch.nn.functional as F
 from diagnostic_engine import FoliarDiagnosticEngine
 
 
-TEST_IMAGE_DIR = Path("Internet Images test")
+TEST_IMAGE_DIR = Path("tests/fixtures/internet_images")
 IMAGE_BACTERIAL = TEST_IMAGE_DIR / "Tomato-bacterial-internet.jpg"
 IMAGE_SEPTORIA = TEST_IMAGE_DIR / "Tomato-septoria leaf spot-internet.jpg"
 IMAGE_EGGPLANT = TEST_IMAGE_DIR / "eggplant Phytophthora Blight.jpeg"

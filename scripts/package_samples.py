@@ -2,7 +2,7 @@ import json
 import os
 from PIL import Image
 
-src_dir = "Internet Images test"
+src_dir = "tests/fixtures/internet_images"
 dst_dir = "web/public/samples"
 os.makedirs(dst_dir, exist_ok=True)
 

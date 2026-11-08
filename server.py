@@ -12,7 +12,6 @@ from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
 from fastapi import FastAPI, UploadFile, File, Form, Request, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 from diagnostic_engine import FoliarDiagnosticEngine
 from verifier import CloudVisionVerifier, GeminiVisionVerifier
@@ -61,7 +60,6 @@ def create_app(
     advisories_path: str = "advisories.json",
     ood_threshold: float = 0.50,
     device: str = "cpu",
-    static_dir: str = "static",
     verifier: Optional[CloudVisionVerifier] = None,
     cascade_threshold: float = 0.75,
 ) -> FastAPI:
@@ -195,11 +193,6 @@ def create_app(
             )
 
         return DiagnosticResponse(**diagnosis)
-
-    # Mount static assets for unified hosting (ADR-0018)
-    static_path = Path(static_dir)
-    if static_path.exists():
-        app.mount("/", StaticFiles(directory=str(static_path), html=True), name="static")
 
     return app
 

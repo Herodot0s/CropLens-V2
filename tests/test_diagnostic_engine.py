@@ -169,7 +169,7 @@ def test_cascade_instant_bypass_high_confidence(mock_artifact):
 
     # Also test with real model and standard 0.75 threshold on real field image if available
     real_pt = Path("croplens_dinov3_vitb16_512.pt")
-    field_img = Path("Internet Images test/Tomato-bacterial-internet.jpg")
+    field_img = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg")
     if real_pt.exists() and field_img.exists():
         real_mock = MockVisionVerifier()
         real_engine = FoliarDiagnosticEngine(
