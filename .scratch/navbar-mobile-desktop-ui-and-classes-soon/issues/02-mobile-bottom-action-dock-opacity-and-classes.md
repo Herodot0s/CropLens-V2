@@ -11,7 +11,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] The mobile bottom action dock uses a solid, opaque background surface token (`bg-canvas`) and top hairline border instead of broken alpha-variable syntax (`bg-canvas/95`), completely eliminating text and card bleed-through on mobile viewports.
-- [ ] The fourth tab in the mobile bottom action dock displays `Classes` with a compact `Soon` indicator and `aria-disabled="true"` (replacing the legacy `Guide` scroll link), keeping the four thumb-zone slots (`Home`, prominent 56px `Scan` camera shutter, `History`, and `Classes (Soon)`) synchronized with the top navigation bar.
-- [ ] All interactive targets in the mobile bottom action dock maintain minimum 48px by 48px touch dimensions (56px by 56px for the central camera shutter) and zero elevation shadows (`shadow-none`).
-- [ ] Automated PWA/UI contract tests, bilingual dictionary verification, and the full Next.js production build complete with zero errors.
+- [x] The mobile bottom action dock uses a solid, opaque background surface token (`bg-canvas`) and top hairline border instead of broken alpha-variable syntax (`bg-canvas/95`), completely eliminating text and card bleed-through on mobile viewports.
+- [x] The fourth tab in the mobile bottom action dock displays `Classes` with a compact `Soon` indicator and `aria-disabled="true"` (replacing the legacy `Guide` scroll link), keeping the four thumb-zone slots (`Home`, prominent 56px `Scan` camera shutter, `History`, and `Classes (Soon)`) synchronized with the top navigation bar.
+- [x] All interactive targets in the mobile bottom action dock maintain minimum 48px by 48px touch dimensions (56px by 56px for the central camera shutter) and zero elevation shadows (`shadow-none`).
+- [x] Automated PWA/UI contract tests, bilingual dictionary verification, and the full Next.js production build complete with zero errors.

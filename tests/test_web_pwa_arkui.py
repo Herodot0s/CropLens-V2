@@ -1313,6 +1313,11 @@ class TestDualModeSplitPlaneAndSunlightModeContract:
         assert "bottom-action-dock" in code
         assert "fixed bottom-0" in code or "sticky bottom-0" in code
 
+        # Opaque canvas surface token and hairline border (prevent bleed-through on mobile)
+        assert "bg-canvas" in code
+        assert "bg-canvas/95" not in code
+        assert "border-t border-hairline" in code
+
         # 56px shutter button contract
         assert "w-14 h-14" in code or "56px" in code
         assert "dock-shutter-button" in code
@@ -1799,28 +1804,39 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert "min-h-[48px]" in code
 
     def test_mobile_bottom_dock_four_primary_tabs(self):
-        """Verifies bottom-action-dock.tsx renders 4 primary tabs: Home, Scan, History, Guide."""
+        """Verifies bottom-action-dock.tsx renders 4 primary tabs: Home, Scan, History, Classes (Soon)."""
         dock_path = COMPONENTS_DIR / "bottom-action-dock.tsx"
         assert dock_path.exists(), "web/src/components/bottom-action-dock.tsx missing"
         code = dock_path.read_text(encoding="utf-8")
 
         # 4 primary tabs: Home, Scan, History, Guide
-        for tab in ["Home", "Scan", "History", "Guide"]:
+        for tab in ["Home", "Scan", "History", "Classes"]:
             assert tab in code, f"Expected {tab} tab in bottom-action-dock.tsx"
+
+        # Soon badge indicator for Classes library
+        assert "Soon" in code or "nav.soon" in code
 
         # Safe area padding and touch target minimums
         assert "pb-safe" in code or "safe-area-inset-bottom" in code
         assert "min-h-[48px]" in code or "field-touch-target" in code
 
-    def test_bottom_dock_guide_tab_scrolls_to_photography_directives(self):
-        """Verifies the Guide tab triggers smooth scrolling or navigation to #photography-directives."""
+    def test_bottom_dock_classes_soon_tab_contract(self):
+        """Verifies bottom dock Tab 4 is aligned to Classes (Soon) with aria-disabled and no legacy photography-directives anchor."""
+
         dock_path = COMPONENTS_DIR / "bottom-action-dock.tsx"
         assert dock_path.exists(), "web/src/components/bottom-action-dock.tsx missing"
         dock_code = dock_path.read_text(encoding="utf-8")
 
-        # Bottom dock must target #photography-directives and use smooth scrolling
-        assert "photography-directives" in dock_code
-        assert "smooth" in dock_code
+
+        # Bottom dock Tab 4 must display Classes and Soon indicator with aria-disabled
+        assert "dock-classes-button" in dock_code
+        assert "dock.classes" in dock_code or "Classes" in dock_code
+        assert "nav.soon" in dock_code or "Soon" in dock_code
+        assert 'aria-disabled="true"' in dock_code
+
+        # Legacy photography-directives smooth scroll must be removed from bottom dock
+        assert "photography-directives" not in dock_code
+
 
         # page.tsx Band 3 must have id="photography-directives"
         page_path = APP_DIR / "page.tsx"
@@ -1922,7 +1938,8 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert 'data-testid="dock-home-button"' in code
         assert 'data-testid="dock-shutter-button"' in code
         assert 'data-testid="dock-history-button"' in code
-        assert 'data-testid="dock-guide-button"' in code
+        assert 'data-testid="dock-classes-button"' in code
+        assert 'aria-disabled="true"' in code
         assert 'aria-label="Mobile Field Action Dock"' in code
         assert "shadow-none" in code
 
