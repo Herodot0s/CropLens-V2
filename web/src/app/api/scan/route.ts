@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser, supabase, getAdminClient } from "@/lib/supabase";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 
 const FASTAPI_URL = process.env.FASTAPI_BACKEND_URL || "http://127.0.0.1:8000";
 
@@ -24,6 +25,7 @@ export async function POST(request: Request) {
     // 1. Forward request to Python FastAPI inference backend
     const fastApiFormData = new FormData();
     fastApiFormData.append("file", file, file.name);
+    fastApiFormData.append("generate_advisory", user ? "true" : "false");
     if (crop && crop.trim() !== "") {
       fastApiFormData.append("crop", crop.trim());
     }
@@ -139,6 +141,9 @@ export async function POST(request: Request) {
             verifierUsed: diagnosis.verifier_used || false,
             verificationStatus: diagnosis.verification_status || "local_resolved",
             diagnosticRationale: diagnosis.diagnostic_rationale || null,
+            advisorySource: diagnosis.advisory_source ?? "standard",
+            specimenAdvisory: diagnosis.specimen_advisory ?? Prisma.JsonNull,
+            verifierDissent: diagnosis.verifier_dissent ?? Prisma.JsonNull,
           },
         });
         savedScanId = scanRecord.id;
