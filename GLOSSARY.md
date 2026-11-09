@@ -49,19 +49,39 @@ A diagnostic gate that withholds disease classification and prompts the user whe
 _Avoid_: Fallback error, low confidence, invalid image
 
 **Remediation Protocol**:
-A structured agronomic advisory providing tiered cultural, organic, and chemical countermeasures tailored to a diagnosed foliar condition.
-_Avoid_: Recommendation, cure, treatment guide
+A structured agronomic advisory providing tiered cultural, organic, and chemical countermeasures tailored to a diagnosed foliar condition on a specific scanned leaf, restating only facts held in the Curated Advisory Corpus.
+_Avoid_: Recommendation, cure, treatment guide, AI advice
+
+**Curated Advisory Corpus**:
+The authoritative bilingual per-class agronomic fact base (clinical description, symptom traits, permitted remediation and active ingredients) that grounds every generated scan advisory and is never shown to the urban farmer verbatim except as a Standard Advisory.
+_Avoid_: Predefined info, static advisories, hard-coded content
+
+**Standard Advisory**:
+The ungenerated, class-level advisory drawn directly from the Curated Advisory Corpus and presented in place of a Specimen Advisory when cloud generation is unavailable or the user is not signed in.
+_Avoid_: Offline card, fallback text, default info
+
+**Specimen Advisory**:
+The immutable, bilingual, scan-specific advisory generated for a single scanned leaf, combining its clinical description, Botanical Physical Symptom Profile, Foliar Severity, Disease Stage, and Remediation Protocol, all grounded in the Curated Advisory Corpus.
+_Avoid_: Information card, AI card, insight card, leaf info
+
+**Foliar Severity**:
+The estimated percentage of the scanned leaf blade area exhibiting symptoms of the primary confirmed diagnosis.
+_Avoid_: Infection level, damage score
+
+**Disease Stage**:
+The progression phase (early, mid, late) of the primary confirmed diagnosis as expressed on the scanned leaf.
+_Avoid_: Infection phase, severity level
 
 **Diagnostic View**:
 An optical or geometric perspective of an input leaf image evaluated during test-time ensembling to minimize orientation and lighting artifacts.
 _Avoid_: Augmented view, test-time flip, jitter sample
 
 **Cloud Diagnostic Verifier**:
-A multimodal vision-language model invoked selectively downstream of local classification to perform differential diagnosis on borderline or low-margin foliar symptoms.
+A multimodal vision-language model consulted on every in-distribution scan, holding authority to confirm or correct the local diagnosis only when the Confidence-Gated Cascade deems it borderline; otherwise its dissent is recorded but never presented.
 _Avoid_: Second opinion model, AI checker, cloud fallback LLM
 
 **Confidence-Gated Cascade**:
-An execution policy that evaluates local vision model confidence and cosine margin to conditionally route ambiguous inputs to cloud verification while answering high-confidence inputs locally.
+An execution policy that evaluates local peak confidence and the top-2 probability margin to decide whether the Cloud Diagnostic Verifier may override the local diagnosis, keeping high-confidence local diagnoses authoritative.
 _Avoid_: Hybrid router, fallback logic, dual model switch
 
 **Hierarchical Crop Gating**:
@@ -117,5 +137,5 @@ The geodesic distance (Delta theta) on the unit hypersphere between the primary 
 _Avoid_: Margin score, distance gap, softmax diff
 
 **Botanical Physical Symptom Profile**:
-A structured morphological profile presenting five physical symptom traits (spot diameter, chlorotic halo, concentric rings, sporulation, leaf texture) specific to the primary confirmed diagnosis.
+A structured morphological profile presenting five physical symptom traits (spot diameter, chlorotic halo, concentric rings, sporulation, leaf texture) specific to the primary confirmed diagnosis as observed on the scanned leaf.
 _Avoid_: Comparison matrix, symptom table, contrast grid
