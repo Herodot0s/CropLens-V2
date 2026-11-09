@@ -1,7 +1,7 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Scan Page UX/UI Redesign, Sub-Navigation Removal, and Redwood Botanical Typography & Surface Alignment -->
-<!-- DSH-STATUS: ready-for-agent -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-STATUS: closed -->
+<!-- DSH-LABELS: closed -->
 <!-- DSH-IDEMPOTENCY-KEY: spec-scan-page-ux-ui-redesign-subnav-removal-20261109 -->
 <!-- DSH-CREATED: 2026-11-09T08:27:00.000Z -->
 
