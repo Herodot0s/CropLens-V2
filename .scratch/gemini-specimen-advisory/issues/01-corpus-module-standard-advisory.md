@@ -1,7 +1,7 @@
-﻿<!-- DSH-FORMAT: md-v1 -->
+<!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Backend Curated Advisory Corpus module and Standard Advisory in prediction response -->
-<!-- DSH-STATUS: ready-for-agent -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-STATUS: complete -->
+<!-- DSH-LABELS: complete -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: gemini-specimen-advisory/spec.md -->
 <!-- DSH-CREATED: 2026-11-09T11:52:00.000Z -->
@@ -14,11 +14,11 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** complete
 
-- [ ] Corpus module exposes per-class grounding payload and bilingual Standard Advisory builder
-- [ ] Each of the 24 Diagnostic Classes has an explicit, reviewable chemical allowlist marked as pending review
-- [ ] Prediction response includes advisory_source and standard_advisory; OOD returns advisory_source none and no advisory
-- [ ] Existing response fields unchanged (backward compatible)
-- [ ] Advisories-completeness test extended: complete EN/FIL Standard Advisory for all 24 classes; Latin binomials preserved in Filipino (ADR-0025)
+- [x] Corpus module exposes per-class grounding payload and bilingual Standard Advisory builder
+- [x] Each of the 24 Diagnostic Classes has an explicit, reviewable chemical allowlist marked as pending review
+- [x] Prediction response includes advisory_source and standard_advisory; OOD returns advisory_source none and no advisory
+- [x] Existing response fields unchanged (backward compatible)
+- [x] Advisories-completeness test extended: complete EN/FIL Standard Advisory for all 24 classes; Latin binomials preserved in Filipino (ADR-0025)
 

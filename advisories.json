@@ -33,7 +33,20 @@
         "cultural": "Suriin ang ilalim ng mga dahon linggu-linggo; hugasan ang dahon gamit ang malakas na buga ng tubig; pungusin ang mga dahong labis na pinamumugaran.",
         "organic": "Mag-spray ng solusyon ng langis ng neem (5ml/L) o pinakuluang katas ng sili at bawang sa madaling-araw; panatilihin ang mga kapaki-pakinabang na harabas.",
         "chemical": "Maglapat ng mga rehistradong systemic insecticide ng DA (tulad ng imidacloprid o acetamiprid) kung lumampas sa threshold na 10 kuto bawat dahon."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": [
+        {
+          "id": "imidacloprid",
+          "name_en": "Imidacloprid",
+          "name_fil": "Imidacloprid"
+        },
+        {
+          "id": "acetamiprid",
+          "name_en": "Acetamiprid",
+          "name_fil": "Acetamiprid"
+        }
+      ]
     },
     "1": {
       "crop": "Eggplant",
@@ -68,7 +81,20 @@
         "cultural": "Magsagawa ng crop rotation sa mga hindi solanaceous na pananim; panatilihin ang maluwag na agwat ng mga puno para sa bentilasyon; sunugin o ibaon ang mga tuyong dahon pagkaani.",
         "organic": "Mag-spray ng aprubadong copper fungicide o pinulbos na asupre (sulfur) kapag maulap at mahalumigmig ang panahon; magdilig ng compost tea.",
         "chemical": "Mag-spray ng mga rehistradong fungicide ng DA tulad ng azoxystrobin o mancozeb alinsunod sa tamang sukat at pre-harvest interval."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": [
+        {
+          "id": "azoxystrobin",
+          "name_en": "Azoxystrobin",
+          "name_fil": "Azoxystrobin"
+        },
+        {
+          "id": "mancozeb",
+          "name_en": "Mancozeb",
+          "name_fil": "Mancozeb"
+        }
+      ]
     },
     "2": {
       "crop": "Eggplant",
@@ -103,7 +129,20 @@
         "cultural": "Maglagay ng kulambo o row cover sa panahon ng punla; alisin ang mga damong ligaw at kamag-anak ng talong sa paligid; maglagay ng dilaw na sticky trap.",
         "organic": "Magbudbod ng diatomaceous earth sa puno o mag-spray ng katas ng pyrethrum; mag-aplay ng organikong neem oil sa dakong hapon.",
         "chemical": "Gumamit ng mga aprubadong pamatay-kulisap ng DA tulad ng cypermethrin o deltamethrin kung ang pinsala ng butas ay banta sa ani."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": [
+        {
+          "id": "cypermethrin",
+          "name_en": "Cypermethrin",
+          "name_fil": "Cypermethrin"
+        },
+        {
+          "id": "deltamethrin",
+          "name_en": "Deltamethrin",
+          "name_fil": "Deltamethrin"
+        }
+      ]
     },
     "3": {
       "crop": "Eggplant",
@@ -138,7 +177,9 @@
         "cultural": "Panatilihin ang regular na patubig, balanseng basal na pataba, at lingguhang kalinisan sa taniman; panatilihing walang damo.",
         "organic": "Mag-aplay ng Fermented Plant Juice (FPJ) o compost tea upang mapanatili ang matibay na resistensya ng dahon.",
         "chemical": "Walang kinakailangang kemikal. Ipagpatuloy ang regular na pagmamasid sa taniman at pangangalaga sa mga kaibigang insekto."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": []
     },
     "4": {
       "crop": "Eggplant",
@@ -173,7 +214,9 @@
         "cultural": "Agad na bunutin at sunugin ang mga lantang halaman; iwasan ang pagbabaha ng tubig; mag-solarize ng kama bago maglipat-tanim; mag-crop rotation sa mais o palay.",
         "organic": "Buhusan ang paligid ng ugat ng Trichoderma harzianum o Bacillus subtilis bago maglipat-tanim sa bukid.",
         "chemical": "Walang kemikal na pampagaling sa bacterial wilt; magtanim ng barayting sertipikado ng DA na matibay sa lanta at linisin ang gamit sa bleach."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": []
     },
     "5": {
       "crop": "Eggplant",
@@ -208,7 +251,25 @@
         "cultural": "Gumawa ng matataas na kamang-taniman; iwasan ang pagbaha sa tudling; maglagay ng mulching na dayami laban sa tilamsik ng ulan.",
         "organic": "Mag-spray ng Bordeaux mixture o copper octanoate sa unang paglitaw pa lamang ng basang batik; ayusin ang daluyan ng tubig.",
         "chemical": "Magbomba ng metalaxyl + mancozeb o dimethomorph na fungicide sa salit-salit na paraan upang maiwasan ang resistance."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": [
+        {
+          "id": "metalaxyl",
+          "name_en": "Metalaxyl",
+          "name_fil": "Metalaxyl"
+        },
+        {
+          "id": "mancozeb",
+          "name_en": "Mancozeb",
+          "name_fil": "Mancozeb"
+        },
+        {
+          "id": "dimethomorph",
+          "name_en": "Dimethomorph",
+          "name_fil": "Dimethomorph"
+        }
+      ]
     },
     "6": {
       "crop": "Eggplant",
@@ -243,7 +304,20 @@
         "cultural": "Bawasan ang masinsing sanga upang pumasok ang araw at hangin; iwasan ang sobrang patabang urea na nagpapatambok ng mahinang dahon.",
         "organic": "Mag-spray ng potassium bicarbonate o baking soda solution (5g/L) na may kaunting mantika; magbudbod ng wettable sulfur.",
         "chemical": "Mag-spray ng tebuconazole o sulfur-based na fungicide sa unang paglitaw pa lamang ng puting polbo sa dahon."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": [
+        {
+          "id": "tebuconazole",
+          "name_en": "Tebuconazole",
+          "name_fil": "Tebuconazole"
+        },
+        {
+          "id": "sulfur",
+          "name_en": "Sulfur",
+          "name_fil": "Sulfur"
+        }
+      ]
     },
     "7": {
       "crop": "Eggplant",
@@ -278,7 +352,9 @@
         "cultural": "Hugasan ang mga kamay at gunting sa gatas o sabon; mahigpit na ipagbawal ang paninigarilyo malapit sa taniman; bunutin at ibaon ang may sakit.",
         "organic": "Maglatag ng pilak na reflective mulch upang itaboy ang mga insektong sumisipsip; mag-spray ng gatas habang naglilinis ng taniman.",
         "chemical": "Walang gamot na kemikal sa virus; kontrolin ang mga insekto gamit ang rehistradong pamatay-kulisap at magtanim ng sertipikadong binhi."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": []
     },
     "8": {
       "crop": "Okra",
@@ -313,7 +389,20 @@
         "cultural": "Alisin ang mga apektadong dahon sa ibaba; huwag magdilig mula sa itaas; mag-crop rotation sa sitaw o mais.",
         "organic": "Mag-spray ng copper oxychloride o bio-fungicide na may Bacillus amyloliquefaciens; magdilig ng compost tea.",
         "chemical": "Gumamit ng mga rehistradong chlorothalonil o difenoconazole ng DA alinsunod sa pre-harvest interval."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": [
+        {
+          "id": "chlorothalonil",
+          "name_en": "Chlorothalonil",
+          "name_fil": "Chlorothalonil"
+        },
+        {
+          "id": "difenoconazole",
+          "name_en": "Difenoconazole",
+          "name_fil": "Difenoconazole"
+        }
+      ]
     },
     "9": {
       "crop": "Okra",
@@ -348,7 +437,20 @@
         "cultural": "Walisin at sunugin o ibaon ang mga nalagas na dahon; luwagan ang agwat ng tanim upang mabilis matuyo ang hamog sa umaga.",
         "organic": "Mag-spray ng purong katas ng neem o aprubadong copper hydroxide sa unang paglitaw ng maitim na amag sa ilalim.",
         "chemical": "Maglapat ng mancozeb o propiconazole kung ang mga batik ay umaakyat na sa itaas na bahagi ng halaman."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": [
+        {
+          "id": "mancozeb",
+          "name_en": "Mancozeb",
+          "name_fil": "Mancozeb"
+        },
+        {
+          "id": "propiconazole",
+          "name_en": "Propiconazole",
+          "name_fil": "Propiconazole"
+        }
+      ]
     },
     "10": {
       "crop": "Okra",
@@ -383,7 +485,20 @@
         "cultural": "Siguruhing maayos ang drainage ng lupa; ihanay ang tanim sa ihip ng hangin; alisin ang mga ligaw na damo sa paligid.",
         "organic": "Mag-spray ng bio-fungicide o pinahanginang compost tea; pungusin ang mga sangang sumasayad sa basang lupa.",
         "chemical": "Maglapat ng mga systemic oomycide tulad ng metalaxyl o fosetyl-aluminum alinsunod sa gabay ng DA."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": [
+        {
+          "id": "metalaxyl",
+          "name_en": "Metalaxyl",
+          "name_fil": "Metalaxyl"
+        },
+        {
+          "id": "fosetyl_aluminum",
+          "name_en": "Fosetyl-aluminum",
+          "name_fil": "Fosetyl-aluminum"
+        }
+      ]
     },
     "11": {
       "crop": "Okra",
@@ -418,7 +533,9 @@
         "cultural": "Maglagay ng balanseng abono (NPK 14-14-14), magdilig nang malalim sa ugat, at panatilihing malinis ang paligid ng puno.",
         "organic": "Maglagay ng vermicompost at Indigenous Microorganisms (IMO) upang mapanatiling masigla ang lupa at pananim.",
         "chemical": "Walang kinakailangang kemikal; ipagpatuloy ang regular na pag-inspeksyon sa taniman."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": []
     },
     "12": {
       "crop": "Okra",
@@ -453,7 +570,15 @@
         "cultural": "Maglagay ng dilaw na sticky trap sa paligid upang hulihin ang whitefly; bunutin at ibaon agad ang may sakit sa loob ng 24 oras.",
         "organic": "Mag-spray ng organikong insecticidal soap o neem oil laban sa kolonya ng whitefly.",
         "chemical": "Maglapat ng mga rehistradong neonicotinoid o thiamethoxam sa maagang yugto upang mapigilan ang paglipat ng virus."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": [
+        {
+          "id": "thiamethoxam",
+          "name_en": "Thiamethoxam",
+          "name_fil": "Thiamethoxam"
+        }
+      ]
     },
     "13": {
       "crop": "Okra",
@@ -488,7 +613,20 @@
         "cultural": "Panatilihin ang maayos na bentilasyon sa bukid; linisin ang mga kagamitan; magpalit ng pananim sa loob ng 2 taon.",
         "organic": "Mag-spray ng organikong pormulasyon ng copper bago magtag-ulan; ibaon ang mga nalagas na dahon.",
         "chemical": "Mag-aplay ng mga protektibong contact fungicide tulad ng mancozeb o captan."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": [
+        {
+          "id": "mancozeb",
+          "name_en": "Mancozeb",
+          "name_fil": "Mancozeb"
+        },
+        {
+          "id": "captan",
+          "name_en": "Captan",
+          "name_fil": "Captan"
+        }
+      ]
     },
     "14": {
       "crop": "Tomato",
@@ -523,7 +661,25 @@
         "cultural": "Pungusin at ibaon ang mga apektadong dahon sa ibaba; iwasan ang sprinkler irrigation sa ibabaw; linisin ang mga trellis.",
         "organic": "Mag-spray ng copper hydroxide o copper sulfate sa madaling-araw; magbomba ng bio-fungicide na may Bacillus subtilis.",
         "chemical": "Gumamit ng kombinasyon ng copper at mancozeb o rehistradong pamatay-bakterya ng DA kung kumakalat ang sakit."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": [
+        {
+          "id": "copper_hydroxide",
+          "name_en": "Copper hydroxide",
+          "name_fil": "Copper hydroxide"
+        },
+        {
+          "id": "copper_sulfate",
+          "name_en": "Copper sulfate",
+          "name_fil": "Copper sulfate"
+        },
+        {
+          "id": "mancozeb",
+          "name_en": "Mancozeb",
+          "name_fil": "Mancozeb"
+        }
+      ]
     },
     "15": {
       "crop": "Tomato",
@@ -558,7 +714,25 @@
         "cultural": "Tulusan at itali ang mga sanga paitaas; maglagay ng mulching na dayami; alisin ang mga dahon sa ibabang 30cm.",
         "organic": "Magbomba ng Bacillus subtilis o copper soap spray; alisin agad ang mga tuyong dahon.",
         "chemical": "Salit-saliting gamitin ang azoxystrobin, difenoconazole, at mancozeb upang maiwasan ang fungal resistance."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": [
+        {
+          "id": "azoxystrobin",
+          "name_en": "Azoxystrobin",
+          "name_fil": "Azoxystrobin"
+        },
+        {
+          "id": "difenoconazole",
+          "name_en": "Difenoconazole",
+          "name_fil": "Difenoconazole"
+        },
+        {
+          "id": "mancozeb",
+          "name_en": "Mancozeb",
+          "name_fil": "Mancozeb"
+        }
+      ]
     },
     "16": {
       "crop": "Tomato",
@@ -593,7 +767,9 @@
         "cultural": "Panatilihin ang drip irrigation, maglagay ng patabang sagana sa calcium laban sa blossom end rot, at itulos ang halaman.",
         "organic": "Mag-spray ng seaweed extract at Fermented Fruit Juice (FFJ) tuwing 14 araw.",
         "chemical": "Walang kailangang kemikal. Magpatuloy sa regular na pag-inspeksyon at pag-aalaga."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": []
     },
     "17": {
       "crop": "Tomato",
@@ -628,7 +804,25 @@
         "cultural": "Iwasang magtanim malapit sa patatas; sunugin agad ang mga apektadong halaman; panatilihin ang maluwag na bentilasyon.",
         "organic": "Mag-spray ng copper sulfate o copper octanoate bago ang malamig at mahalumigmig na umaga.",
         "chemical": "Agad na magbomba ng systemic fungicide tulad ng cymoxanil, dimethomorph, o metalaxyl sa unang sintomas pa lamang."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": [
+        {
+          "id": "cymoxanil",
+          "name_en": "Cymoxanil",
+          "name_fil": "Cymoxanil"
+        },
+        {
+          "id": "dimethomorph",
+          "name_en": "Dimethomorph",
+          "name_fil": "Dimethomorph"
+        },
+        {
+          "id": "metalaxyl",
+          "name_en": "Metalaxyl",
+          "name_fil": "Metalaxyl"
+        }
+      ]
     },
     "18": {
       "crop": "Tomato",
@@ -663,7 +857,20 @@
         "cultural": "Ayusin ang bentilasyon sa bukid o greenhouse; panatilihing mababa sa 85% ang halumigmig; gumamit ng drip irrigation.",
         "organic": "Mag-spray ng potassium bicarbonate o pinulbos na asupre sa ibabaw at ilalim ng dahon.",
         "chemical": "Mag-spray ng mga aprubadong fungicide ng DA tulad ng chlorothalonil o thiophanate-methyl."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": [
+        {
+          "id": "chlorothalonil",
+          "name_en": "Chlorothalonil",
+          "name_fil": "Chlorothalonil"
+        },
+        {
+          "id": "thiophanate_methyl",
+          "name_en": "Thiophanate-methyl",
+          "name_fil": "Thiophanate-methyl"
+        }
+      ]
     },
     "19": {
       "crop": "Tomato",
@@ -698,7 +905,9 @@
         "cultural": "Hugasan ang mga kamay at kagamitan sa skim milk o sabon; bunutin at sunugin agad ang may sakit; ilayo sa sigarilyo.",
         "organic": "Maglatag ng reflective mulch laban sa mga aphid; maglagay ng mycorrhiza sa ugat.",
         "chemical": "Walang gamot na kemikal sa virus; kontrolin ang mga insekto gamit ang rehistradong insecticide ng DA."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": []
     },
     "20": {
       "crop": "Tomato",
@@ -733,7 +942,20 @@
         "cultural": "Huwag magtrabaho sa taniman kapag basa ang dahon; pungusin agad ang mga may sakit na dahon sa ibaba; mag-crop rotation sa loob ng 2 cropping season.",
         "organic": "Mag-spray ng bio-rational copper fungicide o bio-fungicide na may Bacillus subtilis.",
         "chemical": "Mag-spray ng chlorothalonil o tebuconazole agad pagkakita ng mga pabilog na batik na may itim na tuldok sa gitna."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": [
+        {
+          "id": "chlorothalonil",
+          "name_en": "Chlorothalonil",
+          "name_fil": "Chlorothalonil"
+        },
+        {
+          "id": "tebuconazole",
+          "name_en": "Tebuconazole",
+          "name_fil": "Tebuconazole"
+        }
+      ]
     },
     "21": {
       "crop": "Tomato",
@@ -768,7 +990,20 @@
         "cultural": "Basain ang mga daanan sa taniman upang maibsan ang alikabok; protektahan ang mga predatory mites; alisin at sunugin ang mga dahong may makapal na sapot.",
         "organic": "Mag-spray ng insecticidal soap, mineral horticultural oil, o pormulasyong may neem oil sa ilalim ng dahon.",
         "chemical": "Mag-aplay ng rehistradong acaricide tulad ng abamectin o spirotetramat sa ilalim ng dahon ayon sa threshold ng DA."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": [
+        {
+          "id": "abamectin",
+          "name_en": "Abamectin",
+          "name_fil": "Abamectin"
+        },
+        {
+          "id": "spirotetramat",
+          "name_en": "Spirotetramat",
+          "name_fil": "Spirotetramat"
+        }
+      ]
     },
     "22": {
       "crop": "Tomato",
@@ -803,7 +1038,25 @@
         "cultural": "Tiyakin ang sapat na agwat sa bawat tudling; pungusin ang mga suwi para sa sirkulasyon ng hangin; iwasan ang labis na nitrogen.",
         "organic": "Mag-spray ng mga organikong copper fungicide o Trichoderma tuwing 7-10 araw sa mahalumigmig na panahon.",
         "chemical": "Mag-spray ng mga rehistradong pyraclostrobin, boscalid, o fluopyram alinsunod sa tamang agwat ng pag-spray."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": [
+        {
+          "id": "pyraclostrobin",
+          "name_en": "Pyraclostrobin",
+          "name_fil": "Pyraclostrobin"
+        },
+        {
+          "id": "boscalid",
+          "name_en": "Boscalid",
+          "name_fil": "Boscalid"
+        },
+        {
+          "id": "fluopyram",
+          "name_en": "Fluopyram",
+          "name_fil": "Fluopyram"
+        }
+      ]
     },
     "23": {
       "crop": "Tomato",
@@ -838,7 +1091,20 @@
         "cultural": "Maglagay ng 50-mesh na kulambo sa mga punlaan; alisin ang mga ligaw na damo; bunutin at ibaon agad ang may sakit na halaman.",
         "organic": "Mag-spray ng neem-based na pormulasyon at maglagay ng dilaw na sticky card laban sa whitefly (Bemisia tabaci).",
         "chemical": "Maglapat ng mga systemic insecticide tulad ng dinotefuran o cyantraniliprole sa paglilipat ng punla."
-      }
+      },
+      "allowlist_reviewed": false,
+      "chemical_allowlist": [
+        {
+          "id": "dinotefuran",
+          "name_en": "Dinotefuran",
+          "name_fil": "Dinotefuran"
+        },
+        {
+          "id": "cyantraniliprole",
+          "name_en": "Cyantraniliprole",
+          "name_fil": "Cyantraniliprole"
+        }
+      ]
     }
   },
   "ood_recapture": {

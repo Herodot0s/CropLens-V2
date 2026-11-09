@@ -56,6 +56,42 @@ def test_predict_valid_leaf_image(client):
     assert "verifier_used" in data
     assert "verification_status" in data
     assert "diagnostic_rationale" in data
+    # Ticket 01 standard advisory contracts
+    if data["is_ood"]:
+        assert data["advisory_source"] == "none"
+        assert data["standard_advisory"] is None
+    else:
+        assert data["advisory_source"] == "standard"
+        assert data["standard_advisory"] is not None
+        assert "en" in data["standard_advisory"]
+        assert "fil" in data["standard_advisory"]
+
+
+def test_predict_ood_response_advisory_source():
+    """OOD scans must return advisory_source 'none' and standard_advisory None (Ticket 01)."""
+    # Create an app with an engine that has high OOD threshold to force OOD
+    from server import create_app
+    app = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        ood_threshold=0.999,
+        device="cpu",
+    )
+    client = TestClient(app)
+
+    img = Image.new("RGB", (768, 576), color=(0, 0, 0))
+    img_byte_arr = io.BytesIO()
+    img.save(img_byte_arr, format="JPEG", quality=85)
+
+    response = client.post(
+        "/api/predict",
+        files={"file": ("dark_non_leaf.jpg", img_byte_arr.getvalue(), "image/jpeg")},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["is_ood"] is True
+    assert data["advisory_source"] == "none"
+    assert data["standard_advisory"] is None
 
 
 def test_predict_empty_upload(client):
@@ -129,6 +165,11 @@ def test_server_instant_bypass_high_confidence():
     assert response.status_code == 200
     data = response.json()
     assert data["confidence"] >= 0.75
+    assert data["is_ood"] is False
+    assert data["advisory_source"] == "standard"
+    assert data["standard_advisory"] is not None
+    assert "en" in data["standard_advisory"]
+    assert "fil" in data["standard_advisory"]
     assert data["verifier_used"] is False
     assert data["verification_status"] == "local_resolved"
     assert data["diagnostic_rationale"] is None

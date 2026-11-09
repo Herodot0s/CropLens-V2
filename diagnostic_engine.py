@@ -14,6 +14,7 @@ import torch.nn.functional as F
 import torchvision.transforms.functional as TF
 
 from verifier import CloudVisionVerifier
+from corpus import AdvisoryCorpus
 
 
 class FoliarDiagnosticEngine:
@@ -54,6 +55,7 @@ class FoliarDiagnosticEngine:
 
         self.classes_advisories = self.advisory_data["classes"]
         self.ood_advisory = self.advisory_data["ood_recapture"]
+        self.corpus = AdvisoryCorpus(self.advisories_path)
 
         self.class_crop_map: Dict[int, str] = {
             int(k): v.get("crop", "").strip()
@@ -240,6 +242,8 @@ class FoliarDiagnosticEngine:
                 "verification_status": "local_resolved",
                 "diagnostic_rationale": None,
                 "top_diagnoses": [],
+                "advisory_source": "none",
+                "standard_advisory": None,
             }
 
         # 5. In-Distribution classification with calibrated logits & hierarchical crop gating
@@ -310,6 +314,8 @@ class FoliarDiagnosticEngine:
                 "verification_status": "local_resolved",
                 "diagnostic_rationale": None,
                 "top_diagnoses": top_diagnoses,
+                "advisory_source": "standard",
+                "standard_advisory": self.corpus.build_standard_advisory(local_crop, local_condition),
             }
 
         # 7. Escalation: confidence < cascade_threshold and verifier is provided
@@ -362,6 +368,8 @@ class FoliarDiagnosticEngine:
                     "verification_status": "cloud_verified",
                     "diagnostic_rationale": rationale,
                     "top_diagnoses": updated_top[:3],
+                    "advisory_source": "standard",
+                    "standard_advisory": self.corpus.build_standard_advisory(verified_crop, verified_condition),
                 }
             else:
                 # Verifier returned non-cloud_verified status (e.g. timeout / error fallback)
@@ -377,6 +385,8 @@ class FoliarDiagnosticEngine:
                     "verification_status": verification_status,
                     "diagnostic_rationale": rationale,
                     "top_diagnoses": top_diagnoses,
+                    "advisory_source": "standard",
+                    "standard_advisory": self.corpus.build_standard_advisory(local_crop, local_condition),
                 }
         except Exception as exc:
             # Verifier raised exception; fail open to local prediction
@@ -391,4 +401,6 @@ class FoliarDiagnosticEngine:
                 "verification_status": "local_timeout_fallback",
                 "diagnostic_rationale": f"Fail-open fallback: {exc}",
                 "top_diagnoses": top_diagnoses,
+                "advisory_source": "standard",
+                "standard_advisory": self.corpus.build_standard_advisory(local_crop, local_condition),
             }

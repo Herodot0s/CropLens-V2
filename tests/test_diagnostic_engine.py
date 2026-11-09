@@ -69,6 +69,25 @@ def test_advisories_json_completeness():
         assert "organic" in rem and len(rem["organic"]) > 0
         assert "chemical" in rem and len(rem["chemical"]) > 0
 
+        # Ticket 01 allowlist contracts
+        assert "allowlist_reviewed" in item, f"Class {cid} missing allowlist_reviewed"
+        assert item["allowlist_reviewed"] is False, f"Class {cid} allowlist_reviewed must be False pending review"
+
+        assert "chemical_allowlist" in item, f"Class {cid} missing chemical_allowlist"
+        allowlist = item["chemical_allowlist"]
+        assert isinstance(allowlist, list), f"Class {cid} chemical_allowlist must be a list"
+
+        empty_allowlist_cids = {3, 4, 7, 11, 16, 19}
+        if cid in empty_allowlist_cids:
+            assert allowlist == [], f"Class {cid} expected empty chemical_allowlist, got {allowlist}"
+        else:
+            assert len(allowlist) > 0, f"Class {cid} expected non-empty chemical_allowlist"
+            for entry in allowlist:
+                assert isinstance(entry, dict)
+                assert "id" in entry and len(entry["id"]) > 0 and entry["id"] == entry["id"].lower()
+                assert "name_en" in entry and len(entry["name_en"]) > 0
+                assert "name_fil" in entry and len(entry["name_fil"]) > 0
+
     ood = data["ood_recapture"]
     assert ood["crop"] == "Unknown"
     assert "remediation" in ood
@@ -106,6 +125,8 @@ def test_ood_guardrail_triggering(mock_artifact):
 
     assert result["is_ood"] is True
     assert result["crop"] == "Unknown"
+    assert result["advisory_source"] == "none"
+    assert result["standard_advisory"] is None
     assert "remediation" in result
     assert "cultural" in result["remediation"]
     assert "organic" in result["remediation"]
@@ -139,6 +160,15 @@ def test_in_distribution_diagnostic_payload(mock_artifact):
     assert result["verifier_used"] is False
     assert result["verification_status"] == "local_resolved"
     assert result["diagnostic_rationale"] is None
+    # Ticket 01 standard advisory contracts
+    assert result["advisory_source"] == "standard"
+    assert "standard_advisory" in result
+    std_adv = result["standard_advisory"]
+    assert std_adv is not None
+    assert std_adv["crop"] == result["crop"]
+    assert std_adv["condition"] == result["condition"]
+    assert "en" in std_adv and "fil" in std_adv
+    assert isinstance(std_adv["en"]["remediation"]["cultural"], list)
 
 
 def test_cascade_instant_bypass_high_confidence(mock_artifact):
@@ -166,6 +196,15 @@ def test_cascade_instant_bypass_high_confidence(mock_artifact):
     assert result["verifier_used"] is False
     assert result["verification_status"] == "local_resolved"
     assert result["diagnostic_rationale"] is None
+    # Ticket 01 standard advisory contracts
+    assert result["advisory_source"] == "standard"
+    assert "standard_advisory" in result
+    std_adv = result["standard_advisory"]
+    assert std_adv is not None
+    assert std_adv["crop"] == result["crop"]
+    assert std_adv["condition"] == result["condition"]
+    assert "en" in std_adv and "fil" in std_adv
+    assert isinstance(std_adv["en"]["remediation"]["cultural"], list)
     assert result["is_ood"] is False
 
     # Also test with real model and standard 0.75 threshold on real field image if available
@@ -321,6 +360,9 @@ def test_cascade_ood_instant_bypass(mock_artifact):
     assert result["verifier_used"] is False
     assert result["verification_status"] == "local_resolved"
     assert result["diagnostic_rationale"] is None
+    # Ticket 01 standard advisory contracts for OOD
+    assert result["advisory_source"] == "none"
+    assert result["standard_advisory"] is None
 
 
 def test_hierarchical_crop_gating_tomato_eliminates_other_crops(mock_artifact):

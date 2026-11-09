@@ -42,6 +42,11 @@ class DiagnosticResponse(BaseModel):
     verification_status: str = "local_resolved"
     diagnostic_rationale: Optional[str] = None
     top_diagnoses: List[DiagnosticCandidate] = Field(default_factory=list)
+    advisory_source: str = "standard"
+    standard_advisory: Optional[Dict[str, Any]] = None
+    specimen_advisory: Optional[Dict[str, Any]] = None
+    verifier_dissent: Optional[Dict[str, Any]] = None
+    validator_removed_count: int = 0
 
 
 class HealthResponse(BaseModel):
