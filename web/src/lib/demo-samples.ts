@@ -34,6 +34,7 @@ export interface BotanicalSymptoms {
   concentric_rings: string;
   sporulation: string;
   leaf_texture: string;
+  [key: string]: string;
 }
 
 export interface FieldDemoSample {
