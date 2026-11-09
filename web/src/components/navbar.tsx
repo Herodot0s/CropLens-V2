@@ -9,8 +9,7 @@ import { CropLensWordmark } from "./brand-logo";
 import { useLanguage } from "./language-provider";
 import { cn } from "@/lib/utils";
 import {
-  Camera,
-  Focus,
+  BookOpen,
   History,
   LayoutDashboard,
   Leaf,
@@ -114,7 +113,7 @@ export function Navbar() {
   };
 
   return (
-    <header className="hidden md:flex sticky top-0 z-50 w-full py-2.5 sm:py-4 px-3 sm:px-6 flex-col items-center pointer-events-none select-none">
+    <header className="flex sticky top-0 z-50 w-full py-2.5 sm:py-4 px-3 sm:px-6 flex-col items-center pointer-events-none select-none">
       {/* Floating Pill Navbar Container */}
       <div
         className="pointer-events-auto relative w-full max-w-5xl rounded-full bg-[#144222] border border-white/15 px-3.5 sm:px-5 py-2 sm:py-2.5 flex items-center justify-between backdrop-blur-md transition-all duration-200"
@@ -153,18 +152,6 @@ export function Navbar() {
           </Link>
 
           <Link
-            href="/scan"
-            className={cn(
-              "px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80",
-              pathname === "/scan"
-                ? "bg-white/20 text-white font-semibold"
-                : "text-white/80 hover:text-white hover:bg-white/10"
-            )}
-          >
-            {t("nav.scan", "Scan Leaf")}
-          </Link>
-
-          <Link
             href="/history"
             className={cn(
               "px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80",
@@ -176,12 +163,16 @@ export function Navbar() {
             {t("nav.history", "History")}
           </Link>
 
-          <Link
-            href="/#photography-directives"
-            className="px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-medium text-white/80 hover:text-white hover:bg-white/10 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+          <span
+            aria-disabled="true"
+            aria-label={`${t("nav.classes", "Classes")} (${t("nav.soon", "Soon")})`}
+            className="px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-medium text-white/70 inline-flex items-center gap-1.5 cursor-default select-none"
           >
-            {t("home.photography.title", "Guidelines")}
-          </Link>
+            <span>{t("nav.classes", "Classes")}</span>
+            <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-[#fef08a]/20 text-[#fef08a] border border-[#fef08a]/40">
+              {t("nav.soon", "Soon")}
+            </span>
+          </span>
 
           {profile?.role === "admin" && (
             <Link
@@ -239,12 +230,12 @@ export function Navbar() {
             </Link>
           )}
 
-          {/* Signature Pill CTA Button (Image Reference: LET'S GO) */}
+          {/* Signature Pill CTA Button (SCAN) */}
           <Link
             href="/scan"
             className="bg-[#fef08a] hover:bg-[#fef9c3] text-[#141813] font-bold text-xs uppercase tracking-wider px-5 py-2 lg:py-2.5 rounded-full transition-all duration-150 active:scale-95 shadow-sm inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
-            <span>LET&apos;S GO</span>
+            <span>{t("nav.scanCta", "SCAN")}</span>
           </Link>
         </div>
 
@@ -254,7 +245,7 @@ export function Navbar() {
             href="/scan"
             className="bg-[#fef08a] hover:bg-[#fef9c3] text-[#141813] font-bold text-[11px] uppercase tracking-wider px-3.5 py-1.5 rounded-full transition-all active:scale-95 shadow-xs shrink-0 inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
-            <span>LET&apos;S GO</span>
+            <span>{t("nav.scanCta", "SCAN")}</span>
           </Link>
 
           <button
@@ -311,20 +302,6 @@ export function Navbar() {
             </Link>
 
             <Link
-              href="/scan"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className={cn(
-                "flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors min-h-[48px]",
-                pathname === "/scan"
-                  ? "bg-white/20 text-white font-semibold"
-                  : "text-white/85 hover:text-white hover:bg-white/10"
-              )}
-            >
-              <Camera className="h-4 w-4 text-[#fef08a] shrink-0" aria-hidden="true" />
-              <span>{t("nav.scan", "Scan Leaf")}</span>
-            </Link>
-
-            <Link
               href="/history"
               onClick={() => setIsMobileMenuOpen(false)}
               className={cn(
@@ -335,17 +312,22 @@ export function Navbar() {
               )}
             >
               <History className="h-4 w-4 text-[#fef08a] shrink-0" aria-hidden="true" />
-              <span>{t("nav.history", "Diagnostic History")}</span>
+              <span>{t("nav.history", "History")}</span>
             </Link>
 
-            <Link
-              href="/#photography-directives"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/85 hover:text-white hover:bg-white/10 transition-colors min-h-[48px]"
+            <div
+              aria-disabled="true"
+              aria-label={`${t("nav.classes", "Classes")} (${t("nav.soon", "Soon")})`}
+              className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/70 min-h-[48px] select-none cursor-default"
             >
-              <Focus className="h-4 w-4 text-[#fef08a] shrink-0" aria-hidden="true" />
-              <span>{t("home.photography.title", "Guidelines")}</span>
-            </Link>
+              <div className="flex items-center gap-3">
+                <BookOpen className="h-4 w-4 text-[#fef08a] shrink-0" aria-hidden="true" />
+                <span>{t("nav.classes", "Classes")}</span>
+              </div>
+              <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-[#fef08a]/20 text-[#fef08a] border border-[#fef08a]/40">
+                {t("nav.soon", "Soon")}
+              </span>
+            </div>
 
             {profile?.role === "admin" && (
               <Link

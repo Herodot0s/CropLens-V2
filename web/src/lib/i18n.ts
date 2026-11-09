@@ -202,6 +202,9 @@ export const en = {
   "nav.login": "Sign In",
   "nav.logout": "Sign Out",
   "nav.tagline": "QCU Urban Farming Diagnostic",
+  "nav.classes": "Classes",
+  "nav.soon": "Soon",
+  "nav.scanCta": "SCAN",
 
   // Crop species
   "crop.auto": "Auto-Detect",
@@ -610,6 +613,7 @@ export const en = {
   "dock.home": "Home",
   "dock.scan": "Scan",
   "dock.history": "History",
+  "dock.classes": "Classes",
   "dock.guide": "Guide",
   "dock.guidelines": "Guidelines",
   "dock.desktopWorkstation": "Desktop Workstation",

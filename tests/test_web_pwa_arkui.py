@@ -490,6 +490,7 @@ class TestI18nKeyParityContract:
 
         mandatory_en_shell_keys = [
             "nav.home", "nav.scan", "nav.history", "nav.admin", "nav.login", "nav.logout", "nav.tagline",
+            "nav.classes", "nav.soon", "nav.scanCta",
             "scan.title", "scan.subtitle", "scan.cameraInstruction", "scan.frameLeaf", "scan.avoidFruit",
             "scan.lighting", "scan.shutter", "scan.upload",
             "guidelines.title", "guidelines.centering", "guidelines.lighting", "guidelines.distance", "guidelines.singleLeaf",
@@ -1381,6 +1382,7 @@ class TestDualModeSplitPlaneAndSunlightModeContract:
         required_en_keys = [
             "dock.shutter",
             "dock.scan",
+            "dock.classes",
             "dock.history",
             "dock.guidelines",
             "dock.desktopWorkstation",
@@ -1837,14 +1839,56 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert "/scan?trigger=camera" in code
         assert "h-14 w-14" in code
 
-    def test_desktop_floating_navbar_hidden_or_streamlined_on_mobile(self):
-        """Verifies floating pill navbar is hidden on mobile screens (hidden md:flex or similar mobile suppression)."""
+    def test_floating_navbar_visible_on_mobile_and_desktop(self):
+        """Verifies top floating pill navbar is visible across mobile and desktop viewports with brand wordmark and menu toggle."""
         navbar_path = COMPONENTS_DIR / "navbar.tsx"
         assert navbar_path.exists(), "web/src/components/navbar.tsx missing"
         code = navbar_path.read_text(encoding="utf-8")
 
-        # Navbar container or header must be hidden on mobile (<md)
-        assert "hidden md:flex" in code
+        # Header wrapper must be visible across mobile viewports (<header className="flex sticky ...)
+        assert '<header className="flex sticky top-0' in code
+        assert '<header className="hidden md:flex' not in code
+        assert "CropLensWordmark" in code
+
+        # Mobile menu toggle button and accessible controls
+        assert 'aria-controls="mobile-nav-menu"' in code
+        assert "Menu" in code
+        assert "X" in code
+
+    def test_navbar_cta_scan_button_contract(self):
+        """Verifies desktop and mobile CTAs display SCAN instead of LET'S GO."""
+        navbar_path = COMPONENTS_DIR / "navbar.tsx"
+        code = navbar_path.read_text(encoding="utf-8")
+
+        # Legacy LET'S GO copy must be completely removed
+        assert "LET'S GO" not in code
+        assert "LET&apos;S GO" not in code
+
+        # SCAN CTA copy must be present and route to /scan
+        assert 'nav.scanCta' in code or 'SCAN' in code
+        assert 'href="/scan"' in code
+
+    def test_navbar_navigation_content_and_classes_soon_contract(self):
+        """Verifies navbar renders Home, History, Classes (Soon), conditional Admin, and excludes redundant/oversized links."""
+        navbar_path = COMPONENTS_DIR / "navbar.tsx"
+        code = navbar_path.read_text(encoding="utf-8")
+
+        # Redundant Scan Leaf link and overlong Photography Directives link must be removed
+        assert '"nav.scan"' not in code
+        assert 'home.photography.title' not in code
+        assert 'photography-directives' not in code
+
+        # Core navigation items: Home, History, Classes (Soon)
+        assert 'nav.home' in code
+        assert 'nav.history' in code
+        assert 'nav.classes' in code
+        assert 'nav.soon' in code
+        assert 'aria-disabled="true"' in code
+        assert 'BookOpen' in code
+
+        # Conditional Admin link preserved
+        assert 'profile?.role === "admin"' in code
+        assert 'href="/admin"' in code
 
     def test_camera_first_mobile_fold_ordering(self):
         """Verifies unified dropzone is the prominent intake component in the mobile fold hierarchy."""
