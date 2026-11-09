@@ -89,7 +89,7 @@ export function DiagnosisWorkstation({
               Primary Diagnosis
             </span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-on-primary tracking-tight font-sans">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-on-primary tracking-tight font-serif">
             {primaryFindings ? primaryFindings.conditionTitle : result.condition}
           </h2>
           {primaryFindings?.scientificName && (

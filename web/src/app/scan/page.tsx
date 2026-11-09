@@ -31,6 +31,12 @@ import {
 export type { CropChoice };
 export type DiagnosisResult = DiagnosisResultData;
 
+const WORKSTATION_JUMP_LINKS = [
+  { href: "#foliar-triage", label: "Primary Diagnosis" },
+  { href: "#differential-diagnosis", label: "Differential" },
+  { href: "#ipm-remediation", label: "IPM Remediation" },
+] as const;
+
 export default function ScanPage() {
   const { t } = useLanguage();
   const [selectedCrop, setSelectedCrop] = useState<CropChoice>("auto");
@@ -302,12 +308,13 @@ export default function ScanPage() {
         <header className="mb-8 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-ink/70">
+              <Camera className="h-3.5 w-3.5 text-ink/60 shrink-0" />
               <span className="font-mono text-xs uppercase tracking-wider text-ink/60 font-semibold">
                 QCU Urban Agriculture &bull; Foliar Diagnostic Workstation
               </span>
             </div>
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs text-[11px] font-mono border border-hairline bg-canvas text-ink/80 shadow-none">
-              <span className={cn("h-1.5 w-1.5 rounded-full", result ? "bg-[#15803d]" : "bg-accent-gold")} />
+              <span className={cn("h-1.5 w-1.5 rounded-full", result ? "bg-[#2a2e2a]" : "bg-accent-gold")} />
               <span>{result ? "Inspection Complete" : "DINOv3 Engine Ready"}</span>
             </span>
           </div>
@@ -382,36 +389,19 @@ export default function ScanPage() {
                     <span className="text-xs font-mono font-bold uppercase tracking-wider text-ink/60 px-1">
                       Jump to:
                     </span>
-                    <a
-                      href="#foliar-triage"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        document.getElementById("foliar-triage")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint text-xs font-medium text-ink transition-colors field-touch-target min-h-[36px]"
-                    >
-                      Primary Diagnosis
-                    </a>
-                    <a
-                      href="#differential-diagnosis"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        document.getElementById("differential-diagnosis")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint text-xs font-medium text-ink transition-colors field-touch-target min-h-[36px]"
-                    >
-                      Differential
-                    </a>
-                    <a
-                      href="#ipm-remediation"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        document.getElementById("ipm-remediation")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint text-xs font-medium text-ink transition-colors field-touch-target min-h-[36px]"
-                    >
-                      IPM Remediation
-                    </a>
+                    {WORKSTATION_JUMP_LINKS.map((link) => (
+                      <a
+                        key={link.href}
+                        href={link.href}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          document.getElementById(link.href.slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint text-xs font-medium text-ink transition-colors field-touch-target min-h-[48px]"
+                      >
+                        {link.label}
+                      </a>
+                    ))}
                   </div>
                   <Button
                     type="button"

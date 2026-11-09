@@ -218,15 +218,14 @@ export function ViewfinderConsole({
 
         {/* Inline 3-Pill Foliar Framing Reminder */}
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <span className="inline-flex items-center px-2 py-0.5 rounded-xs bg-canvas-warm border border-hairline text-[11px] font-mono text-ink">
-            1 Single Leaf
-          </span>
-          <span className="inline-flex items-center px-2 py-0.5 rounded-xs bg-canvas-warm border border-hairline text-[11px] font-mono text-ink">
-            Natural Daylight
-          </span>
-          <span className="inline-flex items-center px-2 py-0.5 rounded-xs bg-canvas-warm border border-hairline text-[11px] font-mono text-ink">
-            Fill 70–80% Frame
-          </span>
+          {["1 Single Leaf", "Natural Daylight", "Fill 70–80% Frame"].map((rule) => (
+            <span
+              key={rule}
+              className="inline-flex items-center px-2 py-0.5 rounded-xs bg-canvas-warm border border-hairline text-[11px] font-mono text-ink"
+            >
+              {rule}
+            </span>
+          ))}
         </div>
       </CardHeader>
 

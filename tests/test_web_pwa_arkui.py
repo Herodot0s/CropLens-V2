@@ -2288,6 +2288,9 @@ class TestScanPageUxUiRedesignAndSubnavRemovalContract:
         assert "bg-accent-gold" in header_section and ("w-10" in header_section or "h-1" in header_section), (
             "Editorial header must render 40x4px bg-accent-gold rule"
         )
+        assert "#15803d" not in scan_code, (
+            "scan/page.tsx must not use #15803d (strictly reserved for masthead wordmark)"
+        )
 
         # 3. Dynamic width constraint (max-w-4xl pre-scan, max-w-6xl / lg:max-w-7xl post-scan)
         assert "max-w-4xl" in scan_code, "Pre-scan container must be constrained to max-w-4xl"
@@ -2312,8 +2315,11 @@ class TestScanPageUxUiRedesignAndSubnavRemovalContract:
         assert "#differential-diagnosis" in scan_code, "Expected #differential-diagnosis anchor jump in workstation action bar"
         assert "#ipm-remediation" in scan_code, "Expected #ipm-remediation anchor jump in workstation action bar"
 
-        # 3. Immediate reset trigger in workstation bar
+        # 3. Immediate reset trigger and jump pills in workstation bar maintain 48px touch targets
         assert "min-h-[48px]" in scan_code, "Touch targets must maintain min-h-[48px]"
+        assert "min-h-[36px]" not in scan_code, (
+            "workstation-action-bar must not use substandard min-h-[36px] touch targets (violates 48px rule)"
+        )
 
         # 4. Sticky specimen offset lg:top-24 (and not lg:top-36)
         assert "lg:top-24" in scan_code, "Expected lg:top-24 sticky offset for specimen preview"
@@ -2330,6 +2336,9 @@ class TestScanPageUxUiRedesignAndSubnavRemovalContract:
         assert "bg-[#2a2e2a]" in diag_code, "DiagnosisWorkstation must use Action Charcoal bg-[#2a2e2a]"
         assert "bg-primary" not in diag_code, "DiagnosisWorkstation must not use bright green bg-primary"
         assert "shadow-none" in diag_code
+        assert "font-serif" in diag_code, (
+            "DiagnosisWorkstation primary condition heading must use Georgia font-serif"
+        )
 
         # demo-session-banner in scan/page.tsx uses Action Charcoal
         scan_code = (APP_DIR / "scan" / "page.tsx").read_text(encoding="utf-8")
