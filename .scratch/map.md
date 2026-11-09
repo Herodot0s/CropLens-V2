@@ -40,6 +40,7 @@ Deployable, field-grade CropLens V2 diagnostic system:
 - [Field-Ready Diagnostic Intake Card, Visual Scannability, and Mobile Ergonomics Overhaul](field-ready-diagnostic-intake-card-visua/spec.md): Clutter-free single-diagnosis workstation and vernacular localization.
 - [Workspace Cleanup, Directory Reorganization, and Domain Map Synchronization](workspace-cleanup-and-directory-organization/spec.md): Cleaned-up workspace layout, consolidated academic docs/diagrams, reports/ directory, and ADR/persona synchronization.
 - [Navbar Mobile & Desktop UI Overhaul, SCAN CTA, and Classes (Soon) Library Navigation](navbar-mobile-desktop-ui-and-classes-soon/spec.md): Streamlined `Home`, `History`, `Classes (Soon)` navigation, `SCAN` CTA button, restored mobile pill header, and opaque mobile bottom dock.
+- [Scan Page UX/UI Redesign, Sub-Navigation Removal, and Redwood Botanical Typography & Surface Alignment](scan-page-ux-ui-redesign-and-subnav-removal/spec.md): Removal of the sticky dark diagnostic sub-navigation bar beneath the navbar, warm neutral ladder surface hierarchy (`bg-canvas-soft`), Georgia serif editorial headers, Linnaean taxonomic crop selector subtitles, and Action Charcoal (`#2a2e2a`) visual alignment across `/scan`.
 
 ## Not yet specified
 *(None - the design tree frontier is completely resolved and ready for formal specification.)*
