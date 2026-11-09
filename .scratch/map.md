@@ -39,6 +39,7 @@ Deployable, field-grade CropLens V2 diagnostic system:
 - [CropLens Redwood Botanical System App Redesign](redwood-redesign/map.md): Redwood Botanical design tokens, warm neutral ladders, and Ark UI headless component architecture.
 - [Field-Ready Diagnostic Intake Card, Visual Scannability, and Mobile Ergonomics Overhaul](field-ready-diagnostic-intake-card-visua/spec.md): Clutter-free single-diagnosis workstation and vernacular localization.
 - [Workspace Cleanup, Directory Reorganization, and Domain Map Synchronization](workspace-cleanup-and-directory-organization/spec.md): Cleaned-up workspace layout, consolidated academic docs/diagrams, reports/ directory, and ADR/persona synchronization.
+- [Navbar Mobile & Desktop UI Overhaul, SCAN CTA, and Classes (Soon) Library Navigation](navbar-mobile-desktop-ui-and-classes-soon/spec.md): Streamlined `Home`, `History`, `Classes (Soon)` navigation, `SCAN` CTA button, restored mobile pill header, and opaque mobile bottom dock.
 
 ## Not yet specified
 *(None - the design tree frontier is completely resolved and ready for formal specification.)*
