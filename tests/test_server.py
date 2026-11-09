@@ -371,3 +371,361 @@ def test_server_hierarchical_crop_gating_multipart_form(client):
     )
     assert r_auto.status_code == 200
     assert r_auto.json()["crop"] in ("Eggplant", "Okra", "Tomato")
+
+
+# ============================================================================
+# Ticket 04: Seam 1 FastAPI /api/predict Specimen Advisory Tests
+# ============================================================================
+
+def test_server_thresholds_env_configuration(monkeypatch):
+    """
+    Ticket 04: create_app reads CASCADE_CONFIDENCE_THRESHOLD / CASCADE_THRESHOLD
+    and CASCADE_MARGIN_THRESHOLD from environment.
+    """
+    monkeypatch.setenv("CASCADE_CONFIDENCE_THRESHOLD", "0.88")
+    monkeypatch.setenv("CASCADE_MARGIN_THRESHOLD", "0.22")
+    app = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        device="cpu",
+    )
+    assert app.state.engine.cascade_threshold == 0.88
+    assert app.state.engine.margin_threshold == 0.22
+
+
+def test_server_confidence_and_margin_gates_independent_escalation():
+    """
+    Ticket 04: Confidence gate and margin gate independently escalate;
+    neither fires when both gates are satisfied.
+    """
+    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
+
+    # 1. Both satisfied: confidence ~0.84 >= 0.75, margin ~0.74 >= 0.15 -> bypasses verifier
+    mock_1 = MockVisionVerifier()
+    app_1 = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        verifier=mock_1,
+        cascade_threshold=0.75,
+        margin_threshold=0.15,
+        device="cpu",
+    )
+    c1 = TestClient(app_1)
+    r1 = c1.post("/api/predict", files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")})
+    assert r1.status_code == 200
+    assert mock_1.call_count == 0
+    assert r1.json()["verifier_used"] is False
+
+    # 2. Confidence gate fires: confidence ~0.84 < 0.95 (margin ~0.74 >= 0.15) -> escalates
+    mock_2 = MockVisionVerifier(mode="agreement", confidence=0.95)
+    app_2 = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        verifier=mock_2,
+        cascade_threshold=0.95,
+        margin_threshold=0.15,
+        device="cpu",
+    )
+    c2 = TestClient(app_2)
+    r2 = c2.post("/api/predict", files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")})
+    assert r2.status_code == 200
+    assert mock_2.call_count == 1
+    assert r2.json()["verifier_used"] is True
+
+    # 3. Margin gate fires: confidence ~0.84 >= 0.70, but margin ~0.74 < 0.90 -> escalates
+    mock_3 = MockVisionVerifier(mode="agreement", confidence=0.95)
+    app_3 = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        verifier=mock_3,
+        cascade_threshold=0.70,
+        margin_threshold=0.90,
+        device="cpu",
+    )
+    c3 = TestClient(app_3)
+    r3 = c3.post("/api/predict", files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")})
+    assert r3.status_code == 200
+    assert mock_3.call_count == 1
+    assert r3.json()["verifier_used"] is True
+
+
+def test_server_confident_with_generate_advisory_true():
+    """
+    Ticket 04: Confident scan + generate_advisory=True:
+    verifier is NOT called, diagnosis unchanged, advisory_source is 'pending',
+    standard_advisory is present, specimen_advisory is None.
+    Tests both query param and multipart form-data.
+    """
+    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
+    mock_verifier = MockVisionVerifier()
+    app = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        verifier=mock_verifier,
+        cascade_threshold=0.75,
+        margin_threshold=0.15,
+        device="cpu",
+    )
+    client = TestClient(app)
+
+    # 1. Via query param: ?generate_advisory=true
+    r_query = client.post(
+        "/api/predict?generate_advisory=true",
+        files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")},
+    )
+    assert r_query.status_code == 200
+    d_query = r_query.json()
+    assert mock_verifier.call_count == 0
+    assert d_query["verifier_used"] is False
+    assert d_query["advisory_source"] == "pending"
+    assert d_query["standard_advisory"] is not None
+    assert d_query["specimen_advisory"] is None
+    assert d_query["verifier_dissent"] is None
+    assert d_query["validator_removed_count"] == 0
+
+    # 2. Via form field: data={"generate_advisory": "true"}
+    r_form = client.post(
+        "/api/predict",
+        files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")},
+        data={"generate_advisory": "true"},
+    )
+    assert r_form.status_code == 200
+    d_form = r_form.json()
+    assert mock_verifier.call_count == 0
+    assert d_form["advisory_source"] == "pending"
+    assert d_form["standard_advisory"] is not None
+    assert d_form["specimen_advisory"] is None
+
+
+def test_server_confident_with_generate_advisory_false():
+    """
+    Ticket 04: Confident scan + generate_advisory=False (default/guest):
+    verifier not called, advisory_source is 'standard', specimen_advisory is None.
+    """
+    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
+    mock_verifier = MockVisionVerifier()
+    app = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        verifier=mock_verifier,
+        cascade_threshold=0.75,
+        margin_threshold=0.15,
+        device="cpu",
+    )
+    client = TestClient(app)
+
+    response = client.post(
+        "/api/predict",
+        files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")},
+        data={"generate_advisory": "false"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert mock_verifier.call_count == 0
+    assert data["advisory_source"] == "standard"
+    assert data["standard_advisory"] is not None
+    assert data["specimen_advisory"] is None
+
+
+def test_server_borderline_with_generate_advisory_true_correction():
+    """
+    Ticket 04: Borderline + generate_advisory=True:
+    Unified override-allowed call; verifier correction replaces diagnosis,
+    advisory_source is 'specimen', specimen_advisory and standard_advisory present.
+    """
+    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
+    mock_verifier = MockVisionVerifier(
+        mode="correction",
+        correction_crop="Tomato",
+        correction_condition="Septoria Leaf Spot",
+        confidence=0.94,
+    )
+    app = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        verifier=mock_verifier,
+        cascade_threshold=0.999,  # Force escalation
+        device="cpu",
+    )
+    client = TestClient(app)
+
+    response = client.post(
+        "/api/predict",
+        files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")},
+        data={"generate_advisory": "true"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert mock_verifier.call_count == 1
+    assert data["verifier_used"] is True
+    assert data["crop"] == "Tomato"
+    assert data["condition"] == "Septoria Leaf Spot"
+    assert data["advisory_source"] == "specimen"
+    assert data["specimen_advisory"] is not None
+    assert "foliar_severity_pct" in data["specimen_advisory"]
+    assert "en" in data["specimen_advisory"]
+    assert "fil" in data["specimen_advisory"]
+    assert data["standard_advisory"] is not None
+    assert data["standard_advisory"]["condition"] == "Septoria Leaf Spot"
+    assert len(data["top_diagnoses"]) > 0
+
+
+def test_server_borderline_with_non_allowlisted_chemical_and_dose():
+    """
+    Ticket 04: Verifier returning unlisted chemicals and dose rates has them sanitized,
+    and validator_removed_count is reported in the response.
+    """
+    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
+    mock_verifier = MockVisionVerifier(
+        mode="non_allowlisted_chemical_and_dose",
+        confidence=0.91,
+    )
+    app = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        verifier=mock_verifier,
+        cascade_threshold=0.999,  # Force escalation
+        device="cpu",
+    )
+    client = TestClient(app)
+
+    response = client.post(
+        "/api/predict",
+        files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")},
+        data={"generate_advisory": "true"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["advisory_source"] == "specimen"
+    assert data["specimen_advisory"] is not None
+    assert data["validator_removed_count"] > 0
+
+
+def test_server_borderline_pinned_crop_enforced_against_disagreement():
+    """
+    Ticket 04: Hierarchical Crop Gating:
+    Pinned crop='Tomato' is enforced even if verifier suggests 'Eggplant'.
+    """
+    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
+    mock_verifier = MockVisionVerifier(
+        mode="correction",
+        correction_crop="Eggplant",
+        correction_condition="Phomopsis Blight",
+        confidence=0.95,
+    )
+    app = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        verifier=mock_verifier,
+        cascade_threshold=0.999,  # Force escalation
+        device="cpu",
+    )
+    client = TestClient(app)
+
+    response = client.post(
+        "/api/predict",
+        files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")},
+        data={"crop": "Tomato", "generate_advisory": "true"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["crop"] == "Tomato"
+    assert data["crop"] != "Eggplant"
+
+
+def test_server_borderline_guest_generate_advisory_false():
+    """
+    Ticket 04: Borderline scan + generate_advisory=False (guest):
+    verifier is still used for diagnosis, but specimen_advisory is None,
+    advisory_source is 'standard'.
+    """
+    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
+    mock_verifier = MockVisionVerifier(mode="agreement", confidence=0.93)
+    app = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        verifier=mock_verifier,
+        cascade_threshold=0.999,  # Force escalation
+        device="cpu",
+    )
+    client = TestClient(app)
+
+    response = client.post(
+        "/api/predict",
+        files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")},
+        data={"generate_advisory": "false"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert mock_verifier.call_count == 1
+    assert data["verifier_used"] is True
+    assert data["advisory_source"] == "standard"
+    assert data["specimen_advisory"] is None
+    assert data["standard_advisory"] is not None
+
+
+def test_server_borderline_verifier_failure_fallback():
+    """
+    Ticket 04: Timeout, error, or schema-invalid verifier response falls back
+    to local diagnosis with advisory_source 'standard' and specimen_advisory None.
+    """
+    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
+
+    for mode in ("timeout", "error", "schema_invalid"):
+        mock_verifier = MockVisionVerifier(mode=mode)
+        app = create_app(
+            artifact_path="croplens_dinov3_vitb16_512.pt",
+            advisories_path="advisories.json",
+            verifier=mock_verifier,
+            cascade_threshold=0.999,  # Force escalation
+            device="cpu",
+        )
+        client = TestClient(app)
+
+        response = client.post(
+            "/api/predict",
+            files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")},
+            data={"generate_advisory": "true"},
+        )
+        assert response.status_code == 200
+        data = response.json()
+        assert data["verifier_used"] is False
+        assert data["advisory_source"] == "standard"
+        assert data["specimen_advisory"] is None
+        assert data["standard_advisory"] is not None
+
+
+def test_server_ood_with_generate_advisory():
+    """
+    Ticket 04: OOD scan with generate_advisory=True:
+    advisory_source is 'none', standard_advisory is None, specimen_advisory is None,
+    verifier is never invoked.
+    """
+    mock_verifier = MockVisionVerifier()
+    app = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        ood_threshold=0.999,  # Force OOD
+        verifier=mock_verifier,
+        device="cpu",
+    )
+    client = TestClient(app)
+
+    dark_img = Image.new("RGB", (768, 576), color=(0, 0, 0))
+    buf = io.BytesIO()
+    dark_img.save(buf, format="JPEG", quality=85)
+
+    response = client.post(
+        "/api/predict",
+        files={"file": ("dark.jpg", buf.getvalue(), "image/jpeg")},
+        data={"generate_advisory": "true"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["is_ood"] is True
+    assert mock_verifier.call_count == 0
+    assert data["advisory_source"] == "none"
+    assert data["standard_advisory"] is None
+    assert data["specimen_advisory"] is None
+    assert data["verifier_dissent"] is None
+    assert data["validator_removed_count"] == 0

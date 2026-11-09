@@ -477,3 +477,368 @@ def test_automatic_crop_gating_and_verifier_candidate_filtering(mock_artifact):
     assert len(mock_verifier.last_candidates) > 0
     for cand in mock_verifier.last_candidates:
         assert cand["crop"] == result_auto["crop"]
+
+
+# ============================================================================
+# Ticket 04: Confidence-Gated Cascade Margin Gate & Specimen Advisory Tests
+# ============================================================================
+
+def test_cascade_thresholds_configuration_and_env(mock_artifact, monkeypatch):
+    """
+    Ticket 04: FoliarDiagnosticEngine accepts cascade_threshold and margin_threshold,
+    falling back to CASCADE_CONFIDENCE_THRESHOLD / CASCADE_MARGIN_THRESHOLD env vars,
+    or default 0.75 and 0.15.
+    """
+    # 1. Defaults
+    engine_default = FoliarDiagnosticEngine(
+        artifact_path=str(mock_artifact),
+        advisories_path="advisories.json",
+        device="cpu",
+    )
+    assert engine_default.cascade_threshold == 0.75
+    assert engine_default.margin_threshold == 0.15
+
+    # 2. Constructor overrides
+    engine_custom = FoliarDiagnosticEngine(
+        artifact_path=str(mock_artifact),
+        advisories_path="advisories.json",
+        cascade_threshold=0.85,
+        margin_threshold=0.25,
+        device="cpu",
+    )
+    assert engine_custom.cascade_threshold == 0.85
+    assert engine_custom.margin_threshold == 0.25
+
+    # 3. Environment variables
+    monkeypatch.setenv("CASCADE_CONFIDENCE_THRESHOLD", "0.65")
+    monkeypatch.setenv("CASCADE_MARGIN_THRESHOLD", "0.10")
+    engine_env = FoliarDiagnosticEngine(
+        artifact_path=str(mock_artifact),
+        advisories_path="advisories.json",
+        device="cpu",
+    )
+    assert engine_env.cascade_threshold == 0.65
+    assert engine_env.margin_threshold == 0.10
+
+
+def test_cascade_confidence_gate_triggers_escalation(mock_artifact):
+    """
+    Ticket 04: When confidence < cascade_threshold, escalation triggers even if margin is large.
+    """
+    mock_verifier = MockVisionVerifier(mode="agreement", confidence=0.90)
+    # mock_artifact produces confidence ~0.36
+    engine = FoliarDiagnosticEngine(
+        artifact_path=str(mock_artifact),
+        advisories_path="advisories.json",
+        ood_threshold=-1.0,
+        verifier=mock_verifier,
+        cascade_threshold=0.75,
+        margin_threshold=0.01,  # very low margin threshold so margin condition is satisfied
+        device="cpu",
+    )
+    test_img = Image.new("RGB", (512, 512), color=(34, 139, 34))
+    result = engine.diagnose(test_img)
+
+    assert result["confidence"] < 0.75 or result["verifier_used"] is True
+    assert mock_verifier.call_count == 1
+    assert result["verifier_used"] is True
+
+
+def test_cascade_margin_gate_triggers_escalation(mock_artifact):
+    """
+    Ticket 04: When confidence >= cascade_threshold, but top2_margin < margin_threshold,
+    escalation triggers.
+    """
+    mock_verifier = MockVisionVerifier(mode="agreement", confidence=0.90)
+    # mock_artifact with logit_scale=48 gives confidence around 0.36;
+    # set cascade_threshold low (0.30) so confidence >= 0.30,
+    # but margin_threshold high (0.50) so top2_margin < 0.50 triggers escalation.
+    engine = FoliarDiagnosticEngine(
+        artifact_path=str(mock_artifact),
+        advisories_path="advisories.json",
+        ood_threshold=-1.0,
+        verifier=mock_verifier,
+        cascade_threshold=0.30,
+        margin_threshold=0.50,
+        device="cpu",
+    )
+    test_img = Image.new("RGB", (512, 512), color=(34, 139, 34))
+    result = engine.diagnose(test_img)
+
+    assert mock_verifier.call_count == 1
+    assert result["verifier_used"] is True
+
+
+def test_cascade_both_gates_satisfied_bypasses_escalation(mock_artifact):
+    """
+    Ticket 04: When confidence >= cascade_threshold AND top2_margin >= margin_threshold,
+    local diagnosis is final and verifier is bypassed.
+    """
+    mock_verifier = MockVisionVerifier()
+    # High logit_scale drives top-1 confidence ~ 0.999 and margin ~ 0.999
+    engine = FoliarDiagnosticEngine(
+        artifact_path=str(mock_artifact),
+        advisories_path="advisories.json",
+        ood_threshold=-1.0,
+        verifier=mock_verifier,
+        cascade_threshold=0.75,
+        margin_threshold=0.15,
+        logit_scale=3000.0,
+        device="cpu",
+    )
+    test_img = Image.new("RGB", (512, 512), color=(34, 139, 34))
+    result = engine.diagnose(test_img)
+
+    assert result["confidence"] >= 0.75
+    assert mock_verifier.call_count == 0
+    assert result["verifier_used"] is False
+    assert result["verification_status"] == "local_resolved"
+
+
+def test_confident_with_generate_advisory_returns_pending(mock_artifact):
+    """
+    Ticket 04: When confident (confidence >= threshold AND margin >= margin_threshold),
+    verifier is never invoked. If generate_advisory=True, advisory_source is 'pending',
+    standard_advisory is populated, and specimen_advisory is None.
+    """
+    mock_verifier = MockVisionVerifier()
+    engine = FoliarDiagnosticEngine(
+        artifact_path=str(mock_artifact),
+        advisories_path="advisories.json",
+        ood_threshold=-1.0,
+        verifier=mock_verifier,
+        cascade_threshold=0.75,
+        margin_threshold=0.15,
+        logit_scale=3000.0,
+        device="cpu",
+    )
+    test_img = Image.new("RGB", (512, 512), color=(34, 139, 34))
+    result = engine.diagnose(test_img, generate_advisory=True)
+
+    assert mock_verifier.call_count == 0
+    assert result["verifier_used"] is False
+    assert result["verification_status"] == "local_resolved"
+    assert result["advisory_source"] == "pending"
+    assert result["standard_advisory"] is not None
+    assert "en" in result["standard_advisory"]
+    assert "fil" in result["standard_advisory"]
+    assert result["specimen_advisory"] is None
+    assert result["verifier_dissent"] is None
+    assert result["validator_removed_count"] == 0
+
+
+def test_confident_without_generate_advisory_returns_standard(mock_artifact):
+    """
+    Ticket 04: When confident and generate_advisory=False (default/guest),
+    verifier is not invoked and advisory_source is 'standard'.
+    """
+    mock_verifier = MockVisionVerifier()
+    engine = FoliarDiagnosticEngine(
+        artifact_path=str(mock_artifact),
+        advisories_path="advisories.json",
+        ood_threshold=-1.0,
+        verifier=mock_verifier,
+        cascade_threshold=0.75,
+        margin_threshold=0.15,
+        logit_scale=3000.0,
+        device="cpu",
+    )
+    test_img = Image.new("RGB", (512, 512), color=(34, 139, 34))
+    result = engine.diagnose(test_img, generate_advisory=False)
+
+    assert mock_verifier.call_count == 0
+    assert result["verifier_used"] is False
+    assert result["verification_status"] == "local_resolved"
+    assert result["advisory_source"] == "standard"
+    assert result["standard_advisory"] is not None
+    assert result["specimen_advisory"] is None
+
+
+def test_borderline_without_generate_advisory_returns_standard_guest(mock_artifact):
+    """
+    Ticket 04: When borderline and generate_advisory=False (guest),
+    verifier is used for diagnosis, but specimen_advisory is NOT generated.
+    advisory_source is 'standard'.
+    """
+    mock_verifier = MockVisionVerifier(mode="agreement", confidence=0.92)
+    engine = FoliarDiagnosticEngine(
+        artifact_path=str(mock_artifact),
+        advisories_path="advisories.json",
+        ood_threshold=-1.0,
+        verifier=mock_verifier,
+        cascade_threshold=0.75,
+        margin_threshold=0.15,
+        device="cpu",
+    )
+    test_img = Image.new("RGB", (512, 512), color=(34, 139, 34))
+    result = engine.diagnose(test_img, generate_advisory=False)
+
+    assert mock_verifier.call_count == 1
+    assert result["verifier_used"] is True
+    assert result["verification_status"] == "cloud_verified"
+    assert result["advisory_source"] == "standard"
+    assert result["standard_advisory"] is not None
+    assert result["specimen_advisory"] is None
+    assert mock_verifier.last_generate_advisory is False
+
+
+def test_borderline_with_generate_advisory_returns_validated_specimen(mock_artifact):
+    """
+    Ticket 04: When borderline and generate_advisory=True:
+    - calls assess with allow_override=True and generate_advisory=True
+    - verifier correction replaces diagnosis
+    - specimen_advisory is validated and returned
+    - advisory_source is 'specimen'
+    - standard_advisory is also present
+    """
+    mock_verifier = MockVisionVerifier(
+        mode="correction",
+        correction_crop="Tomato",
+        correction_condition="Septoria Leaf Spot",
+        confidence=0.94,
+    )
+    engine = FoliarDiagnosticEngine(
+        artifact_path=str(mock_artifact),
+        advisories_path="advisories.json",
+        ood_threshold=-1.0,
+        verifier=mock_verifier,
+        cascade_threshold=0.75,
+        margin_threshold=0.15,
+        device="cpu",
+    )
+    test_img = Image.new("RGB", (512, 512), color=(34, 139, 34))
+    result = engine.diagnose(test_img, generate_advisory=True)
+
+    assert mock_verifier.call_count == 1
+    assert mock_verifier.last_generate_advisory is True
+    assert mock_verifier.last_allow_override is True
+    assert result["verifier_used"] is True
+    assert result["verification_status"] == "cloud_verified"
+    assert result["crop"] == "Tomato"
+    assert result["condition"] == "Septoria Leaf Spot"
+    assert result["advisory_source"] == "specimen"
+    assert result["specimen_advisory"] is not None
+    assert "foliar_severity_pct" in result["specimen_advisory"]
+    assert "en" in result["specimen_advisory"]
+    assert "fil" in result["specimen_advisory"]
+    assert result["standard_advisory"] is not None
+    assert result["standard_advisory"]["crop"] == "Tomato"
+    assert result["standard_advisory"]["condition"] == "Septoria Leaf Spot"
+
+
+def test_borderline_with_non_allowlisted_chemical_and_dose(mock_artifact):
+    """
+    Ticket 04: Verifier producing non-allowlisted chemicals and dose rates
+    has them sanitized, with validator_removed_count > 0.
+    """
+    mock_verifier = MockVisionVerifier(
+        mode="non_allowlisted_chemical_and_dose",
+        confidence=0.91,
+    )
+    engine = FoliarDiagnosticEngine(
+        artifact_path=str(mock_artifact),
+        advisories_path="advisories.json",
+        ood_threshold=-1.0,
+        verifier=mock_verifier,
+        cascade_threshold=0.75,
+        margin_threshold=0.15,
+        device="cpu",
+    )
+    test_img = Image.new("RGB", (512, 512), color=(34, 139, 34))
+    result = engine.diagnose(test_img, generate_advisory=True)
+
+    assert result["advisory_source"] == "specimen"
+    assert result["specimen_advisory"] is not None
+    assert result["validator_removed_count"] > 0
+
+
+def test_borderline_pinned_crop_enforced_against_verifier_disagreement(mock_artifact):
+    """
+    Ticket 04: Hierarchical Crop Gating:
+    If crop is pinned (e.g. crop_context='Tomato'), and verifier suggests 'Eggplant',
+    engine MUST enforce verified_crop = 'Tomato'!
+    Also condition must belong to Tomato.
+    """
+    mock_verifier = MockVisionVerifier(
+        mode="correction",
+        correction_crop="Eggplant",
+        correction_condition="Phomopsis Blight",
+        confidence=0.95,
+    )
+    engine = FoliarDiagnosticEngine(
+        artifact_path=str(mock_artifact),
+        advisories_path="advisories.json",
+        ood_threshold=-1.0,
+        verifier=mock_verifier,
+        cascade_threshold=0.75,
+        margin_threshold=0.15,
+        device="cpu",
+    )
+    test_img = Image.new("RGB", (512, 512), color=(34, 139, 34))
+    result = engine.diagnose(test_img, crop_context="Tomato", generate_advisory=True)
+
+    assert result["crop"] == "Tomato"
+    assert result["crop"] != "Eggplant"
+    # Ensure condition belongs to Tomato
+    tomato_conditions = {
+        adv["condition"]
+        for adv in engine.classes_advisories.values()
+        if adv.get("crop") == "Tomato"
+    }
+    assert result["condition"] in tomato_conditions
+
+
+def test_borderline_verifier_failure_falls_back_to_standard(mock_artifact):
+    """
+    Ticket 04: When verifier returns error/timeout/schema_invalid:
+    - verification_status reflects fallback
+    - verifier_used is False
+    - local diagnosis is returned
+    - advisory_source is 'standard'
+    - specimen_advisory is None
+    - standard_advisory is populated
+    """
+    for mode in ("timeout", "error", "schema_invalid"):
+        mock_verifier = MockVisionVerifier(mode=mode)
+        engine = FoliarDiagnosticEngine(
+            artifact_path=str(mock_artifact),
+            advisories_path="advisories.json",
+            ood_threshold=-1.0,
+            verifier=mock_verifier,
+            cascade_threshold=0.75,
+            margin_threshold=0.15,
+            device="cpu",
+        )
+        test_img = Image.new("RGB", (512, 512), color=(34, 139, 34))
+        result = engine.diagnose(test_img, generate_advisory=True)
+
+        assert result["verifier_used"] is False
+        assert result["advisory_source"] == "standard"
+        assert result["specimen_advisory"] is None
+        assert result["standard_advisory"] is not None
+        assert result["validator_removed_count"] == 0
+
+
+def test_ood_with_generate_advisory_returns_none(mock_artifact):
+    """
+    Ticket 04: OOD scan with generate_advisory=True never invokes verifier,
+    returns advisory_source 'none', standard_advisory None, specimen_advisory None.
+    """
+    mock_verifier = MockVisionVerifier()
+    engine = FoliarDiagnosticEngine(
+        artifact_path=str(mock_artifact),
+        advisories_path="advisories.json",
+        ood_threshold=0.999,
+        verifier=mock_verifier,
+        device="cpu",
+    )
+    test_img = Image.new("RGB", (512, 512), color=(0, 0, 0))
+    result = engine.diagnose(test_img, generate_advisory=True)
+
+    assert result["is_ood"] is True
+    assert mock_verifier.call_count == 0
+    assert result["advisory_source"] == "none"
+    assert result["standard_advisory"] is None
+    assert result["specimen_advisory"] is None
+    assert result["verifier_dissent"] is None
+    assert result["validator_removed_count"] == 0

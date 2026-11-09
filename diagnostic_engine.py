@@ -1,11 +1,12 @@
 """
 diagnostic_engine.py - Foliar Diagnostic Runtime with 3-View TTA, OOD Guardrail & Localized IPM Advisory
 CropLens V2 - Mobile-Friendly Foliar Pathology Diagnostic System
-ADR-0010, ADR-0011, ADR-0013, ADR-0014, ADR-0019
+ADR-0010, ADR-0011, ADR-0013, ADR-0014, ADR-0019, ADR-0026
 """
 
 import io
 import json
+import os
 from pathlib import Path
 from typing import Dict, Any, Union, List, Tuple, Optional
 from PIL import Image
@@ -15,13 +16,14 @@ import torchvision.transforms.functional as TF
 
 from verifier import CloudVisionVerifier
 from corpus import AdvisoryCorpus
+from advisory_validator import validate_specimen_advisory
 
 
 class FoliarDiagnosticEngine:
     """
-    Core field diagnostic engine (ADR-0013, ADR-0010, ADR-0011, ADR-0019).
+    Core field diagnostic engine (ADR-0013, ADR-0010, ADR-0011, ADR-0019, ADR-0026).
     Consumes compiled TorchScript artifact, runs 3-view TTA, enforces OOD guardrail,
-    evaluates confidence cascade against cloud vision verifier,
+    evaluates confidence and margin cascade gates against cloud vision verifier,
     and returns localized Philippine IPM remediation advisories.
     """
     def __init__(
@@ -32,7 +34,8 @@ class FoliarDiagnosticEngine:
         logit_scale: float = 48.0,
         device: str = "cpu",
         verifier: Optional[CloudVisionVerifier] = None,
-        cascade_threshold: float = 0.75,
+        cascade_threshold: Optional[float] = None,
+        margin_threshold: Optional[float] = None,
     ):
         self.artifact_path = Path(artifact_path)
         self.advisories_path = Path(advisories_path)
@@ -40,7 +43,18 @@ class FoliarDiagnosticEngine:
         self.logit_scale = logit_scale
         self.device = torch.device(device)
         self.verifier = verifier
-        self.cascade_threshold = cascade_threshold
+
+        if cascade_threshold is not None:
+            self.cascade_threshold = float(cascade_threshold)
+        else:
+            env_thresh = os.environ.get("CASCADE_CONFIDENCE_THRESHOLD") or os.environ.get("CASCADE_THRESHOLD")
+            self.cascade_threshold = float(env_thresh) if env_thresh is not None else 0.75
+
+        if margin_threshold is not None:
+            self.margin_threshold = float(margin_threshold)
+        else:
+            env_margin = os.environ.get("CASCADE_MARGIN_THRESHOLD")
+            self.margin_threshold = float(env_margin) if env_margin is not None else 0.15
 
         if not self.artifact_path.exists():
             raise FileNotFoundError(f"Model artifact not found: {self.artifact_path}")
@@ -188,10 +202,12 @@ class FoliarDiagnosticEngine:
         crop_context: Optional[str] = None,
         verifier: Optional[CloudVisionVerifier] = None,
         cascade_threshold: Optional[float] = None,
+        margin_threshold: Optional[float] = None,
+        generate_advisory: bool = False,
     ) -> Dict[str, Any]:
         """
         Executes end-to-end diagnostic workflow on an input image.
-        Implements Confidence-Gated Cascade Cloud Vision Verification (ADR-0019).
+        Implements Confidence-Gated Cascade Cloud Vision Verification (ADR-0019, ADR-0026).
         Returns non-breaking extended dictionary payload.
         """
         if isinstance(image_input, bytes):
@@ -244,6 +260,9 @@ class FoliarDiagnosticEngine:
                 "top_diagnoses": [],
                 "advisory_source": "none",
                 "standard_advisory": None,
+                "specimen_advisory": None,
+                "verifier_dissent": None,
+                "validator_removed_count": 0,
             }
 
         # 5. In-Distribution classification with calibrated logits & hierarchical crop gating
@@ -297,12 +316,41 @@ class FoliarDiagnosticEngine:
                 "remediation": adv.get("remediation", {}),
             })
 
+        # Top-2 probability margin calculation
+        p1 = float(probabilities[crop_indices[0]].item()) if len(crop_indices) > 0 else confidence
+        p2 = float(probabilities[crop_indices[1]].item()) if len(crop_indices) > 1 else 0.0
+        top2_margin = p1 - p2
+
         effective_verifier = verifier if verifier is not None else self.verifier
         effective_threshold = self.cascade_threshold if cascade_threshold is None else float(cascade_threshold)
+        effective_margin_threshold = self.margin_threshold if margin_threshold is None else float(margin_threshold)
 
-        # 6. Confidence-Gated Cascade Decision (ADR-0019)
-        # If confidence >= cascade_threshold or verifier is None, resolve locally
-        if confidence >= effective_threshold or effective_verifier is None:
+        # Escalation condition (borderline)
+        is_borderline = (confidence < effective_threshold) or (top2_margin < effective_margin_threshold)
+
+        # 6. Confidence-Gated Cascade Decision (ADR-0019, ADR-0026)
+        # Confident resolution: verifier is bypassed
+        if not is_borderline:
+            return {
+                "crop": local_crop,
+                "condition": local_condition,
+                "vernacular_name": local_vernacular,
+                "confidence": round(confidence, 4),
+                "is_ood": False,
+                "remediation": local_remediation,
+                "verifier_used": False,
+                "verification_status": "local_resolved",
+                "diagnostic_rationale": None,
+                "top_diagnoses": top_diagnoses,
+                "advisory_source": "pending" if generate_advisory else "standard",
+                "standard_advisory": self.corpus.build_standard_advisory(local_crop, local_condition),
+                "specimen_advisory": None,
+                "verifier_dissent": None,
+                "validator_removed_count": 0,
+            }
+
+        # Case C: Borderline but no verifier available -> resolve locally
+        if effective_verifier is None:
             return {
                 "crop": local_crop,
                 "condition": local_condition,
@@ -316,10 +364,12 @@ class FoliarDiagnosticEngine:
                 "top_diagnoses": top_diagnoses,
                 "advisory_source": "standard",
                 "standard_advisory": self.corpus.build_standard_advisory(local_crop, local_condition),
+                "specimen_advisory": None,
+                "verifier_dissent": None,
+                "validator_removed_count": 0,
             }
 
-        # 7. Escalation: confidence < cascade_threshold and verifier is provided
-        # Gate candidate priors passed to verifier to effective_crop taxonomy
+        # 7. Escalation: Borderline and verifier is provided
         candidates = [
             {
                 "crop": d["crop"],
@@ -328,20 +378,53 @@ class FoliarDiagnosticEngine:
             }
             for d in top_diagnoses
         ]
+        corpus_entries = self.corpus.get_candidates_grounding(candidates)
 
         try:
-            res = effective_verifier.verify(img_bytes, candidates, crop_context=effective_crop)
-            verification_status = getattr(res, "verification_status", "cloud_verified")
+            if hasattr(effective_verifier, "assess"):
+                res = effective_verifier.assess(
+                    img_bytes,
+                    candidates,
+                    crop_context=effective_crop,
+                    corpus_entries=corpus_entries,
+                    allow_override=True,
+                    generate_advisory=generate_advisory,
+                )
+            else:
+                res = effective_verifier.verify(
+                    img_bytes,
+                    candidates,
+                    crop_context=effective_crop,
+                )
 
-            if verification_status == "cloud_verified":
+            verification_status = getattr(res, "verification_status", "cloud_verified")
+            fallback_to_standard = getattr(res, "fallback_to_standard", False)
+
+            if verification_status == "cloud_verified" and not fallback_to_standard:
                 verified_crop = getattr(res, "verified_crop", local_crop)
                 verified_condition = getattr(res, "verified_condition", local_condition)
                 verified_confidence = float(getattr(res, "confidence", confidence))
                 rationale = getattr(res, "differential_rationale", None)
+                verifier_dissent = getattr(res, "verifier_dissent", None)
 
-                # Guarantee 0% false predictions of other crops when crop context is pinned
-                if target_crop is not None and verified_crop.lower() != target_crop.lower():
-                    verified_crop = target_crop
+                # Hierarchical Crop Gating:
+                # If target_crop is pinned, verifier cannot predict another crop
+                if target_crop is not None:
+                    if verified_crop.lower() != target_crop.lower():
+                        verified_crop = target_crop
+
+                    # Check if verified_condition belongs to target_crop
+                    target_crop_clean = target_crop.strip().lower()
+                    cond_clean = verified_condition.strip().lower()
+                    matched_in_target = False
+                    for adv in self.classes_advisories.values():
+                        if adv.get("crop", "").strip().lower() == target_crop_clean:
+                            adv_cond = adv.get("condition", "").strip().lower()
+                            if adv_cond == cond_clean or cond_clean in adv_cond or adv_cond in cond_clean:
+                                matched_in_target = True
+                                break
+                    if not matched_in_target:
+                        verified_condition = local_condition
 
                 matched_adv = self._find_advisory(verified_crop, verified_condition)
 
@@ -357,22 +440,52 @@ class FoliarDiagnosticEngine:
                     if not (c["crop"].lower() == verified_crop.lower() and c["condition"].lower() == verified_condition.lower())
                 ]
 
-                return {
-                    "crop": verified_crop,
-                    "condition": verified_condition,
-                    "vernacular_name": matched_adv.get("vernacular_name", local_vernacular),
-                    "confidence": round(verified_confidence, 4),
-                    "is_ood": False,
-                    "remediation": matched_adv.get("remediation", local_remediation),
-                    "verifier_used": True,
-                    "verification_status": "cloud_verified",
-                    "diagnostic_rationale": rationale,
-                    "top_diagnoses": updated_top[:3],
-                    "advisory_source": "standard",
-                    "standard_advisory": self.corpus.build_standard_advisory(verified_crop, verified_condition),
-                }
+                standard_adv = self.corpus.build_standard_advisory(verified_crop, verified_condition)
+
+                if generate_advisory and getattr(res, "specimen_advisory", None) is not None:
+                    corpus_entry = self.corpus.find_entry(verified_crop, verified_condition) or {}
+                    sanitised_advisory, removed_count = validate_specimen_advisory(
+                        res.specimen_advisory,
+                        corpus_entry,
+                        corpus=self.corpus,
+                    )
+                    return {
+                        "crop": verified_crop,
+                        "condition": verified_condition,
+                        "vernacular_name": matched_adv.get("vernacular_name", local_vernacular),
+                        "confidence": round(verified_confidence, 4),
+                        "is_ood": False,
+                        "remediation": matched_adv.get("remediation", local_remediation),
+                        "verifier_used": True,
+                        "verification_status": "cloud_verified",
+                        "diagnostic_rationale": rationale,
+                        "top_diagnoses": updated_top[:3],
+                        "advisory_source": "specimen",
+                        "standard_advisory": standard_adv,
+                        "specimen_advisory": sanitised_advisory,
+                        "verifier_dissent": verifier_dissent,
+                        "validator_removed_count": removed_count,
+                    }
+                else:
+                    return {
+                        "crop": verified_crop,
+                        "condition": verified_condition,
+                        "vernacular_name": matched_adv.get("vernacular_name", local_vernacular),
+                        "confidence": round(verified_confidence, 4),
+                        "is_ood": False,
+                        "remediation": matched_adv.get("remediation", local_remediation),
+                        "verifier_used": True,
+                        "verification_status": "cloud_verified",
+                        "diagnostic_rationale": rationale,
+                        "top_diagnoses": updated_top[:3],
+                        "advisory_source": "standard",
+                        "standard_advisory": standard_adv,
+                        "specimen_advisory": None,
+                        "verifier_dissent": verifier_dissent,
+                        "validator_removed_count": 0,
+                    }
             else:
-                # Verifier returned non-cloud_verified status (e.g. timeout / error fallback)
+                # Verifier returned fallback (timeout, error, schema_invalid)
                 rationale = getattr(res, "differential_rationale", None)
                 return {
                     "crop": local_crop,
@@ -387,6 +500,9 @@ class FoliarDiagnosticEngine:
                     "top_diagnoses": top_diagnoses,
                     "advisory_source": "standard",
                     "standard_advisory": self.corpus.build_standard_advisory(local_crop, local_condition),
+                    "specimen_advisory": None,
+                    "verifier_dissent": None,
+                    "validator_removed_count": 0,
                 }
         except Exception as exc:
             # Verifier raised exception; fail open to local prediction
@@ -403,4 +519,7 @@ class FoliarDiagnosticEngine:
                 "top_diagnoses": top_diagnoses,
                 "advisory_source": "standard",
                 "standard_advisory": self.corpus.build_standard_advisory(local_crop, local_condition),
+                "specimen_advisory": None,
+                "verifier_dissent": None,
+                "validator_removed_count": 0,
             }

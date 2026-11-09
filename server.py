@@ -1,7 +1,7 @@
 """
 server.py - Unified FastAPI Diagnostic Service
 CropLens V2 - Mobile-Friendly Foliar Pathology Diagnostic System
-ADR-0006, ADR-0011, ADR-0018, ADR-0019
+ADR-0006, ADR-0011, ADR-0018, ADR-0019, ADR-0026
 """
 
 import io
@@ -66,7 +66,8 @@ def create_app(
     ood_threshold: float = 0.50,
     device: str = "cpu",
     verifier: Optional[CloudVisionVerifier] = None,
-    cascade_threshold: float = 0.75,
+    cascade_threshold: Optional[float] = None,
+    margin_threshold: Optional[float] = None,
 ) -> FastAPI:
     app = FastAPI(
         title="CropLens V2 Diagnostic API",
@@ -102,6 +103,7 @@ def create_app(
                 device=device,
                 verifier=verifier,
                 cascade_threshold=cascade_threshold,
+                margin_threshold=margin_threshold,
             )
             print(f"Server initialized with artifact: {artifact_path}")
         else:
@@ -132,6 +134,7 @@ def create_app(
         request: Request,
         file: UploadFile = File(...),
         crop: Optional[str] = Form(None),
+        generate_advisory: Optional[str] = Form(None),
     ):
         eng: Optional[FoliarDiagnosticEngine] = app.state.engine
         if eng is None:
@@ -156,6 +159,20 @@ def create_app(
                     "okra": "Okra",
                 }
                 selected_crop = crop_alias.get(c_clean, raw_crop.strip())
+
+        # Extract generate_advisory boolean flag from multipart form-data or query string (Ticket 04)
+        raw_gen_adv = (
+            generate_advisory
+            if (generate_advisory is not None and str(generate_advisory).strip() != "")
+            else request.query_params.get("generate_advisory")
+        )
+        should_generate_advisory = False
+        if raw_gen_adv is not None:
+            if isinstance(raw_gen_adv, bool):
+                should_generate_advisory = raw_gen_adv
+            else:
+                s = str(raw_gen_adv).strip().lower()
+                should_generate_advisory = s in ("true", "1", "yes")
 
         # 1. Filename validation
         filename = file.filename or ""
@@ -188,9 +205,13 @@ def create_app(
             )
 
         # 4. Ingestion conforming to client compression contract (ADR-0006)
-        # Client downsizes captures up to 768px. Server passes raw bytes to engine (ADR-0019, Ticket 11)
+        # Client downsizes captures up to 768px. Server passes raw bytes to engine (ADR-0019, Ticket 11, Ticket 04)
         try:
-            diagnosis = eng.diagnose(contents, crop_context=selected_crop)
+            diagnosis = eng.diagnose(
+                contents,
+                crop_context=selected_crop,
+                generate_advisory=should_generate_advisory,
+            )
         except Exception as e:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
