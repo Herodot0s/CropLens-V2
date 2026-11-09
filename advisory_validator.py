@@ -291,18 +291,19 @@ def _is_chemical_directive_allowlisted(
         # Any other chemical prescription or mention of active ingredient is disallowed
         return False
 
-    # Check for presence of unallowed known chemicals
+    # Mask allowlisted terms to prevent sub-string collision (e.g. 'copper' in 'copper hydroxide')
+    masked_directive = directive_lower
+    for term in sorted(allowed_terms, key=len, reverse=True):
+        masked_directive = re.sub(r"\b" + re.escape(term) + r"\b", "[ALLOWED]", masked_directive)
+
+    # Check for presence of unallowed known chemicals in the remaining text
     for chem in KNOWN_CHEMICAL_ACTIVE_INGREDIENTS:
         if chem not in allowed_terms:
-            if re.search(r"\b" + re.escape(chem) + r"\b", directive_lower):
+            if re.search(r"\b" + re.escape(chem) + r"\b", masked_directive):
                 return False
 
     # Must contain at least one allowlisted active ingredient term
-    has_allowed = any(
-        re.search(r"\b" + re.escape(term) + r"\b", directive_lower)
-        for term in allowed_terms
-    )
-    if has_allowed:
+    if "[ALLOWED]" in masked_directive:
         return True
 
     # If it prescribes generic pesticide/treatment without naming an allowlisted ingredient

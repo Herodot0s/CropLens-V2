@@ -729,3 +729,295 @@ def test_server_ood_with_generate_advisory():
     assert data["specimen_advisory"] is None
     assert data["verifier_dissent"] is None
     assert data["validator_removed_count"] == 0
+
+
+# ============================================================================
+# Ticket 05: Seam 1 FastAPI /api/advisory Specimen Advisory Tests
+# ============================================================================
+
+def test_advisory_happy_path_specimen():
+    """
+    Ticket 05: Happy path specimen advisory generation for confident scan.
+    Returns advisory_source='specimen', echoes crop/condition, populates specimen_advisory
+    and standard_advisory, asserts verifier invoked with allow_override=False.
+    """
+    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
+    mock_verifier = MockVisionVerifier(mode="agreement", confidence=0.96)
+    app = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        verifier=mock_verifier,
+        device="cpu",
+    )
+    client = TestClient(app)
+
+    response = client.post(
+        "/api/advisory",
+        files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")},
+        data={
+            "crop": "Tomato",
+            "condition": "Bacterial Spot",
+            "candidates": '[{"crop": "Tomato", "condition": "Bacterial Spot", "confidence": 0.95}]',
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["crop"] == "Tomato"
+    assert data["condition"] == "Bacterial Spot"
+    assert data["advisory_source"] == "specimen"
+    assert data["specimen_advisory"] is not None
+    assert "foliar_severity_pct" in data["specimen_advisory"]
+    assert "en" in data["specimen_advisory"]
+    assert "fil" in data["specimen_advisory"]
+    assert data["standard_advisory"] is not None
+    assert data["standard_advisory"]["crop"] == "Tomato"
+    assert data["verifier_dissent"] is None
+    assert data["validator_removed_count"] == 0
+
+    # Assert verifier call contract
+    assert mock_verifier.call_count == 1
+    assert mock_verifier.last_allow_override is False
+    assert mock_verifier.last_generate_advisory is True
+
+
+def test_advisory_dissent_preserves_confirmed_diagnosis():
+    """
+    Ticket 05: Verifier dissent does NOT alter confirmed crop/condition.
+    crop and condition echo inputs, advisory_source is 'specimen',
+    verifier_dissent is returned with suggested crop/condition/rationale.
+    """
+    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
+    mock_verifier = MockVisionVerifier(
+        mode="dissent",
+        correction_crop="Tomato",
+        correction_condition="Early Blight",
+        confidence=0.92,
+        differential_rationale="Concentric rings observed; suggests Early Blight.",
+    )
+    app = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        verifier=mock_verifier,
+        device="cpu",
+    )
+    client = TestClient(app)
+
+    response = client.post(
+        "/api/advisory",
+        files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")},
+        data={
+            "crop": "Tomato",
+            "condition": "Bacterial Spot",
+            "candidates": '[{"crop": "Tomato", "condition": "Bacterial Spot", "confidence": 0.90}, {"crop": "Tomato", "condition": "Early Blight", "confidence": 0.08}]',
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    # Diagnosis NEVER altered: echoes input
+    assert data["crop"] == "Tomato"
+    assert data["condition"] == "Bacterial Spot"
+    assert data["advisory_source"] == "specimen"
+    assert data["specimen_advisory"] is not None
+
+    # Verifier dissent is captured
+    assert data["verifier_dissent"] is not None
+    assert data["verifier_dissent"]["suggested_condition"] == "Early Blight"
+    assert data["verifier_dissent"]["confidence"] == 0.92
+    assert "Early Blight" in data["verifier_dissent"]["rationale"]
+
+    # Verifier invoked with allow_override=False
+    assert mock_verifier.call_count == 1
+    assert mock_verifier.last_allow_override is False
+
+
+def test_advisory_non_allowlisted_chemical_and_dose():
+    """
+    Ticket 05: Generated advisory with non-allowlisted chemical and dose expressions
+    is sanitized by advisory_validator, reporting validator_removed_count > 0.
+    """
+    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
+    mock_verifier = MockVisionVerifier(
+        mode="non_allowlisted_chemical_and_dose",
+        confidence=0.95,
+    )
+    app = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        verifier=mock_verifier,
+        device="cpu",
+    )
+    client = TestClient(app)
+
+    response = client.post(
+        "/api/advisory",
+        files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")},
+        data={
+            "crop": "Tomato",
+            "condition": "Bacterial Spot",
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["crop"] == "Tomato"
+    assert data["condition"] == "Bacterial Spot"
+    assert data["advisory_source"] == "specimen"
+    assert data["specimen_advisory"] is not None
+    assert data["validator_removed_count"] > 0
+    # Chemical tier sanitized
+    chem_en = " ".join(data["specimen_advisory"]["en"]["remediation"]["chemical"]).lower()
+    assert "paraquat" not in chem_en
+    assert "chlorpyrifos" not in chem_en
+
+
+def test_advisory_failure_modes_fallback_to_standard():
+    """
+    Ticket 05: Failure modes (no verifier configured, timeout, error, schema_invalid)
+    cleanly fall back to advisory_source='standard', specimen_advisory=None,
+    standard_advisory populated, with HTTP 200.
+    """
+    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
+
+    # 1. No verifier configured
+    app_no_verifier = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        verifier=None,
+        device="cpu",
+    )
+    c_none = TestClient(app_no_verifier)
+    r_none = c_none.post(
+        "/api/advisory",
+        files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")},
+        data={"crop": "Tomato", "condition": "Bacterial Spot"},
+    )
+    assert r_none.status_code == 200
+    d_none = r_none.json()
+    assert d_none["advisory_source"] == "standard"
+    assert d_none["specimen_advisory"] is None
+    assert d_none["standard_advisory"] is not None
+    assert d_none["standard_advisory"]["crop"] == "Tomato"
+    assert d_none["verifier_dissent"] is None
+    assert d_none["validator_removed_count"] == 0
+
+    # 2. Timeout, error, schema_invalid modes
+    for mode in ("timeout", "error", "schema_invalid"):
+        mock_v = MockVisionVerifier(mode=mode)
+        app_fail = create_app(
+            artifact_path="croplens_dinov3_vitb16_512.pt",
+            advisories_path="advisories.json",
+            verifier=mock_v,
+            device="cpu",
+        )
+        c_fail = TestClient(app_fail)
+        r_fail = c_fail.post(
+            "/api/advisory",
+            files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")},
+            data={"crop": "Tomato", "condition": "Bacterial Spot"},
+        )
+        assert r_fail.status_code == 200
+        d_fail = r_fail.json()
+        assert d_fail["crop"] == "Tomato"
+        assert d_fail["condition"] == "Bacterial Spot"
+        assert d_fail["advisory_source"] == "standard"
+        assert d_fail["specimen_advisory"] is None
+        assert d_fail["standard_advisory"] is not None
+        assert d_fail["verifier_dissent"] is None
+        assert d_fail["validator_removed_count"] == 0
+        assert mock_v.call_count == 1
+        assert mock_v.last_allow_override is False
+
+
+def test_advisory_unknown_condition_returns_standard_without_500():
+    """
+    Ticket 05: Unknown crop/condition safely returns HTTP 200 with standard fallback advisory,
+    never crashing with HTTP 500.
+    """
+    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
+    mock_verifier = MockVisionVerifier(mode="agreement")
+    app = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        verifier=mock_verifier,
+        device="cpu",
+    )
+    client = TestClient(app)
+
+    response = client.post(
+        "/api/advisory",
+        files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")},
+        data={
+            "crop": "Tomato",
+            "condition": "FictionalUnknownPathology",
+        },
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["crop"] == "Tomato"
+    assert data["condition"] == "FictionalUnknownPathology"
+    assert data["advisory_source"] in ("specimen", "standard")
+    assert data["standard_advisory"] is not None
+    assert "en" in data["standard_advisory"]
+    assert "fil" in data["standard_advisory"]
+
+
+def test_advisory_input_validation_and_standby():
+    """
+    Ticket 05: Validates error handling:
+    - 503 when model artifact is missing (standby)
+    - 415 on unsupported file format (.exe)
+    - 400 on empty upload
+    - 400 on corrupted image
+    - 422 when required crop or condition is missing
+    """
+    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
+
+    # 1. Standby mode -> 503
+    app_standby = create_app(artifact_path="nonexistent_artifact.pt", advisories_path="advisories.json")
+    c_standby = TestClient(app_standby)
+    r_503 = c_standby.post(
+        "/api/advisory",
+        files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")},
+        data={"crop": "Tomato", "condition": "Bacterial Spot"},
+    )
+    assert r_503.status_code == 503
+
+    app_normal = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        device="cpu",
+    )
+    c_normal = TestClient(app_normal)
+
+    # 2. Unsupported extension -> 415
+    r_415 = c_normal.post(
+        "/api/advisory",
+        files={"file": ("leaf.exe", b"binary", "application/octet-stream")},
+        data={"crop": "Tomato", "condition": "Bacterial Spot"},
+    )
+    assert r_415.status_code == 415
+
+    # 3. Empty upload -> 400
+    r_empty = c_normal.post(
+        "/api/advisory",
+        files={"file": ("leaf.jpg", b"", "image/jpeg")},
+        data={"crop": "Tomato", "condition": "Bacterial Spot"},
+    )
+    assert r_empty.status_code == 400
+    assert "Empty upload" in r_empty.json()["detail"]
+
+    # 4. Corrupted image -> 400
+    r_corrupt = c_normal.post(
+        "/api/advisory",
+        files={"file": ("leaf.jpg", b"corrupted bytes", "image/jpeg")},
+        data={"crop": "Tomato", "condition": "Bacterial Spot"},
+    )
+    assert r_corrupt.status_code == 400
+    assert "corrupted" in r_corrupt.json()["detail"].lower()
+
+    # 5. Missing required field (e.g. condition missing) -> 422
+    r_missing = c_normal.post(
+        "/api/advisory",
+        files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")},
+        data={"crop": "Tomato"},
+    )
+    assert r_missing.status_code == 422

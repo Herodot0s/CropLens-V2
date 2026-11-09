@@ -5,6 +5,7 @@ ADR-0006, ADR-0011, ADR-0018, ADR-0019, ADR-0026
 """
 
 import io
+import json
 import os
 from pathlib import Path
 from typing import Dict, Any, Optional, List
@@ -45,6 +46,16 @@ class DiagnosticResponse(BaseModel):
     advisory_source: str = "standard"
     standard_advisory: Optional[Dict[str, Any]] = None
     specimen_advisory: Optional[Dict[str, Any]] = None
+    verifier_dissent: Optional[Dict[str, Any]] = None
+    validator_removed_count: int = 0
+
+
+class AdvisoryResponse(BaseModel):
+    crop: str
+    condition: str
+    advisory_source: str = "standard"
+    specimen_advisory: Optional[Dict[str, Any]] = None
+    standard_advisory: Optional[Dict[str, Any]] = None
     verifier_dissent: Optional[Dict[str, Any]] = None
     validator_removed_count: int = 0
 
@@ -219,6 +230,77 @@ def create_app(
             )
 
         return DiagnosticResponse(**diagnosis)
+
+    @app.post("/api/advisory", response_model=AdvisoryResponse)
+    async def generate_advisory_endpoint(
+        request: Request,
+        file: UploadFile = File(...),
+        crop: str = Form(...),
+        condition: str = Form(...),
+        candidates: Optional[str] = Form(None),
+    ):
+        eng: Optional[FoliarDiagnosticEngine] = app.state.engine
+        if eng is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Diagnostic model artifact not loaded. Service unavailable.",
+            )
+
+        # 1. Filename validation
+        filename = file.filename or ""
+        ext = Path(filename).suffix.lower()
+        if ext and ext not in ALLOWED_IMAGE_EXTENSIONS:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail=f"Unsupported file format '{ext}'. Allowed extensions: {sorted(ALLOWED_IMAGE_EXTENSIONS)}",
+            )
+
+        # 2. Content-Type and payload reading
+        contents = await file.read()
+        if not contents or len(contents) == 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Empty upload: image payload contains 0 bytes.",
+            )
+
+        # 3. Image validation and decompression
+        try:
+            image = Image.open(io.BytesIO(contents))
+            image.verify()  # verify integrity
+            # Reopen after verify
+            image = Image.open(io.BytesIO(contents))
+            image.load()
+        except Exception:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid or corrupted image file. Please provide a valid JPEG or PNG.",
+            )
+
+        # 4. Parse candidates if provided
+        parsed_candidates: Optional[List[Dict[str, Any]]] = None
+        if candidates and isinstance(candidates, str) and candidates.strip():
+            try:
+                loaded = json.loads(candidates)
+                if isinstance(loaded, list):
+                    parsed_candidates = loaded
+            except Exception:
+                parsed_candidates = None
+
+        # 5. Generate advisory via engine orchestration (ADR-0026, Ticket 05)
+        try:
+            advisory_result = eng.generate_advisory(
+                image_input=contents,
+                crop=crop,
+                condition=condition,
+                candidates=parsed_candidates,
+            )
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Advisory generation failure: {str(e)}",
+            )
+
+        return AdvisoryResponse(**advisory_result)
 
     return app
 

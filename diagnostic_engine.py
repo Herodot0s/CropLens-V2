@@ -523,3 +523,148 @@ class FoliarDiagnosticEngine:
                 "verifier_dissent": None,
                 "validator_removed_count": 0,
             }
+
+
+    def generate_advisory(
+        self,
+        image_input: Union[Image.Image, str, Path, bytes],
+        crop: str,
+        condition: str,
+        candidates: Optional[List[Dict[str, Any]]] = None,
+        verifier: Optional[CloudVisionVerifier] = None,
+    ) -> Dict[str, Any]:
+        """
+        Generates grounded foliar advisory for confirmed scan (ADR-0026, Ticket 05).
+        Runs unified assessment with allow_override=False, never altering confirmed diagnosis.
+        Dissent is captured in verifier_dissent for retraining harvesting, never applied.
+        Applies advisory validator to enforce chemical allowlist and dose stripping.
+        Fails open to standard advisory on any timeout, error, or unconfigured verifier.
+        """
+        if isinstance(image_input, bytes):
+            img_bytes = image_input
+        elif isinstance(image_input, (str, Path)):
+            img_bytes = Path(image_input).read_bytes()
+        elif isinstance(image_input, Image.Image):
+            buf = io.BytesIO()
+            if image_input.mode in ("RGBA", "P"):
+                image_input.convert("RGB").save(buf, format="JPEG", quality=90)
+            else:
+                image_input.save(buf, format="JPEG", quality=90)
+            img_bytes = buf.getvalue()
+        else:
+            raise ValueError(f"Unsupported image input type: {type(image_input)}")
+
+        standard_adv = self.corpus.build_standard_advisory(crop, condition)
+
+        candidate_list: List[Dict[str, Any]] = []
+        if candidates and isinstance(candidates, list):
+            candidate_list = [dict(c) for c in candidates if isinstance(c, dict)]
+
+        # Ensure Rank-1 candidate matches confirmed crop and condition
+        rank1_matches = (
+            len(candidate_list) > 0
+            and str(candidate_list[0].get("crop", "")).strip().lower() == crop.strip().lower()
+            and str(candidate_list[0].get("condition", "")).strip().lower() == condition.strip().lower()
+        )
+        if not rank1_matches:
+            found_idx = next(
+                (
+                    i for i, c in enumerate(candidate_list)
+                    if str(c.get("crop", "")).strip().lower() == crop.strip().lower()
+                    and str(c.get("condition", "")).strip().lower() == condition.strip().lower()
+                ),
+                None,
+            )
+            if found_idx is not None:
+                confirmed_c = candidate_list.pop(found_idx)
+                candidate_list.insert(0, confirmed_c)
+            else:
+                candidate_list.insert(0, {
+                    "crop": crop,
+                    "condition": condition,
+                    "confidence": 1.0,
+                })
+
+        corpus_entries = self.corpus.get_candidates_grounding(candidate_list)
+        if not corpus_entries:
+            corpus_entries = [self.corpus.get_grounding_payload(crop, condition)]
+
+        effective_verifier = verifier if verifier is not None else self.verifier
+        if effective_verifier is None:
+            return {
+                "crop": crop,
+                "condition": condition,
+                "advisory_source": "standard",
+                "specimen_advisory": None,
+                "standard_advisory": standard_adv,
+                "verifier_dissent": None,
+                "validator_removed_count": 0,
+            }
+
+        try:
+            if hasattr(effective_verifier, "assess"):
+                res = effective_verifier.assess(
+                    img_bytes,
+                    candidate_list,
+                    crop_context=crop,
+                    corpus_entries=corpus_entries,
+                    allow_override=False,
+                    generate_advisory=True,
+                )
+            else:
+                res = effective_verifier.verify(
+                    img_bytes,
+                    candidate_list,
+                    crop_context=crop,
+                )
+
+            verification_status = getattr(res, "verification_status", "cloud_verified")
+            fallback_to_standard = getattr(res, "fallback_to_standard", False)
+            specimen_adv = getattr(res, "specimen_advisory", None)
+
+            if verification_status == "cloud_verified" and not fallback_to_standard and specimen_adv is not None:
+                verifier_dissent = getattr(res, "verifier_dissent", None)
+                corpus_entry = self.corpus.find_entry(crop, condition)
+                if corpus_entry is None:
+                    corpus_entry = {
+                        "crop": crop,
+                        "condition": condition,
+                        "allowlist_reviewed": False,
+                        "chemical_allowlist": [],
+                    }
+
+                sanitised_advisory, removed_count = validate_specimen_advisory(
+                    specimen_adv,
+                    corpus_entry,
+                    corpus=self.corpus,
+                )
+
+                return {
+                    "crop": crop,
+                    "condition": condition,
+                    "advisory_source": "specimen",
+                    "specimen_advisory": sanitised_advisory,
+                    "standard_advisory": standard_adv,
+                    "verifier_dissent": verifier_dissent,
+                    "validator_removed_count": removed_count,
+                }
+            else:
+                return {
+                    "crop": crop,
+                    "condition": condition,
+                    "advisory_source": "standard",
+                    "specimen_advisory": None,
+                    "standard_advisory": standard_adv,
+                    "verifier_dissent": None,
+                    "validator_removed_count": 0,
+                }
+        except Exception:
+            return {
+                "crop": crop,
+                "condition": condition,
+                "advisory_source": "standard",
+                "specimen_advisory": None,
+                "standard_advisory": standard_adv,
+                "verifier_dissent": None,
+                "validator_removed_count": 0,
+            }
