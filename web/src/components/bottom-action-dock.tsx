@@ -110,15 +110,15 @@ export function BottomActionDock() {
         {/* Tab 4: Classes (Soon) (>=48px touch target, upcoming foliar library) */}
         <button
           type="button"
-          disabled
           data-testid="dock-classes-button"
           aria-disabled="true"
+          title={`${t("dock.classes", "Classes")} (${t("nav.soon", "Soon")})`}
           aria-label={`${t("dock.classes", "Classes")} (${t("nav.soon", "Soon")})`}
           className="field-touch-target relative flex h-12 w-14 min-h-[48px] min-w-[48px] flex-col items-center justify-center rounded-xs text-ink/70 cursor-default select-none transition-colors duration-150 shadow-none"
         >
           <div className="relative">
             <BookOpen className="h-5 w-5" aria-hidden="true" />
-            <span className="absolute -top-1.5 -right-3 text-[8px] font-mono uppercase tracking-wider px-1 py-0.2 rounded-full bg-primary/10 text-primary border border-primary/25 leading-tight font-semibold">
+            <span className="absolute -top-1.5 -right-3 text-[8px] font-mono uppercase tracking-wider px-1 py-[1px] rounded-xs bg-primary/10 text-primary border border-primary/25 leading-tight font-semibold">
               {t("nav.soon", "Soon")}
             </span>
           </div>

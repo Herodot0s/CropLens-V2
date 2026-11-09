@@ -26,6 +26,14 @@ interface UserProfile {
   role: "urban_farmer" | "admin";
 }
 
+function SoonBadge({ label }: { label: string }) {
+  return (
+    <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-[#fef08a]/20 text-[#fef08a] border border-[#fef08a]/40">
+      {label}
+    </span>
+  );
+}
+
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -164,14 +172,14 @@ export function Navbar() {
           </Link>
 
           <span
+            role="link"
             aria-disabled="true"
+            title={`${t("nav.classes", "Classes")} (${t("nav.soon", "Soon")})`}
             aria-label={`${t("nav.classes", "Classes")} (${t("nav.soon", "Soon")})`}
             className="px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-medium text-white/70 inline-flex items-center gap-1.5 cursor-default select-none"
           >
             <span>{t("nav.classes", "Classes")}</span>
-            <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-[#fef08a]/20 text-[#fef08a] border border-[#fef08a]/40">
-              {t("nav.soon", "Soon")}
-            </span>
+            <SoonBadge label={t("nav.soon", "Soon")} />
           </span>
 
           {profile?.role === "admin" && (
@@ -316,7 +324,9 @@ export function Navbar() {
             </Link>
 
             <div
+              role="link"
               aria-disabled="true"
+              title={`${t("nav.classes", "Classes")} (${t("nav.soon", "Soon")})`}
               aria-label={`${t("nav.classes", "Classes")} (${t("nav.soon", "Soon")})`}
               className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/70 min-h-[48px] select-none cursor-default"
             >
@@ -324,9 +334,7 @@ export function Navbar() {
                 <BookOpen className="h-4 w-4 text-[#fef08a] shrink-0" aria-hidden="true" />
                 <span>{t("nav.classes", "Classes")}</span>
               </div>
-              <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-[#fef08a]/20 text-[#fef08a] border border-[#fef08a]/40">
-                {t("nav.soon", "Soon")}
-              </span>
+              <SoonBadge label={t("nav.soon", "Soon")} />
             </div>
 
             {profile?.role === "admin" && (

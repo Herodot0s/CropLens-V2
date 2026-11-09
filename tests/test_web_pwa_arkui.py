@@ -1834,6 +1834,23 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert "nav.soon" in dock_code or "Soon" in dock_code
         assert 'aria-disabled="true"' in dock_code
 
+        # dock-classes-button must provide aria-disabled and title without native disabled attribute
+        classes_btn_start = dock_code.find('data-testid="dock-classes-button"')
+        assert classes_btn_start != -1, "dock-classes-button not found in bottom dock"
+        btn_tag_start = dock_code.rfind("<button", 0, classes_btn_start)
+        btn_tag_end = dock_code.find(">", classes_btn_start)
+        btn_tag = dock_code[btn_tag_start:btn_tag_end]
+        assert 'aria-disabled="true"' in btn_tag, "dock-classes-button must have aria-disabled='true'"
+        assert "title=" in btn_tag, "dock-classes-button must have descriptive title attribute"
+        assert "disabled" not in btn_tag.replace('aria-disabled="true"', ""), (
+            "dock-classes-button must not have native disabled attribute so screen readers can focus it"
+        )
+
+        # Soon badge in dock must follow Redwood Botanical radius discipline and valid Tailwind utility
+        assert "rounded-xs" in dock_code, "Expected rounded-xs on bottom dock Soon badge"
+        assert "py-[1px]" in dock_code or "py-0.5" in dock_code, "Expected valid py utility on bottom dock Soon badge"
+        assert "py-0.2" not in dock_code, "Invalid Tailwind utility py-0.2 must not be present"
+
         # Legacy photography-directives smooth scroll must be removed from bottom dock
         assert "photography-directives" not in dock_code
 
@@ -1902,6 +1919,12 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert 'aria-disabled="true"' in code
         assert 'BookOpen' in code
 
+        # Classes (Soon) accessibility role and title attributes (Spec line 49 & 57)
+        assert 'role="link"' in code, "Classes (Soon) items must have role='link' for screen readers"
+        assert 'title=' in code, "Classes (Soon) items must have descriptive title attribute"
+        assert code.count('role="link"') >= 2, "Both desktop and mobile sheet Classes (Soon) must have role='link'"
+        assert code.count('title=') >= 2, "Both desktop and mobile sheet Classes (Soon) must have title attribute" 
+
         # Conditional Admin link preserved
         assert 'profile?.role === "admin"' in code
         assert 'href="/admin"' in code
@@ -1940,6 +1963,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert 'data-testid="dock-history-button"' in code
         assert 'data-testid="dock-classes-button"' in code
         assert 'aria-disabled="true"' in code
+        assert 'title=' in code
         assert 'aria-label="Mobile Field Action Dock"' in code
         assert "shadow-none" in code
 
