@@ -1,7 +1,7 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Navbar Mobile & Desktop UI Overhaul, SCAN CTA, and Classes (Soon) Library Navigation -->
-<!-- DSH-STATUS: ready-for-agent -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-STATUS: closed -->
+<!-- DSH-LABELS: closed -->
 <!-- DSH-IDEMPOTENCY-KEY: spec-navbar-mobile-desktop-classes-soon-20261109 -->
 <!-- DSH-CREATED: 2026-11-09T06:53:00.000Z -->
 
