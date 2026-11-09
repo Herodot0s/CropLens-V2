@@ -15,8 +15,14 @@ from PIL import Image
 from verifier import (
     CloudVisionVerifier,
     CloudVerificationResult,
+    CloudAssessmentResult,
     GeminiVisionVerifier,
     MockVisionVerifier,
+    UnifiedAssessmentSchema,
+    SpecimenAdvisorySchema,
+    LocalizedAdvisoryBlockSchema,
+    SymptomProfileSchema,
+    RemediationProtocolSchema,
 )
 
 
@@ -40,8 +46,61 @@ def sample_candidates():
 
 
 # ============================================================================
-# 1. Protocol Conformance & Result Dataclass
+# 1. Protocol Conformance, Config & Result Dataclass
 # ============================================================================
+
+def test_default_model_and_env_override(monkeypatch):
+    """Verifies default model is gemini-3.5-flash-lite and env/arg overrides work."""
+    assert GeminiVisionVerifier.DEFAULT_MODEL == "gemini-3.5-flash-lite"
+
+    verifier_default = GeminiVisionVerifier(client=MagicMock())
+    assert verifier_default.model_name == "gemini-3.5-flash-lite"
+
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-test-custom")
+    verifier_env = GeminiVisionVerifier(client=MagicMock())
+    assert verifier_env.model_name == "gemini-test-custom"
+
+    verifier_arg = GeminiVisionVerifier(model_name="gemini-arg-model", client=MagicMock())
+    assert verifier_arg.model_name == "gemini-arg-model"
+
+
+def test_timeout_budgets_and_env_overrides(monkeypatch):
+    """Verifies borderline (8.0s) and advisory (15.0s) timeout defaults and overrides."""
+    # Defaults
+    verifier = GeminiVisionVerifier(client=MagicMock())
+    assert verifier.borderline_timeout == 8.0
+    assert verifier.advisory_timeout == 15.0
+    assert verifier.timeout == 8.0
+
+    # Constructor args
+    v_custom = GeminiVisionVerifier(
+        borderline_timeout=6.0,
+        advisory_timeout=18.0,
+        client=MagicMock(),
+    )
+    assert v_custom.borderline_timeout == 6.0
+    assert v_custom.advisory_timeout == 18.0
+
+    # Legacy timeout arg
+    v_legacy = GeminiVisionVerifier(timeout=4.5, client=MagicMock())
+    assert v_legacy.borderline_timeout == 4.5
+    assert v_legacy.timeout == 4.5
+
+    # Env overrides (GEMINI_* and VERIFIER_TIMEOUT_*)
+    monkeypatch.setenv("GEMINI_BORDERLINE_TIMEOUT_S", "5.5")
+    monkeypatch.setenv("GEMINI_ADVISORY_TIMEOUT_S", "16.5")
+    v_env1 = GeminiVisionVerifier(client=MagicMock())
+    assert v_env1.borderline_timeout == 5.5
+    assert v_env1.advisory_timeout == 16.5
+
+    monkeypatch.delenv("GEMINI_BORDERLINE_TIMEOUT_S")
+    monkeypatch.delenv("GEMINI_ADVISORY_TIMEOUT_S")
+    monkeypatch.setenv("VERIFIER_TIMEOUT_BORDERLINE", "7.2")
+    monkeypatch.setenv("VERIFIER_TIMEOUT_ADVISORY", "19.2")
+    v_env2 = GeminiVisionVerifier(client=MagicMock())
+    assert v_env2.borderline_timeout == 7.2
+    assert v_env2.advisory_timeout == 19.2
+
 
 def test_protocol_conformance(sample_jpeg_bytes, sample_candidates):
     """Verifies that MockVisionVerifier and GeminiVisionVerifier implement CloudVisionVerifier."""
@@ -66,7 +125,10 @@ def test_cloud_verification_result_structure():
         confidence=0.92,
         differential_rationale="Small circular water-soaked lesions with chlorotic halo.",
         verification_status="cloud_verified",
-        raw_response={"model": "gemini-2.0-flash-lite"},
+        raw_response={"model": "gemini-3.5-flash-lite"},
+        fallback_to_standard=False,
+        specimen_advisory={"foliar_severity_pct": 25.0},
+        verifier_dissent={"suggested_condition": "Septoria"},
     )
 
     assert res.verified_crop == "Tomato"
@@ -74,10 +136,19 @@ def test_cloud_verification_result_structure():
     assert res.confidence == 0.92
     assert res.verification_status == "cloud_verified"
     assert "chlorotic halo" in res.differential_rationale
-    assert res.raw_response == {"model": "gemini-2.0-flash-lite"}
+    assert res.raw_response == {"model": "gemini-3.5-flash-lite"}
+    assert res.fallback_to_standard is False
+    assert res.specimen_advisory == {"foliar_severity_pct": 25.0}
+    assert res.verifier_dissent == {"suggested_condition": "Septoria"}
+
+    # Alias check
+    assert CloudAssessmentResult is CloudVerificationResult
 
     # Dictionary-like access
     assert res["verified_crop"] == "Tomato"
+    assert res["fallback_to_standard"] is False
+    assert res["specimen_advisory"] == {"foliar_severity_pct": 25.0}
+    assert res["verifier_dissent"] == {"suggested_condition": "Septoria"}
     assert res.get("confidence") == 0.92
     assert res.get("non_existent", "default") == "default"
 
@@ -86,6 +157,90 @@ def test_cloud_verification_result_structure():
     assert isinstance(d, dict)
     assert d["verified_crop"] == "Tomato"
     assert d["verification_status"] == "cloud_verified"
+    assert d["fallback_to_standard"] is False
+    assert d["specimen_advisory"] == {"foliar_severity_pct": 25.0}
+    assert d["verifier_dissent"] == {"suggested_condition": "Septoria"}
+
+
+def test_pydantic_schema_validation():
+    """Tests Pydantic models for structured output enforcement and schema rejection."""
+    valid_advisory = {
+        "foliar_severity_pct": 25.5,
+        "disease_stage": "early",
+        "prioritised_tier": "cultural",
+        "en": {
+            "clinical_description": "Water-soaked lesions on tomato leaf.",
+            "symptom_profile": {
+                "spot_diameter": "2-3mm",
+                "chlorotic_halo": "Present",
+                "concentric_rings": "Absent",
+                "sporulation": "None",
+                "leaf_texture": "Slightly brittle",
+            },
+            "lesion_distribution": "Scattered across blade",
+            "remediation": {
+                "cultural": ["Prune lower leaves."],
+                "organic": ["Apply neem oil."],
+                "chemical": ["Follow product label for registered copper bactericide."],
+            },
+        },
+        "fil": {
+            "clinical_description": "Basang-tingin na patse sa dahon ng kamatis.",
+            "symptom_profile": {
+                "spot_diameter": "2-3mm",
+                "chlorotic_halo": "Mayroon",
+                "concentric_rings": "Wala",
+                "sporulation": "Wala",
+                "leaf_texture": "Bahagyang malutong",
+            },
+            "lesion_distribution": "Kinalat sa talim ng dahon",
+            "remediation": {
+                "cultural": ["Alisin ang mga apektadong dahon."],
+                "organic": ["Maglagay ng neem oil."],
+                "chemical": ["Sundin ang label ng produkto para sa tamang pamatay-sakit."],
+            },
+        },
+    }
+
+    # Full assessment with advisory
+    full_payload = {
+        "verified_crop": "Tomato",
+        "verified_condition": "Bacterial Spot",
+        "confidence": 0.95,
+        "differential_rationale": "Clear lesion morphology.",
+        "specimen_advisory": valid_advisory,
+    }
+    model = UnifiedAssessmentSchema.model_validate(full_payload)
+    assert model.verified_crop == "Tomato"
+    assert model.specimen_advisory.disease_stage == "early"
+    assert model.specimen_advisory.foliar_severity_pct == 25.5
+
+    # Assessment without advisory (e.g. override verification only)
+    minimal_payload = {
+        "verified_crop": "Tomato",
+        "verified_condition": "Bacterial Spot",
+        "confidence": 0.90,
+        "differential_rationale": "Quick check.",
+        "specimen_advisory": None,
+    }
+    min_model = UnifiedAssessmentSchema.model_validate(minimal_payload)
+    assert min_model.specimen_advisory is None
+
+    # Rejection of invalid disease stage
+    bad_payload = dict(full_payload)
+    bad_advisory = dict(valid_advisory)
+    bad_advisory["disease_stage"] = "terminal_stage"
+    bad_payload["specimen_advisory"] = bad_advisory
+    with pytest.raises(Exception):
+        UnifiedAssessmentSchema.model_validate(bad_payload)
+
+    # Rejection of missing required crop
+    with pytest.raises(Exception):
+        UnifiedAssessmentSchema.model_validate({
+            "verified_condition": "Bacterial Spot",
+            "confidence": 0.90,
+            "differential_rationale": "Missing crop",
+        })
 
 
 # ============================================================================
@@ -189,6 +344,102 @@ def test_mock_verifier_error_modes(sample_jpeg_bytes, sample_candidates):
         verifier_rl_raise.verify(sample_jpeg_bytes, sample_candidates)
 
 
+def test_mock_verifier_specimen_advisory_mode(sample_jpeg_bytes, sample_candidates):
+    """Tests MockVisionVerifier producing valid specimen advisory in assess()."""
+    verifier = MockVisionVerifier(mode="specimen")
+    res = verifier.assess(
+        sample_jpeg_bytes,
+        sample_candidates,
+        crop_context="Tomato",
+        generate_advisory=True,
+    )
+
+    assert res.verification_status == "cloud_verified"
+    assert res.fallback_to_standard is False
+    assert res.specimen_advisory is not None
+    assert "foliar_severity_pct" in res.specimen_advisory
+    assert res.specimen_advisory["disease_stage"] in ("early", "mid", "late")
+    assert res.specimen_advisory["prioritised_tier"] in ("cultural", "organic", "chemical")
+    assert "en" in res.specimen_advisory and "fil" in res.specimen_advisory
+    # Validate against Pydantic schema
+    validated = SpecimenAdvisorySchema.model_validate(res.specimen_advisory)
+    assert validated.en.symptom_profile.spot_diameter
+
+
+def test_mock_verifier_non_allowlisted_chemical_and_dose_mode(sample_jpeg_bytes, sample_candidates):
+    """Tests MockVisionVerifier producing unlisted chemicals and dose expressions for validator testing."""
+    verifier = MockVisionVerifier(mode="non_allowlisted_chemical_and_dose")
+    res = verifier.assess(
+        sample_jpeg_bytes,
+        sample_candidates,
+        crop_context="Tomato",
+        generate_advisory=True,
+    )
+
+    assert res.specimen_advisory is not None
+    adv = res.specimen_advisory
+    en_chem = " ".join(adv["en"]["remediation"]["chemical"]).lower()
+    fil_chem = " ".join(adv["fil"]["remediation"]["chemical"]).lower()
+    # Must contain unlisted chemicals and dose expressions
+    assert "paraquat" in en_chem or "chlorpyrifos" in en_chem
+    assert "paraquat" in fil_chem or "chlorpyrifos" in fil_chem
+    assert "5ml/l" in en_chem or "10 g/l" in en_chem or "5ml/l" in fil_chem or "10 g/l" in fil_chem
+
+
+def test_mock_verifier_dissent_mode(sample_jpeg_bytes, sample_candidates):
+    """Tests MockVisionVerifier dissent mode under allow_override True vs False."""
+    verifier = MockVisionVerifier(
+        mode="dissent",
+        correction_crop="Tomato",
+        correction_condition="Early Blight",
+        confidence=0.91,
+    )
+
+    # 1. Advisory generation path (allow_override=False) -> retains Rank-1, populates verifier_dissent
+    res_no_override = verifier.assess(
+        sample_jpeg_bytes,
+        sample_candidates,
+        allow_override=False,
+        generate_advisory=True,
+    )
+    assert res_no_override.verified_crop == "Tomato"
+    assert res_no_override.verified_condition == "Bacterial Spot"  # Rank-1 preserved!
+    assert res_no_override.verifier_dissent is not None
+    assert res_no_override.verifier_dissent["suggested_condition"] == "Early Blight"
+    assert res_no_override.specimen_advisory is not None
+    assert res_no_override.fallback_to_standard is False
+
+    # 2. Borderline verification path (allow_override=True) -> overrides diagnosis, dissent is None
+    res_override = verifier.assess(
+        sample_jpeg_bytes,
+        sample_candidates,
+        allow_override=True,
+        generate_advisory=True,
+    )
+    assert res_override.verified_crop == "Tomato"
+    assert res_override.verified_condition == "Early Blight"  # Overridden!
+    assert res_override.verifier_dissent is None
+    assert res_override.specimen_advisory is not None
+
+
+def test_mock_verifier_schema_invalid_mode(sample_jpeg_bytes, sample_candidates):
+    """Tests MockVisionVerifier schema_invalid mode failing open to standard fallback."""
+    verifier = MockVisionVerifier(mode="schema_invalid", raise_exceptions=False)
+    res = verifier.assess(
+        sample_jpeg_bytes,
+        sample_candidates,
+        generate_advisory=True,
+    )
+    assert res.verification_status == "local_timeout_fallback"
+    assert res.fallback_to_standard is True
+    assert res.specimen_advisory is None
+
+    # With raise_exceptions=True
+    verifier_raise = MockVisionVerifier(mode="schema_invalid", raise_exceptions=True)
+    with pytest.raises(ValueError, match="schema"):
+        verifier_raise.assess(sample_jpeg_bytes, sample_candidates)
+
+
 def test_mock_verifier_invalid_mode(sample_jpeg_bytes, sample_candidates):
     """Tests MockVisionVerifier rejecting unrecognized modes."""
     verifier = MockVisionVerifier(mode="invalid_mode")
@@ -222,42 +473,314 @@ def test_gemini_mime_type_detection():
     assert GeminiVisionVerifier._detect_mime_type(b"unknown-format-bytes") == "image/jpeg"
 
 
-def test_gemini_robust_json_parsing_clean():
-    """Tests parsing clean JSON."""
-    raw = '{"verified_crop": "Tomato", "verified_condition": "Bacterial Spot", "confidence": 0.94, "differential_rationale": "Clear chlorotic halo around circular spots."}'
+def test_gemini_schema_json_parsing_clean():
+    """Tests parsing clean schema-conforming JSON via UnifiedAssessmentSchema."""
+    raw = json.dumps({
+        "verified_crop": "Tomato",
+        "verified_condition": "Bacterial Spot",
+        "confidence": 0.94,
+        "differential_rationale": "Clear chlorotic halo around circular spots.",
+    })
     parsed = GeminiVisionVerifier._parse_json_response(raw)
-    assert parsed["verified_crop"] == "Tomato"
-    assert parsed["confidence"] == 0.94
+    assert parsed.verified_crop == "Tomato"
+    assert parsed.confidence == 0.94
 
 
-def test_gemini_robust_json_parsing_markdown_fences():
-    """Tests parsing JSON enclosed in markdown code fences."""
-    raw = """```json
+def test_gemini_schema_json_parsing_rejects_markdown_and_commentary():
+    """Verifies that markdown fences and unstructured commentary are rejected without regex heuristics."""
+    markdown_fenced = """```json
 {
   "verified_crop": "Eggplant",
   "verified_condition": "Aphids",
   "confidence": 0.88,
-  "differential_rationale": "Aphid nymphs and chlorotic leaf curling observed."
+  "differential_rationale": "Aphid nymphs observed."
 }
 ```"""
-    parsed = GeminiVisionVerifier._parse_json_response(raw)
-    assert parsed["verified_crop"] == "Eggplant"
-    assert parsed["verified_condition"] == "Aphids"
+    with pytest.raises(Exception):
+        GeminiVisionVerifier._parse_json_response(markdown_fenced)
+
+    conversational = "Here is the result:\n{\"verified_crop\": \"Okra\"}"
+    with pytest.raises(Exception):
+        GeminiVisionVerifier._parse_json_response(conversational)
 
 
-def test_gemini_robust_json_parsing_conversational_text():
-    """Tests parsing JSON surrounded by natural language commentary."""
-    raw = """Based on careful leaf inspection, here is the diagnosis:
-{
-  "verified_crop": "Okra",
-  "verified_condition": "Yellow Vein Mosaic",
-  "confidence": 0.93,
-  "differential_rationale": "Prominent yellow vein network on foliar blade."
-}
-Hope this helps with the IPM plan."""
-    parsed = GeminiVisionVerifier._parse_json_response(raw)
-    assert parsed["verified_crop"] == "Okra"
-    assert parsed["verified_condition"] == "Yellow Vein Mosaic"
+def test_gemini_assess_borderline_path_sdk_call(sample_jpeg_bytes, sample_candidates):
+    """Tests GeminiVisionVerifier.assess() on borderline path (allow_override=True, 8s budget)."""
+    valid_advisory = {
+        "foliar_severity_pct": 30.0,
+        "disease_stage": "mid",
+        "prioritised_tier": "cultural",
+        "en": {
+            "clinical_description": "Prominent septoria lesions.",
+            "symptom_profile": {
+                "spot_diameter": "2-3mm",
+                "chlorotic_halo": "Present",
+                "concentric_rings": "Absent",
+                "sporulation": "Pycnidia present",
+                "leaf_texture": "Crisp margins",
+            },
+            "lesion_distribution": "Concentrated on lower leaves",
+            "remediation": {
+                "cultural": ["Prune lower leaves."],
+                "organic": ["Apply bio-fungicide."],
+                "chemical": ["Follow product label for registered copper bactericide."],
+            },
+        },
+        "fil": {
+            "clinical_description": "Patse ng septoria sa kamatis.",
+            "symptom_profile": {
+                "spot_diameter": "2-3mm",
+                "chlorotic_halo": "Mayroon",
+                "concentric_rings": "Wala",
+                "sporulation": "Mayroong pycnidia",
+                "leaf_texture": "Malutong na gilid",
+            },
+            "lesion_distribution": "Nasa ibabang bahagi ng mga dahon",
+            "remediation": {
+                "cultural": ["Alisin ang mga apektadong dahon."],
+                "organic": ["Maglagay ng bio-fungicide."],
+                "chemical": ["Sundin ang label ng produkto para sa tamang sukat."],
+            },
+        },
+    }
+
+    mock_response = MagicMock()
+    mock_response.text = json.dumps({
+        "verified_crop": "Tomato",
+        "verified_condition": "Septoria Leaf Spot",
+        "confidence": 0.95,
+        "differential_rationale": "Clear pycnidia and dark borders confirm Septoria.",
+        "specimen_advisory": valid_advisory,
+    })
+
+    mock_client = MagicMock()
+    mock_client.models.generate_content.return_value = mock_response
+
+    verifier = GeminiVisionVerifier(
+        api_key="test-dummy-key",
+        client=mock_client,
+    )
+    result = verifier.assess(
+        sample_jpeg_bytes,
+        sample_candidates,
+        crop_context="Tomato",
+        allow_override=True,
+        generate_advisory=True,
+    )
+
+    # 1. Verify SDK call arguments
+    assert mock_client.models.generate_content.called
+    _, call_kwargs = mock_client.models.generate_content.call_args
+    assert call_kwargs["model"] == "gemini-3.5-flash-lite"
+    config = call_kwargs["config"]
+    assert config.response_mime_type == "application/json"
+    assert config.response_schema is UnifiedAssessmentSchema
+    assert config.http_options.timeout == 8000  # 8.0s borderline timeout
+
+    # 2. Verify returned outcome
+    assert result.verification_status == "cloud_verified"
+    assert result.fallback_to_standard is False
+    assert result.verified_crop == "Tomato"
+    assert result.verified_condition == "Septoria Leaf Spot"  # Overridden!
+    assert result.confidence == 0.95
+    assert result.verifier_dissent is None
+    assert result.specimen_advisory is not None
+    assert result.specimen_advisory["disease_stage"] == "mid"
+
+
+def test_gemini_assess_advisory_path_timeout_and_dissent(sample_jpeg_bytes, sample_candidates):
+    """Tests GeminiVisionVerifier.assess() on advisory path (allow_override=False, 15s budget, dissent)."""
+    valid_advisory = {
+        "foliar_severity_pct": 20.0,
+        "disease_stage": "early",
+        "prioritised_tier": "cultural",
+        "en": {
+            "clinical_description": "Lesions observed.",
+            "symptom_profile": {
+                "spot_diameter": "2mm",
+                "chlorotic_halo": "Present",
+                "concentric_rings": "Absent",
+                "sporulation": "None",
+                "leaf_texture": "Normal",
+            },
+            "lesion_distribution": "Margins",
+            "remediation": {
+                "cultural": ["Prune."],
+                "organic": ["Neem."],
+                "chemical": ["Label."],
+            },
+        },
+        "fil": {
+            "clinical_description": "Mga patse.",
+            "symptom_profile": {
+                "spot_diameter": "2mm",
+                "chlorotic_halo": "Mayroon",
+                "concentric_rings": "Wala",
+                "sporulation": "Wala",
+                "leaf_texture": "Normal",
+            },
+            "lesion_distribution": "Gilid",
+            "remediation": {
+                "cultural": ["Alisin."],
+                "organic": ["Neem."],
+                "chemical": ["Label."],
+            },
+        },
+    }
+
+    # Gemini suggests Early Blight instead of Rank-1 Bacterial Spot
+    mock_response = MagicMock()
+    mock_response.text = json.dumps({
+        "verified_crop": "Tomato",
+        "verified_condition": "Early Blight",
+        "confidence": 0.88,
+        "differential_rationale": "Concentric rings visible on lesions.",
+        "specimen_advisory": valid_advisory,
+    })
+
+    mock_client = MagicMock()
+    mock_client.models.generate_content.return_value = mock_response
+
+    verifier = GeminiVisionVerifier(
+        api_key="test-dummy-key",
+        client=mock_client,
+    )
+    result = verifier.assess(
+        sample_jpeg_bytes,
+        sample_candidates,
+        allow_override=False,
+        generate_advisory=True,
+    )
+
+    # 1. Verify SDK call timeout is 15.0s (15000ms)
+    _, call_kwargs = mock_client.models.generate_content.call_args
+    assert call_kwargs["config"].http_options.timeout == 15000
+
+    # 2. Rank-1 candidate diagnosis is STRICTLY PRESERVED
+    assert result.verified_crop == "Tomato"
+    assert result.verified_condition == "Bacterial Spot"
+    assert result.fallback_to_standard is False
+
+    # 3. Dissent is recorded
+    assert result.verifier_dissent is not None
+    assert result.verifier_dissent["suggested_condition"] == "Early Blight"
+    assert result.verifier_dissent["confidence"] == 0.88
+    assert "Concentric rings" in result.verifier_dissent["rationale"]
+    assert result.specimen_advisory is not None
+
+
+def test_gemini_assess_advisory_path_agreement_no_dissent(sample_jpeg_bytes, sample_candidates):
+    """Tests that when Gemini agrees with Rank-1, verifier_dissent is None."""
+    valid_advisory = {
+        "foliar_severity_pct": 15.0,
+        "disease_stage": "early",
+        "prioritised_tier": "cultural",
+        "en": {
+            "clinical_description": "Water-soaked spots.",
+            "symptom_profile": {
+                "spot_diameter": "2mm",
+                "chlorotic_halo": "Present",
+                "concentric_rings": "Absent",
+                "sporulation": "None",
+                "leaf_texture": "Normal",
+            },
+            "lesion_distribution": "Blade",
+            "remediation": {"cultural": ["Prune."], "organic": ["Neem."], "chemical": ["Label."]},
+        },
+        "fil": {
+            "clinical_description": "Batik.",
+            "symptom_profile": {
+                "spot_diameter": "2mm",
+                "chlorotic_halo": "Mayroon",
+                "concentric_rings": "Wala",
+                "sporulation": "Wala",
+                "leaf_texture": "Normal",
+            },
+            "lesion_distribution": "Talim",
+            "remediation": {"cultural": ["Alisin."], "organic": ["Neem."], "chemical": ["Label."]},
+        },
+    }
+
+    mock_response = MagicMock()
+    mock_response.text = json.dumps({
+        "verified_crop": "Tomato",
+        "verified_condition": "Bacterial Spot",
+        "confidence": 0.96,
+        "differential_rationale": "Clear confirmation of Bacterial Spot.",
+        "specimen_advisory": valid_advisory,
+    })
+
+    mock_client = MagicMock()
+    mock_client.models.generate_content.return_value = mock_response
+
+    verifier = GeminiVisionVerifier(api_key="test-key", client=mock_client)
+    res = verifier.assess(sample_jpeg_bytes, sample_candidates, allow_override=False, generate_advisory=True)
+
+    assert res.verified_condition == "Bacterial Spot"
+    assert res.verifier_dissent is None
+    assert res.fallback_to_standard is False
+
+
+def test_gemini_assess_fail_open_on_schema_invalid(sample_jpeg_bytes, sample_candidates):
+    """Tests schema-invalid JSON failing open to standard fallback."""
+    mock_response = MagicMock()
+    mock_response.text = '{"verified_crop": "Tomato", "corrupted": true}'  # Missing required fields
+
+    mock_client = MagicMock()
+    mock_client.models.generate_content.return_value = mock_response
+
+    verifier = GeminiVisionVerifier(api_key="test-key", client=mock_client, fail_open=True)
+    res = verifier.assess(sample_jpeg_bytes, sample_candidates, generate_advisory=True)
+
+    assert res.verification_status == "local_timeout_fallback"
+    assert res.fallback_to_standard is True
+    assert res.specimen_advisory is None
+    assert res.verified_crop == "Tomato"
+    assert res.verified_condition == "Bacterial Spot"
+
+
+def test_gemini_assess_fail_open_on_missing_advisory(sample_jpeg_bytes, sample_candidates):
+    """Tests missing specimen advisory when requested failing open."""
+    mock_response = MagicMock()
+    mock_response.text = json.dumps({
+        "verified_crop": "Tomato",
+        "verified_condition": "Bacterial Spot",
+        "confidence": 0.90,
+        "differential_rationale": "Rationale",
+        "specimen_advisory": None,  # null when requested
+    })
+
+    mock_client = MagicMock()
+    mock_client.models.generate_content.return_value = mock_response
+
+    verifier = GeminiVisionVerifier(api_key="test-key", client=mock_client, fail_open=True)
+    res = verifier.assess(sample_jpeg_bytes, sample_candidates, generate_advisory=True)
+
+    assert res.fallback_to_standard is True
+    assert res.specimen_advisory is None
+
+
+def test_gemini_verify_delegates_to_assess(sample_jpeg_bytes, sample_candidates):
+    """Tests backward-compatible verify() delegating to assess()."""
+    mock_response = MagicMock()
+    mock_response.text = json.dumps({
+        "verified_crop": "Tomato",
+        "verified_condition": "Septoria Leaf Spot",
+        "confidence": 0.95,
+        "differential_rationale": "Septoria confirmed.",
+        "specimen_advisory": None,
+    })
+
+    mock_client = MagicMock()
+    mock_client.models.generate_content.return_value = mock_response
+
+    verifier = GeminiVisionVerifier(api_key="test-key", client=mock_client)
+    res = verifier.verify(sample_jpeg_bytes, sample_candidates, crop_context="Tomato")
+
+    assert res.verification_status == "cloud_verified"
+    assert res.verified_condition == "Septoria Leaf Spot"
+    assert res.fallback_to_standard is False
+    assert res.specimen_advisory is None
 
 
 def test_gemini_mocked_successful_verification(sample_jpeg_bytes, sample_candidates):
