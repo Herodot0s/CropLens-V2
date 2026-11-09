@@ -44,7 +44,7 @@ export default function ScanPage() {
   const [isOodDialogOpen, setIsOodDialogOpen] = useState(false);
   const [isPrescriptionDialogOpen, setIsPrescriptionDialogOpen] = useState(false);
   const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
-  const [activeSubnav, setActiveSubnav] = useState("triage");
+
   const [autoTriggerCamera, setAutoTriggerCamera] = useState(false);
 
   useEffect(() => {
@@ -288,51 +288,39 @@ export default function ScanPage() {
     setImageFile(null); setImagePreview(null); setResult(null); setErrorMsg(null);
     setBackendErrorCode(null);
     setIsOodDialogOpen(false); setIsPrescriptionDialogOpen(false); setIsMobileSheetOpen(false);
-    setActiveSubnav("triage");
+
     try { sessionStorage.removeItem("croplens_demo_session"); } catch {}
   };
-
-  const subnavItems = [
-    { id: "triage", targetId: result ? "foliar-triage" : "capture-triage", label: t("scan.subnavTriage", "Foliar Triage") },
-    { id: "differential", targetId: "differential-diagnosis", label: t("scan.subnavDifferential", "Differential Diagnosis") },
-    { id: "remediation", targetId: "ipm-remediation", label: t("scan.subnavRemediation", "IPM Remediation") },
-    { id: "guide", targetId: "field-guide", label: t("scan.subnavGuide", "Field Guide") },
-  ];
 
   const candidates = result ? (result.top_diagnoses || result.topDiagnoses || [
     { crop: result.crop, condition: result.condition, vernacular_name: result.vernacular_name, confidence: result.confidence, remediation: result.remediation },
   ]) : [];
 
-  const differentialCandidates = candidates.filter((c) => result && c.condition.toLowerCase() !== result.condition.toLowerCase());
-
-  return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <nav aria-label="Diagnostic Sub-navigation" className="product-subnav sticky top-16 sm:top-[85px] z-30 w-full h-16 bg-ink-deep text-on-primary rounded-none shadow-none border-b border-[#2a2e2a]">
-        <div className="container h-full max-w-7xl mx-auto flex items-center justify-start overflow-x-auto no-scrollbar">
-          <div className="flex items-center h-full space-x-1 sm:space-x-4">
-            {subnavItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setActiveSubnav(item.id);
-                  document.getElementById(item.targetId)?.scrollIntoView({ behavior: "smooth", block: "start" });
-                }}
-                className={cn("relative h-16 field-touch-target min-h-[48px] px-4 sm:px-6 flex items-center justify-center text-sm font-medium transition-colors whitespace-nowrap cursor-pointer rounded-none", activeSubnav === item.id ? "text-on-primary font-bold" : "text-on-primary/70 hover:text-on-primary")}
-              >
-                <span>{item.label}</span>
-                {activeSubnav === item.id && <span data-testid="subnav-active-bar" className="subnav-active-bar absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-[5px] bg-accent-gold-soft rounded-none" />}
-              </button>
-            ))}
+  const differentialCandidates = candidates.filter((c) => result && c.condition.toLowerCase() !== result.condition.toLowerCase());  return (
+    <div className="min-h-screen bg-canvas-soft text-ink">
+      <div className={cn("container py-8 sm:py-10 mx-auto px-4 sm:px-6", !result ? "max-w-4xl" : "max-w-6xl lg:max-w-7xl")}>
+        <header className="mb-8 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-ink/70">
+              <span className="font-mono text-xs uppercase tracking-wider text-ink/60 font-semibold">
+                QCU Urban Agriculture &bull; Foliar Diagnostic Workstation
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs text-[11px] font-mono border border-hairline bg-canvas text-ink/80 shadow-none">
+              <span className={cn("h-1.5 w-1.5 rounded-full", result ? "bg-[#15803d]" : "bg-accent-gold")} />
+              <span>{result ? "Inspection Complete" : "DINOv3 Engine Ready"}</span>
+            </span>
           </div>
-        </div>
-      </nav>
-
-      <div className="container py-6 max-w-3xl lg:max-w-7xl mx-auto">
-        <div className="mb-6 space-y-1 text-center sm:text-left">
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl text-ink font-sans">{t("scan.title", "Foliar Leaf Scanner")}</h1>
-          <p className="text-sm text-ink/70">{t("scan.subtitle", "Diagnose foliar diseases and pest damage in campus crops with calibrated confidence and actionable Philippine IPM remediation.")}</p>
-        </div>
+          <div className="space-y-2">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-normal tracking-tight text-ink font-serif leading-[1.15]">
+              {t("scan.title", "Foliar Leaf Scanner")}
+            </h1>
+            <div className="w-10 h-1 bg-accent-gold rounded-none" />
+          </div>
+          <p className="text-sm sm:text-base text-ink/75 font-sans leading-relaxed max-w-2xl">
+            {t("scan.subtitle", "Diagnose foliar diseases and pest damage in campus crops with calibrated confidence and actionable Philippine IPM remediation.")}
+          </p>
+        </header>
 
         {!result ? (
           <div id="capture-triage" className="space-y-6">
@@ -366,7 +354,7 @@ export default function ScanPage() {
         ) : (
           <div className="space-y-6">
             {result.demo_mode && (
-              <div data-testid="demo-session-banner" className="demo-session-banner flex items-center justify-between gap-3 p-4 bg-primary text-on-primary rounded-md shadow-none">
+              <div data-testid="demo-session-banner" className="demo-session-banner flex items-center justify-between gap-3 p-4 bg-[#2a2e2a] text-white border border-hairline rounded-md shadow-none">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-5 w-5 text-accent-gold-soft shrink-0" />
                   <div>
@@ -386,6 +374,56 @@ export default function ScanPage() {
               <OodAlertCard onOpenChecklist={() => setIsOodDialogOpen(true)} onRetake={resetScan} />
             ) : (
               <div className="space-y-6">
+                <div
+                  data-testid="workstation-action-bar"
+                  className="workstation-action-bar p-3 sm:p-4 bg-canvas border border-hairline rounded-md shadow-none flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-ink/60 px-1">
+                      Jump to:
+                    </span>
+                    <a
+                      href="#foliar-triage"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        document.getElementById("foliar-triage")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint text-xs font-medium text-ink transition-colors field-touch-target min-h-[36px]"
+                    >
+                      Primary Diagnosis
+                    </a>
+                    <a
+                      href="#differential-diagnosis"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        document.getElementById("differential-diagnosis")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint text-xs font-medium text-ink transition-colors field-touch-target min-h-[36px]"
+                    >
+                      Differential
+                    </a>
+                    <a
+                      href="#ipm-remediation"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        document.getElementById("ipm-remediation")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint text-xs font-medium text-ink transition-colors field-touch-target min-h-[36px]"
+                    >
+                      IPM Remediation
+                    </a>
+                  </div>
+                  <Button
+                    type="button"
+                    onClick={resetScan}
+                    variant="outline"
+                    className="field-touch-target min-h-[48px] gap-2 rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
+                  >
+                    <Camera className="h-4 w-4" />
+                    <span>Scan Another Leaf</span>
+                  </Button>
+                </div>
+
                 <MobileOutcomesSheet
                   open={isMobileSheetOpen}
                   onOpenChange={setIsMobileSheetOpen}
@@ -396,7 +434,7 @@ export default function ScanPage() {
                 />
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-                  <div className="lg:col-span-6 lg:sticky lg:top-36 space-y-4">
+                  <div className="lg:col-span-6 lg:sticky lg:top-24 space-y-4">
                     {imagePreview && <LeafSpecimenPreview imageUrl={imagePreview} condition={result.condition} crop={result.crop} />}
                   </div>
 
@@ -412,7 +450,7 @@ export default function ScanPage() {
 
                 <div id="field-guide" className="p-6 bg-canvas-soft border border-hairline rounded-md shadow-none flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="space-y-1 text-center sm:text-left">
-                    <h3 className="text-sm font-bold text-ink">Field Inspection Completed</h3>
+                    <h3 className="text-sm font-bold text-ink font-serif">Field Inspection Completed</h3>
                     <p className="text-xs text-ink/70">Review the verified Linnaean taxonomy, differential candidates, and IPM remediation directives.</p>
                   </div>
                   <Button onClick={resetScan} variant="outline" className="field-touch-target min-h-[48px] gap-2 rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none">

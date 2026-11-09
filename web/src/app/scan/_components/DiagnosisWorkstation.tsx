@@ -71,7 +71,7 @@ export function DiagnosisWorkstation({
   return (
     <div
       id="foliar-triage"
-      className="ex-pricing-tier-featured rounded-md bg-primary text-on-primary p-6 shadow-none border border-transparent space-y-5"
+      className="ex-pricing-tier-featured rounded-md bg-[#2a2e2a] text-white p-6 shadow-none border border-hairline space-y-5"
       lang={diagnosticLanguage}
     >
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">

@@ -70,7 +70,7 @@ export function MobileOutcomesSheet({
           size="sm"
           onClick={() => onOpenChange(true)}
           data-testid="open-mobile-sheet-trigger"
-          className="open-mobile-sheet-trigger field-touch-target min-h-[48px] gap-1.5 text-xs font-bold shrink-0 bg-primary text-on-primary hover:bg-primary-pressed rounded-xs shadow-none"
+          className="open-mobile-sheet-trigger field-touch-target min-h-[48px] gap-1.5 text-xs font-bold shrink-0 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs shadow-none"
         >
           <FileCheck2 className="h-4 w-4" />
           <span>{t("dock.viewOutcomes", "View Diagnostic Outcomes")}</span>
@@ -162,7 +162,7 @@ export function MobileOutcomesSheet({
                     onOpenChange(false);
                     onOpenPrescription();
                   }}
-                  className="flex-1 field-touch-target min-h-[48px] gap-2 bg-primary text-on-primary hover:bg-primary-pressed font-bold rounded-xs shadow-none"
+                  className="flex-1 field-touch-target min-h-[48px] gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white font-bold rounded-xs shadow-none"
                 >
                   <FileCheck2 className="h-4 w-4" />
                   <span>{t("rx.title", "Prescription Card")}</span>

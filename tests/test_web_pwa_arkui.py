@@ -2212,6 +2212,149 @@ class TestDevPerformanceAndCloudResilienceContract:
         assert "workerThreads: true" in config_code
 
 
+class TestScanPageUxUiRedesignAndSubnavRemovalContract:
+    """Automated contracts for Ticket 02:
+    - Sub-navigation bar removal while preserving section anchor IDs and i18n keys
+    - Warm sunlit linen surface (bg-canvas-soft) and Redwood Botanical editorial header
+    - Pre-scan max-w-4xl intake container and post-scan max-w-6xl / lg:max-w-7xl expansion
+    - Inline workstation action bar (data-testid="workstation-action-bar") with jump pills and reset trigger
+    - Sticky specimen preview column offset lg:top-24
+    - Action Charcoal (#2a2e2a) overrides on DiagnosisWorkstation, demo-session-banner,
+      MobileOutcomesSheet, and OodWarningDialog maintaining shadow-none
+    """
+
+    def test_subnav_removal_and_anchor_preservation(self, i18n_source: str):
+        """Verifies scan/page.tsx does NOT render subnav bar, activeSubnav, or subnavItems,
+        while all section anchor IDs and i18n keys remain intact."""
+        scan_page_path = APP_DIR / "scan" / "page.tsx"
+        assert scan_page_path.exists(), "scan/page.tsx missing"
+        scan_code = scan_page_path.read_text(encoding="utf-8")
+
+        # 1. Removal of subnav elements and state
+        assert '<nav aria-label="Diagnostic Sub-navigation"' not in scan_code, (
+            "Diagnostic Sub-navigation <nav> element must be removed from scan/page.tsx"
+        )
+        assert "product-subnav" not in scan_code, (
+            "product-subnav class must be removed from scan/page.tsx"
+        )
+        assert "subnav-active-bar" not in scan_code, (
+            "subnav-active-bar must be removed from scan/page.tsx"
+        )
+        assert "subnavItems" not in scan_code, (
+            "subnavItems array must be removed from scan/page.tsx"
+        )
+        assert "activeSubnav" not in scan_code, (
+            "activeSubnav state must be removed from scan/page.tsx"
+        )
+
+        # 2. Section DOM IDs preserved
+        composite_code = read_scan_page_composite_source()
+        required_dom_ids = [
+            'id="capture-triage"',
+            'id="foliar-triage"',
+            'id="differential-diagnosis"',
+            'id="ipm-remediation"',
+            'id="field-guide"',
+        ]
+        for dom_id in required_dom_ids:
+            assert dom_id in composite_code, f"Missing required section DOM ID {dom_id} across scan components"
+
+        # 3. i18n scan.subnav* keys preserved in dictionary
+        en_dict = parse_typescript_object(i18n_source, "en")
+        for subnav_key in ["scan.subnavTriage", "scan.subnavDifferential", "scan.subnavRemediation", "scan.subnavGuide"]:
+            assert subnav_key in en_dict, f"Missing {subnav_key} in English i18n dictionary"
+
+    def test_warm_botanical_surface_and_editorial_header(self):
+        """Verifies scan page uses bg-canvas-soft, renders Redwood Botanical editorial header
+        with Georgia serif heading, Harvest Gold 40x4px rule, institutional eyebrow,
+        and dynamically constrains pre-scan to max-w-4xl and post-scan to max-w-6xl / lg:max-w-7xl."""
+        scan_page_path = APP_DIR / "scan" / "page.tsx"
+        assert scan_page_path.exists(), "scan/page.tsx missing"
+        scan_code = scan_page_path.read_text(encoding="utf-8")
+
+        # 1. Warm sunlit linen surface
+        assert "bg-canvas-soft" in scan_code, "scan/page.tsx must use bg-canvas-soft surface"
+
+        # 2. Editorial header above {!result ?
+        assert "{!result ?" in scan_code, "Expected {!result ? marker in scan/page.tsx"
+        header_section = scan_code.split("{!result ?")[0]
+
+        assert "QCU Urban Agriculture" in header_section, (
+            "Editorial header above {!result ? must contain QCU Urban Agriculture institutional eyebrow"
+        )
+        assert "font-serif" in header_section, (
+            "Editorial header must use Georgia font-serif for page title"
+        )
+        assert "bg-accent-gold" in header_section and ("w-10" in header_section or "h-1" in header_section), (
+            "Editorial header must render 40x4px bg-accent-gold rule"
+        )
+
+        # 3. Dynamic width constraint (max-w-4xl pre-scan, max-w-6xl / lg:max-w-7xl post-scan)
+        assert "max-w-4xl" in scan_code, "Pre-scan container must be constrained to max-w-4xl"
+        assert "max-w-6xl" in scan_code or "lg:max-w-7xl" in scan_code, (
+            "Post-scan container must expand to max-w-6xl / lg:max-w-7xl"
+        )
+
+    def test_post_scan_workstation_action_bar_and_sticky_offset(self):
+        """Verifies post-scan view provides workstation action bar with quick jump pills,
+        immediate Scan Another Leaf reset trigger, and lg:top-24 sticky preview offset."""
+        scan_page_path = APP_DIR / "scan" / "page.tsx"
+        assert scan_page_path.exists(), "scan/page.tsx missing"
+        scan_code = scan_page_path.read_text(encoding="utf-8")
+
+        # 1. Inline workstation action bar
+        assert 'data-testid="workstation-action-bar"' in scan_code, (
+            'Expected data-testid="workstation-action-bar" in scan/page.tsx'
+        )
+
+        # 2. Jump anchor pills
+        assert "#foliar-triage" in scan_code, "Expected #foliar-triage anchor jump in workstation action bar"
+        assert "#differential-diagnosis" in scan_code, "Expected #differential-diagnosis anchor jump in workstation action bar"
+        assert "#ipm-remediation" in scan_code, "Expected #ipm-remediation anchor jump in workstation action bar"
+
+        # 3. Immediate reset trigger in workstation bar
+        assert "min-h-[48px]" in scan_code, "Touch targets must maintain min-h-[48px]"
+
+        # 4. Sticky specimen offset lg:top-24 (and not lg:top-36)
+        assert "lg:top-24" in scan_code, "Expected lg:top-24 sticky offset for specimen preview"
+        assert "lg:top-36" not in scan_code, "Old lg:top-36 sticky offset must be removed"
+
+    def test_action_charcoal_and_zero_shadow_styling(self):
+        """Verifies DiagnosisWorkstation, demo banner, MobileOutcomesSheet, and OodWarningDialog
+        replace bright green bg-primary with Action Charcoal (#2a2e2a) and enforce shadow-none."""
+        diag_path = APP_DIR / "scan" / "_components" / "DiagnosisWorkstation.tsx"
+        assert diag_path.exists()
+        diag_code = diag_path.read_text(encoding="utf-8")
+
+        # foliar-triage card uses #2a2e2a instead of bg-primary
+        assert "bg-[#2a2e2a]" in diag_code, "DiagnosisWorkstation must use Action Charcoal bg-[#2a2e2a]"
+        assert "bg-primary" not in diag_code, "DiagnosisWorkstation must not use bright green bg-primary"
+        assert "shadow-none" in diag_code
+
+        # demo-session-banner in scan/page.tsx uses Action Charcoal
+        scan_code = (APP_DIR / "scan" / "page.tsx").read_text(encoding="utf-8")
+        if 'data-testid="demo-session-banner"' in scan_code:
+            banner_match = re.search(r'data-testid="demo-session-banner"[^>]*className="([^"]+)"', scan_code)
+            if banner_match:
+                banner_classes = banner_match.group(1)
+                assert "bg-primary" not in banner_classes, "demo-session-banner must not use bg-primary"
+                assert "bg-[#2a2e2a]" in banner_classes, "demo-session-banner must use bg-[#2a2e2a]"
+
+        # MobileOutcomesSheet uses Action Charcoal
+        sheet_path = APP_DIR / "scan" / "_components" / "MobileOutcomesSheet.tsx"
+        assert sheet_path.exists()
+        sheet_code = sheet_path.read_text(encoding="utf-8")
+        assert "bg-primary" not in sheet_code, "MobileOutcomesSheet must replace bg-primary with Action Charcoal"
+        assert "bg-[#2a2e2a]" in sheet_code
+
+        # OodWarningDialog uses Action Charcoal
+        ood_path = APP_DIR / "scan" / "_components" / "OodWarningDialog.tsx"
+        assert ood_path.exists()
+        ood_code = ood_path.read_text(encoding="utf-8")
+        assert "bg-primary" not in ood_code, "OodWarningDialog must replace bg-primary with Action Charcoal"
+        assert "bg-[#2a2e2a]" in ood_code
+
+
 
 
 

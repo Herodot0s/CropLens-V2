@@ -128,7 +128,7 @@ export function OodAlertCard({
         </Button>
         <Button
           onClick={onRetake}
-          className="w-full sm:w-1/2 gap-2 bg-primary hover:bg-primary-pressed text-on-primary rounded-xs field-touch-target min-h-[48px] shadow-none"
+          className="w-full sm:w-1/2 gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs field-touch-target min-h-[48px] shadow-none"
         >
           <RefreshCw className="h-4 w-4" />
           {t("ood.recapture", "Retake Photo")}
@@ -204,7 +204,7 @@ export function OodWarningDialog({
               <Button
                 type="button"
                 onClick={onRetake}
-                className="w-full sm:w-1/2 gap-2 bg-primary text-on-primary hover:bg-primary-pressed field-touch-target min-h-[48px] font-bold rounded-xs shadow-none"
+                className="w-full sm:w-1/2 gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white field-touch-target min-h-[48px] font-bold rounded-xs shadow-none"
               >
                 <RefreshCw className="h-4 w-4" />
                 <span>{t("ood.recapture", "Retake Photo")}</span>

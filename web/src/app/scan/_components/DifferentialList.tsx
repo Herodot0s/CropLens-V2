@@ -27,7 +27,7 @@ export function DifferentialList({
     <div id="differential-diagnosis" className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-base sm:text-lg font-bold text-ink tracking-tight flex items-center gap-2 font-sans">
+          <h3 className="text-base sm:text-lg font-bold text-ink tracking-tight flex items-center gap-2 font-serif">
             <Sparkles className="h-4 w-4 text-primary" />
             <span>Differential Diagnostic Candidates</span>
           </h3>
