@@ -303,7 +303,7 @@ export function PhasedRemediation({
               className={cn(
                 "product-card channel-column rounded-md border bg-canvas text-ink p-6 shadow-none transition-colors space-y-4",
                 isPrioritised
-                  ? "border-accent-gold ring-1 ring-accent-gold/40"
+                  ? "border-field-border bg-canvas-tint/50"
                   : "border-hairline"
               )}
             >
@@ -325,8 +325,8 @@ export function PhasedRemediation({
                   {isPrioritised && (
                     <Badge
                       data-testid="prioritised-tier-badge"
-                      variant="success"
-                      className="rounded-xs text-[10px] font-mono font-bold tracking-wide uppercase px-2.5 py-0.5 shadow-none border border-accent-gold bg-accent-gold text-[#2a2e2a]"
+                      variant="outline"
+                      className="rounded-xs text-[10px] font-mono font-bold tracking-wide uppercase px-2.5 py-0.5 border border-field-border bg-canvas-tint text-ink shadow-none"
                     >
                       ★ {diagnosticLanguage === "fil" ? "Pangunahing Aksyon" : "Prioritised Tier"}
                     </Badge>

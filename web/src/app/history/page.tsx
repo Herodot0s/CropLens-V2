@@ -24,7 +24,11 @@ import {
 } from "@/components/ui/dialog";
 import { PhasedRemediation, RemediationDirectives } from "@/components/phased-remediation";
 import { SymptomContrastMatrix } from "@/components/symptom-contrast-matrix";
-import type { SpecimenAdvisoryPayload, StandardAdvisoryPayload } from "@/lib/advisory";
+import {
+  resolveActiveAdvisory,
+  type SpecimenAdvisoryPayload,
+  type StandardAdvisoryPayload,
+} from "@/lib/advisory";
 import { PrescriptionCardDialog } from "@/components/prescription-card-dialog";
 import {
   Trash2,
@@ -328,14 +332,15 @@ export default function HistoryPage() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredScans.map((scan) => {
-              const isSpecimen = (scan.advisorySource === "specimen" || (scan as any).advisory_source === "specimen") && !!(scan.specimenAdvisory || (scan as any).specimen_advisory);
-              const standardAdv = scan.standardAdvisory || (scan as any).standard_advisory;
-              const specimenAdv = scan.specimenAdvisory || (scan as any).specimen_advisory;
-              const activeLangBlock = isSpecimen && specimenAdv
-                ? (diagnosticLanguage === "fil" ? specimenAdv.fil : specimenAdv.en)
-                : standardAdv
-                ? (diagnosticLanguage === "fil" ? standardAdv.fil : standardAdv.en)
-                : null;
+              const {
+                isSpecimen,
+                isStandard,
+                specimenAdvisory: specimenAdv,
+                standardAdvisory: standardAdv,
+                activeLangBlock,
+                foliarSeverityPct,
+                diseaseStage,
+              } = resolveActiveAdvisory(scan, diagnosticLanguage);
 
               const displayCondition =
                 (activeLangBlock && "title" in activeLangBlock && (activeLangBlock as any).title) ||
@@ -522,15 +527,16 @@ export default function HistoryPage() {
                 >
                   {/* Modal Header */}
                   {(() => {
-                    const isSpecimen = (activeModalScan.advisorySource === "specimen" || (activeModalScan as any).advisory_source === "specimen") && !!(activeModalScan.specimenAdvisory || (activeModalScan as any).specimen_advisory);
-                    const specimenAdv = activeModalScan.specimenAdvisory || (activeModalScan as any).specimen_advisory;
-                    const standardAdv = activeModalScan.standardAdvisory || (activeModalScan as any).standard_advisory;
-
-                    const activeLangBlock = isSpecimen && specimenAdv
-                      ? (diagnosticLanguage === "fil" ? specimenAdv.fil : specimenAdv.en)
-                      : standardAdv
-                      ? (diagnosticLanguage === "fil" ? standardAdv.fil : standardAdv.en)
-                      : null;
+                    const {
+                      isSpecimen,
+                      isStandard,
+                      specimenAdvisory: specimenAdv,
+                      standardAdvisory: standardAdv,
+                      activeLangBlock,
+                      foliarSeverityPct: foliarSeverity,
+                      diseaseStage,
+                      prioritisedTier,
+                    } = resolveActiveAdvisory(activeModalScan, diagnosticLanguage);
 
                     const conditionTitle =
                       (activeLangBlock && "title" in activeLangBlock && (activeLangBlock as any).title) ||
@@ -553,8 +559,6 @@ export default function HistoryPage() {
                         : activeModalScan.predictedCrop;
 
                     const clinicalDescription = activeLangBlock?.clinical_description || "";
-                    const foliarSeverity = isSpecimen && specimenAdv ? specimenAdv.foliar_severity_pct : null;
-                    const diseaseStage = isSpecimen && specimenAdv ? specimenAdv.disease_stage : null;
                     const lesionDistribution = isSpecimen && activeLangBlock?.lesion_distribution ? activeLangBlock.lesion_distribution : null;
 
                     return (
@@ -761,36 +765,20 @@ export default function HistoryPage() {
 
                   {/* Botanical Physical Symptom Profile */}
                   {(() => {
-                    const isSpecimen = (activeModalScan.advisorySource === "specimen" || (activeModalScan as any).advisory_source === "specimen") && !!(activeModalScan.specimenAdvisory || (activeModalScan as any).specimen_advisory);
-                    const specimenAdv = activeModalScan.specimenAdvisory || (activeModalScan as any).specimen_advisory;
-                    const standardAdv = activeModalScan.standardAdvisory || (activeModalScan as any).standard_advisory;
-                    const activeLangBlock = isSpecimen && specimenAdv
-                      ? (diagnosticLanguage === "fil" ? specimenAdv.fil : specimenAdv.en)
-                      : standardAdv
-                      ? (diagnosticLanguage === "fil" ? standardAdv.fil : standardAdv.en)
-                      : null;
-
+                    const { activeLangBlock, advisorySource } = resolveActiveAdvisory(activeModalScan, diagnosticLanguage);
                     return (
                       <SymptomContrastMatrix
                         symptomProfile={activeLangBlock?.symptom_profile as Record<string, string>}
                         primaryCondition={activeModalScan.predictedCondition}
                         crop={activeModalScan.predictedCrop}
-                        advisorySource={activeModalScan.advisorySource || undefined}
+                        advisorySource={advisorySource}
                       />
                     );
                   })()}
 
                   {/* Phased IPM Remediation Summary */}
                   {(() => {
-                    const isSpecimen = (activeModalScan.advisorySource === "specimen" || (activeModalScan as any).advisory_source === "specimen") && !!(activeModalScan.specimenAdvisory || (activeModalScan as any).specimen_advisory);
-                    const specimenAdv = activeModalScan.specimenAdvisory || (activeModalScan as any).specimen_advisory;
-                    const standardAdv = activeModalScan.standardAdvisory || (activeModalScan as any).standard_advisory;
-                    const activeLangBlock = isSpecimen && specimenAdv
-                      ? (diagnosticLanguage === "fil" ? specimenAdv.fil : specimenAdv.en)
-                      : standardAdv
-                      ? (diagnosticLanguage === "fil" ? standardAdv.fil : standardAdv.en)
-                      : null;
-
+                    const { activeLangBlock, prioritisedTier } = resolveActiveAdvisory(activeModalScan, diagnosticLanguage);
                     return (
                       <div className="space-y-3">
                         <h4 className="font-serif text-lg font-normal text-ink flex items-center gap-2">
@@ -803,7 +791,7 @@ export default function HistoryPage() {
                           condition={activeModalScan.predictedCondition}
                           crop={activeModalScan.predictedCrop}
                           advisoryRemediation={activeLangBlock?.remediation}
-                          prioritisedTier={specimenAdv?.prioritised_tier ?? null}
+                          prioritisedTier={prioritisedTier}
                           showProgressSummary={false}
                         />
                       </div>
@@ -861,9 +849,14 @@ export default function HistoryPage() {
             remediation={activeModalScan.remediation}
             verifierUsed={activeModalScan.verifierUsed}
             verifierRationale={activeModalScan.diagnosticRationale}
-            advisorySource={activeModalScan.advisorySource || (activeModalScan as any).advisory_source || "standard"}
-            specimenAdvisory={activeModalScan.specimenAdvisory || (activeModalScan as any).specimen_advisory || null}
-            standardAdvisory={activeModalScan.standardAdvisory || (activeModalScan as any).standard_advisory || null}
+            {...(() => {
+              const res = resolveActiveAdvisory(activeModalScan, diagnosticLanguage);
+              return {
+                advisorySource: res.advisorySource,
+                specimenAdvisory: res.specimenAdvisory,
+                standardAdvisory: res.standardAdvisory,
+              };
+            })()}
           />
         )}
       </div>

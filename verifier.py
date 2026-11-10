@@ -72,7 +72,7 @@ class LocalizedAdvisoryBlockSchema(BaseModel):
 
 
 class SpecimenAdvisorySchema(BaseModel):
-    foliar_severity_pct: float
+    foliar_severity_pct: float = Field(ge=0.0, le=100.0)
     disease_stage: Literal["early", "mid", "late"]
     prioritised_tier: Literal["cultural", "organic", "chemical"]
     en: LocalizedAdvisoryBlockSchema

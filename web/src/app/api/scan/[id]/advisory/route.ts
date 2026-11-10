@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthenticatedUser, supabase, getAdminClient } from "@/lib/supabase";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
-import { buildStandardAdvisory } from "@/lib/advisory";
+import { buildStandardAdvisory } from "@/lib/advisory-server";
 
 const FASTAPI_URL = process.env.FASTAPI_BACKEND_URL || "http://127.0.0.1:8000";
 

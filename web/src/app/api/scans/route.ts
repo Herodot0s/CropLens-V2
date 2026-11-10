@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser, getAdminClient, supabase } from "@/lib/supabase";
 import { prisma } from "@/lib/prisma";
-import { resolveAdvisorySource, buildStandardAdvisory } from "@/lib/advisory";
+import { resolveAdvisorySource } from "@/lib/advisory";
+import { buildStandardAdvisory } from "@/lib/advisory-server";
 
 export async function GET(request: Request) {
   try {

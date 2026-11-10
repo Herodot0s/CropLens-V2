@@ -7,9 +7,10 @@ import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggl
 import { useLanguage } from "@/components/language-provider";
 import { getVernacularTitle, getScientificName } from "@/lib/i18n";
 import { formatPercent } from "@/lib/utils";
-import type {
+import {
   SpecimenAdvisoryPayload,
   StandardAdvisoryPayload,
+  resolveActiveAdvisory,
 } from "@/lib/advisory";
 
 export interface RemediationTier {
@@ -73,21 +74,16 @@ export function DiagnosisWorkstation({
 }: DiagnosisWorkstationProps) {
   const { t, diagnosticLanguage } = useLanguage();
 
-  const isSpecimen = result.advisory_source === "specimen" && !!result.specimen_advisory;
-  const isStandard =
-    result.advisory_source === "standard" ||
-    (!isSpecimen && result.advisory_source !== "pending" && (!!result.standard_advisory || !result.advisory_source));
-  const isPending = result.advisory_source === "pending" || !!isAdvisoryLoading;
-
-  const specimenAdv = result.specimen_advisory;
-  const standardAdv = result.standard_advisory;
-
-  // Resolve language block from active payload
-  const activeLangBlock = isSpecimen && specimenAdv
-    ? (diagnosticLanguage === "fil" ? specimenAdv.fil : specimenAdv.en)
-    : standardAdv
-    ? (diagnosticLanguage === "fil" ? standardAdv.fil : standardAdv.en)
-    : null;
+  const {
+    isSpecimen,
+    isStandard,
+    isPending,
+    specimenAdvisory: specimenAdv,
+    standardAdvisory: standardAdv,
+    activeLangBlock,
+    foliarSeverityPct,
+    diseaseStage,
+  } = resolveActiveAdvisory({ ...result, isAdvisoryLoading }, diagnosticLanguage);
 
   const conditionTitle =
     (activeLangBlock && "title" in activeLangBlock ? activeLangBlock.title : null) ||
@@ -177,7 +173,7 @@ export function DiagnosisWorkstation({
                 >
                   <span className="text-accent-gold-soft font-bold">Severity:</span>
                   <span className="font-extrabold text-white">
-                    {specimenAdv.foliar_severity_pct}% of leaf blade affected
+                    {foliarSeverityPct}% of leaf blade affected
                   </span>
                 </div>
                 <div
@@ -186,7 +182,7 @@ export function DiagnosisWorkstation({
                 >
                   <span className="text-accent-gold-soft font-bold">Stage:</span>
                   <span className="font-extrabold text-white">
-                    {specimenAdv.disease_stage}
+                    {diseaseStage}
                   </span>
                 </div>
               </div>

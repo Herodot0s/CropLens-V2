@@ -33,9 +33,10 @@ import {
 } from "lucide-react";
 import { parseDirectives } from "@/components/phased-remediation";
 import { SYMPTOM_DEFINITIONS } from "@/components/symptom-contrast-matrix";
-import type {
-  SpecimenAdvisoryPayload,
-  StandardAdvisoryPayload,
+import {
+  resolveActiveAdvisory,
+  type SpecimenAdvisoryPayload,
+  type StandardAdvisoryPayload,
 } from "@/lib/advisory";
 
 export interface DiagnosticCandidate {
@@ -118,46 +119,43 @@ export function PrescriptionCardDialog({
   const primaryCandidate = candidates[0];
   const primaryCondition = condition || primaryCandidate?.condition || "Diagnosed Foliar Condition";
 
-  // Advisory source resolution
-  const isSpecimen = (advisorySource === "specimen" || (!advisorySource && !!specimenAdvisory)) && !!specimenAdvisory;
-
-  const activeSpecimenBlock = isSpecimen && specimenAdvisory
-    ? (diagnosticLanguage === "fil" ? specimenAdvisory.fil : specimenAdvisory.en)
-    : null;
-
-  const activeStandardBlock = standardAdvisory
-    ? (diagnosticLanguage === "fil" ? standardAdvisory.fil : standardAdvisory.en)
-    : null;
-
-  const activeLangBlock = isSpecimen ? activeSpecimenBlock : activeStandardBlock;
+  // Advisory source resolution via shared helper
+  const {
+    isSpecimen,
+    isStandard,
+    specimenAdvisory: specimenAdv,
+    standardAdvisory: standardAdv,
+    activeLangBlock,
+    foliarSeverityPct: foliarSeverity,
+    diseaseStage,
+    prioritisedTier,
+  } = resolveActiveAdvisory({ advisorySource, specimenAdvisory, standardAdvisory }, diagnosticLanguage);
 
   const conditionTitle =
     (activeLangBlock && "title" in activeLangBlock && (activeLangBlock as any).title) ||
-    (standardAdvisory && (diagnosticLanguage === "fil" ? standardAdvisory.fil.title : standardAdvisory.en.title)) ||
+    (standardAdv && (diagnosticLanguage === "fil" ? standardAdv.fil.title : standardAdv.en.title)) ||
     primaryCondition;
 
   const scientificTitle =
-    standardAdvisory?.scientific_name ||
-    (activeStandardBlock && "scientific_name" in activeStandardBlock ? (activeStandardBlock as any).scientific_name : null) ||
+    standardAdv?.scientific_name ||
+    (activeLangBlock && "scientific_name" in activeLangBlock ? (activeLangBlock as any).scientific_name : null) ||
     getScientificName(primaryCondition);
 
   const vernacularTitle =
-    (diagnosticLanguage === "fil" ? (standardAdvisory?.vernacular_name || primaryCandidate?.vernacular_name) : null) ||
+    (diagnosticLanguage === "fil" ? (standardAdv?.vernacular_name || primaryCandidate?.vernacular_name) : null) ||
     primaryCandidate?.vernacular_name ||
     getVernacularTitle(primaryCondition, diagnosticLanguage);
 
   const cropLocalized =
-    diagnosticLanguage === "fil" && standardAdvisory?.crop_fil
-      ? standardAdvisory.crop_fil
+    diagnosticLanguage === "fil" && standardAdv?.crop_fil
+      ? standardAdv.crop_fil
       : (diagnosticLanguage === "fil" && crop.toLowerCase() === "tomato" ? "Kamatis" :
          diagnosticLanguage === "fil" && crop.toLowerCase() === "eggplant" ? "Talong" :
          crop);
 
   const clinicalDescription = activeLangBlock?.clinical_description || "";
-  const foliarSeverity = isSpecimen && specimenAdvisory ? specimenAdvisory.foliar_severity_pct : null;
-  const diseaseStage = isSpecimen && specimenAdvisory ? specimenAdvisory.disease_stage : null;
-  const prioritisedTier = isSpecimen && specimenAdvisory ? specimenAdvisory.prioritised_tier : null;
-  const lesionDistribution = activeSpecimenBlock?.lesion_distribution || null;
+  const lesionDistribution =
+    activeLangBlock && "lesion_distribution" in activeLangBlock ? activeLangBlock.lesion_distribution : null;
   const symptomProfile = activeLangBlock?.symptom_profile || null;
 
   // Directives resolved from active advisory language block or fallback remediation prop

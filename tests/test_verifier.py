@@ -23,6 +23,7 @@ from verifier import (
     LocalizedAdvisoryBlockSchema,
     SymptomProfileSchema,
     RemediationProtocolSchema,
+    _generate_mock_specimen_advisory,
 )
 
 
@@ -233,6 +234,15 @@ def test_pydantic_schema_validation():
     bad_payload["specimen_advisory"] = bad_advisory
     with pytest.raises(Exception):
         UnifiedAssessmentSchema.model_validate(bad_payload)
+
+    # Rejection of out-of-bounds foliar_severity_pct (ge=0.0, le=100.0)
+    for bad_pct in [150.0, -5.0]:
+        bad_pct_payload = dict(full_payload)
+        bad_pct_adv = dict(valid_advisory)
+        bad_pct_adv["foliar_severity_pct"] = bad_pct
+        bad_pct_payload["specimen_advisory"] = bad_pct_adv
+        with pytest.raises(Exception):
+            UnifiedAssessmentSchema.model_validate(bad_pct_payload)
 
     # Rejection of missing required crop
     with pytest.raises(Exception):
@@ -725,6 +735,34 @@ def test_gemini_assess_fail_open_on_schema_invalid(sample_jpeg_bytes, sample_can
     """Tests schema-invalid JSON failing open to standard fallback."""
     mock_response = MagicMock()
     mock_response.text = '{"verified_crop": "Tomato", "corrupted": true}'  # Missing required fields
+
+    mock_client = MagicMock()
+    mock_client.models.generate_content.return_value = mock_response
+
+    verifier = GeminiVisionVerifier(api_key="test-key", client=mock_client, fail_open=True)
+    res = verifier.assess(sample_jpeg_bytes, sample_candidates, generate_advisory=True)
+
+    assert res.verification_status == "local_timeout_fallback"
+    assert res.fallback_to_standard is True
+    assert res.specimen_advisory is None
+    assert res.verified_crop == "Tomato"
+    assert res.verified_condition == "Bacterial Spot"
+
+
+@pytest.mark.parametrize("invalid_pct", [150.0, -5.0])
+def test_gemini_assess_fail_open_on_out_of_bounds_severity(sample_jpeg_bytes, sample_candidates, invalid_pct):
+    """Verifies foliar_severity_pct out of 0.0-100.0 bounds fails open to fallback_to_standard=True."""
+    mock_payload = {
+        "verified_crop": "Tomato",
+        "verified_condition": "Bacterial Spot",
+        "confidence": 0.95,
+        "differential_rationale": "Clear lesion morphology.",
+        "specimen_advisory": _generate_mock_specimen_advisory("Tomato", "Bacterial Spot"),
+    }
+    mock_payload["specimen_advisory"]["foliar_severity_pct"] = invalid_pct
+
+    mock_response = MagicMock()
+    mock_response.text = json.dumps(mock_payload)
 
     mock_client = MagicMock()
     mock_client.models.generate_content.return_value = mock_response

@@ -26,9 +26,10 @@ import {
   MobileOutcomesSheet,
   DiagnosisResultData,
 } from "./_components";
-import type {
-  SpecimenAdvisoryPayload,
-  StandardAdvisoryPayload,
+import {
+  resolveActiveAdvisory,
+  type SpecimenAdvisoryPayload,
+  type StandardAdvisoryPayload,
 } from "@/lib/advisory";
 
 export type { CropChoice };
@@ -359,13 +360,7 @@ export default function ScanPage() {
     { crop: result.crop, condition: result.condition, vernacular_name: result.vernacular_name, confidence: result.confidence, remediation: result.remediation },
   ]) : [];
 
-  const activeAdvisory =
-    result?.advisory_source === "specimen" && result?.specimen_advisory
-      ? result.specimen_advisory
-      : result?.standard_advisory;
-  const activeLangBlock = activeAdvisory
-    ? (diagnosticLanguage === "fil" ? activeAdvisory.fil : activeAdvisory.en)
-    : null;
+  const { activeLangBlock, prioritisedTier } = resolveActiveAdvisory(result, diagnosticLanguage);
 
   return (
     <div className="min-h-screen bg-canvas-soft text-ink">
@@ -567,7 +562,7 @@ export default function ScanPage() {
                             condition={result.condition}
                             crop={result.crop}
                             advisoryRemediation={activeLangBlock?.remediation}
-                            prioritisedTier={result.specimen_advisory?.prioritised_tier ?? null}
+                            prioritisedTier={prioritisedTier}
                           />
                         </div>
                       </>

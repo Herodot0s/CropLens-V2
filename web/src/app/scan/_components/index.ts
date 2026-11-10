@@ -12,9 +12,6 @@ export type {
   RemediationTier,
 } from "./DiagnosisWorkstation";
 
-export { DifferentialList } from "./DifferentialList";
-export type { DifferentialListProps } from "./DifferentialList";
-
 export { SymptomMatrixSection } from "./SymptomMatrixSection";
 export type { SymptomMatrixSectionProps } from "./SymptomMatrixSection";
 

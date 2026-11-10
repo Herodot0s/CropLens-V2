@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { resolveAdvisorySource, buildStandardAdvisory } from "@/lib/advisory";
+import { resolveAdvisorySource, resolveActiveAdvisory } from "@/lib/advisory";
+import { buildStandardAdvisory } from "@/lib/advisory-server";
 
 describe("resolveAdvisorySource", () => {
   it("returns standard when advisorySource is null", () => {
@@ -66,5 +67,144 @@ describe("buildStandardAdvisory", () => {
     expect(adv.en.remediation.cultural.length).toBeGreaterThan(0);
     expect(adv.fil.title).toBe("Mysterious Wilt");
     expect(adv.fil.remediation.cultural.length).toBeGreaterThan(0);
+  });
+});
+
+describe("resolveActiveAdvisory", () => {
+  const mockSpecimenAdvisory = {
+    foliar_severity_pct: 22.4,
+    disease_stage: "early" as const,
+    prioritised_tier: "cultural" as const,
+    en: {
+      clinical_description: "English specimen description",
+      symptom_profile: { spot_diameter: "2-3mm" },
+      lesion_distribution: "Lower canopy",
+      remediation: {
+        cultural: ["Prune lower leaves."],
+        organic: ["Apply neem."],
+        chemical: ["Follow label."],
+      },
+    },
+    fil: {
+      clinical_description: "Filipino specimen description",
+      symptom_profile: { spot_diameter: "2-3mm" },
+      lesion_distribution: "Ibabang dahon",
+      remediation: {
+        cultural: ["Alisin ang apektadong dahon."],
+        organic: ["Mag-neem oil."],
+        chemical: ["Sundin ang label."],
+      },
+    },
+  };
+
+  const mockStandardAdvisory = {
+    crop: "Tomato",
+    crop_fil: "Kamatis",
+    condition: "Bacterial Spot",
+    condition_en: "Bacterial Leaf Spot",
+    condition_fil: "Bakteryal na Batik",
+    vernacular_name: "Bakteryal na Batik",
+    scientific_name: "Xanthomonas perforans",
+    en: {
+      title: "Bacterial Leaf Spot",
+      scientific_name: "Xanthomonas perforans",
+      clinical_description: "Standard English",
+      symptom_profile: { spot_diameter: "1-3mm" },
+      remediation: {
+        cultural: ["Standard cultural"],
+        organic: ["Standard organic"],
+        chemical: ["Standard chemical"],
+      },
+    },
+    fil: {
+      title: "Bakteryal na Batik",
+      scientific_name: "Xanthomonas perforans",
+      clinical_description: "Standard Filipino",
+      symptom_profile: { spot_diameter: "1-3mm" },
+      remediation: {
+        cultural: ["Standard cultural fil"],
+        organic: ["Standard organic fil"],
+        chemical: ["Standard chemical fil"],
+      },
+    },
+  };
+
+  it("normalizes snake_case specimen advisory and returns specimen properties", () => {
+    const record = {
+      advisory_source: "specimen",
+      specimen_advisory: mockSpecimenAdvisory,
+      standard_advisory: mockStandardAdvisory,
+    };
+    const resEn = resolveActiveAdvisory(record, "en");
+    expect(resEn.advisorySource).toBe("specimen");
+    expect(resEn.isSpecimen).toBe(true);
+    expect(resEn.isStandard).toBe(false);
+    expect(resEn.isPending).toBe(false);
+    expect(resEn.foliarSeverityPct).toBe(22.4);
+    expect(resEn.diseaseStage).toBe("early");
+    expect(resEn.prioritisedTier).toBe("cultural");
+    expect(resEn.activeLangBlock?.clinical_description).toBe("English specimen description");
+
+    const resFil = resolveActiveAdvisory(record, "fil");
+    expect(resFil.activeLangBlock?.clinical_description).toBe("Filipino specimen description");
+  });
+
+  it("normalizes camelCase specimen advisory and returns specimen properties", () => {
+    const record = {
+      advisorySource: "specimen",
+      specimenAdvisory: mockSpecimenAdvisory,
+      standardAdvisory: mockStandardAdvisory,
+    };
+    const res = resolveActiveAdvisory(record, "en");
+    expect(res.advisorySource).toBe("specimen");
+    expect(res.isSpecimen).toBe(true);
+    expect(res.foliarSeverityPct).toBe(22.4);
+    expect(res.diseaseStage).toBe("early");
+    expect(res.prioritisedTier).toBe("cultural");
+  });
+
+  it("resolves pending advisory correctly", () => {
+    const record = {
+      advisory_source: "pending",
+      specimen_advisory: null,
+      standard_advisory: mockStandardAdvisory,
+    };
+    const res = resolveActiveAdvisory(record);
+    expect(res.advisorySource).toBe("pending");
+    expect(res.isPending).toBe(true);
+    expect(res.isSpecimen).toBe(false);
+    expect(res.isStandard).toBe(false);
+    expect(res.activeLangBlock?.clinical_description).toBe("Standard English");
+  });
+
+  it("resolves isAdvisoryLoading as pending", () => {
+    const record = {
+      isAdvisoryLoading: true,
+      standard_advisory: mockStandardAdvisory,
+    };
+    const res = resolveActiveAdvisory(record);
+    expect(res.isPending).toBe(true);
+  });
+
+  it("resolves standard advisory when advisorySource is standard or missing", () => {
+    const record = {
+      standard_advisory: mockStandardAdvisory,
+    };
+    const res = resolveActiveAdvisory(record);
+    expect(res.advisorySource).toBe("standard");
+    expect(res.isStandard).toBe(true);
+    expect(res.isSpecimen).toBe(false);
+    expect(res.foliarSeverityPct).toBeNull();
+    expect(res.diseaseStage).toBeNull();
+    expect(res.prioritisedTier).toBeNull();
+    expect(res.activeLangBlock?.clinical_description).toBe("Standard English");
+  });
+
+  it("handles null or undefined records gracefully", () => {
+    const res = resolveActiveAdvisory(null);
+    expect(res.advisorySource).toBe("standard");
+    expect(res.isStandard).toBe(true);
+    expect(res.isSpecimen).toBe(false);
+    expect(res.isPending).toBe(false);
   });
 });

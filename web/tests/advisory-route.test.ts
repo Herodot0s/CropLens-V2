@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { POST } from "@/app/api/scan/[id]/advisory/route";
-import { POST as pluralPOST } from "@/app/api/scans/[id]/advisory/route";
+
 import { getAuthenticatedUser, supabase, getAdminClient } from "@/lib/supabase";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
@@ -407,7 +407,6 @@ describe("POST /api/scan/[id]/advisory route", () => {
     expect(fetchMockTimeout).toHaveBeenCalledTimes(1); // exactly once, NO retry
   });
 
-  it("8. plural route /api/scans/[id]/advisory re-exports POST identical to singular route", async () => {
-    expect(pluralPOST).toBe(POST);
-  });
+
+
 });

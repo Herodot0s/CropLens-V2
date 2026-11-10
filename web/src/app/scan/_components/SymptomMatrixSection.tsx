@@ -25,7 +25,7 @@ export function SymptomMatrixSection({
   advisorySource,
 }: SymptomMatrixSectionProps) {
   return (
-    <section aria-label="Symptom Contrast Matrix" className="space-y-4">
+    <section aria-label="Botanical Physical Symptom Profile" className="space-y-4">
       {/* Physical botanical symptom contrast matrix comparing morphological markers (lesion size, concentric rings, chlorotic halo) */}
       <SymptomContrastMatrix
         candidates={candidates}

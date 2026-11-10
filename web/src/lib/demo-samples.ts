@@ -2,7 +2,7 @@ import type {
   SpecimenAdvisoryPayload,
   StandardAdvisoryPayload,
 } from "./advisory";
-import { buildStandardAdvisory } from "./advisory";
+
 
 export interface RemediationTier {
   cultural: string;
@@ -283,7 +283,67 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
         },
       },
     },
-    standard_advisory: buildStandardAdvisory("Tomato", "Bacterial Spot"),
+    standard_advisory: {
+      crop: "Tomato",
+      crop_fil: "Kamatis",
+      condition: "Bacterial Spot",
+      condition_en: "Bacterial Leaf Spot",
+      condition_fil: "Bakteryal na Batik / Patse ng Kamatis",
+      vernacular_name: "Bakteryal na Batik / Patse ng Kamatis",
+      scientific_name: "Xanthomonas perforans Jones et al.",
+      en: {
+        title: "Bacterial Leaf Spot",
+        scientific_name: "Xanthomonas perforans Jones et al.",
+        clinical_description: "Small (1-3mm), dark brown, water-soaked angular lesions with prominent bright yellow halos; lesions turn black, scab-like, greasy, and tear easily under heavy rain-splashing.",
+        symptom_profile: {
+          spot_diameter: "1-3mm angular water-soaked lesions",
+          chlorotic_halo: "Prominent bright yellow chlorotic halo",
+          concentric_rings: "Absent",
+          sporulation: "Water-soaked greasy bacterial exudate under damp conditions",
+          leaf_texture: "Scab-like, raised, rough, greasy, and ragged",
+        },
+        remediation: {
+          cultural: [
+            "Prune and bury severely infected lower leaves",
+            "avoid overhead sprinkler irrigation",
+            "sanitize trellises.",
+          ],
+          organic: [
+            "Apply copper hydroxide / copper sulfate sprays early in the morning",
+            "spray Bacillus subtilis inoculants.",
+          ],
+          chemical: [
+            "Use DA-registered copper + mancozeb combination sprays or bactericides if canopy infection exceeds threshold. Follow the product label or consult your municipal agriculturist for dosage.",
+          ],
+        },
+      },
+      fil: {
+        title: "Bakteryal na Batik / Patse ng Kamatis",
+        scientific_name: "Xanthomonas perforans Jones et al.",
+        clinical_description: "Maliliit (1-3 mm), maitim at parang basang may kanto-kantong batik na may matingkad na naninilaw na paligid; nagiging parang langib at mamantika ang hitsura sa dahon.",
+        symptom_profile: {
+          spot_diameter: "1-3mm may kanto-kantong basang batik",
+          chlorotic_halo: "Matingkad na dilaw na halo sa paligid",
+          concentric_rings: "Wala",
+          sporulation: "Basang mamantikang katas sa basang panahon",
+          leaf_texture: "Parang langib, bahagyang nakaumbok, at magaspang",
+        },
+        remediation: {
+          cultural: [
+            "Pungusin at ibaon ang mga apektadong dahon sa ibaba",
+            "iwasan ang sprinkler irrigation sa ibabaw",
+            "linisin ang mga trellis.",
+          ],
+          organic: [
+            "Mag-spray ng copper hydroxide o copper sulfate sa madaling-araw",
+            "magbomba ng bio-fungicide na may Bacillus subtilis.",
+          ],
+          chemical: [
+            "Gumamit ng kombinasyon ng copper at mancozeb o rehistradong pamatay-bakterya ng DA kung kumakalat ang sakit. Sundin ang label ng produkto o kumonsulta sa inyong municipal agriculturist para sa tamang sukat.",
+          ],
+        },
+      },
+    },
   },
   {
     id: "tomato-septoria-leaf-spot",
@@ -414,7 +474,65 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
         },
       },
     },
-    standard_advisory: buildStandardAdvisory("Tomato", "Septoria Leaf Spot"),
+    standard_advisory: {
+      crop: "Tomato",
+      crop_fil: "Kamatis",
+      condition: "Septoria Leaf Spot",
+      condition_en: "Septoria Leaf Spot",
+      condition_fil: "Septoria Batik sa Dahon ng Kamatis",
+      vernacular_name: "Septoria Batik sa Dahon ng Kamatis",
+      scientific_name: "Septoria lycopersici Speg.",
+      en: {
+        title: "Septoria Leaf Spot",
+        scientific_name: "Septoria lycopersici Speg.",
+        clinical_description: "Numerous small (2-5mm) circular spots with light gray or tan centers and sharp dark brown margins; distinct black speck-like pycnidia fruiting bodies embedded within lesion centers on lower foliage.",
+        symptom_profile: {
+          spot_diameter: "2-5mm distinct circular spots",
+          chlorotic_halo: "Narrow chlorotic yellow margin around dark brown border",
+          concentric_rings: "Absent or very faint ring",
+          sporulation: "Visible black pepper-like pycnidia specks in center",
+          leaf_texture: "Brittle, paper-like centers, premature chlorotic drop",
+        },
+        remediation: {
+          cultural: [
+            "Never work in wet tomato plots",
+            "pick off bottom infected leaves promptly",
+            "rotate fields for at least 2 seasons.",
+          ],
+          organic: [
+            "Apply bio-rational copper fungicides or bio-fungicide Serenade (Bacillus subtilis).",
+          ],
+          chemical: [
+            "Spray chlorothalonil or tebuconazole immediately after spotting circular lesions with dark pycnidia centers. Follow the product label or consult your municipal agriculturist for dosage.",
+          ],
+        },
+      },
+      fil: {
+        title: "Septoria Batik sa Dahon ng Kamatis",
+        scientific_name: "Septoria lycopersici Speg.",
+        clinical_description: "Maraming maliliit (2-5 mm) na pabilog na batik na may kulay abo o puting gitna at maitim na kayumangging gilid; may maliliit na itim na tuldok (pycnidia) sa gitna ng batik sa ibabang dahon.",
+        symptom_profile: {
+          spot_diameter: "2-5mm pabilog na mga batik",
+          chlorotic_halo: "Makitid na naninilaw na paligid sa maitim na gilid",
+          concentric_rings: "Wala o napakalabong guhit",
+          sporulation: "Kitang-kitang maliliit na itim na tuldok ng amag sa gitna",
+          leaf_texture: "Tuyot, parang papel ang gitna, maagang nalalagas",
+        },
+        remediation: {
+          cultural: [
+            "Huwag magtrabaho sa taniman kapag basa ang dahon",
+            "pungusin agad ang mga may sakit na dahon sa ibaba",
+            "mag-crop rotation sa loob ng 2 cropping season.",
+          ],
+          organic: [
+            "Mag-spray ng bio-rational copper fungicide o bio-fungicide na may Bacillus subtilis.",
+          ],
+          chemical: [
+            "Mag-spray ng chlorothalonil o tebuconazole agad pagkakita ng mga pabilog na batik na may itim na tuldok sa gitna. Sundin ang label ng produkto o kumonsulta sa inyong municipal agriculturist para sa tamang sukat.",
+          ],
+        },
+      },
+    },
   },
   {
     id: "eggplant-phytophthora-blight",
@@ -545,7 +663,67 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
         },
       },
     },
-    standard_advisory: buildStandardAdvisory("Eggplant", "Phytophthora Blight"),
+    standard_advisory: {
+      crop: "Eggplant",
+      crop_fil: "Talong",
+      condition: "Phytophthora Blight",
+      condition_en: "Phytophthora Blight",
+      condition_fil: "Blight ng Talong (Phytophthora)",
+      vernacular_name: "Blight ng Talong (Phytophthora)",
+      scientific_name: "Phytophthora capsici Leonian",
+      en: {
+        title: "Phytophthora Blight",
+        scientific_name: "Phytophthora capsici Leonian",
+        clinical_description: "Rapidly coalescing dark water-soaked lesions on leaves and stems; infected tissues collapse into dark brown or black necrosis; accompanied by stem girdling and severe fruit mummification during heavy rains.",
+        symptom_profile: {
+          spot_diameter: "Large irregular spreading patches (>20mm)",
+          chlorotic_halo: "Pale water-soaked expanding margin",
+          concentric_rings: "Absent",
+          sporulation: "White sporangial downy growth on abaxial surface under 95%+ RH",
+          leaf_texture: "Water-soaked, greasy, collapsing into slimy necrosis",
+        },
+        remediation: {
+          cultural: [
+            "Raise planting beds",
+            "avoid furrow flooding",
+            "mulch with dry rice straw to prevent rain-splash transmission.",
+          ],
+          organic: [
+            "Spray Bordeaux mixture or copper octanoate at the first sign of dark water-soaked lesions",
+            "improve drainage.",
+          ],
+          chemical: [
+            "Apply metalaxyl + mancozeb or dimethomorph fungicides in rotation to prevent resistance. Follow the product label or consult your municipal agriculturist for dosage.",
+          ],
+        },
+      },
+      fil: {
+        title: "Blight ng Talong (Phytophthora)",
+        scientific_name: "Phytophthora capsici Leonian",
+        clinical_description: "Mabilis na kumakalat na maiitim at basang-basang batik sa dahon na nagiging maitim na sunog; nagdudulot ng pagkabulok ng sanga at bunga sa tag-ulan.",
+        symptom_profile: {
+          spot_diameter: "Malalaking kumakalat na basang batik (>20mm)",
+          chlorotic_halo: "Basang-basa at malabong mapusyaw na hangganan",
+          concentric_rings: "Wala",
+          sporulation: "Puting pino at amag sa ilalim ng dahon kapag napakabasa",
+          leaf_texture: "Malambot, mamantika, at nabubulok na dahon",
+        },
+        remediation: {
+          cultural: [
+            "Gumawa ng matataas na kamang-taniman",
+            "iwasan ang pagbaha sa tudling",
+            "maglagay ng mulching na dayami laban sa tilamsik ng ulan.",
+          ],
+          organic: [
+            "Mag-spray ng Bordeaux mixture o copper octanoate sa unang paglitaw pa lamang ng basang batik",
+            "ayusin ang daluyan ng tubig.",
+          ],
+          chemical: [
+            "Magbomba ng metalaxyl + mancozeb o dimethomorph na fungicide sa salit-salit na paraan upang maiwasan ang resistance. Sundin ang label ng produkto o kumonsulta sa inyong municipal agriculturist para sa tamang sukat.",
+          ],
+        },
+      },
+    },
   },
 ];
 

@@ -213,7 +213,6 @@ def read_scan_page_composite_source() -> str:
     crop_file = components_dir / "CropSelectorCard.tsx"
     viewfinder_file = components_dir / "ViewfinderConsole.tsx"
     diagnosis_file = components_dir / "DiagnosisWorkstation.tsx"
-    differential_file = components_dir / "DifferentialList.tsx"
     symptom_file = components_dir / "SymptomMatrixSection.tsx"
     ood_file = components_dir / "OodWarningDialog.tsx"
     sheet_file = components_dir / "MobileOutcomesSheet.tsx"
@@ -221,7 +220,6 @@ def read_scan_page_composite_source() -> str:
     crop_code = crop_file.read_text(encoding="utf-8") if crop_file.exists() else ""
     viewfinder_code = viewfinder_file.read_text(encoding="utf-8") if viewfinder_file.exists() else ""
     diagnosis_code = diagnosis_file.read_text(encoding="utf-8") if diagnosis_file.exists() else ""
-    differential_code = differential_file.read_text(encoding="utf-8") if differential_file.exists() else ""
     symptom_code = symptom_file.read_text(encoding="utf-8") if symptom_file.exists() else ""
     ood_code = ood_file.read_text(encoding="utf-8") if ood_file.exists() else ""
     sheet_code = sheet_file.read_text(encoding="utf-8") if sheet_file.exists() else ""
@@ -231,7 +229,6 @@ def read_scan_page_composite_source() -> str:
         crop_code,
         viewfinder_code,
         diagnosis_code,
-        differential_code,
         symptom_code,
         ood_code,
         sheet_code,
@@ -2173,11 +2170,12 @@ class TestDevPerformanceAndCloudResilienceContract:
 
         scan_components_dir = APP_DIR / "scan" / "_components"
         assert scan_components_dir.exists(), f"{scan_components_dir} missing"
+        diff_file = scan_components_dir / "DifferentialList.tsx"
+        assert not diff_file.exists(), "DifferentialList.tsx must be removed per ADR-0024"
         for comp in [
             "CropSelectorCard.tsx",
             "ViewfinderConsole.tsx",
             "DiagnosisWorkstation.tsx",
-            "DifferentialList.tsx",
             "SymptomMatrixSection.tsx",
             "OodWarningDialog.tsx",
             "MobileOutcomesSheet.tsx",
@@ -2384,6 +2382,12 @@ class TestScanPageApiAdvisoryContract:
         assert "<DifferentialList" not in scan_code, (
             "DifferentialList must not be rendered on scan page per ADR-0024"
         )
+        diff_file = APP_DIR / "scan" / "_components" / "DifferentialList.tsx"
+        assert not diff_file.exists(), "DifferentialList.tsx must be removed per ADR-0024"
+        sheet_path = APP_DIR / "scan" / "_components" / "MobileOutcomesSheet.tsx"
+        sheet_code = sheet_path.read_text(encoding="utf-8")
+        assert "<DifferentialList" not in sheet_code, "DifferentialList must not be rendered in MobileOutcomesSheet"
+        assert "Differential Candidates" not in sheet_code, "Differential Candidates must not be rendered in MobileOutcomesSheet" 
 
     def test_gemini_disclosure_rendered(self):
         scan_page_path = APP_DIR / "scan" / "page.tsx"
