@@ -24,6 +24,22 @@ export interface AdvisoryLanguageBlock {
   clinical_description: string;
   symptom_profile: AdvisorySymptomProfile;
   remediation: AdvisoryRemediation;
+  lesion_distribution?: string;
+}
+
+export interface SpecimenAdvisoryLanguageBlock {
+  clinical_description: string;
+  symptom_profile: AdvisorySymptomProfile;
+  lesion_distribution: string;
+  remediation: AdvisoryRemediation;
+}
+
+export interface SpecimenAdvisoryPayload {
+  foliar_severity_pct: number;
+  disease_stage: "early" | "mid" | "late";
+  prioritised_tier: "cultural" | "organic" | "chemical";
+  en: SpecimenAdvisoryLanguageBlock;
+  fil: SpecimenAdvisoryLanguageBlock;
 }
 
 export interface StandardAdvisory {
@@ -37,6 +53,8 @@ export interface StandardAdvisory {
   en: AdvisoryLanguageBlock;
   fil: AdvisoryLanguageBlock;
 }
+
+export type StandardAdvisoryPayload = StandardAdvisory;
 
 /**
  * Resolves the advisory source for a scan record.

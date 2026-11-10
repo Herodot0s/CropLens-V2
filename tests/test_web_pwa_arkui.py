@@ -2249,10 +2249,10 @@ class TestScanPageUxUiRedesignAndSubnavRemovalContract:
 
         # 2. Section DOM IDs preserved
         composite_code = read_scan_page_composite_source()
+        # differential-diagnosis removed per ADR-0024 / Ticket 08
         required_dom_ids = [
             'id="capture-triage"',
             'id="foliar-triage"',
-            'id="differential-diagnosis"',
             'id="ipm-remediation"',
             'id="field-guide"',
         ]
@@ -2312,7 +2312,7 @@ class TestScanPageUxUiRedesignAndSubnavRemovalContract:
 
         # 2. Jump anchor pills
         assert "#foliar-triage" in scan_code, "Expected #foliar-triage anchor jump in workstation action bar"
-        assert "#differential-diagnosis" in scan_code, "Expected #differential-diagnosis anchor jump in workstation action bar"
+        assert "#differential-diagnosis" not in scan_code, "Top-3 differential jump pill removed per ADR-0024"
         assert "#ipm-remediation" in scan_code, "Expected #ipm-remediation anchor jump in workstation action bar"
 
         # 3. Immediate reset trigger and jump pills in workstation bar maintain 48px touch targets
@@ -2371,3 +2371,63 @@ class TestScanPageUxUiRedesignAndSubnavRemovalContract:
 
 
 
+
+
+class TestScanPageApiAdvisoryContract:
+    """Automated contracts for Ticket 08:
+    - <DifferentialList is NOT rendered on the scan page
+    - Gemini disclosure line present with data-testid="gemini-disclosure"
+    - Guest sign-in hint with data-testid="guest-signin-hint"
+    - Pending advisory skeleton with data-testid="advisory-loading-skeleton"
+    - Foliar Severity with data-testid="foliar-severity"
+    - Disease Stage with data-testid="disease-stage"
+    - Lesion distribution with data-testid="lesion-distribution"
+    - Prioritised tier indicator with data-testid="prioritised-tier-badge"
+    - Standard advisory label with data-testid="standard-advisory-badge"
+    """
+    def test_differential_list_not_rendered_on_scan_page(self):
+        scan_page_path = APP_DIR / "scan" / "page.tsx"
+        scan_code = scan_page_path.read_text(encoding="utf-8")
+        assert "<DifferentialList" not in scan_code, (
+            "DifferentialList must not be rendered on scan page per ADR-0024"
+        )
+
+    def test_gemini_disclosure_rendered(self):
+        scan_page_path = APP_DIR / "scan" / "page.tsx"
+        scan_code = scan_page_path.read_text(encoding="utf-8")
+        assert 'data-testid="gemini-disclosure"' in scan_code, (
+            'Expected data-testid="gemini-disclosure" on scan page'
+        )
+        assert "Leaf photos are analysed by Google Gemini to generate your advisory." in scan_code, (
+            "Expected exact Gemini disclosure text on scan page"
+        )
+
+    def test_guest_signin_hint_rendered(self):
+        scan_page_path = APP_DIR / "scan" / "page.tsx"
+        scan_code = scan_page_path.read_text(encoding="utf-8")
+        assert 'data-testid="guest-signin-hint"' in scan_code, (
+            'Expected data-testid="guest-signin-hint" on scan page'
+        )
+        assert "/auth/login" in scan_code, "Expected link to /auth/login in guest sign-in hint"
+
+    def test_advisory_loading_skeleton_contract(self):
+        composite = read_scan_page_composite_source()
+        assert 'data-testid="advisory-loading-skeleton"' in composite, (
+            'Expected data-testid="advisory-loading-skeleton" in scan composite'
+        )
+
+    def test_specimen_advisory_ui_elements_contract(self):
+        composite = read_scan_page_composite_source()
+        remediation_code = (WEB_DIR / "src" / "components" / "phased-remediation.tsx").read_text(encoding="utf-8")
+        full_tree = composite + "\n" + remediation_code
+        assert 'data-testid="foliar-severity"' in full_tree, 'Expected data-testid="foliar-severity"'
+        assert 'data-testid="disease-stage"' in full_tree, 'Expected data-testid="disease-stage"'
+        assert 'data-testid="lesion-distribution"' in full_tree, 'Expected data-testid="lesion-distribution"'
+        assert 'data-testid="prioritised-tier-badge"' in full_tree, 'Expected data-testid="prioritised-tier-badge"'
+
+    def test_standard_advisory_label_contract(self):
+        composite = read_scan_page_composite_source()
+        assert 'data-testid="standard-advisory-badge"' in composite, (
+            'Expected data-testid="standard-advisory-badge" in scan composite'
+        )
+        assert "Standard advisory" in composite, 'Expected text "Standard advisory" in scan composite'

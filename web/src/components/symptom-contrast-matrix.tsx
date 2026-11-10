@@ -488,6 +488,8 @@ export interface SymptomContrastMatrixProps {
   primaryCondition?: string;
   className?: string;
   crop?: string;
+  symptomProfile?: Record<string, string>;
+  advisorySource?: string;
 }
 
 /**
@@ -502,6 +504,8 @@ export function SymptomContrastMatrix({
   primaryCondition,
   className,
   crop,
+  symptomProfile,
+  advisorySource,
 }: SymptomContrastMatrixProps) {
   const { t, language } = useLanguage();
 
@@ -518,8 +522,15 @@ export function SymptomContrastMatrix({
 
   const activeCondition = soleCandidate.condition;
   const symptoms = useMemo(() => {
+    if (symptomProfile && Object.keys(symptomProfile).length > 0) {
+      return getBotanicalSymptoms(
+        activeCondition,
+        language,
+        symptomProfile as Partial<BotanicalSymptomValues>
+      );
+    }
     return getBotanicalSymptoms(activeCondition, language, soleCandidate.symptoms);
-  }, [activeCondition, language, soleCandidate.symptoms]);
+  }, [activeCondition, language, symptomProfile, soleCandidate.symptoms]);
 
   const binomial = useMemo(() => {
     return (

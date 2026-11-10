@@ -13,12 +13,16 @@ export interface SymptomMatrixSectionProps {
   }>;
   primaryCondition: string;
   crop: string;
+  symptomProfile?: Record<string, string>;
+  advisorySource?: string;
 }
 
 export function SymptomMatrixSection({
   candidates,
   primaryCondition,
   crop,
+  symptomProfile,
+  advisorySource,
 }: SymptomMatrixSectionProps) {
   return (
     <section aria-label="Symptom Contrast Matrix" className="space-y-4">
@@ -27,6 +31,8 @@ export function SymptomMatrixSection({
         candidates={candidates}
         primaryCondition={primaryCondition}
         crop={crop}
+        symptomProfile={symptomProfile}
+        advisorySource={advisorySource}
       />
     </section>
   );

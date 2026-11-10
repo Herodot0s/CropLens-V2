@@ -1,9 +1,8 @@
-/**
- * CropLens V2 - Pre-Packaged Field Leaf Demo Specimens
- * 
- * Provides verified telemetry, top-3 differential diagnoses, ArcMargin angular margins,
- * and phased IPM remediation for immediate, zero-friction demonstration and testing.
- */
+import type {
+  SpecimenAdvisoryPayload,
+  StandardAdvisoryPayload,
+} from "./advisory";
+import { buildStandardAdvisory } from "./advisory";
 
 export interface RemediationTier {
   cultural: string;
@@ -59,6 +58,9 @@ export interface FieldDemoSample {
   verification_status: string;
   symptoms: BotanicalSymptoms;
   saliency_matrix?: number[][];
+  advisory_source?: "specimen" | "standard";
+  specimen_advisory?: SpecimenAdvisoryPayload;
+  standard_advisory?: StandardAdvisoryPayload;
 }
 
 /**
@@ -227,6 +229,61 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
       leaf_texture: "Scab-like spots slightly raised",
     },
     saliency_matrix: generateFoliarSaliencyGrid("Bacterial Spot", 32),
+    advisory_source: "specimen",
+    specimen_advisory: {
+      foliar_severity_pct: 22.0,
+      disease_stage: "early",
+      prioritised_tier: "cultural",
+      en: {
+        clinical_description: "Early localized bacterial speckling and water-soaked lesions across the leaf margins.",
+        symptom_profile: {
+          spot_diameter: "1–3 mm small angular lesions",
+          chlorotic_halo: "Prominent yellowish halo margin",
+          concentric_rings: "Absent (irregular/angular)",
+          sporulation: "Water-soaked lesions on abaxial surface",
+          leaf_texture: "Scab-like spots slightly raised, greasy",
+        },
+        lesion_distribution: "Localized along leaf margins and lower lamina",
+        remediation: {
+          cultural: [
+            "Prune and bury severely infected lower leaves",
+            "Avoid overhead sprinkler irrigation",
+            "Sanitize trellises and shears with 10% bleach solution",
+          ],
+          organic: [
+            "Apply copper hydroxide or copper sulfate sprays early in the morning",
+          ],
+          chemical: [
+            "Use DA-registered copper + mancozeb combination sprays strictly per product label. Consult municipal agriculturist for dosage.",
+          ],
+        },
+      },
+      fil: {
+        clinical_description: "Maagang bakteryal na batik at basang mga patse sa paligid ng dulo ng dahon.",
+        symptom_profile: {
+          spot_diameter: "1–3 mm maliliit na angular na patse",
+          chlorotic_halo: "Matingkad na naninilaw na halo",
+          concentric_rings: "Wala (di-regular at angular)",
+          sporulation: "Basang patse sa ilalim ng dahon",
+          leaf_texture: "Parang langib na bahagyang nakaumbok, mamantika",
+        },
+        lesion_distribution: "Nakatutok sa ibabang gilid at talim ng dahon",
+        remediation: {
+          cultural: [
+            "Tabasan at ibaon ang mga apektadong dahon",
+            "Iwasan ang overhead na pagdidilig",
+            "Sanitize ang mga kagamitan at trellis gamit ang 10% bleach",
+          ],
+          organic: [
+            "Mag-spray ng copper hydroxide o copper sulfate sa maagang umaga",
+          ],
+          chemical: [
+            "Sundin ang label ng produkto o kumonsulta sa inyong municipal agriculturist para sa tamang sukat.",
+          ],
+        },
+      },
+    },
+    standard_advisory: buildStandardAdvisory("Tomato", "Bacterial Spot"),
   },
   {
     id: "tomato-septoria-leaf-spot",
@@ -303,6 +360,61 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
       leaf_texture: "Dry, papery centers",
     },
     saliency_matrix: generateFoliarSaliencyGrid("Septoria Leaf Spot", 32),
+    advisory_source: "specimen",
+    specimen_advisory: {
+      foliar_severity_pct: 15.4,
+      disease_stage: "early",
+      prioritised_tier: "cultural",
+      en: {
+        clinical_description: "Circular foliar lesions with light gray centers and dark brown margins showing black pycnidia.",
+        symptom_profile: {
+          spot_diameter: "2–5 mm circular lesions",
+          chlorotic_halo: "Narrow or absent yellow halo",
+          concentric_rings: "Concentric rings around grayish center",
+          sporulation: "Dark speckling (pycnidia) in center",
+          leaf_texture: "Dry, papery centers that may perforate",
+        },
+        lesion_distribution: "Confined to lower basal tomato foliage",
+        remediation: {
+          cultural: [
+            "Never work in wet tomato plots",
+            "Pick off bottom infected leaves promptly",
+            "Rotate fields for at least 2 seasons",
+          ],
+          organic: [
+            "Apply bio-rational copper fungicides or Serenade (Bacillus subtilis)",
+          ],
+          chemical: [
+            "Spray chlorothalonil or tebuconazole per label rate. Consult municipal agriculturist for dosage.",
+          ],
+        },
+      },
+      fil: {
+        clinical_description: "Pabilog na mga batik na may kulay abong sentro at maiitim na pycnidia sa gitna.",
+        symptom_profile: {
+          spot_diameter: "2–5 mm pabilog na mga batik",
+          chlorotic_halo: "Makitid o walang dilaw na halo",
+          concentric_rings: "Pabilog na guhit sa paligid ng abong sentro",
+          sporulation: "Maiitim na tuldok (pycnidia) sa gitna",
+          leaf_texture: "Tuyo at parang papel na gitna na maaaring mabutas",
+        },
+        lesion_distribution: "Nakatutok sa mga dahon sa ilalim ng halaman",
+        remediation: {
+          cultural: [
+            "Huwag magtrabaho sa taniman kung basa ang mga dahon",
+            "Pitasin ang mga apektadong dahon sa ibaba",
+            "Magsagawa ng crop rotation nang hindi bababa sa 2 cropping seasons",
+          ],
+          organic: [
+            "Mag-spray ng bio-rational copper fungicides o Bacillus subtilis",
+          ],
+          chemical: [
+            "Sundin ang label ng produkto o kumonsulta sa inyong municipal agriculturist para sa tamang sukat.",
+          ],
+        },
+      },
+    },
+    standard_advisory: buildStandardAdvisory("Tomato", "Septoria Leaf Spot"),
   },
   {
     id: "eggplant-phytophthora-blight",
@@ -379,6 +491,61 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
       leaf_texture: "Water-soaked, rapidly blighted and collapsed",
     },
     saliency_matrix: generateFoliarSaliencyGrid("Phytophthora Blight", 32),
+    advisory_source: "specimen",
+    specimen_advisory: {
+      foliar_severity_pct: 35.8,
+      disease_stage: "mid",
+      prioritised_tier: "cultural",
+      en: {
+        clinical_description: "Expanding dark water-soaked necrotic patches progressing inward from the lamina margins.",
+        symptom_profile: {
+          spot_diameter: "Irregular expanding patches (>10mm)",
+          chlorotic_halo: "Diffuse chlorotic advancing edge",
+          concentric_rings: "Absent",
+          sporulation: "White fungal-like downy growth in humid air",
+          leaf_texture: "Water-soaked, rapidly blighted and collapsed",
+        },
+        lesion_distribution: "Rapidly spreading across mid and lower foliage canopy",
+        remediation: {
+          cultural: [
+            "Raise planting beds and improve drainage",
+            "Mulch with dry rice straw to prevent rain-splash",
+            "Rogue out severely collapsed leaves",
+          ],
+          organic: [
+            "Spray Bordeaux mixture or copper octanoate at the first sign of water-soaking",
+          ],
+          chemical: [
+            "Apply metalaxyl + mancozeb or dimethomorph strictly per DA label rates. Consult municipal agriculturist for dosage.",
+          ],
+        },
+      },
+      fil: {
+        clinical_description: "Mabilis na lumalawak na basang necrotic patches na pumapasok mula sa gilid ng dahon.",
+        symptom_profile: {
+          spot_diameter: "Di-regular na lumalawak na patse (>10mm)",
+          chlorotic_halo: "Kupas na naninilaw na unahang gilid",
+          concentric_rings: "Wala",
+          sporulation: "Puting parang bulak na amag sa mahalumigmig na hangin",
+          leaf_texture: "Basang-basa, mabilis matuyot at gumuho",
+        },
+        lesion_distribution: "Kumakalat sa gitna at ibabang bahagi ng canopy ng dahon",
+        remediation: {
+          cultural: [
+            "Itaas ang mga kamang taniman at ayusin ang daluyan ng tubig",
+            "Maglagay ng mulching na dayami upang maiwasan ang talsik ng ulan",
+            "Alisin at sirain ang mga labis na nalantang dahon",
+          ],
+          organic: [
+            "Mag-spray ng Bordeaux mixture o copper octanoate",
+          ],
+          chemical: [
+            "Sundin ang label ng produkto o kumonsulta sa inyong municipal agriculturist para sa tamang sukat.",
+          ],
+        },
+      },
+    },
+    standard_advisory: buildStandardAdvisory("Eggplant", "Phytophthora Blight"),
   },
 ];
 
@@ -406,6 +573,9 @@ export function saveDemoSession(sample: FieldDemoSample): void {
     symptoms: sample.symptoms,
     sample_id: sample.id,
     demo_mode: true,
+    advisory_source: sample.advisory_source || "specimen",
+    specimen_advisory: sample.specimen_advisory,
+    standard_advisory: sample.standard_advisory,
     saliency_matrix: sample.saliency_matrix || generateFoliarSaliencyGrid(sample.condition, 32),
   };
   sessionStorage.setItem(DEMO_SESSION_STORAGE_KEY, JSON.stringify(sessionData));
