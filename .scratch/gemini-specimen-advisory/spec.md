@@ -1,7 +1,7 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Grounded Specimen Advisory Generation with Gemini 3.5 Flash-Lite in the Confidence-Gated Cascade -->
-<!-- DSH-STATUS: ready-for-agent -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-STATUS: closed -->
+<!-- DSH-LABELS: closed -->
 <!-- DSH-IDEMPOTENCY-KEY: spec-gemini-specimen-advisory-20261109 -->
 <!-- DSH-CREATED: 2026-11-09T11:45:00.000Z -->
 

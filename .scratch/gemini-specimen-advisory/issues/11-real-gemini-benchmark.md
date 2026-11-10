@@ -1,4 +1,4 @@
-﻿<!-- DSH-FORMAT: md-v1 -->
+<!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Real-Gemini cascade benchmark and threshold/timeout tuning -->
 <!-- DSH-STATUS: ready-for-human -->
 <!-- DSH-LABELS: ready-for-human -->
@@ -20,4 +20,8 @@
 - [ ] Threshold (0.75 / 0.15) and timeout (8 s / 15 s) defaults updated from evidence
 - [ ] benchmark report updated in reports/
 - [ ] ADR-0019 cost assumptions and academic documentation updated
+
+## Comments
+
+- **Unblocked (2026-11-10):** Blocking ticket `05` (`c632f774`) and all backend cascade/verifier/validator/endpoint tickets (`01`–`05`) are resolved on `feature/gemini-specimen-advisory`. Ready for human execution with a paid-tier `GEMINI_API_KEY` against the full test split.
 

@@ -39,7 +39,7 @@ Deployable, field-grade CropLens V2 diagnostic system:
 - [CropLens Redwood Botanical System App Redesign](redwood-redesign/map.md): Redwood Botanical design tokens, warm neutral ladders, and Ark UI headless component architecture.
 - [Field-Ready Diagnostic Intake Card, Visual Scannability, and Mobile Ergonomics Overhaul](field-ready-diagnostic-intake-card-visua/spec.md): Clutter-free single-diagnosis workstation and vernacular localization.
 - **ADR-0026**: Grounded scan-specific Specimen Advisory generation with Gemini 3.5 Flash-Lite; Curated Advisory Corpus as hidden grounding + Standard Advisory fallback; unified Gemini call with cascade-gated override authority (confidence < 0.75 or top-2 margin < 0.15).
-- [Grounded Specimen Advisory Generation with Gemini 3.5 Flash-Lite](gemini-specimen-advisory/spec.md): Per-scan bilingual Specimen Advisories, chemical allowlist validator, margin gate, Vitest BFF seam.
+- [Grounded Specimen Advisory Generation with Gemini 3.5 Flash-Lite](gemini-specimen-advisory/spec.md): Implemented on `feature/gemini-specimen-advisory` (`corpus.py`, `verifier.py`, `advisory_validator.py`, `diagnostic_engine.py`, `server.py`, Next.js BFF routes + Vitest suite, and API-driven Scan/History/Prescription Card UI with frontend catalogue removal). Human tickets 10 (agronomy allowlist review) and 11 (real-Gemini benchmark) unblocked.
 - [Workspace Cleanup, Directory Reorganization, and Domain Map Synchronization](workspace-cleanup-and-directory-organization/spec.md): Cleaned-up workspace layout, consolidated academic docs/diagrams, reports/ directory, and ADR/persona synchronization.
 - [Navbar Mobile & Desktop UI Overhaul, SCAN CTA, and Classes (Soon) Library Navigation](navbar-mobile-desktop-ui-and-classes-soon/spec.md): Streamlined `Home`, `History`, `Classes (Soon)` navigation, `SCAN` CTA button, restored mobile pill header, and opaque mobile bottom dock.
 - [Scan Page UX/UI Redesign, Sub-Navigation Removal, and Redwood Botanical Typography & Surface Alignment](scan-page-ux-ui-redesign-and-subnav-removal/spec.md): Removal of the sticky dark diagnostic sub-navigation bar beneath the navbar, warm neutral ladder surface hierarchy (`bg-canvas-soft`), Georgia serif editorial headers, Linnaean taxonomic crop selector subtitles, and Action Charcoal (`#2a2e2a`) visual alignment across `/scan`.
@@ -58,7 +58,7 @@ Deployable, field-grade CropLens V2 diagnostic system:
 - **`reports/`**: Model Acceptance Gate metrics (`metrics.json`), tri-modal cascade benchmark report (`benchmark_report.md`), and confusion matrix PNGs (`confusion_matrix*.png`).
 - **`tests/`**: Unified `pytest` contract & integration test suite and `tests/fixtures/internet_images/` field validation leaf specimens.
 - **`docs/`**:
-  - `docs/adr/`: Architecture Decision Records (`ADR-0001` through `ADR-0025`).
+  - `docs/adr/`: Architecture Decision Records (`ADR-0001` through `ADR-0026`).
   - `docs/agents/`: Agent tracker conventions, triage labels, domain docs guide, and Custom Expert Personas.
   - `docs/academic/`: Academic technical documentation draft assembler, DOCX compilers, `draft_sections/`, blueprints, and templates.
   - `docs/diagrams/`: DrawIO architecture/ERD diagrams (`.drawio`) and interactive HTML ERD viewers.

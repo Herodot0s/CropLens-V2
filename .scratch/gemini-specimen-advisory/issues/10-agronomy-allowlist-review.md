@@ -1,4 +1,4 @@
-﻿<!-- DSH-FORMAT: md-v1 -->
+<!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Agronomy review of per-class chemical active-ingredient allowlist -->
 <!-- DSH-STATUS: ready-for-human -->
 <!-- DSH-LABELS: ready-for-human -->
@@ -20,4 +20,8 @@
 - [ ] Corrections applied to corpus
 - [ ] Allowlist marked reviewed, enabling generated chemical tier
 - [ ] Filipino output spot-checked by a native speaker
+
+## Comments
+
+- **Unblocked (2026-11-10):** Blocking ticket `01` is resolved (`acf2b295`). All 24 Diagnostic Classes in `advisories.json` now have explicit `chemical_allowlist` arrays with `"allowlist_reviewed": false`, ready for human agronomy review against Philippine FPA registrations. Until reviewed and flipped to `"allowlist_reviewed": true`, `advisory_validator.py` serves corpus chemical tier content only.
 
