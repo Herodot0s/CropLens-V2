@@ -327,9 +327,14 @@ def test_allowlist_reviewed_false_uses_corpus_chemical_tier_while_counting_viola
     - validator_removed_count accurately counts any non-allowlisted chemical or dose Gemini emitted.
     - Cultural and organic tiers retain Gemini's leaf-specific directives (with doses stripped).
     """
-    entry = corpus.find_entry("Tomato", "Bacterial Spot")
-    assert entry is not None
-    assert entry.get("allowlist_reviewed") is False
+    raw_entry = corpus.find_entry("Tomato", "Bacterial Spot")
+    assert raw_entry is not None
+    # Production corpus has allowlist_reviewed=True after Ticket 10 agronomy audit
+    assert raw_entry.get("allowlist_reviewed") is True
+
+    # Test explicit fallback path with allowlist_reviewed=False
+    entry = copy.deepcopy(raw_entry)
+    entry["allowlist_reviewed"] = False
 
     gemini_advisory = {
         "foliar_severity_pct": 15.0,

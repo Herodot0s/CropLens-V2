@@ -69,9 +69,9 @@ def test_advisories_json_completeness():
         assert "organic" in rem and len(rem["organic"]) > 0
         assert "chemical" in rem and len(rem["chemical"]) > 0
 
-        # Ticket 01 allowlist contracts
+        # Ticket 01 allowlist contracts (verified and approved in Ticket 10)
         assert "allowlist_reviewed" in item, f"Class {cid} missing allowlist_reviewed"
-        assert item["allowlist_reviewed"] is False, f"Class {cid} allowlist_reviewed must be False pending review"
+        assert item["allowlist_reviewed"] is True, f"Class {cid} allowlist_reviewed must be True after Ticket 10 review"
 
         assert "chemical_allowlist" in item, f"Class {cid} missing chemical_allowlist"
         allowlist = item["chemical_allowlist"]

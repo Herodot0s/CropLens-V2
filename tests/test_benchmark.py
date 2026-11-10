@@ -24,6 +24,10 @@ from benchmark_cascade import (
     ALL_PARADIGMS,
     CANONICAL_MINORITY_5_CLASSES,
     DEFAULT_CASCADE_THRESHOLD,
+    DEFAULT_GEMINI_MODEL,
+    DEFAULT_MARGIN_THRESHOLD,
+    ESTIMATED_ADVISORY_INPUT_TOKENS_PER_CALL,
+    ESTIMATED_ADVISORY_OUTPUT_TOKENS_PER_CALL,
     ESTIMATED_INPUT_TOKENS_PER_CALL,
     ESTIMATED_OUTPUT_TOKENS_PER_CALL,
     GEMINI_FLASH_LITE_INPUT_PRICE_PER_M,
@@ -36,6 +40,7 @@ from benchmark_cascade import (
     TOMATO_SEPTORIA_CID,
     CascadeBenchmarkRunner,
     build_parser,
+    calculate_advisory_cost_per_query,
     calculate_cost_per_10k_queries,
     calculate_gemini_cost_per_query,
     compute_minority_5_f1,
@@ -702,3 +707,171 @@ def test_main_cli_execution_with_mock_verifier(temp_benchmark_dir):
             data = json.load(f)
         assert "tri_modal_benchmark" in data
         assert data["tri_modal_benchmark"]["total_samples"] == 2
+
+
+# ============================================================================
+# 7. Ticket 11 Specimen Advisory, Threshold & Metric Tests
+# ============================================================================
+
+def test_advisory_cost_calculation():
+    """Verifies Ticket 11 dual cost model for bilingual Specimen Advisory generation."""
+    unit_cost = calculate_advisory_cost_per_query(
+        input_tokens=1200,
+        output_tokens=650,
+        input_price_per_m=0.075,
+        output_price_per_m=0.30,
+    )
+    expected_unit = (1200 * 0.075 + 650 * 0.30) / 1_000_000.0
+    assert abs(unit_cost - expected_unit) < 1e-9
+    assert abs(unit_cost - 0.000285) < 1e-7
+
+    # 10,000 signed-in scans = $2.85 USD
+    cost_10k_signed_in = 10_000.0 * unit_cost
+    assert abs(cost_10k_signed_in - 2.85) < 1e-4
+
+
+def test_cli_defaults_ticket11():
+    """Verifies Ticket 11 CLI flag defaults (model, margin threshold, advisory flag)."""
+    parser = build_parser()
+    defaults = parser.parse_args([])
+
+    assert defaults.gemini_model == DEFAULT_GEMINI_MODEL
+    assert defaults.gemini_model == "gemini-3.5-flash-lite"
+    assert defaults.margin_threshold == DEFAULT_MARGIN_THRESHOLD
+    assert defaults.margin_threshold == 0.15
+    assert defaults.generate_advisory is True
+    assert defaults.rate_limit_delay == 0.0
+
+
+def test_tri_modal_benchmark_ticket11_metrics(temp_benchmark_dir):
+    """
+    Verifies that run_benchmark records Ticket 11 metrics across all paradigms:
+    - p50_latency_ms
+    - override_count and override_rate
+    - dissent_count and dissent_rate
+    - validator_strip_count and validator_strip_rate
+    - advisory_cost_per_10k_usd ($2.85 for cloud/cascade, $0.00 for local)
+    """
+    records = [
+        {"image_path": f"t11_sample_{i}.jpg", "class_id": 14, "crop": "Tomato", "condition": "Bacterial Spot"}
+        for i in range(10)
+    ]
+    # Simulate 8 confident samples, 2 low-confidence samples
+    custom_responses = {
+        f"t11_sample_{i}.jpg": {
+            "crop": "Tomato",
+            "condition": "Bacterial Spot",
+            "confidence": 0.60 if i < 2 else 0.95,
+            "is_ood": False,
+        }
+        for i in range(10)
+    }
+    mock_engine = DeterministicMockDiagnosticEngine(
+        sample_responses=custom_responses,
+        cascade_threshold=0.75,
+    )
+    # Verifier corrects diagnosis to Septoria on escalated calls
+    mock_verifier = MockVisionVerifier(
+        mode="correction",
+        correction_crop="Tomato",
+        correction_condition="Septoria Leaf Spot",
+        confidence=0.92,
+    )
+
+    runner = CascadeBenchmarkRunner(
+        engine=mock_engine,
+        verifier=mock_verifier,
+        cascade_threshold=0.75,
+        margin_threshold=0.15,
+        generate_advisory=True,
+    )
+
+    results = runner.run_benchmark(records=records, paradigms=ALL_PARADIGMS)
+    paradigms = results["paradigms"]
+
+    # Local edge:
+    loc = paradigms[PARADIGM_LOCAL]
+    assert "p50_latency_ms" in loc
+    assert loc["override_count"] == 0
+    assert loc["override_rate"] == 0.0
+    assert loc["dissent_count"] == 0
+    assert loc["advisory_cost_per_10k_usd"] == 0.0
+
+    # Cloud alone:
+    cld = paradigms[PARADIGM_CLOUD]
+    assert "p50_latency_ms" in cld
+    assert cld["override_count"] == 10  # All 10 corrected to Septoria
+    assert cld["override_rate"] == 1.0
+    assert cld["dissent_count"] == 10
+    assert cld["advisory_cost_per_10k_usd"] == 2.85
+
+    # Cascade:
+    casc = paradigms[PARADIGM_CASCADE]
+    assert "p50_latency_ms" in casc
+    assert casc["cloud_calls"] == 2  # The 2 low-confidence samples
+    assert casc["override_count"] == 2
+    assert casc["override_rate"] == 0.20
+    assert casc["override_rate_of_escalated"] == 1.0
+    assert casc["advisory_cost_per_10k_usd"] == 2.85
+
+
+def test_format_markdown_report_ticket11_rows():
+    """Verifies that format_markdown_report renders all Ticket 11 metric rows."""
+    dummy_benchmark_data = {
+        "timestamp": "2026-11-10T12:00:00",
+        "total_samples": 24,
+        "configuration": {
+            "cascade_threshold": 0.75,
+            "margin_threshold": 0.15,
+            "gemini_model": "gemini-3.5-flash-lite",
+            "cost_per_query_usd": 0.0000675,
+            "advisory_cost_per_query_usd": 0.000285,
+        },
+        "paradigms": {
+            PARADIGM_LOCAL: {
+                "top1_accuracy": 0.90, "macro_f1": 0.85, "recall_floor": 0.80,
+                "minority_5_f1": 0.80, "tomato_bacterial_vs_septoria_errors": 0,
+                "tomato_bacterial_vs_septoria_error_rate": 0.0, "cloud_calls": 0,
+                "cloud_call_fraction": 0.0, "cloud_calls_avoided_pct": 100.0,
+                "mean_latency_ms": 22.0, "p50_latency_ms": 20.0, "p95_latency_ms": 25.0,
+                "estimated_cost_per_10k_usd": 0.0, "advisory_cost_per_10k_usd": 0.0,
+                "override_count": 0, "override_rate": 0.0, "dissent_count": 0,
+                "dissent_rate": 0.0, "validator_strip_count": 0, "validator_strip_rate": 0.0,
+            },
+            PARADIGM_CLOUD: {
+                "top1_accuracy": 0.95, "macro_f1": 0.92, "recall_floor": 0.85,
+                "minority_5_f1": 0.90, "tomato_bacterial_vs_septoria_errors": 0,
+                "tomato_bacterial_vs_septoria_error_rate": 0.0, "cloud_calls": 24,
+                "cloud_call_fraction": 1.0, "cloud_calls_avoided_pct": 0.0,
+                "mean_latency_ms": 3500.0, "p50_latency_ms": 3200.0, "p95_latency_ms": 4200.0,
+                "estimated_cost_per_10k_usd": 0.675, "advisory_cost_per_10k_usd": 2.85,
+                "override_count": 3, "override_rate": 0.125, "dissent_count": 3,
+                "dissent_rate": 0.125, "validator_strip_count": 0, "validator_strip_rate": 0.0,
+            },
+            PARADIGM_CASCADE: {
+                "top1_accuracy": 0.95, "macro_f1": 0.91, "recall_floor": 0.85,
+                "minority_5_f1": 0.88, "tomato_bacterial_vs_septoria_errors": 0,
+                "tomato_bacterial_vs_septoria_error_rate": 0.0, "cloud_calls": 2,
+                "cloud_call_fraction": 0.0833, "cloud_calls_avoided_pct": 91.67,
+                "mean_latency_ms": 250.0, "p50_latency_ms": 22.0, "p95_latency_ms": 3500.0,
+                "estimated_cost_per_10k_usd": 0.0562, "advisory_cost_per_10k_usd": 2.85,
+                "override_count": 1, "override_rate": 0.0417, "dissent_count": 1,
+                "dissent_rate": 0.0417, "validator_strip_count": 0, "validator_strip_rate": 0.0,
+            },
+        },
+        "comparison": {
+            "cloud_calls_avoided_pct": 91.67,
+            "cascade_vs_local_accuracy_gain": 0.05,
+            "cost_savings_vs_cloud_alone_pct": 91.67,
+            "cost_savings_per_10k_usd": 0.6188,
+        },
+    }
+
+    report = format_markdown_report(dummy_benchmark_data)
+    assert "P50 Latency SLA" in report
+    assert "Verifier Override Rate" in report
+    assert "Verifier Dissent Rate" in report
+    assert "Validator Strip Rate" in report
+    assert "Est. Cost / 10,000 Queries" in report
+    assert "Est. Cost / 10k Signed-In Advisory Scans" in report
+    assert "$2.85" in report

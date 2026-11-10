@@ -87,7 +87,7 @@ def test_corpus_get_grounding_payload():
         assert trait in symptoms_en and len(symptoms_en[trait]) > 0
         assert trait in symptoms_fil and len(symptoms_fil[trait]) > 0
 
-    assert payload["allowlist_reviewed"] is False
+    assert payload["allowlist_reviewed"] is True
     assert isinstance(payload["chemical_allowlist"], list)
     assert len(payload["chemical_allowlist"]) > 0
 
