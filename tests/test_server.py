@@ -869,7 +869,8 @@ def test_advisory_non_allowlisted_chemical_and_dose():
     assert "chlorpyrifos" not in chem_en
 
 
-def test_advisory_failure_modes_fallback_to_standard():
+def test_advisory_failure_modes_fallback_to_standard(monkeypatch):
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     """
     Ticket 05: Failure modes (no verifier configured, timeout, error, schema_invalid)
     cleanly fall back to advisory_source='standard', specimen_advisory=None,

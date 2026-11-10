@@ -66,12 +66,12 @@ def test_default_model_and_env_override(monkeypatch):
 
 
 def test_timeout_budgets_and_env_overrides(monkeypatch):
-    """Verifies borderline (8.0s) and advisory (15.0s) timeout defaults and overrides."""
+    """Verifies borderline (10.0s) and advisory (15.0s) timeout defaults and overrides."""
     # Defaults
     verifier = GeminiVisionVerifier(client=MagicMock())
-    assert verifier.borderline_timeout == 8.0
+    assert verifier.borderline_timeout == 10.0
     assert verifier.advisory_timeout == 15.0
-    assert verifier.timeout == 8.0
+    assert verifier.timeout == 10.0
 
     # Constructor args
     v_custom = GeminiVisionVerifier(
@@ -585,7 +585,7 @@ def test_gemini_assess_borderline_path_sdk_call(sample_jpeg_bytes, sample_candid
     config = call_kwargs["config"]
     assert config.response_mime_type == "application/json"
     assert config.response_schema is UnifiedAssessmentSchema
-    assert config.http_options.timeout == 8000  # 8.0s borderline timeout
+    assert config.http_options.timeout == 10000  # 10.0s borderline timeout
 
     # 2. Verify returned outcome
     assert result.verification_status == "cloud_verified"
