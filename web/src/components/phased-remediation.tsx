@@ -4,7 +4,7 @@ import * as React from "react";
 import { useState, useMemo, useEffect } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
-import { getBilingualRemediation } from "@/lib/remediation-bilingual";
+
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -147,29 +147,13 @@ export function PhasedRemediation({
     []
   );
 
-  // Dynamically resolve bilingual DA-compliant remediation directives when condition is provided
+  // Dynamically resolve remediation directives from advisory payload or legacy remediation prop
   const effectiveRemediation = useMemo(() => {
     if (advisoryRemediation) {
       return advisoryRemediation;
     }
-    if (
-      remediation &&
-      (Array.isArray(remediation.cultural) ||
-        Array.isArray(remediation.organic) ||
-        Array.isArray(remediation.chemical))
-    ) {
-      return remediation;
-    }
-    if (condition) {
-      const bilingual = getBilingualRemediation(condition, diagnosticLanguage, crop);
-      return {
-        cultural: remediation?.cultural || bilingual.cultural,
-        organic: remediation?.organic || bilingual.organic,
-        chemical: remediation?.chemical || bilingual.chemical,
-      };
-    }
     return remediation;
-  }, [advisoryRemediation, condition, diagnosticLanguage, crop, remediation]);
+  }, [advisoryRemediation, remediation]);
 
   // Parse each phase's actionable items
   const parsedPhases = useMemo(() => {

@@ -17,7 +17,7 @@ import {
 import { SymptomContrastMatrix } from "@/components/symptom-contrast-matrix";
 import { PhasedRemediation } from "@/components/phased-remediation";
 import { useLanguage } from "@/components/language-provider";
-import { getBilingualDiagnosticFindings } from "@/lib/remediation-bilingual";
+import { getVernacularTitle } from "@/lib/i18n";
 import { formatPercent } from "@/lib/utils";
 import type { DiagnosisResultData } from "./DiagnosisWorkstation";
 
@@ -40,11 +40,17 @@ export function MobileOutcomesSheet({
 }: MobileOutcomesSheetProps) {
   const { t, diagnosticLanguage } = useLanguage();
 
-  const primaryFindings = getBilingualDiagnosticFindings(
-    result.condition,
-    diagnosticLanguage,
-    result.crop
-  );
+  const cropDisplay =
+    diagnosticLanguage === "fil" && result.standard_advisory?.crop_fil
+      ? result.standard_advisory.crop_fil
+      : (diagnosticLanguage === "fil" && result.crop.toLowerCase() === "tomato" ? "Kamatis" :
+         diagnosticLanguage === "fil" && result.crop.toLowerCase() === "eggplant" ? "Talong" :
+         result.crop);
+
+  const conditionTitle =
+    result.standard_advisory
+      ? (diagnosticLanguage === "fil" ? result.standard_advisory.fil.title : result.standard_advisory.en.title)
+      : getVernacularTitle(result.condition, diagnosticLanguage);
 
   const rawDiagnoses = result.top_diagnoses || result.topDiagnoses || [];
   const differentialCandidates = rawDiagnoses.filter(
@@ -60,10 +66,10 @@ export function MobileOutcomesSheet({
             variant="outline"
             className="text-xs border-hairline bg-canvas text-ink rounded-xs font-mono"
           >
-            {primaryFindings ? primaryFindings.cropLocalized : result.crop}
+            {cropDisplay}
           </Badge>
           <span className="text-xs font-bold truncate max-w-[140px] text-ink">
-            {primaryFindings ? primaryFindings.conditionTitle : result.condition}
+            {conditionTitle}
           </span>
         </div>
         <Button
@@ -98,8 +104,8 @@ export function MobileOutcomesSheet({
                     {t("dock.mobileSheetTitle", "Diagnostic Outcomes & IPM Guidance")}
                   </DialogTitle>
                   <DialogDescription className="text-xs text-ink/70">
-                    {primaryFindings ? primaryFindings.cropLocalized : result.crop} &bull;{" "}
-                    {primaryFindings ? primaryFindings.conditionTitle : result.condition} (
+                    {cropDisplay} &bull;{" "}
+                    {conditionTitle} (
                     {formatPercent(result.confidence)})
                   </DialogDescription>
                 </div>

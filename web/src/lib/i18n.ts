@@ -848,16 +848,3 @@ export function getScientificName(condition: string): string {
   const taxon = BOTANICAL_TAXONOMY[condition];
   return taxon?.scientificName || "Taxon unverified";
 }
-
-// Re-export authoritative bilingual remediation and diagnostic findings helpers
-export {
-  getBilingualRemediation,
-  getBilingualDiagnosticFindings,
-  getAllBilingualConditions,
-  getBilingualConditionRecord,
-  type RemediationTier,
-  type BotanicalSymptoms,
-  type BilingualConditionRecord,
-  type BilingualDiagnosticFindings,
-} from "./remediation-bilingual";
-

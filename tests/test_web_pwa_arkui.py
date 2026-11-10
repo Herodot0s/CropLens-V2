@@ -1166,8 +1166,9 @@ class TestArcMarginDifferentialAndSymptomMatrixContract:
         # Component exports
         assert "export function SymptomContrastMatrix" in code
         assert "export const SYMPTOM_DEFINITIONS" in code
-        assert "export const BOTANICAL_SYMPTOM_CATALOG" in code
-        assert "export function getBotanicalSymptoms" in code
+        assert "BOTANICAL_SYMPTOM_CATALOG" not in code
+        assert "getBotanicalSymptoms" not in code
+        assert "symptomProfile" in code
 
         # Accessible table structure
         assert 'data-testid="symptom-contrast-matrix"' in code
@@ -1978,17 +1979,9 @@ class TestFieldReadyDiagnosticIntakeContract:
         for k in fil:
             assert k in en, f"Extra unknown key in fil: {k}"
 
-        # 2. Bilingual Remediation Module
+        # 2. Bilingual Remediation Module removed in favor of backend advisories.json
         remediation_path = LIB_DIR / "remediation-bilingual.ts"
-        assert remediation_path.exists(), "remediation-bilingual.ts missing"
-        remediation_code = remediation_path.read_text(encoding="utf-8")
-
-        for i in range(24):
-            assert f'class_id: "{i}"' in remediation_code, f"Missing class_id {i} in remediation-bilingual.ts"
-        assert 'class_id: "ood_recapture"' in remediation_code
-
-        assert remediation_code.count("remediation_en:") >= 25
-        assert remediation_code.count("remediation_fil:") >= 25
+        assert not remediation_path.exists(), "remediation-bilingual.ts must be deleted; backend advisories.json is single source of truth"
 
         # 3. Advisories data
         classes = advisories_data.get("classes", {})

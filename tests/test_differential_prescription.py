@@ -196,6 +196,19 @@ def test_prescription_dialog_verifier_rationale_and_phased_ipm(prescription_dial
     assert "Inspector" in prescription_dialog_source or "Sign-Off" in prescription_dialog_source or "Signature" in prescription_dialog_source
 
 
+def test_prescription_dialog_persisted_advisory_contract(prescription_dialog_source: str):
+    """
+    PrescriptionCardDialog must consume persisted specimenAdvisory / standardAdvisory,
+    render Foliar Severity and Disease Stage, and not import remediation-bilingual.
+    """
+    assert "advisorySource" in prescription_dialog_source
+    assert "specimenAdvisory" in prescription_dialog_source
+    assert "standardAdvisory" in prescription_dialog_source
+    assert "Foliar Severity" in prescription_dialog_source or "foliar_severity_pct" in prescription_dialog_source
+    assert "Disease Stage" in prescription_dialog_source or "disease_stage" in prescription_dialog_source
+    assert "remediation-bilingual" not in prescription_dialog_source
+
+
 def test_prescription_dialog_print_button_and_window_print(prescription_dialog_source: str):
     """
     Dialog must render a 'Print Prescription' button calling window.print().

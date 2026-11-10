@@ -5,7 +5,6 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/components/language-provider";
 import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
-import { getBilingualDiagnosticFindings } from "@/lib/remediation-bilingual";
 import { getVernacularTitle, getScientificName } from "@/lib/i18n";
 import { formatDate, formatPercent } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -24,6 +23,8 @@ import {
   Portal,
 } from "@/components/ui/dialog";
 import { PhasedRemediation, RemediationDirectives } from "@/components/phased-remediation";
+import { SymptomContrastMatrix } from "@/components/symptom-contrast-matrix";
+import type { SpecimenAdvisoryPayload, StandardAdvisoryPayload } from "@/lib/advisory";
 import { PrescriptionCardDialog } from "@/components/prescription-card-dialog";
 import {
   Trash2,
@@ -67,6 +68,12 @@ interface ScanRecord {
   verificationStatus: string;
   diagnosticRationale?: string;
   createdAt: string;
+  advisorySource?: "specimen" | "standard" | "pending" | "none" | null;
+  advisory_source?: "specimen" | "standard" | "pending" | "none" | null;
+  specimenAdvisory?: SpecimenAdvisoryPayload | null;
+  specimen_advisory?: SpecimenAdvisoryPayload | null;
+  standardAdvisory?: StandardAdvisoryPayload | null;
+  standard_advisory?: StandardAdvisoryPayload | null;
 }
 
 export default function HistoryPage() {
@@ -321,19 +328,30 @@ export default function HistoryPage() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredScans.map((scan) => {
-              const findings = getBilingualDiagnosticFindings(
-                scan.predictedCondition,
-                diagnosticLanguage,
-                scan.predictedCrop
-              );
-              const displayCondition = findings ? findings.conditionTitle : scan.predictedCondition;
+              const isSpecimen = (scan.advisorySource === "specimen" || (scan as any).advisory_source === "specimen") && !!(scan.specimenAdvisory || (scan as any).specimen_advisory);
+              const standardAdv = scan.standardAdvisory || (scan as any).standard_advisory;
+              const specimenAdv = scan.specimenAdvisory || (scan as any).specimen_advisory;
+              const activeLangBlock = isSpecimen && specimenAdv
+                ? (diagnosticLanguage === "fil" ? specimenAdv.fil : specimenAdv.en)
+                : standardAdv
+                ? (diagnosticLanguage === "fil" ? standardAdv.fil : standardAdv.en)
+                : null;
+
+              const displayCondition =
+                (activeLangBlock && "title" in activeLangBlock && (activeLangBlock as any).title) ||
+                (standardAdv && (diagnosticLanguage === "fil" ? standardAdv.fil : standardAdv.en.title)) ||
+                scan.predictedCondition;
               const vernacular =
-                findings?.vernacularName ||
+                (diagnosticLanguage === "fil" ? (standardAdv?.vernacular_name || scan.vernacularName) : null) ||
                 scan.vernacularName ||
                 getVernacularTitle(scan.predictedCondition, diagnosticLanguage);
               const scientific =
-                findings?.scientificName ||
+                standardAdv?.scientific_name ||
                 getScientificName(scan.predictedCondition);
+              const cropDisplay =
+                diagnosticLanguage === "fil" && standardAdv?.crop_fil
+                  ? standardAdv.crop_fil
+                  : scan.predictedCrop;
               const isVerified =
                 scan.verifierUsed || scan.verificationStatus === "verified";
 
@@ -372,11 +390,26 @@ export default function HistoryPage() {
                           variant="secondary"
                           className="bg-canvas-warm text-ink border border-hairline rounded-xs font-mono text-[10px] px-2 py-0.5 shadow-none"
                         >
-                          {findings ? findings.cropLocalized : scan.predictedCrop}
+                          {cropDisplay}
                         </Badge>
                       </div>
 
-                      <div className="absolute top-3 right-3">
+                      <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                        {isSpecimen ? (
+                          <Badge
+                            variant="outline"
+                            className="bg-canvas text-ink border border-hairline rounded-xs font-mono text-[10px] px-2 py-0.5 shadow-none"
+                          >
+                            Specimen Advisory
+                          </Badge>
+                        ) : (
+                          <Badge
+                            variant="secondary"
+                            className="bg-canvas-tint text-ink/75 border border-hairline rounded-xs font-mono text-[10px] px-2 py-0.5 shadow-none"
+                          >
+                            Standard advisory
+                          </Badge>
+                        )}
                         {isVerified ? (
                           <Badge
                             variant="outline"
@@ -489,14 +522,40 @@ export default function HistoryPage() {
                 >
                   {/* Modal Header */}
                   {(() => {
-                    const modalFindings = getBilingualDiagnosticFindings(
-                      activeModalScan.predictedCondition,
-                      diagnosticLanguage,
-                      activeModalScan.predictedCrop
-                    );
+                    const isSpecimen = (activeModalScan.advisorySource === "specimen" || (activeModalScan as any).advisory_source === "specimen") && !!(activeModalScan.specimenAdvisory || (activeModalScan as any).specimen_advisory);
+                    const specimenAdv = activeModalScan.specimenAdvisory || (activeModalScan as any).specimen_advisory;
+                    const standardAdv = activeModalScan.standardAdvisory || (activeModalScan as any).standard_advisory;
+
+                    const activeLangBlock = isSpecimen && specimenAdv
+                      ? (diagnosticLanguage === "fil" ? specimenAdv.fil : specimenAdv.en)
+                      : standardAdv
+                      ? (diagnosticLanguage === "fil" ? standardAdv.fil : standardAdv.en)
+                      : null;
+
+                    const conditionTitle =
+                      (activeLangBlock && "title" in activeLangBlock && (activeLangBlock as any).title) ||
+                      (standardAdv && (diagnosticLanguage === "fil" ? standardAdv.fil.title : standardAdv.en.title)) ||
+                      activeModalScan.predictedCondition;
+
                     const scientificTitle =
-                      modalFindings?.scientificName ||
+                      standardAdv?.scientific_name ||
+                      (activeLangBlock && "scientific_name" in activeLangBlock ? (activeLangBlock as any).scientific_name : null) ||
                       getScientificName(activeModalScan.predictedCondition);
+
+                    const vernacularTitle =
+                      (diagnosticLanguage === "fil" ? (standardAdv?.vernacular_name || activeModalScan.vernacularName) : null) ||
+                      activeModalScan.vernacularName ||
+                      getVernacularTitle(activeModalScan.predictedCondition, diagnosticLanguage);
+
+                    const cropDisplay =
+                      diagnosticLanguage === "fil" && standardAdv?.crop_fil
+                        ? standardAdv.crop_fil
+                        : activeModalScan.predictedCrop;
+
+                    const clinicalDescription = activeLangBlock?.clinical_description || "";
+                    const foliarSeverity = isSpecimen && specimenAdv ? specimenAdv.foliar_severity_pct : null;
+                    const diseaseStage = isSpecimen && specimenAdv ? specimenAdv.disease_stage : null;
+                    const lesionDistribution = isSpecimen && activeLangBlock?.lesion_distribution ? activeLangBlock.lesion_distribution : null;
 
                     return (
                       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pr-10 border-b border-hairline pb-5">
@@ -506,8 +565,25 @@ export default function HistoryPage() {
                               variant="secondary"
                               className="bg-canvas-warm text-ink border border-hairline rounded-xs font-mono text-xs px-2.5 py-0.5 shadow-none"
                             >
-                              {modalFindings ? modalFindings.cropLocalized : activeModalScan.predictedCrop}
+                              {cropDisplay}
                             </Badge>
+
+                            {isSpecimen ? (
+                              <Badge
+                                variant="outline"
+                                className="bg-canvas text-ink border border-hairline rounded-xs font-mono text-xs px-2.5 py-0.5 shadow-none"
+                              >
+                                Specimen Advisory
+                              </Badge>
+                            ) : (
+                              <Badge
+                                variant="secondary"
+                                data-testid="standard-advisory-badge"
+                                className="bg-canvas-tint text-ink/80 border border-hairline rounded-xs font-mono text-xs px-2.5 py-0.5 shadow-none"
+                              >
+                                Standard advisory
+                              </Badge>
+                            )}
 
                             {activeModalScan.verifierUsed ? (
                               <Badge
@@ -542,13 +618,11 @@ export default function HistoryPage() {
                           </div>
 
                           <DialogTitle className="font-serif text-2xl sm:text-3xl font-normal text-ink leading-tight">
-                            {modalFindings ? modalFindings.conditionTitle : activeModalScan.predictedCondition}
+                            {conditionTitle}
                           </DialogTitle>
 
                           <DialogDescription className="font-sans text-xs sm:text-sm text-ink/75 space-y-1">
-                            <span>
-                              {modalFindings?.vernacularName || getVernacularTitle(activeModalScan.predictedCondition, diagnosticLanguage)}
-                            </span>
+                            <span>{vernacularTitle}</span>
                             {scientificTitle && (
                               <>
                                 <span className="text-hairline mx-1.5">•</span>
@@ -557,10 +631,30 @@ export default function HistoryPage() {
                             )}
                           </DialogDescription>
 
-                          {modalFindings?.clinicalDescription && (
+                          {/* Specimen Leaf Assessment (Foliar Severity, Disease Stage, Lesion Distribution) */}
+                          {isSpecimen && (
+                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2">
+                              <div className="rounded-xs border border-hairline bg-canvas-soft p-2.5">
+                                <span className="text-[10px] font-mono uppercase font-semibold text-ink/60 block">Foliar Severity</span>
+                                <span className="font-mono font-bold text-sm text-ink">{foliarSeverity?.toFixed(1)}%</span>
+                              </div>
+                              <div className="rounded-xs border border-hairline bg-canvas-soft p-2.5">
+                                <span className="text-[10px] font-mono uppercase font-semibold text-ink/60 block">Disease Stage</span>
+                                <span className="font-mono font-bold text-sm text-ink capitalize">{diseaseStage}</span>
+                              </div>
+                              {lesionDistribution && (
+                                <div className="col-span-2 sm:col-span-1 rounded-xs border border-hairline bg-canvas-soft p-2.5">
+                                  <span className="text-[10px] font-mono uppercase font-semibold text-ink/60 block">Lesion Distribution</span>
+                                  <span className="font-sans text-xs text-ink line-clamp-2">{lesionDistribution}</span>
+                                </div>
+                              )}
+                            </div>
+                          )}
+
+                          {clinicalDescription && (
                             <div className="rounded-xs border border-hairline bg-canvas-soft p-3 mt-2 shadow-none">
                               <p className="font-sans text-xs sm:text-sm text-ink/85 leading-relaxed">
-                                {modalFindings.clinicalDescription}
+                                {clinicalDescription}
                               </p>
                             </div>
                           )}
@@ -665,20 +759,56 @@ export default function HistoryPage() {
                     </p>
                   </div>
 
-                  {/* Phased IPM Remediation Summary */}
-                  <div className="space-y-3">
-                    <h4 className="font-serif text-lg font-normal text-ink flex items-center gap-2">
-                      <Leaf className="h-4 w-4 text-ink" />
-                      <span>{t("history.phasedIpmSummary", "Phased IPM Remediation Protocol")}</span>
-                    </h4>
+                  {/* Botanical Physical Symptom Profile */}
+                  {(() => {
+                    const isSpecimen = (activeModalScan.advisorySource === "specimen" || (activeModalScan as any).advisory_source === "specimen") && !!(activeModalScan.specimenAdvisory || (activeModalScan as any).specimen_advisory);
+                    const specimenAdv = activeModalScan.specimenAdvisory || (activeModalScan as any).specimen_advisory;
+                    const standardAdv = activeModalScan.standardAdvisory || (activeModalScan as any).standard_advisory;
+                    const activeLangBlock = isSpecimen && specimenAdv
+                      ? (diagnosticLanguage === "fil" ? specimenAdv.fil : specimenAdv.en)
+                      : standardAdv
+                      ? (diagnosticLanguage === "fil" ? standardAdv.fil : standardAdv.en)
+                      : null;
 
-                    <PhasedRemediation
-                      remediation={activeModalScan.remediation}
-                      condition={activeModalScan.predictedCondition}
-                      crop={activeModalScan.predictedCrop}
-                      showProgressSummary={false}
-                    />
-                  </div>
+                    return (
+                      <SymptomContrastMatrix
+                        symptomProfile={activeLangBlock?.symptom_profile as Record<string, string>}
+                        primaryCondition={activeModalScan.predictedCondition}
+                        crop={activeModalScan.predictedCrop}
+                        advisorySource={activeModalScan.advisorySource || undefined}
+                      />
+                    );
+                  })()}
+
+                  {/* Phased IPM Remediation Summary */}
+                  {(() => {
+                    const isSpecimen = (activeModalScan.advisorySource === "specimen" || (activeModalScan as any).advisory_source === "specimen") && !!(activeModalScan.specimenAdvisory || (activeModalScan as any).specimen_advisory);
+                    const specimenAdv = activeModalScan.specimenAdvisory || (activeModalScan as any).specimen_advisory;
+                    const standardAdv = activeModalScan.standardAdvisory || (activeModalScan as any).standard_advisory;
+                    const activeLangBlock = isSpecimen && specimenAdv
+                      ? (diagnosticLanguage === "fil" ? specimenAdv.fil : specimenAdv.en)
+                      : standardAdv
+                      ? (diagnosticLanguage === "fil" ? standardAdv.fil : standardAdv.en)
+                      : null;
+
+                    return (
+                      <div className="space-y-3">
+                        <h4 className="font-serif text-lg font-normal text-ink flex items-center gap-2">
+                          <Leaf className="h-4 w-4 text-ink" />
+                          <span>{t("history.phasedIpmSummary", "Phased IPM Remediation Protocol")}</span>
+                        </h4>
+
+                        <PhasedRemediation
+                          remediation={activeModalScan.remediation}
+                          condition={activeModalScan.predictedCondition}
+                          crop={activeModalScan.predictedCrop}
+                          advisoryRemediation={activeLangBlock?.remediation}
+                          prioritisedTier={specimenAdv?.prioritised_tier ?? null}
+                          showProgressSummary={false}
+                        />
+                      </div>
+                    );
+                  })()}
 
                   {/* Modal Actions Footer */}
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-hairline">
@@ -731,6 +861,9 @@ export default function HistoryPage() {
             remediation={activeModalScan.remediation}
             verifierUsed={activeModalScan.verifierUsed}
             verifierRationale={activeModalScan.diagnosticRationale}
+            advisorySource={activeModalScan.advisorySource || (activeModalScan as any).advisory_source || "standard"}
+            specimenAdvisory={activeModalScan.specimenAdvisory || (activeModalScan as any).specimen_advisory || null}
+            standardAdvisory={activeModalScan.standardAdvisory || (activeModalScan as any).standard_advisory || null}
           />
         )}
       </div>

@@ -1,6 +1,3 @@
-import fs from "fs";
-import path from "path";
-
 export type AdvisorySource = "specimen" | "standard" | "pending" | "none";
 
 export interface AdvisorySymptomProfile {
@@ -119,23 +116,32 @@ function loadAdvisoriesData(): { classes: Record<string, any> } | null {
   if (cachedAdvisories) {
     return cachedAdvisories;
   }
-  const possiblePaths = [
-    path.resolve(process.cwd(), "advisories.json"),
-    path.resolve(process.cwd(), "../advisories.json"),
-    path.resolve(__dirname, "../../../advisories.json"),
-    path.resolve(__dirname, "../../../../advisories.json"),
-  ];
+  if (typeof window !== "undefined") {
+    return null;
+  }
+  try {
+    const fs = eval("require")("fs");
+    const path = eval("require")("path");
+    const possiblePaths = [
+      path.resolve(process.cwd(), "advisories.json"),
+      path.resolve(process.cwd(), "../advisories.json"),
+      path.resolve(__dirname, "../../../advisories.json"),
+      path.resolve(__dirname, "../../../../advisories.json"),
+    ];
 
-  for (const p of possiblePaths) {
-    try {
-      if (fs.existsSync(p)) {
-        const content = fs.readFileSync(p, "utf-8");
-        cachedAdvisories = JSON.parse(content);
-        return cachedAdvisories;
+    for (const p of possiblePaths) {
+      try {
+        if (fs.existsSync(p)) {
+          const content = fs.readFileSync(p, "utf-8");
+          cachedAdvisories = JSON.parse(content);
+          return cachedAdvisories;
+        }
+      } catch {
+        // try next path
       }
-    } catch {
-      // try next path
     }
+  } catch {
+    return null;
   }
   return null;
 }

@@ -17,7 +17,7 @@ import { Progress } from "@/components/ui/progress";
 import { CropLensLogo } from "@/components/brand-logo";
 import { useLanguage } from "@/components/language-provider";
 import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
-import { getBilingualRemediation, getBilingualDiagnosticFindings } from "@/lib/remediation-bilingual";
+import { getVernacularTitle, getScientificName } from "@/lib/i18n";
 import { formatPercent } from "@/lib/utils";
 import {
   Printer,
@@ -29,8 +29,14 @@ import {
   FlaskConical,
   X,
   Clock,
+  Table as TableIcon,
 } from "lucide-react";
 import { parseDirectives } from "@/components/phased-remediation";
+import { SYMPTOM_DEFINITIONS } from "@/components/symptom-contrast-matrix";
+import type {
+  SpecimenAdvisoryPayload,
+  StandardAdvisoryPayload,
+} from "@/lib/advisory";
 
 export interface DiagnosticCandidate {
   crop: string;
@@ -38,9 +44,9 @@ export interface DiagnosticCandidate {
   vernacular_name?: string;
   confidence: number;
   remediation?: {
-    cultural?: string;
-    organic?: string;
-    chemical?: string;
+    cultural?: string | string[];
+    organic?: string | string[];
+    chemical?: string | string[];
   };
 }
 
@@ -54,13 +60,16 @@ export interface PrescriptionCardDialogProps {
   imageUrl?: string | null;
   candidates?: DiagnosticCandidate[];
   remediation?: {
-    cultural?: string;
-    organic?: string;
-    chemical?: string;
+    cultural?: string | string[];
+    organic?: string | string[];
+    chemical?: string | string[];
   } | null;
   verifierUsed?: boolean;
   verifierRationale?: string;
   fieldPlot?: string;
+  advisorySource?: "specimen" | "standard" | "pending" | "none" | null;
+  specimenAdvisory?: SpecimenAdvisoryPayload | null;
+  standardAdvisory?: StandardAdvisoryPayload | null;
 }
 
 export function PrescriptionCardDialog({
@@ -76,6 +85,9 @@ export function PrescriptionCardDialog({
   verifierUsed = false,
   verifierRationale,
   fieldPlot = "QCU Campus Urban Farm - San Bartolome",
+  advisorySource,
+  specimenAdvisory,
+  standardAdvisory,
 }: PrescriptionCardDialogProps) {
   const { t, tDiagnostic, diagnosticLanguage } = useLanguage();
 
@@ -106,33 +118,59 @@ export function PrescriptionCardDialog({
   const primaryCandidate = candidates[0];
   const primaryCondition = condition || primaryCandidate?.condition || "Diagnosed Foliar Condition";
 
-  const primaryFindings = React.useMemo(() => {
-    return getBilingualDiagnosticFindings(primaryCondition, diagnosticLanguage, crop);
-  }, [primaryCondition, diagnosticLanguage, crop]);
+  // Advisory source resolution
+  const isSpecimen = (advisorySource === "specimen" || (!advisorySource && !!specimenAdvisory)) && !!specimenAdvisory;
 
-  // Phased directives resolved bilingually
-  const effectiveRemediation = React.useMemo(() => {
-    if (primaryCondition) {
-      const bilingual = getBilingualRemediation(primaryCondition, diagnosticLanguage, crop);
-      return {
-        cultural: bilingual.cultural || remediation?.cultural || primaryCandidate?.remediation?.cultural,
-        organic: bilingual.organic || remediation?.organic || primaryCandidate?.remediation?.organic,
-        chemical: bilingual.chemical || remediation?.chemical || primaryCandidate?.remediation?.chemical,
-      };
-    }
-    return remediation || primaryCandidate?.remediation;
-  }, [primaryCondition, diagnosticLanguage, crop, remediation, primaryCandidate]);
+  const activeSpecimenBlock = isSpecimen && specimenAdvisory
+    ? (diagnosticLanguage === "fil" ? specimenAdvisory.fil : specimenAdvisory.en)
+    : null;
 
+  const activeStandardBlock = standardAdvisory
+    ? (diagnosticLanguage === "fil" ? standardAdvisory.fil : standardAdvisory.en)
+    : null;
+
+  const activeLangBlock = isSpecimen ? activeSpecimenBlock : activeStandardBlock;
+
+  const conditionTitle =
+    (activeLangBlock && "title" in activeLangBlock && (activeLangBlock as any).title) ||
+    (standardAdvisory && (diagnosticLanguage === "fil" ? standardAdvisory.fil.title : standardAdvisory.en.title)) ||
+    primaryCondition;
+
+  const scientificTitle =
+    standardAdvisory?.scientific_name ||
+    (activeStandardBlock && "scientific_name" in activeStandardBlock ? (activeStandardBlock as any).scientific_name : null) ||
+    getScientificName(primaryCondition);
+
+  const vernacularTitle =
+    (diagnosticLanguage === "fil" ? (standardAdvisory?.vernacular_name || primaryCandidate?.vernacular_name) : null) ||
+    primaryCandidate?.vernacular_name ||
+    getVernacularTitle(primaryCondition, diagnosticLanguage);
+
+  const cropLocalized =
+    diagnosticLanguage === "fil" && standardAdvisory?.crop_fil
+      ? standardAdvisory.crop_fil
+      : (diagnosticLanguage === "fil" && crop.toLowerCase() === "tomato" ? "Kamatis" :
+         diagnosticLanguage === "fil" && crop.toLowerCase() === "eggplant" ? "Talong" :
+         crop);
+
+  const clinicalDescription = activeLangBlock?.clinical_description || "";
+  const foliarSeverity = isSpecimen && specimenAdvisory ? specimenAdvisory.foliar_severity_pct : null;
+  const diseaseStage = isSpecimen && specimenAdvisory ? specimenAdvisory.disease_stage : null;
+  const prioritisedTier = isSpecimen && specimenAdvisory ? specimenAdvisory.prioritised_tier : null;
+  const lesionDistribution = activeSpecimenBlock?.lesion_distribution || null;
+  const symptomProfile = activeLangBlock?.symptom_profile || null;
+
+  // Directives resolved from active advisory language block or fallback remediation prop
   const culturalDirectives = parseDirectives(
-    effectiveRemediation?.cultural,
+    activeLangBlock?.remediation?.cultural || remediation?.cultural || primaryCandidate?.remediation?.cultural,
     "Inspect undersides of leaves weekly; isolate and prune symptomatic leaves; maintain field sanitation."
   );
   const organicDirectives = parseDirectives(
-    effectiveRemediation?.organic,
+    activeLangBlock?.remediation?.organic || remediation?.organic || primaryCandidate?.remediation?.organic,
     "Apply neem oil solution (5ml/L) or botanical chili-garlic spray during early morning; introduce beneficial predators."
   );
   const chemicalDirectives = parseDirectives(
-    effectiveRemediation?.chemical,
+    activeLangBlock?.remediation?.chemical || remediation?.chemical || primaryCandidate?.remediation?.chemical,
     "Apply Philippine DA registered selective fungicides/insecticides strictly according to label rates."
   );
 
@@ -240,7 +278,7 @@ export function PrescriptionCardDialog({
                         Crop Specimen / Species
                       </span>
                       <span className="font-sans font-bold text-sm sm:text-base text-ink capitalize">
-                        {primaryFindings ? primaryFindings.cropLocalized : crop}
+                        {cropLocalized}
                       </span>
                     </div>
 
@@ -249,16 +287,16 @@ export function PrescriptionCardDialog({
                         Primary Diagnosis
                       </span>
                       <span className="font-serif text-base sm:text-lg font-normal text-ink print:text-black block">
-                        {primaryFindings ? primaryFindings.conditionTitle : primaryCondition}
+                        {conditionTitle}
                       </span>
-                      {primaryFindings?.vernacularName && (
+                      {vernacularTitle && (
                         <span className="text-xs font-sans text-link font-medium italic print:text-black block">
-                          Tagalog: {primaryFindings.vernacularName}
+                          Tagalog: {vernacularTitle}
                         </span>
                       )}
-                      {primaryFindings?.scientificName && (
+                      {scientificTitle && (
                         <span className="font-serif text-xs text-ink/70 italic print:text-black block">
-                          {primaryFindings.scientificName}
+                          {scientificTitle}
                         </span>
                       )}
                     </div>
@@ -274,20 +312,72 @@ export function PrescriptionCardDialog({
 
                     <div>
                       <span className="text-[10px] font-mono uppercase font-semibold text-ink/60 tracking-wider block print:text-black">
-                        Cloud Verification
+                        Advisory Source & Verification
                       </span>
-                      <span className="font-sans text-xs text-ink font-medium flex items-center gap-1.5">
-                        {verifierUsed ? (
-                          <>
-                            <CheckCircle2 className="h-3.5 w-3.5 text-link print:text-black" />
-                            <span>{diagnosticLanguage === "fil" ? "Kumpirmadong Pagsusuri sa Dahon" : "Botanical Verifier Confirmed"}</span>
-                          </>
+                      <span className="font-sans text-xs text-ink font-medium flex items-center gap-1.5 flex-wrap">
+                        {isSpecimen ? (
+                          <Badge variant="outline" className="text-[10px] font-mono font-bold uppercase border-hairline bg-canvas text-ink px-2 py-0.5 shadow-none rounded-xs">
+                            Specimen Advisory
+                          </Badge>
                         ) : (
-                          <span>{diagnosticLanguage === "fil" ? "Naka-calibrate na Pagsusuri" : "Field Diagnostic Calibrated"}</span>
+                          <Badge variant="secondary" className="text-[10px] font-mono font-bold uppercase border-hairline bg-canvas-tint text-ink/80 px-2 py-0.5 shadow-none rounded-xs">
+                            Standard advisory
+                          </Badge>
+                        )}
+                        {verifierUsed && (
+                          <span className="text-xs text-ink flex items-center gap-1">
+                            <CheckCircle2 className="h-3.5 w-3.5 text-link print:text-black" />
+                            <span>{diagnosticLanguage === "fil" ? "Kumpirmadong Pagsusuri" : "Verifier Confirmed"}</span>
+                          </span>
                         )}
                       </span>
                     </div>
                   </div>
+
+                  {/* Leaf Assessment: Foliar Severity & Disease Stage when available */}
+                  {isSpecimen && specimenAdvisory && (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+                      <div className="rounded-xs bg-canvas p-2.5 border border-hairline print:border-black print:bg-transparent text-xs space-y-0.5">
+                        <span className="text-[10px] font-mono uppercase font-semibold text-ink/60 tracking-wider block">
+                          Foliar Severity
+                        </span>
+                        <span className="font-mono font-bold text-sm text-ink tabular-nums">
+                          {foliarSeverity !== null ? `${foliarSeverity.toFixed(1)}%` : "N/A"}
+                        </span>
+                      </div>
+                      <div className="rounded-xs bg-canvas p-2.5 border border-hairline print:border-black print:bg-transparent text-xs space-y-0.5">
+                        <span className="text-[10px] font-mono uppercase font-semibold text-ink/60 tracking-wider block">
+                          Disease Stage
+                        </span>
+                        <span className="font-mono font-bold text-sm text-ink capitalize">
+                          {diseaseStage || "N/A"}
+                        </span>
+                      </div>
+                      {lesionDistribution && (
+                        <div className="col-span-2 sm:col-span-1 rounded-xs bg-canvas p-2.5 border border-hairline print:border-black print:bg-transparent text-xs space-y-0.5">
+                          <span className="text-[10px] font-mono uppercase font-semibold text-ink/60 tracking-wider block">
+                            Lesion Distribution
+                          </span>
+                          <span className="font-sans text-xs text-ink line-clamp-2">
+                            {lesionDistribution}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Clinical Description */}
+                  {clinicalDescription && (
+                    <div className="rounded-xs bg-canvas p-3 border border-hairline print:border-black print:bg-transparent text-xs space-y-1 shadow-none">
+                      <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-ink uppercase tracking-wider mb-1">
+                        <Sprout className="h-3.5 w-3.5 text-ink print:text-black" />
+                        <span>Clinical Description</span>
+                      </div>
+                      <p className="text-xs leading-relaxed text-ink/80 print:text-black font-sans">
+                        {clinicalDescription}
+                      </p>
+                    </div>
+                  )}
 
                   {/* Verifier Rationale Summary */}
                   <div className="rounded-xs bg-canvas p-3 border border-hairline print:border-black print:bg-transparent text-xs space-y-1 shadow-none">
@@ -347,11 +437,6 @@ export function PrescriptionCardDialog({
                     };
                     const activeCondition = soleCandidate.condition || condition || "Healthy";
                     const percentVal = Math.round((soleCandidate.confidence ?? 1.0) * 100);
-                    const candFindings = getBilingualDiagnosticFindings(
-                      activeCondition,
-                      diagnosticLanguage,
-                      soleCandidate.crop || crop
-                    );
 
                     return (
                       <div className="rounded-md border border-hairline p-4 bg-canvas print:border-black print:bg-transparent space-y-2.5 shadow-none">
@@ -361,11 +446,11 @@ export function PrescriptionCardDialog({
                               Primary Confirmed Diagnosis
                             </span>
                             <span className="font-serif text-base sm:text-lg font-normal text-ink">
-                              {candFindings ? candFindings.conditionTitle : activeCondition}
+                              {conditionTitle}
                             </span>
-                            {(candFindings?.vernacularName || soleCandidate.vernacular_name) && (
+                            {vernacularTitle && (
                               <span className="text-ink/70 text-xs font-sans print:text-black hidden sm:inline italic">
-                                ({candFindings?.vernacularName || soleCandidate.vernacular_name})
+                                ({vernacularTitle})
                               </span>
                             )}
                           </div>
@@ -386,7 +471,32 @@ export function PrescriptionCardDialog({
                 </div>
               </div>
 
-              {/* 4. Phased IPM Action Protocol */}
+              {/* 4. Botanical Physical Symptom Profile */}
+              {symptomProfile && (
+                <div className="space-y-2.5">
+                  <div className="border-b border-hairline pb-2 print:border-black flex items-center justify-between">
+                    <h3 className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-ink flex items-center gap-2">
+                      <TableIcon className="h-4 w-4 text-ink print:text-black" />
+                      <span>{diagnosticLanguage === "fil" ? "Pisikal na Sintomas ng Sakit" : "Botanical Physical Symptom Profile"}</span>
+                    </h3>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs">
+                    {SYMPTOM_DEFINITIONS.map((def) => {
+                      const val = symptomProfile[def.key];
+                      if (!val) return null;
+                      const label = diagnosticLanguage === "fil" ? def.labelFil : def.labelEn;
+                      return (
+                        <div key={def.key} className="p-2.5 rounded-xs border border-hairline bg-canvas print:border-black space-y-0.5">
+                          <span className="text-[10px] font-mono uppercase text-ink/60 block font-semibold">{label}</span>
+                          <span className="font-sans font-medium text-xs text-ink block">{val}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* 5. Phased IPM Action Protocol */}
               <div className="space-y-3">
                 <div className="border-b border-hairline pb-2 print:border-black">
                   <h3 className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-ink flex items-center gap-2">
@@ -402,9 +512,16 @@ export function PrescriptionCardDialog({
                       <span className="text-xs font-bold text-ink print:text-black flex items-center gap-1.5">
                         <Sprout className="h-3.5 w-3.5 text-link" /> {tDiagnostic("ipm.sanitationTitle", "Cultural Sanitation")}
                       </span>
-                      <Badge variant="destructive" className="text-[10px] px-1.5 py-0 font-mono font-bold uppercase tracking-wider print:border print:border-black print:bg-transparent print:text-black shadow-none rounded-xs">
-                        {tDiagnostic("ipm.urgencyImmediate", "Urgent / Immediate")}
-                      </Badge>
+                      <div className="flex items-center gap-1">
+                        {prioritisedTier === "cultural" && (
+                          <Badge variant="default" className="text-[9px] px-1.5 py-0 font-mono font-bold uppercase bg-[#2a2e2a] text-white shadow-none rounded-xs">
+                            {diagnosticLanguage === "fil" ? "Unahin" : "Prioritised"}
+                          </Badge>
+                        )}
+                        <Badge variant="destructive" className="text-[10px] px-1.5 py-0 font-mono font-bold uppercase tracking-wider print:border print:border-black print:bg-transparent print:text-black shadow-none rounded-xs">
+                          {tDiagnostic("ipm.urgencyImmediate", "Urgent / Immediate")}
+                        </Badge>
+                      </div>
                     </div>
                     <ul className="space-y-1.5 text-xs text-ink/85 leading-relaxed font-sans">
                       {culturalDirectives.map((d, i) => (
@@ -422,9 +539,16 @@ export function PrescriptionCardDialog({
                       <span className="text-xs font-bold text-ink print:text-black flex items-center gap-1.5">
                         <ShieldCheck className="h-3.5 w-3.5 text-link" /> {tDiagnostic("ipm.organicTitle", "Organic Solutions")}
                       </span>
-                      <Badge variant="warning" className="text-[10px] px-1.5 py-0 font-mono font-bold uppercase tracking-wider print:border print:border-black print:bg-transparent print:text-black shadow-none rounded-xs">
-                        {tDiagnostic("ipm.urgencyMedium", "Medium Urgency")}
-                      </Badge>
+                      <div className="flex items-center gap-1">
+                        {prioritisedTier === "organic" && (
+                          <Badge variant="default" className="text-[9px] px-1.5 py-0 font-mono font-bold uppercase bg-[#2a2e2a] text-white shadow-none rounded-xs">
+                            {diagnosticLanguage === "fil" ? "Unahin" : "Prioritised"}
+                          </Badge>
+                        )}
+                        <Badge variant="warning" className="text-[10px] px-1.5 py-0 font-mono font-bold uppercase tracking-wider print:border print:border-black print:bg-transparent print:text-black shadow-none rounded-xs">
+                          {tDiagnostic("ipm.urgencyMedium", "Medium Urgency")}
+                        </Badge>
+                      </div>
                     </div>
                     <ul className="space-y-1.5 text-xs text-ink/85 leading-relaxed font-sans">
                       {organicDirectives.map((d, i) => (
@@ -442,9 +566,16 @@ export function PrescriptionCardDialog({
                       <span className="text-xs font-bold text-ink print:text-black flex items-center gap-1.5">
                         <FlaskConical className="h-3.5 w-3.5 text-ink" /> {tDiagnostic("ipm.chemicalTitle", "DA Chemical Controls")}
                       </span>
-                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0 font-mono font-bold uppercase tracking-wider print:border print:border-black print:bg-transparent print:text-black shadow-none rounded-xs">
-                        {tDiagnostic("ipm.urgencyControlled", "Controlled / Licensed")}
-                      </Badge>
+                      <div className="flex items-center gap-1">
+                        {prioritisedTier === "chemical" && (
+                          <Badge variant="default" className="text-[9px] px-1.5 py-0 font-mono font-bold uppercase bg-[#2a2e2a] text-white shadow-none rounded-xs">
+                            {diagnosticLanguage === "fil" ? "Unahin" : "Prioritised"}
+                          </Badge>
+                        )}
+                        <Badge variant="secondary" className="text-[10px] px-1.5 py-0 font-mono font-bold uppercase tracking-wider print:border print:border-black print:bg-transparent print:text-black shadow-none rounded-xs">
+                          {tDiagnostic("ipm.urgencyControlled", "Controlled / Licensed")}
+                        </Badge>
+                      </div>
                     </div>
                     <ul className="space-y-1.5 text-xs text-ink/85 leading-relaxed font-sans">
                       {chemicalDirectives.map((d, i) => (
@@ -458,7 +589,7 @@ export function PrescriptionCardDialog({
                 </div>
               </div>
 
-              {/* 5. Field Inspector Sign-Off Line */}
+              {/* 6. Field Inspector Sign-Off Line */}
               <div className="border-t border-hairline pt-5 print:pt-4 space-y-4 print:border-black">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-mono text-xs font-bold uppercase tracking-wider text-ink/70 print:text-black">

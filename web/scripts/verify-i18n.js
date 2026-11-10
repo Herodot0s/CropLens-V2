@@ -4,9 +4,6 @@ const path = require("path");
 const i18nPath = path.join(__dirname, "../src/lib/i18n.ts");
 const source = fs.readFileSync(i18nPath, "utf-8");
 
-const remediationPath = path.join(__dirname, "../src/lib/remediation-bilingual.ts");
-const remediationSource = fs.readFileSync(remediationPath, "utf-8");
-
 const advisoriesPath = path.join(__dirname, "../../advisories.json");
 const advisories = JSON.parse(fs.readFileSync(advisoriesPath, "utf-8"));
 
@@ -79,50 +76,24 @@ for (const key of requiredDiagnosticKeys) {
 console.log("✔ Scoped diagnostic key contracts confirmed (English shell, Tagalog diagnosis)!");
 
 // -------------------------------------------------------------
-// 2. Verify Bilingual Remediation Module (remediation-bilingual.ts)
+// 2. Verify Single Source of Truth & Removal of Frontend Catalogues
 // -------------------------------------------------------------
-console.log("\n=== Checking Bilingual Remediation Module Contracts ===");
+console.log("\n=== Checking Single Source of Truth & Frontend Catalogue Removal ===");
 
-const requiredExports = [
-  "export const BILINGUAL_CONDITIONS_DATA",
-  "export function getBilingualRemediation",
-  "export function getBilingualDiagnosticFindings",
-  "export function getAllBilingualConditions",
-  "export function getBilingualConditionRecord",
-];
-
-for (const exp of requiredExports) {
-  if (!remediationSource.includes(exp)) {
-    console.error(`Missing expected export in remediation-bilingual.ts: "${exp}"`);
-    process.exit(1);
-  }
-}
-console.log("✔ All required exports found in remediation-bilingual.ts");
-
-// Verify all 24 class IDs + ood_recapture are defined
-for (let i = 0; i < 24; i++) {
-  const classIdPattern = `class_id: "${i}"`;
-  if (!remediationSource.includes(classIdPattern)) {
-    console.error(`Missing class_id "${i}" in remediation-bilingual.ts`);
-    process.exit(1);
-  }
-}
-if (!remediationSource.includes('class_id: "ood_recapture"')) {
-  console.error('Missing class_id "ood_recapture" in remediation-bilingual.ts');
+const remediationPath = path.join(__dirname, "../src/lib/remediation-bilingual.ts");
+if (fs.existsSync(remediationPath)) {
+  console.error("remediation-bilingual.ts must be deleted; backend advisories.json is the single source of truth!");
   process.exit(1);
 }
-console.log("✔ All 24 dataset class IDs (0..23) + ood_recapture present in remediation-bilingual.ts");
+console.log("✔ Confirmed web/src/lib/remediation-bilingual.ts is removed.");
 
-// Verify both English and Filipino remediation blocks exist for all 25 entries
-const enRemediationMatches = (remediationSource.match(/remediation_en:\s*\{/g) || []).length;
-const filRemediationMatches = (remediationSource.match(/remediation_fil:\s*\{/g) || []).length;
-console.log(`- remediation_en blocks:  ${enRemediationMatches} (expected >= 25)`);
-console.log(`- remediation_fil blocks: ${filRemediationMatches} (expected >= 25)`);
-
-if (enRemediationMatches < 25 || filRemediationMatches < 25) {
-  console.error("Insufficient remediation_en or remediation_fil blocks in remediation-bilingual.ts!");
+const matrixPath = path.join(__dirname, "../src/components/symptom-contrast-matrix.tsx");
+const matrixCode = fs.readFileSync(matrixPath, "utf-8");
+if (matrixCode.includes("BOTANICAL_SYMPTOM_CATALOG") || matrixCode.includes("getBotanicalSymptoms")) {
+  console.error("BOTANICAL_SYMPTOM_CATALOG and getBotanicalSymptoms must be deleted from symptom-contrast-matrix.tsx!");
   process.exit(1);
 }
+console.log("✔ Confirmed BOTANICAL_SYMPTOM_CATALOG and getBotanicalSymptoms removed from symptom-contrast-matrix.tsx.");
 
 // -------------------------------------------------------------
 // 3. Verify Complete Phased Directives in advisories.json

@@ -5,7 +5,7 @@ import { FileCheck2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
 import { useLanguage } from "@/components/language-provider";
-import { getBilingualDiagnosticFindings } from "@/lib/remediation-bilingual";
+import { getVernacularTitle, getScientificName } from "@/lib/i18n";
 import { formatPercent } from "@/lib/utils";
 import type {
   SpecimenAdvisoryPayload,
@@ -89,30 +89,26 @@ export function DiagnosisWorkstation({
     ? (diagnosticLanguage === "fil" ? standardAdv.fil : standardAdv.en)
     : null;
 
-  const primaryFindings = getBilingualDiagnosticFindings(
-    result.condition,
-    diagnosticLanguage,
-    result.crop
-  );
-
   const conditionTitle =
     (activeLangBlock && "title" in activeLangBlock ? activeLangBlock.title : null) ||
-    (primaryFindings ? primaryFindings.conditionTitle : result.condition);
+    (standardAdv && (diagnosticLanguage === "fil" ? standardAdv.fil.title : standardAdv.en.title)) ||
+    result.condition;
   const scientificName =
     standardAdv?.scientific_name ||
-    (activeLangBlock && "scientific_name" in activeLangBlock ? activeLangBlock.scientific_name : null) ||
-    primaryFindings?.scientificName ||
-    "";
+    (activeLangBlock && "scientific_name" in activeLangBlock ? (activeLangBlock as any).scientific_name : null) ||
+    getScientificName(result.condition);
   const vernacularName =
-    (diagnosticLanguage === "fil" ? (standardAdv?.vernacular_name || primaryFindings?.vernacularName) : null) ||
-    primaryFindings?.vernacularName ||
-    "";
+    (diagnosticLanguage === "fil" ? (standardAdv?.vernacular_name || result.vernacular_name) : null) ||
+    result.vernacular_name ||
+    getVernacularTitle(result.condition, diagnosticLanguage);
   const clinicalDescription =
-    activeLangBlock?.clinical_description || primaryFindings?.clinicalDescription || "";
+    activeLangBlock?.clinical_description || "";
   const cropDisplay =
     diagnosticLanguage === "fil" && standardAdv?.crop_fil
       ? standardAdv.crop_fil
-      : primaryFindings?.cropLocalized || result.crop;
+      : (diagnosticLanguage === "fil" && result.crop.toLowerCase() === "tomato" ? "Kamatis" :
+         diagnosticLanguage === "fil" && result.crop.toLowerCase() === "eggplant" ? "Talong" :
+         result.crop);
 
   return (
     <div
