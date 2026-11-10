@@ -271,6 +271,15 @@ export const en = {
   "rx.confidenceScore": "Diagnostic Confidence",
   "rx.modelVerifier": "Cloud Verifier Rationale",
   "rx.notes": "Agronomic Field Notes & Verification Sign-Off",
+  "rx.standardAdvisory": "Standard advisory",
+  "rx.advisoryGenerating": "Advisory Generating...",
+  "rx.severityLabel": "Severity:",
+  "rx.leafBladeAffected": "% of leaf blade affected",
+  "rx.stageLabel": "Stage:",
+  "rx.lesionDistributionLabel": "Lesion distribution:",
+  "rx.stageEarly": "Early",
+  "rx.stageMid": "Mid",
+  "rx.stageLate": "Late",
 
   // Botanical condition vernacular titles (English canonical)
   "condition.Aphids": "Aphids",
@@ -686,6 +695,15 @@ export const fil: Partial<Record<keyof typeof en, string>> = {
   "rx.confidenceScore": "Kumpiyansa sa Pagsusuri",
   "rx.modelVerifier": "Paliwanag ng Pagsusuri sa Cloud",
   "rx.notes": "Mga Tala sa Bukid at Pagpapatunay ng Agronomo",
+  "rx.standardAdvisory": "Karaniwang gabay",
+  "rx.advisoryGenerating": "Bumubuo ng Gabay...",
+  "rx.severityLabel": "Lala ng Sakit:",
+  "rx.leafBladeAffected": "% ng dahon ang apektado",
+  "rx.stageLabel": "Yugto:",
+  "rx.lesionDistributionLabel": "Kalat ng sugat:",
+  "rx.stageEarly": "Maaga",
+  "rx.stageMid": "Katamtaman",
+  "rx.stageLate": "Malubha",
   // Botanical condition vernacular titles (Tagalog vernacular)
   "condition.Aphids": "Halamanong Kuto / Aphids ng Talong",
   "condition.Cercospora Leaf Spot": "Batik sa Dahon ng Talong (Cercospora)",
@@ -847,4 +865,26 @@ export function getVernacularTitle(condition: string, lang: Language = "fil"): s
 export function getScientificName(condition: string): string {
   const taxon = BOTANICAL_TAXONOMY[condition];
   return taxon?.scientificName || "Taxon unverified";
+}
+
+/**
+ * Retrieve user-facing crop display name respecting Tagalog localization.
+ * Prefers standardAdv.crop_fil if provided in Filipino mode, otherwise maps known crops
+ * (Tomato -> Kamatis, Eggplant -> Talong, Okra -> Okra), and falls back to original crop name.
+ */
+export function getCropDisplayName(
+  crop: string,
+  lang: Language | string = "en",
+  cropFil?: string | null
+): string {
+  if (lang === "fil") {
+    if (cropFil && cropFil.trim().length > 0) {
+      return cropFil;
+    }
+    const lower = (crop || "").toLowerCase().trim();
+    if (lower === "tomato") return "Kamatis";
+    if (lower === "eggplant") return "Talong";
+    if (lower === "okra") return "Okra";
+  }
+  return crop || "";
 }

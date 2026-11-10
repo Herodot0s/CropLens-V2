@@ -17,7 +17,7 @@ import { Progress } from "@/components/ui/progress";
 import { CropLensLogo } from "@/components/brand-logo";
 import { useLanguage } from "@/components/language-provider";
 import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
-import { getVernacularTitle, getScientificName } from "@/lib/i18n";
+import { getVernacularTitle, getScientificName, getCropDisplayName } from "@/lib/i18n";
 import { formatPercent } from "@/lib/utils";
 import {
   Printer,
@@ -146,12 +146,11 @@ export function PrescriptionCardDialog({
     primaryCandidate?.vernacular_name ||
     getVernacularTitle(primaryCondition, diagnosticLanguage);
 
-  const cropLocalized =
-    diagnosticLanguage === "fil" && standardAdv?.crop_fil
-      ? standardAdv.crop_fil
-      : (diagnosticLanguage === "fil" && crop.toLowerCase() === "tomato" ? "Kamatis" :
-         diagnosticLanguage === "fil" && crop.toLowerCase() === "eggplant" ? "Talong" :
-         crop);
+  const cropLocalized = getCropDisplayName(
+    crop,
+    diagnosticLanguage,
+    standardAdv?.crop_fil
+  );
 
   const clinicalDescription = activeLangBlock?.clinical_description || "";
   const lesionDistribution =
@@ -319,7 +318,7 @@ export function PrescriptionCardDialog({
                           </Badge>
                         ) : (
                           <Badge variant="secondary" className="text-[10px] font-mono font-bold uppercase border-hairline bg-canvas-tint text-ink/80 px-2 py-0.5 shadow-none rounded-xs">
-                            Standard advisory
+                            {tDiagnostic("rx.standardAdvisory", "Standard advisory")}
                           </Badge>
                         )}
                         {verifierUsed && (
@@ -512,7 +511,7 @@ export function PrescriptionCardDialog({
                       </span>
                       <div className="flex items-center gap-1">
                         {prioritisedTier === "cultural" && (
-                          <Badge variant="default" className="text-[9px] px-1.5 py-0 font-mono font-bold uppercase bg-[#2a2e2a] text-white shadow-none rounded-xs">
+                          <Badge variant="default" className="text-[9px] px-1.5 py-0 font-mono font-bold uppercase bg-action-charcoal text-on-primary shadow-none rounded-xs">
                             {diagnosticLanguage === "fil" ? "Unahin" : "Prioritised"}
                           </Badge>
                         )}
@@ -539,7 +538,7 @@ export function PrescriptionCardDialog({
                       </span>
                       <div className="flex items-center gap-1">
                         {prioritisedTier === "organic" && (
-                          <Badge variant="default" className="text-[9px] px-1.5 py-0 font-mono font-bold uppercase bg-[#2a2e2a] text-white shadow-none rounded-xs">
+                          <Badge variant="default" className="text-[9px] px-1.5 py-0 font-mono font-bold uppercase bg-action-charcoal text-on-primary shadow-none rounded-xs">
                             {diagnosticLanguage === "fil" ? "Unahin" : "Prioritised"}
                           </Badge>
                         )}
@@ -566,7 +565,7 @@ export function PrescriptionCardDialog({
                       </span>
                       <div className="flex items-center gap-1">
                         {prioritisedTier === "chemical" && (
-                          <Badge variant="default" className="text-[9px] px-1.5 py-0 font-mono font-bold uppercase bg-[#2a2e2a] text-white shadow-none rounded-xs">
+                          <Badge variant="default" className="text-[9px] px-1.5 py-0 font-mono font-bold uppercase bg-action-charcoal text-on-primary shadow-none rounded-xs">
                             {diagnosticLanguage === "fil" ? "Unahin" : "Prioritised"}
                           </Badge>
                         )}

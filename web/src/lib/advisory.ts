@@ -55,6 +55,17 @@ export interface StandardAdvisory {
 
 export type StandardAdvisoryPayload = StandardAdvisory;
 
+export interface AdvisoryRecord {
+  advisorySource?: AdvisorySource | string | null;
+  advisory_source?: AdvisorySource | string | null;
+  specimenAdvisory?: SpecimenAdvisoryPayload | null;
+  specimen_advisory?: SpecimenAdvisoryPayload | null;
+  standardAdvisory?: StandardAdvisoryPayload | null;
+  standard_advisory?: StandardAdvisoryPayload | null;
+  isAdvisoryLoading?: boolean;
+  [key: string]: any;
+}
+
 export interface ActiveAdvisoryResolution {
   advisorySource: AdvisorySource;
   isSpecimen: boolean;
@@ -63,6 +74,7 @@ export interface ActiveAdvisoryResolution {
   specimenAdvisory: SpecimenAdvisoryPayload | null;
   standardAdvisory: StandardAdvisoryPayload | null;
   activeLangBlock: SpecimenAdvisoryLanguageBlock | AdvisoryLanguageBlock | null;
+  displayTitle: string | null;
   foliarSeverityPct: number | null;
   diseaseStage: "early" | "mid" | "late" | null;
   prioritisedTier: "cultural" | "organic" | "chemical" | null;
@@ -72,10 +84,11 @@ export interface ActiveAdvisoryResolution {
  * Resolves the advisory source for a scan record.
  * Legacy records where advisorySource is null or undefined are treated as "standard".
  */
-export function resolveAdvisorySource(scan: {
+export function resolveAdvisorySource(scan?: {
   advisorySource?: string | null;
   advisory_source?: string | null;
-}): string {
+  [key: string]: any;
+} | null): string {
   return scan?.advisorySource ?? scan?.advisory_source ?? "standard";
 }
 
@@ -133,7 +146,7 @@ export function splitRemediationDirectives(
  * across DB scans, BFF responses, and UI components. Client-safe with 0 Node imports.
  */
 export function resolveActiveAdvisory(
-  record: any,
+  record?: AdvisoryRecord | null,
   lang: string = "en"
 ): ActiveAdvisoryResolution {
   if (!record) {
@@ -145,6 +158,7 @@ export function resolveActiveAdvisory(
       specimenAdvisory: null,
       standardAdvisory: null,
       activeLangBlock: null,
+      displayTitle: null,
       foliarSeverityPct: null,
       diseaseStage: null,
       prioritisedTier: null,
@@ -184,6 +198,27 @@ export function resolveActiveAdvisory(
     ? (isFil ? standardAdvisory.fil : standardAdvisory.en)
     : null;
 
+  const rawActiveTitle =
+    activeLangBlock &&
+    "title" in activeLangBlock &&
+    typeof (activeLangBlock as any).title === "string"
+      ? ((activeLangBlock as any).title as string).trim()
+      : "";
+  const rawStandardTitle = standardAdvisory
+    ? isFil
+      ? standardAdvisory.fil?.title
+      : standardAdvisory.en?.title
+    : undefined;
+  const standardTitle =
+    typeof rawStandardTitle === "string" ? rawStandardTitle.trim() : "";
+
+  const displayTitle: string | null =
+    rawActiveTitle.length > 0
+      ? (activeLangBlock as any).title
+      : standardTitle.length > 0
+      ? rawStandardTitle!
+      : null;
+
   const foliarSeverityPct =
     isSpecimen && specimenAdvisory && typeof specimenAdvisory.foliar_severity_pct === "number"
       ? specimenAdvisory.foliar_severity_pct
@@ -207,6 +242,7 @@ export function resolveActiveAdvisory(
     specimenAdvisory,
     standardAdvisory,
     activeLangBlock,
+    displayTitle,
     foliarSeverityPct,
     diseaseStage,
     prioritisedTier,

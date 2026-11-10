@@ -35,4 +35,4 @@
   3. **Allowlist Flipped to Reviewed:** `"allowlist_reviewed": true` enabled across all 24 classes in `advisories.json`, unlocking validated, leaf-specific chemical tier generation from Gemini Vision.
   4. **Filipino/Tagalog Spot-Check & ADR-0025 Compliance:** Confirmed natural, idiomatic Tagalog agronomic vocabulary, strict retention of Latin binomials, and accurate international chemical nomenclature. Live Gemini 2.5 Flash spot-checks on tomato and eggplant field specimens verified 0 validator removals and retention of generated allowlisted chemical directives.
   5. **Test Suite Verification:** All 73 tests passing cleanly (`py -m pytest tests/test_corpus.py tests/test_advisory_validator.py tests/test_diagnostic_engine.py tests/test_server.py`).
-  6. Comprehensive audit report published to `ticket10_fpa_audit_report.md`.
+  6. Comprehensive audit report published to `.scratch/gemini-specimen-advisory/ticket10_fpa_audit_report.md`.

@@ -132,6 +132,13 @@ def prescription_dialog_source() -> str:
 
 
 @pytest.fixture(scope="module")
+def diagnosis_workstation_source() -> str:
+    path = APP_DIR / "scan" / "_components" / "DiagnosisWorkstation.tsx"
+    assert path.exists(), f"DiagnosisWorkstation.tsx missing at {path}"
+    return path.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
 def history_page_source() -> str:
     path = APP_DIR / "history" / "page.tsx"
     assert path.exists(), f"history/page.tsx missing at {path}"
@@ -666,6 +673,41 @@ class TestScopedUIIntegration:
         assert "specimenAdvisory" in history_page_source
         assert "standardAdvisory" in history_page_source
 
+    def test_diagnosis_workstation_localized_labels(
+        self, diagnosis_workstation_source: str
+    ):
+        """
+        Under ADR 0025, diagnostic workstation labels must use t() localization
+        instead of hard-coded English literals in JSX.
+        """
+        prohibited_jsx_patterns = [
+            r">\s*Standard advisory\s*<",
+            r">\s*Advisory Generating\.\.\.\s*<",
+            r">\s*Severity:\s*<",
+            r">\s*Stage:\s*<",
+            r">\s*Lesion distribution:\s*<",
+        ]
+        for pattern in prohibited_jsx_patterns:
+            assert not re.search(pattern, diagnosis_workstation_source), (
+                f"DiagnosisWorkstation.tsx contains hard-coded English JSX literal matching '{pattern}'"
+            )
+        assert "% of leaf blade affected</span>" not in diagnosis_workstation_source, (
+            "DiagnosisWorkstation.tsx must localize '% of leaf blade affected'"
+        )
+
+        required_rx_keys = [
+            "rx.standardAdvisory",
+            "rx.advisoryGenerating",
+            "rx.severityLabel",
+            "rx.leafBladeAffected",
+            "rx.stageLabel",
+            "rx.lesionDistributionLabel",
+        ]
+        for key in required_rx_keys:
+            assert key in diagnosis_workstation_source, (
+                f"DiagnosisWorkstation.tsx must use translation key '{key}'"
+            )
+
     def test_ipm_headers_and_urgency_in_i18n(self, i18n_source: str):
         """
         IPM headers and urgency tiers must exist in both English and Filipino dictionaries.
@@ -736,6 +778,8 @@ class TestI18nKeyParityAndZeroRegressions:
             "ood.title", "ood.subtitle", "ood.reason", "ood.recapture",
             "ipm.sanitationTitle", "ipm.organicTitle", "ipm.chemicalTitle",
             "rx.title", "rx.subtitle", "rx.printButton", "rx.confidenceScore",
+            "rx.standardAdvisory", "rx.advisoryGenerating", "rx.severityLabel",
+            "rx.leafBladeAffected", "rx.stageLabel", "rx.lesionDistributionLabel",
             "matrix.title", "matrix.spotDiameter", "matrix.chloroticHalo",
             "telemetry.arcmarginTitle", "telemetry.tierHigh",
         ]

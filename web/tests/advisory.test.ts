@@ -207,4 +207,45 @@ describe("resolveActiveAdvisory", () => {
     expect(res.isSpecimen).toBe(false);
     expect(res.isPending).toBe(false);
   });
+
+  describe("displayTitle resolution (ADR 0025 / Slice 1)", () => {
+    it("(a) standard-advisory record with lang fil gives displayTitle equal to literal Filipino title", () => {
+      const record = {
+        standard_advisory: mockStandardAdvisory,
+      };
+      const res = resolveActiveAdvisory(record, "fil");
+      expect(res.displayTitle).toBe("Bakteryal na Batik");
+    });
+
+    it("(b) specimen record whose fil block has no title, with standardAdvisory present, gives standard advisory Filipino title literal", () => {
+      const record = {
+        advisory_source: "specimen",
+        specimen_advisory: mockSpecimenAdvisory,
+        standard_advisory: mockStandardAdvisory,
+      };
+      const res = resolveActiveAdvisory(record, "fil");
+      expect(res.displayTitle).toBe("Bakteryal na Batik");
+    });
+
+    it("(c) typeof displayTitle is always string or the value is null, never an object", () => {
+      const records = [
+        { standard_advisory: mockStandardAdvisory },
+        null,
+        {
+          advisory_source: "specimen",
+          specimen_advisory: mockSpecimenAdvisory,
+          standard_advisory: null,
+        },
+      ];
+
+      for (const rec of records) {
+        const res = resolveActiveAdvisory(rec, "fil");
+        const isStringOrNull = res.displayTitle === null || typeof res.displayTitle === "string";
+        expect(isStringOrNull).toBe(true);
+        // Ensure it is never a non-null object (e.g. accidentally returning an entire language block)
+        const isNonNullObject = typeof res.displayTitle === "object" && res.displayTitle !== null;
+        expect(isNonNullObject).toBe(false);
+      }
+    });
+  });
 });

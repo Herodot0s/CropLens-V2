@@ -17,7 +17,7 @@ import {
 import { SymptomContrastMatrix } from "@/components/symptom-contrast-matrix";
 import { PhasedRemediation } from "@/components/phased-remediation";
 import { useLanguage } from "@/components/language-provider";
-import { getVernacularTitle } from "@/lib/i18n";
+import { getVernacularTitle, getCropDisplayName } from "@/lib/i18n";
 import { formatPercent } from "@/lib/utils";
 import { resolveActiveAdvisory } from "@/lib/advisory";
 import type { DiagnosisResultData } from "./DiagnosisWorkstation";
@@ -39,7 +39,8 @@ export function MobileOutcomesSheet({
   onOpenPrescription,
   onResetScan,
 }: MobileOutcomesSheetProps) {
-  const { t, diagnosticLanguage } = useLanguage();
+  const { t: tShell, tDiagnostic, diagnosticLanguage } = useLanguage();
+  const t = tDiagnostic ?? tShell;
 
   const {
     advisorySource,
@@ -54,12 +55,20 @@ export function MobileOutcomesSheet({
     prioritisedTier,
   } = resolveActiveAdvisory(result, diagnosticLanguage);
 
-  const cropDisplay =
-    diagnosticLanguage === "fil" && standardAdvisory?.crop_fil
-      ? standardAdvisory.crop_fil
-      : (diagnosticLanguage === "fil" && result.crop.toLowerCase() === "tomato" ? "Kamatis" :
-         diagnosticLanguage === "fil" && result.crop.toLowerCase() === "eggplant" ? "Talong" :
-         result.crop);
+  const diseaseStageDisplay =
+    diseaseStage === "early"
+      ? t("rx.stageEarly", "Early")
+      : diseaseStage === "mid"
+      ? t("rx.stageMid", "Mid")
+      : diseaseStage === "late"
+      ? t("rx.stageLate", "Late")
+      : diseaseStage;
+
+  const cropDisplay = getCropDisplayName(
+    result.crop,
+    diagnosticLanguage,
+    standardAdvisory?.crop_fil
+  );
 
   const conditionTitle =
     (activeLangBlock && "title" in activeLangBlock ? activeLangBlock.title : null) ||
@@ -85,7 +94,7 @@ export function MobileOutcomesSheet({
           size="sm"
           onClick={() => onOpenChange(true)}
           data-testid="open-mobile-sheet-trigger"
-          className="open-mobile-sheet-trigger field-touch-target min-h-[48px] gap-1.5 text-xs font-bold shrink-0 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs shadow-none"
+          className="open-mobile-sheet-trigger field-touch-target min-h-[48px] gap-1.5 text-xs font-bold shrink-0 bg-action-charcoal hover:bg-action-charcoal-pressed text-on-primary rounded-xs shadow-none"
         >
           <FileCheck2 className="h-4 w-4" />
           <span>{t("dock.viewOutcomes", "View Diagnostic Outcomes")}</span>
@@ -119,7 +128,7 @@ export function MobileOutcomesSheet({
                         data-testid="standard-advisory-badge"
                         className="text-[10px] font-mono font-bold border-hairline bg-canvas text-ink"
                       >
-                        Standard advisory
+                        {t("rx.standardAdvisory", "Standard advisory")}
                       </Badge>
                     )}
                     {isPending && (
@@ -128,7 +137,7 @@ export function MobileOutcomesSheet({
                         data-testid="advisory-loading-skeleton"
                         className="text-[10px] font-mono font-medium border-accent-gold/40 bg-accent-gold/20 text-accent-gold-soft animate-pulse"
                       >
-                        Advisory Generating...
+                        {t("rx.advisoryGenerating", "Advisory Generating...")}
                       </Badge>
                     )}
                   </div>
@@ -143,18 +152,18 @@ export function MobileOutcomesSheet({
                         data-testid="foliar-severity"
                         className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-xs bg-canvas-soft border border-hairline text-xs font-mono"
                       >
-                        <span className="font-bold text-ink/70">Severity:</span>
+                        <span className="font-bold text-ink/70">{t("rx.severityLabel", "Severity:")}</span>
                         <span className="font-extrabold text-ink">
-                          {foliarSeverityPct}% of leaf blade affected
+                          {foliarSeverityPct}{t("rx.leafBladeAffected", "% of leaf blade affected")}
                         </span>
                       </div>
                       <div
                         data-testid="disease-stage"
                         className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-xs bg-canvas-soft border border-hairline text-xs font-mono capitalize"
                       >
-                        <span className="font-bold text-ink/70">Stage:</span>
+                        <span className="font-bold text-ink/70">{t("rx.stageLabel", "Stage:")}</span>
                         <span className="font-extrabold text-ink">
-                          {diseaseStage}
+                          {diseaseStageDisplay}
                         </span>
                       </div>
                       {activeLangBlock && "lesion_distribution" in activeLangBlock && activeLangBlock.lesion_distribution && (
@@ -162,7 +171,7 @@ export function MobileOutcomesSheet({
                           data-testid="lesion-distribution"
                           className="w-full text-[11px] text-ink/80 italic pt-0.5"
                         >
-                          <span className="font-semibold text-ink">Lesion distribution: </span>
+                          <span className="font-semibold text-ink">{t("rx.lesionDistributionLabel", "Lesion distribution:")} </span>
                           {activeLangBlock.lesion_distribution}
                         </div>
                       )}
@@ -200,7 +209,7 @@ export function MobileOutcomesSheet({
                     onOpenChange(false);
                     onOpenPrescription();
                   }}
-                  className="flex-1 field-touch-target min-h-[48px] gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white font-bold rounded-xs shadow-none"
+                  className="flex-1 field-touch-target min-h-[48px] gap-2 bg-action-charcoal hover:bg-action-charcoal-pressed text-on-primary font-bold rounded-xs shadow-none"
                 >
                   <FileCheck2 className="h-4 w-4" />
                   <span>{t("rx.title", "Prescription Card")}</span>

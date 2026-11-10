@@ -175,7 +175,7 @@ class GeminiVisionVerifier:
 
     Features:
     - Sourced from GEMINI_API_KEY environment variable.
-    - Configured with strict 3.0-second timeout.
+    - Configured with timeout budgets: DEFAULT_BORDERLINE_TIMEOUT = 10.0s for borderline verification and DEFAULT_ADVISORY_TIMEOUT = 15.0s for advisory generation.
     - Multimodal differential prompt seeded with local candidate priors.
     - Structured JSON output parsing with markdown fence stripping & repair.
     - Fail-open fallback to local model prediction on timeouts, quota limits, or network errors.
@@ -458,7 +458,7 @@ class GeminiVisionVerifier:
     ) -> CloudVerificationResult:
         """
         Unified assessment evaluating foliar pathology and generating bilingual specimen advisory.
-        Uses 8.0s timeout budget when allow_override=True, 15.0s when allow_override=False.
+        Uses 10.0s timeout budget (DEFAULT_BORDERLINE_TIMEOUT) when allow_override=True, 15.0s (DEFAULT_ADVISORY_TIMEOUT) when allow_override=False.
         Enforces structured output schema and fails open to standard advisory on any failure.
         """
         client = self._get_client()

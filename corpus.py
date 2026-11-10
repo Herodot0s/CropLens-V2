@@ -25,6 +25,39 @@ def strip_dose_expressions(text: str) -> str:
     return cleaned.strip()
 
 
+def ensure_dosage_guidance(
+    directives: List[str],
+    is_fil: bool = False,
+    has_active_chemicals: bool = True,
+) -> List[str]:
+    """
+    Ensures the chemical directives list includes guidance instructing farmers
+    to follow the product label or consult their municipal agriculturist for dosage.
+    """
+    if not directives or not has_active_chemicals:
+        return directives
+
+    combined_lower = " ".join(directives).lower()
+    if is_fil:
+        has_guidance = any(
+            term in combined_lower for term in ["label", "agriculturist", "sukat"]
+        )
+        if not has_guidance:
+            directives[-1] = (
+                f"{directives[-1].rstrip('. ')}. Sundin ang label ng produkto o kumonsulta sa inyong municipal agriculturist para sa tamang sukat."
+            )
+    else:
+        has_guidance = any(
+            term in combined_lower for term in ["label", "agriculturist"]
+        )
+        if not has_guidance:
+            directives[-1] = (
+                f"{directives[-1].rstrip('. ')}. Follow the product label or consult your municipal agriculturist for dosage."
+            )
+
+    return directives
+
+
 def split_remediation_directives(
     text: str,
     is_chemical: bool = False,
@@ -47,24 +80,12 @@ def split_remediation_directives(
 
     directives = list(raw_parts)
 
-    if is_chemical and has_active_chemicals:
-        combined_lower = " ".join(directives).lower()
-        if is_fil:
-            has_guidance = any(
-                term in combined_lower for term in ["label", "agriculturist", "sukat"]
-            )
-            if not has_guidance:
-                directives[-1] = (
-                    f"{directives[-1].rstrip('. ')}. Sundin ang label ng produkto o kumonsulta sa inyong municipal agriculturist para sa tamang sukat."
-                )
-        else:
-            has_guidance = any(
-                term in combined_lower for term in ["label", "agriculturist"]
-            )
-            if not has_guidance:
-                directives[-1] = (
-                    f"{directives[-1].rstrip('. ')}. Follow the product label or consult your municipal agriculturist for dosage."
-                )
+    if is_chemical:
+        directives = ensure_dosage_guidance(
+            directives,
+            is_fil=is_fil,
+            has_active_chemicals=has_active_chemicals,
+        )
 
     return directives
 

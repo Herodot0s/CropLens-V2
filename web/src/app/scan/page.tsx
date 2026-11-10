@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { toaster } from "@/components/ui/toast";
@@ -428,7 +429,7 @@ export default function ScanPage() {
         ) : (
           <div className="space-y-6">
             {result.demo_mode && (
-              <div data-testid="demo-session-banner" className="demo-session-banner flex items-center justify-between gap-3 p-4 bg-[#2a2e2a] text-white border border-hairline rounded-md shadow-none">
+              <div data-testid="demo-session-banner" className="demo-session-banner flex items-center justify-between gap-3 p-4 bg-action-charcoal text-on-primary border border-hairline rounded-md shadow-none">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-5 w-5 text-accent-gold-soft shrink-0" />
                   <div>
@@ -459,12 +460,12 @@ export default function ScanPage() {
                         You are viewing a standard advisory. Sign in to enable Gemini foliar severity analysis, disease staging, and specimen-tailored IPM remediation.
                       </span>
                     </div>
-                    <a
+                    <Link
                       href="/auth/login"
-                      className="inline-flex items-center justify-center px-3 py-1.5 rounded-xs bg-[#2a2e2a] hover:bg-[#3e443e] text-white text-xs font-bold shrink-0 field-touch-target min-h-[48px]"
+                      className="inline-flex items-center justify-center px-3 py-1.5 rounded-xs bg-action-charcoal hover:bg-action-charcoal-pressed text-on-primary text-xs font-bold shrink-0 field-touch-target min-h-[48px]"
                     >
                       Sign In to Unlock
-                    </a>
+                    </Link>
                   </div>
                 )}
 
@@ -554,7 +555,7 @@ export default function ScanPage() {
                           primaryCondition={result.condition}
                           crop={result.crop}
                           symptomProfile={activeLangBlock?.symptom_profile as Record<string, string>}
-                          advisorySource={result.advisory_source}
+                          advisorySource={result.advisorySource ?? result.advisory_source ?? undefined}
                         />
                         <div id="ipm-remediation" className="border border-hairline rounded-md p-6 bg-canvas shadow-none">
                           <PhasedRemediation
@@ -589,9 +590,9 @@ export default function ScanPage() {
               scanId={result.scan_id ?? undefined} timestamp={new Date()} crop={result.crop} condition={result.condition}
               imageUrl={imagePreview || result.image_url} candidates={candidates} remediation={result.remediation}
               verifierUsed={result.verifier_used} verifierRationale={result.diagnostic_rationale}
-              advisorySource={result.advisory_source}
-              specimenAdvisory={result.specimen_advisory}
-              standardAdvisory={result.standard_advisory}
+              advisorySource={(result.advisorySource ?? result.advisory_source) as any}
+              specimenAdvisory={result.specimenAdvisory ?? result.specimen_advisory}
+              standardAdvisory={result.standardAdvisory ?? result.standard_advisory}
             />
           </div>
         )}

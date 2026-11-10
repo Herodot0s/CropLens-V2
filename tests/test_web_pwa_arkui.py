@@ -2324,7 +2324,7 @@ class TestScanPageUxUiRedesignAndSubnavRemovalContract:
         diag_code = diag_path.read_text(encoding="utf-8")
 
         # foliar-triage card uses #2a2e2a instead of bg-primary
-        assert "bg-[#2a2e2a]" in diag_code, "DiagnosisWorkstation must use Action Charcoal bg-[#2a2e2a]"
+        assert "bg-action-charcoal" in diag_code, "DiagnosisWorkstation must use the Action Charcoal token bg-action-charcoal"
         assert "bg-primary" not in diag_code, "DiagnosisWorkstation must not use bright green bg-primary"
         assert "shadow-none" in diag_code
         assert "font-serif" in diag_code, (
@@ -2338,14 +2338,14 @@ class TestScanPageUxUiRedesignAndSubnavRemovalContract:
             if banner_match:
                 banner_classes = banner_match.group(1)
                 assert "bg-primary" not in banner_classes, "demo-session-banner must not use bg-primary"
-                assert "bg-[#2a2e2a]" in banner_classes, "demo-session-banner must use bg-[#2a2e2a]"
+                assert "bg-action-charcoal" in banner_classes, "demo-session-banner must use bg-action-charcoal"
 
         # MobileOutcomesSheet uses Action Charcoal
         sheet_path = APP_DIR / "scan" / "_components" / "MobileOutcomesSheet.tsx"
         assert sheet_path.exists()
         sheet_code = sheet_path.read_text(encoding="utf-8")
         assert "bg-primary" not in sheet_code, "MobileOutcomesSheet must replace bg-primary with Action Charcoal"
-        assert "bg-[#2a2e2a]" in sheet_code
+        assert "bg-action-charcoal" in sheet_code
 
         # OodWarningDialog uses Action Charcoal
         ood_path = APP_DIR / "scan" / "_components" / "OodWarningDialog.tsx"

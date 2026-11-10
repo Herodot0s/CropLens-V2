@@ -5,7 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/components/language-provider";
 import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
-import { getVernacularTitle, getScientificName } from "@/lib/i18n";
+import { getVernacularTitle, getScientificName, getCropDisplayName } from "@/lib/i18n";
 import { formatDate, formatPercent } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -26,6 +26,7 @@ import { PhasedRemediation, RemediationDirectives } from "@/components/phased-re
 import { SymptomContrastMatrix } from "@/components/symptom-contrast-matrix";
 import {
   resolveActiveAdvisory,
+  type AdvisoryRecord,
   type SpecimenAdvisoryPayload,
   type StandardAdvisoryPayload,
 } from "@/lib/advisory";
@@ -55,7 +56,7 @@ interface DiagnosticCandidate {
   remediation?: RemediationDirectives;
 }
 
-interface ScanRecord {
+interface ScanRecord extends AdvisoryRecord {
   id: string;
   userId: string;
   imageUrl: string;
@@ -72,12 +73,6 @@ interface ScanRecord {
   verificationStatus: string;
   diagnosticRationale?: string;
   createdAt: string;
-  advisorySource?: "specimen" | "standard" | "pending" | "none" | null;
-  advisory_source?: "specimen" | "standard" | "pending" | "none" | null;
-  specimenAdvisory?: SpecimenAdvisoryPayload | null;
-  specimen_advisory?: SpecimenAdvisoryPayload | null;
-  standardAdvisory?: StandardAdvisoryPayload | null;
-  standard_advisory?: StandardAdvisoryPayload | null;
 }
 
 export default function HistoryPage() {
@@ -338,14 +333,12 @@ export default function HistoryPage() {
                 specimenAdvisory: specimenAdv,
                 standardAdvisory: standardAdv,
                 activeLangBlock,
+                displayTitle,
                 foliarSeverityPct,
                 diseaseStage,
               } = resolveActiveAdvisory(scan, diagnosticLanguage);
 
-              const displayCondition =
-                (activeLangBlock && "title" in activeLangBlock && (activeLangBlock as any).title) ||
-                (standardAdv && (diagnosticLanguage === "fil" ? standardAdv.fil : standardAdv.en.title)) ||
-                scan.predictedCondition;
+              const displayCondition = displayTitle ?? scan.predictedCondition;
               const vernacular =
                 (diagnosticLanguage === "fil" ? (standardAdv?.vernacular_name || scan.vernacularName) : null) ||
                 scan.vernacularName ||
@@ -353,10 +346,11 @@ export default function HistoryPage() {
               const scientific =
                 standardAdv?.scientific_name ||
                 getScientificName(scan.predictedCondition);
-              const cropDisplay =
-                diagnosticLanguage === "fil" && standardAdv?.crop_fil
-                  ? standardAdv.crop_fil
-                  : scan.predictedCrop;
+              const cropDisplay = getCropDisplayName(
+                scan.predictedCrop,
+                diagnosticLanguage,
+                standardAdv?.crop_fil
+              );
               const isVerified =
                 scan.verifierUsed || scan.verificationStatus === "verified";
 
@@ -533,15 +527,13 @@ export default function HistoryPage() {
                       specimenAdvisory: specimenAdv,
                       standardAdvisory: standardAdv,
                       activeLangBlock,
+                      displayTitle,
                       foliarSeverityPct: foliarSeverity,
                       diseaseStage,
                       prioritisedTier,
                     } = resolveActiveAdvisory(activeModalScan, diagnosticLanguage);
 
-                    const conditionTitle =
-                      (activeLangBlock && "title" in activeLangBlock && (activeLangBlock as any).title) ||
-                      (standardAdv && (diagnosticLanguage === "fil" ? standardAdv.fil.title : standardAdv.en.title)) ||
-                      activeModalScan.predictedCondition;
+                    const conditionTitle = displayTitle ?? activeModalScan.predictedCondition;
 
                     const scientificTitle =
                       standardAdv?.scientific_name ||
@@ -553,10 +545,11 @@ export default function HistoryPage() {
                       activeModalScan.vernacularName ||
                       getVernacularTitle(activeModalScan.predictedCondition, diagnosticLanguage);
 
-                    const cropDisplay =
-                      diagnosticLanguage === "fil" && standardAdv?.crop_fil
-                        ? standardAdv.crop_fil
-                        : activeModalScan.predictedCrop;
+                    const cropDisplay = getCropDisplayName(
+                      activeModalScan.predictedCrop,
+                      diagnosticLanguage,
+                      standardAdv?.crop_fil
+                    );
 
                     const clinicalDescription = activeLangBlock?.clinical_description || "";
                     const lesionDistribution = isSpecimen && activeLangBlock?.lesion_distribution ? activeLangBlock.lesion_distribution : null;

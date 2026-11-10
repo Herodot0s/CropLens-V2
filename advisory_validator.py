@@ -11,7 +11,7 @@ import logging
 import re
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from corpus import AdvisoryCorpus, split_remediation_directives
+from corpus import AdvisoryCorpus, ensure_dosage_guidance, split_remediation_directives
 
 logger = logging.getLogger(__name__)
 
@@ -362,25 +362,13 @@ def _ensure_dosage_guidance(
     """
     Ensures the chemical directives list includes guidance instructing farmers
     to follow the product label or consult their municipal agriculturist for dosage.
+    Delegates to corpus.ensure_dosage_guidance.
     """
-    if not directives or not has_active_chemicals:
-        return directives
-
-    combined_lower = " ".join(directives).lower()
-    if is_fil:
-        has_guidance = any(k in combined_lower for k in ("label", "agriculturist", "sukat"))
-        if not has_guidance:
-            directives[-1] = (
-                f"{directives[-1].rstrip('. ')}. Sundin ang label ng produkto o kumonsulta sa inyong municipal agriculturist para sa tamang sukat."
-            )
-    else:
-        has_guidance = any(k in combined_lower for k in ("label", "agriculturist"))
-        if not has_guidance:
-            directives[-1] = (
-                f"{directives[-1].rstrip('. ')}. Follow the product label or consult your municipal agriculturist for dosage."
-            )
-
-    return directives
+    return ensure_dosage_guidance(
+        directives=directives,
+        is_fil=is_fil,
+        has_active_chemicals=has_active_chemicals,
+    )
 
 
 # ============================================================================

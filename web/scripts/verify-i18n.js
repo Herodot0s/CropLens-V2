@@ -63,6 +63,7 @@ const requiredDiagnosticKeys = [
   "ood.title", "ood.subtitle", "ood.reason", "ood.recapture", "ood.tips",
   "ipm.sanitationTitle", "ipm.organicTitle", "ipm.chemicalTitle", "ipm.urgencyImmediate", "ipm.urgencyMedium", "ipm.urgencyControlled",
   "rx.title", "rx.subtitle", "rx.printButton", "rx.confidenceScore", "rx.modelVerifier", "rx.notes",
+  "rx.standardAdvisory", "rx.advisoryGenerating", "rx.severityLabel", "rx.leafBladeAffected", "rx.stageLabel", "rx.lesionDistributionLabel",
   "matrix.title", "matrix.spotDiameter", "matrix.chloroticHalo", "matrix.concentricRings", "matrix.sporulation", "matrix.leafTexture",
   "telemetry.arcmarginTitle", "telemetry.tierHigh", "telemetry.tierModerate", "telemetry.tierBorderline",
 ];
