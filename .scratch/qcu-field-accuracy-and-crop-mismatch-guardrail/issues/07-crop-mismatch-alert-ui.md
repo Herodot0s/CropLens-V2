@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-PARENT: 00 -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-LABELS: done -->
 <!-- DSH-IDEMPOTENCY-KEY: ticket-07-crop-mismatch-alert-ui -->
 <!-- DSH-CREATED: 2026-11-11T02:34:00.000Z -->
 # 07: Crop Mismatch Alert with One-Tap Switch & Re-Diagnose
@@ -14,10 +14,16 @@ Both the OOD warning dialog and the alert card support this state. All copy (hea
 
 **Blocked by:** 05: Taxonomic Crop Mismatch Rejection (Diagnostic Engine → FastAPI → BFF → Telemetry); 06: Mandatory Step 1 Crop Selection (Remove Auto-Detect)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] A mismatch response renders the Crop Mismatch Alert naming both the selected and the detected crop, in both languages.
 - [x] "Switch to … & Diagnose" changes the Step 1 selection to the detected crop and re-submits the same staged image; the new result replaces the alert.
 - [x] "Retake Photo" returns the farmer to capture.
 - [x] Non-mismatch OOD responses still render the standard recapture checklist.
 - [x] A web UI contract test covers the mismatch state and switch action; `node web/scripts/verify-i18n.js` and `npm run build` pass with zero errors.
+
+## Comments
+- **Merged by:** @merger
+- **Merge Commit:** 2bc178c1b289d143d8924d295555fb71cdafd900
+- **Verification:** Verified Vitest (9 suites, 74 passed), verify-i18n (0 errors), and pytest (50 passed across `test_scan_flow_reticle.py` and `test_scoped_bilingual_localization.py`).
+
