@@ -11,10 +11,10 @@ import {
 import { SegmentGroup } from "@/components/ui/segment-group";
 import { useLanguage } from "@/components/language-provider";
 
-export type CropChoice = "auto" | "tomato" | "eggplant" | "okra";
+export type CropChoice = "tomato" | "eggplant" | "okra";
 
 export interface CropSelectorCardProps {
-  selectedCrop: CropChoice;
+  selectedCrop: CropChoice | null;
   onCropChange: (crop: CropChoice) => void;
   disabled?: boolean;
 }
@@ -27,7 +27,6 @@ export function CropSelectorCard({
   const { t } = useLanguage();
 
   const cropChoices: Array<{ id: CropChoice; label: string; sub: string }> = [
-    { id: "auto", label: t("crop.auto", "Auto-Detect"), sub: "All Supported Crops" },
     { id: "tomato", label: t("crop.tomato", "Tomato"), sub: "Solanum lycopersicum" },
     { id: "eggplant", label: t("crop.eggplant", "Eggplant"), sub: "Solanum melongena" },
     { id: "okra", label: t("crop.okra", "Okra"), sub: "Abelmoschus esculentus" },
@@ -54,14 +53,14 @@ export function CropSelectorCard({
       </CardHeader>
       <CardContent className="p-6 pt-2">
         <SegmentGroup
-          value={selectedCrop}
+          value={selectedCrop ?? ""}
           disabled={disabled}
           onValueChange={(details) => {
             if (details.value) {
               onCropChange(details.value as CropChoice);
             }
           }}
-          className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full bg-canvas-soft p-1.5 rounded-xs border border-hairline"
+          className="grid grid-cols-3 gap-2 w-full bg-canvas-soft p-1.5 rounded-xs border border-hairline"
         >
           <SegmentGroup.Indicator />
           {cropChoices.map((item) => (
@@ -79,6 +78,15 @@ export function CropSelectorCard({
             </SegmentGroup.Item>
           ))}
         </SegmentGroup>
+        {!selectedCrop && (
+          <div
+            data-testid="step1-crop-required-prompt"
+            className="mt-3 flex items-center gap-2 p-2.5 rounded-xs border border-accent-gold/50 bg-accent-gold/10 text-xs text-ink font-medium"
+          >
+            <Leaf className="h-4 w-4 text-accent-gold shrink-0" />
+            <span>{t("crop.selectPrompt", "Please select a target crop above (Tomato, Eggplant, or Okra) to begin foliar inspection.")}</span>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

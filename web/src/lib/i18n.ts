@@ -211,6 +211,8 @@ export const en = {
   "crop.tomato": "Tomato (Kamatis)",
   "crop.eggplant": "Eggplant (Talong)",
   "crop.okra": "Okra (Lady's Finger)",
+  "crop.selectPrompt": "Please select a target crop above (Tomato, Eggplant, or Okra) to begin foliar inspection.",
+  "crop.step2Prompt": "Select Tomato, Eggplant, or Okra in Step 1 first to enable camera capture and leaf photo upload.",
 
   // Scan viewfinder copy & instructions
   "scan.title": "Foliar Leaf Scanner",
@@ -669,6 +671,8 @@ export const fil: Partial<Record<keyof typeof en, string>> = {
   "crop.tomato": "Kamatis (Tomato)",
   "crop.eggplant": "Talong (Eggplant)",
   "crop.okra": "Okra (Lady's Finger)",
+  "crop.selectPrompt": "Pumili ng target na pananim sa itaas (Kamatis, Talong, o Okra) upang masimulan ang pagsusuri ng dahon.",
+  "crop.step2Prompt": "Pumili muna ng Kamatis, Talong, o Okra sa Hakbang 1 upang magamit ang kamera at pag-upload ng larawan ng dahon.",
   // Out-of-Distribution & error handling
   "ood.title": "Hindi Makilalang Dahon / Pinapayuhan ang Muling Pagkuha",
   "ood.subtitle": "Ang larawan ay hindi tumutugma sa target na dahon o mas mababa sa pamantayan ng kumpiyansa.",
