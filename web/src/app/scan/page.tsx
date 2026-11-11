@@ -43,7 +43,7 @@ const WORKSTATION_JUMP_LINKS = [
 
 export default function ScanPage() {
   const { t, diagnosticLanguage } = useLanguage();
-  const [selectedCrop, setSelectedCrop] = useState<CropChoice>("auto");
+  const [selectedCrop, setSelectedCrop] = useState<CropChoice | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -170,7 +170,7 @@ export default function ScanPage() {
   };
 
   const executeDiagnosis = async () => {
-    if (!imageFile) return;
+    if (!imageFile || !selectedCrop) return;
     setLoading(true); setLongWait(false); setErrorMsg(null); setBackendErrorCode(null);
     const timer = setTimeout(() => setLongWait(true), 6000);
     if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -188,7 +188,7 @@ export default function ScanPage() {
       const compressedBlob = await compressImage(imageFile);
       const formData = new FormData();
       formData.append("file", compressedBlob, "leaf-capture.jpg");
-      if (selectedCrop !== "auto") formData.append("crop", selectedCrop);
+      formData.append("crop", selectedCrop);
       const { data: { session } } = await supabase.auth.getSession();
       const headers: Record<string, string> = session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
       const response = await fetch("/api/scan", { method: "POST", headers, body: formData });
