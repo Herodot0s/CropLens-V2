@@ -141,15 +141,15 @@ def test_standby_mode_when_artifact_missing():
 
 def test_server_instant_bypass_high_confidence():
     """
-    Test server bypasses cloud verifier when local confidence >= 0.75.
-    Uses real model on field photo with ~0.84 confidence.
+    Test server bypasses cloud verifier when local confidence >= cascade_threshold.
+    Under calibrated logit_scale=20.0, uses cascade_threshold=0.45 on field photo (~0.49 conf).
     """
     mock_verifier = MockVisionVerifier()
     app = create_app(
         artifact_path="croplens_dinov3_vitb16_512.pt",
         advisories_path="advisories.json",
         verifier=mock_verifier,
-        cascade_threshold=0.75,
+        cascade_threshold=0.45,
         device="cpu",
     )
     client = TestClient(app)
@@ -164,7 +164,7 @@ def test_server_instant_bypass_high_confidence():
     )
     assert response.status_code == 200
     data = response.json()
-    assert data["confidence"] >= 0.75
+    assert data["confidence"] >= 0.45
     assert data["is_ood"] is False
     assert data["advisory_source"] == "standard"
     assert data["standard_advisory"] is not None
@@ -400,13 +400,13 @@ def test_server_confidence_and_margin_gates_independent_escalation():
     """
     field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
 
-    # 1. Both satisfied: confidence ~0.84 >= 0.75, margin ~0.74 >= 0.15 -> bypasses verifier
+    # 1. Both satisfied: under calibrated scale 20.0, confidence ~0.49 >= 0.45, margin ~0.37 >= 0.15 -> bypasses verifier
     mock_1 = MockVisionVerifier()
     app_1 = create_app(
         artifact_path="croplens_dinov3_vitb16_512.pt",
         advisories_path="advisories.json",
         verifier=mock_1,
-        cascade_threshold=0.75,
+        cascade_threshold=0.45,
         margin_threshold=0.15,
         device="cpu",
     )
@@ -416,13 +416,13 @@ def test_server_confidence_and_margin_gates_independent_escalation():
     assert mock_1.call_count == 0
     assert r1.json()["verifier_used"] is False
 
-    # 2. Confidence gate fires: confidence ~0.84 < 0.95 (margin ~0.74 >= 0.15) -> escalates
+    # 2. Confidence gate fires: confidence ~0.49 < 0.60 (margin ~0.37 >= 0.15) -> escalates
     mock_2 = MockVisionVerifier(mode="agreement", confidence=0.95)
     app_2 = create_app(
         artifact_path="croplens_dinov3_vitb16_512.pt",
         advisories_path="advisories.json",
         verifier=mock_2,
-        cascade_threshold=0.95,
+        cascade_threshold=0.60,
         margin_threshold=0.15,
         device="cpu",
     )
@@ -432,14 +432,14 @@ def test_server_confidence_and_margin_gates_independent_escalation():
     assert mock_2.call_count == 1
     assert r2.json()["verifier_used"] is True
 
-    # 3. Margin gate fires: confidence ~0.84 >= 0.70, but margin ~0.74 < 0.90 -> escalates
+    # 3. Margin gate fires: confidence ~0.49 >= 0.45, but margin ~0.37 < 0.50 -> escalates
     mock_3 = MockVisionVerifier(mode="agreement", confidence=0.95)
     app_3 = create_app(
         artifact_path="croplens_dinov3_vitb16_512.pt",
         advisories_path="advisories.json",
         verifier=mock_3,
-        cascade_threshold=0.70,
-        margin_threshold=0.90,
+        cascade_threshold=0.45,
+        margin_threshold=0.50,
         device="cpu",
     )
     c3 = TestClient(app_3)
@@ -462,7 +462,7 @@ def test_server_confident_with_generate_advisory_true():
         artifact_path="croplens_dinov3_vitb16_512.pt",
         advisories_path="advisories.json",
         verifier=mock_verifier,
-        cascade_threshold=0.75,
+        cascade_threshold=0.45,
         margin_threshold=0.15,
         device="cpu",
     )
@@ -508,7 +508,7 @@ def test_server_confident_with_generate_advisory_false():
         artifact_path="croplens_dinov3_vitb16_512.pt",
         advisories_path="advisories.json",
         verifier=mock_verifier,
-        cascade_threshold=0.75,
+        cascade_threshold=0.45,
         margin_threshold=0.15,
         device="cpu",
     )

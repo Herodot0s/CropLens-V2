@@ -312,10 +312,36 @@ class GeminiVisionVerifier:
             lines.append("  (No specific candidate priors provided; evaluate image directly)")
 
         if crop_context:
+            canonical_conditions: List[str] = []
+            try:
+                from corpus import AdvisoryCorpus
+                corpus = AdvisoryCorpus()
+                canonical_conditions = corpus.get_canonical_conditions(crop_context)
+                if corpus_entries is None:
+                    corpus_entries = corpus.get_crop_grounding(crop_context)
+                else:
+                    existing_conds = {
+                        e.get("condition", "").strip().lower()
+                        for e in corpus_entries
+                        if e.get("crop", "").strip().lower() == crop_context.strip().lower()
+                    }
+                    for cond in canonical_conditions:
+                        if cond.strip().lower() not in existing_conds:
+                            corpus_entries.append(corpus.get_grounding_payload(crop_context, cond))
+            except Exception:
+                canonical_conditions = []
+
             lines.extend([
                 "",
                 f"Client Crop Context constraint: {crop_context} (Restrict verification strictly to this crop taxonomy).",
             ])
+            if canonical_conditions:
+                lines.extend([
+                    "",
+                    f"Canonical {crop_context} Condition Menu ({len(canonical_conditions)} classes):",
+                ])
+                for c_name in canonical_conditions:
+                    lines.append(f"  - {c_name}")
 
         if corpus_entries:
             lines.extend([

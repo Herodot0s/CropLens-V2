@@ -217,11 +217,11 @@ def test_cascade_instant_bypass_high_confidence(mock_artifact):
             advisories_path="advisories.json",
             ood_threshold=0.50,
             verifier=real_mock,
-            cascade_threshold=0.75,
+            cascade_threshold=0.45,
             device="cpu",
         )
         real_res = real_engine.diagnose(field_img)
-        assert real_res["confidence"] >= 0.75
+        assert real_res["confidence"] >= 0.45
         assert real_mock.call_count == 0
         assert real_res["verifier_used"] is False
         assert real_res["verification_status"] == "local_resolved"
