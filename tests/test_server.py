@@ -142,7 +142,7 @@ def test_standby_mode_when_artifact_missing():
 def test_server_instant_bypass_high_confidence():
     """
     Test server bypasses cloud verifier when local confidence >= 0.75.
-    Uses real model on field photo with ~0.84 confidence.
+    Uses real model on field photo with ~0.94 confidence.
     """
     mock_verifier = MockVisionVerifier()
     app = create_app(
@@ -154,7 +154,7 @@ def test_server_instant_bypass_high_confidence():
     )
     client = TestClient(app)
 
-    field_img_path = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg")
+    field_img_path = Path("tests/fixtures/internet_images/Tomato-septoria leaf spot-internet.jpg")
     assert field_img_path.exists(), "Field image missing for test"
     img_bytes = field_img_path.read_bytes()
 
@@ -398,9 +398,9 @@ def test_server_confidence_and_margin_gates_independent_escalation():
     Ticket 04: Confidence gate and margin gate independently escalate;
     neither fires when both gates are satisfied.
     """
-    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
+    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-septoria leaf spot-internet.jpg").read_bytes()
 
-    # 1. Both satisfied: confidence ~0.84 >= 0.75, margin ~0.74 >= 0.15 -> bypasses verifier
+    # 1. Both satisfied: confidence ~0.94 >= 0.75, margin ~0.90 >= 0.15 -> bypasses verifier
     mock_1 = MockVisionVerifier()
     app_1 = create_app(
         artifact_path="croplens_dinov3_vitb16_512.pt",
@@ -432,14 +432,14 @@ def test_server_confidence_and_margin_gates_independent_escalation():
     assert mock_2.call_count == 1
     assert r2.json()["verifier_used"] is True
 
-    # 3. Margin gate fires: confidence ~0.84 >= 0.70, but margin ~0.74 < 0.90 -> escalates
+    # 3. Margin gate fires: confidence ~0.94 >= 0.70, but margin ~0.93 < 0.95 -> escalates
     mock_3 = MockVisionVerifier(mode="agreement", confidence=0.95)
     app_3 = create_app(
         artifact_path="croplens_dinov3_vitb16_512.pt",
         advisories_path="advisories.json",
         verifier=mock_3,
         cascade_threshold=0.70,
-        margin_threshold=0.90,
+        margin_threshold=0.95,
         device="cpu",
     )
     c3 = TestClient(app_3)
@@ -456,7 +456,7 @@ def test_server_confident_with_generate_advisory_true():
     standard_advisory is present, specimen_advisory is None.
     Tests both query param and multipart form-data.
     """
-    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
+    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-septoria leaf spot-internet.jpg").read_bytes()
     mock_verifier = MockVisionVerifier()
     app = create_app(
         artifact_path="croplens_dinov3_vitb16_512.pt",
@@ -502,7 +502,7 @@ def test_server_confident_with_generate_advisory_false():
     Ticket 04: Confident scan + generate_advisory=False (default/guest):
     verifier not called, advisory_source is 'standard', specimen_advisory is None.
     """
-    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
+    field_img_bytes = Path("tests/fixtures/internet_images/Tomato-septoria leaf spot-internet.jpg").read_bytes()
     mock_verifier = MockVisionVerifier()
     app = create_app(
         artifact_path="croplens_dinov3_vitb16_512.pt",
