@@ -17,6 +17,6 @@ Embeddings are still averaged across the 3 views as before (Diagnostic View, For
 
 **Status:** ready-for-agent
 
-- [ ] View preparation returns exactly 3 tensors of shape `(3, 512, 512)`.
-- [ ] A pytest verifies View 2 equals the horizontally flipped 85% central crop and View 3 equals the 70% central crop of a deterministic synthetic image (e.g., a patterned image where the expected crop contents are known).
-- [ ] Existing diagnostic engine and server contract tests remain green.
+- [x] View preparation returns exactly 3 tensors of shape `(3, 512, 512)`.
+- [x] A pytest verifies View 2 equals the horizontally flipped 85% central crop and View 3 equals the 70% central crop of a deterministic synthetic image (e.g., a patterned image where the expected crop contents are known).
+- [x] Existing diagnostic engine and server contract tests remain green.
