@@ -38,6 +38,8 @@ class DiagnosticResponse(BaseModel):
     vernacular_name: str
     confidence: float
     is_ood: bool
+    crop_mismatch: bool = False
+    detected_crop: Optional[str] = None
     remediation: RemediationPlan
     verifier_used: bool = False
     verification_status: str = "local_resolved"

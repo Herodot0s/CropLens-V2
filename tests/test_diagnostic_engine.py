@@ -754,10 +754,15 @@ def test_borderline_with_non_allowlisted_chemical_and_dose(mock_artifact):
 
 def test_borderline_pinned_crop_enforced_against_verifier_disagreement(mock_artifact):
     """
-    Ticket 04: Hierarchical Crop Gating:
-    If crop is pinned (e.g. crop_context='Tomato'), and verifier suggests 'Eggplant',
-    engine MUST enforce verified_crop = 'Tomato'!
-    Also condition must belong to Tomato.
+    ADR-0027 / Ticket 05: Taxonomic Crop Mismatch Rejection replaces blind override.
+    When user selected crop='Tomato', and verifier reports 'Eggplant',
+    engine withholds fake Tomato diagnosis and returns Crop Mismatch Rejection:
+    - is_ood = True
+    - crop_mismatch = True
+    - crop = 'Tomato'
+    - detected_crop = 'Eggplant'
+    - condition = 'Crop Mismatch'
+    - verification_status = 'crop_mismatch'
     """
     mock_verifier = MockVisionVerifier(
         mode="correction",
@@ -779,13 +784,11 @@ def test_borderline_pinned_crop_enforced_against_verifier_disagreement(mock_arti
 
     assert result["crop"] == "Tomato"
     assert result["crop"] != "Eggplant"
-    # Ensure condition belongs to Tomato
-    tomato_conditions = {
-        adv["condition"]
-        for adv in engine.classes_advisories.values()
-        if adv.get("crop") == "Tomato"
-    }
-    assert result["condition"] in tomato_conditions
+    assert result["is_ood"] is True
+    assert result["crop_mismatch"] is True
+    assert result["detected_crop"] == "Eggplant"
+    assert result["condition"] == "Crop Mismatch"
+    assert result["verification_status"] == "crop_mismatch"
 
 
 def test_borderline_verifier_failure_falls_back_to_standard(mock_artifact):

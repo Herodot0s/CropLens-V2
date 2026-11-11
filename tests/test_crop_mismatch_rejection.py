@@ -1,0 +1,258 @@
+"""
+test_crop_mismatch_rejection.py - Taxonomic Crop Mismatch Rejection Test Suite
+CropLens V2 - Mobile-Friendly Foliar Pathology Diagnostic System
+ADR-0027, Ticket 05
+"""
+
+import io
+from pathlib import Path
+from PIL import Image
+import pytest
+import torch
+from fastapi.testclient import TestClient
+
+from diagnostic_engine import FoliarDiagnosticEngine
+from verifier import MockVisionVerifier, CloudVerificationResult
+from server import create_app, DiagnosticResponse
+
+
+TOMATO_IMAGE_PATH = Path("tests/fixtures/internet_images/Tomato-septoria leaf spot-internet.jpg")
+EGGPLANT_IMAGE_PATH = Path("tests/fixtures/internet_images/eggplant Phytophthora Blight.jpeg")
+
+
+@pytest.fixture
+def tomato_image_bytes():
+    assert TOMATO_IMAGE_PATH.exists(), f"Fixture image not found: {TOMATO_IMAGE_PATH}"
+    return TOMATO_IMAGE_PATH.read_bytes()
+
+
+@pytest.fixture
+def eggplant_image_bytes():
+    assert EGGPLANT_IMAGE_PATH.exists(), f"Fixture image not found: {EGGPLANT_IMAGE_PATH}"
+    return EGGPLANT_IMAGE_PATH.read_bytes()
+
+
+@pytest.fixture
+def engine():
+    return FoliarDiagnosticEngine(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        device="cpu",
+    )
+
+
+# ============================================================================
+# Checkbox 1: Verifier returns verified_crop != target_crop -> Crop Mismatch Rejection
+# ============================================================================
+
+def test_crop_mismatch_with_verifier_rejection(tomato_image_bytes, engine):
+    """
+    Checkbox 1: crop_context = 'Eggplant', but image is Tomato.
+    Verifier returns verified_crop = 'Tomato' (is_ood = False) ->
+    is_ood = True, crop_mismatch = True, crop = 'Eggplant', detected_crop = 'Tomato',
+    condition = 'Crop Mismatch', verification_status = 'crop_mismatch',
+    verifier_used = True, advisory = None, specimen_advisory = None.
+    """
+    mock_verifier = MockVisionVerifier(
+        mode="correction",
+        correction_crop="Tomato",
+        correction_condition="Septoria Leaf Spot",
+        confidence=0.94,
+        differential_rationale="Morphological inspection identifies Solanum lycopersicum (Tomato) pinnate leaf structure.",
+    )
+
+    res = engine.diagnose(
+        tomato_image_bytes,
+        crop_context="Eggplant",
+        verifier=mock_verifier,
+    )
+
+    assert res["is_ood"] is True
+    assert res["crop_mismatch"] is True
+    assert res["crop"] == "Eggplant"
+    assert res["detected_crop"] == "Tomato"
+    assert res["condition"] == "Crop Mismatch"
+    assert res["verification_status"] == "crop_mismatch"
+    assert res["verifier_used"] is True
+    assert res["standard_advisory"] is None
+    assert res["specimen_advisory"] is None
+    assert res["advisory_source"] == "none"
+    assert res["top_diagnoses"] == []
+    assert "diagnostic_rationale" in res and res["diagnostic_rationale"] is not None
+    assert len(res["diagnostic_rationale"]) > 0
+
+
+# ============================================================================
+# Checkbox 2: Verifier confirms verified_crop == target_crop -> Normal diagnosis
+# ============================================================================
+
+def test_crop_match_confirmed_by_verifier(tomato_image_bytes, engine):
+    """
+    Checkbox 2: crop_context = 'Tomato', verifier confirms Tomato (is_ood = False) ->
+    normal Tomato diagnosis with crop_mismatch = False, is_ood = False.
+    """
+    mock_verifier = MockVisionVerifier(
+        mode="agreement",
+        confidence=0.95,
+        differential_rationale="Confirmed Solanum lycopersicum foliage.",
+    )
+
+    res = engine.diagnose(
+        tomato_image_bytes,
+        crop_context="Tomato",
+        verifier=mock_verifier,
+    )
+
+    assert res["is_ood"] is False
+    assert res["crop_mismatch"] is False
+    assert res["detected_crop"] is None
+    assert res["crop"] == "Tomato"
+    assert res["condition"] != "Crop Mismatch"
+    assert res["verification_status"] in ("cloud_verified", "local_resolved")
+
+
+# ============================================================================
+# Checkbox 3: No verifier - severe local conflict vs mild conflict
+# ============================================================================
+
+def test_no_verifier_severe_local_conflict(tomato_image_bytes, engine):
+    """
+    Checkbox 3a: No verifier configured and a severe local taxonomic conflict
+    (Tomato image evaluated with crop_context='Eggplant' where Tomato mass >= 0.65
+    and lead >= 0.35, peak_cosine >= 0.50) ->
+    local Crop Mismatch Rejection with detected_crop = 'Tomato',
+    verification_status = 'crop_mismatch', verifier_used = False.
+    """
+    res = engine.diagnose(
+        tomato_image_bytes,
+        crop_context="Eggplant",
+        verifier=None,
+    )
+
+    assert res["is_ood"] is True
+    assert res["crop_mismatch"] is True
+    assert res["crop"] == "Eggplant"
+    assert res["detected_crop"] == "Tomato"
+    assert res["condition"] == "Crop Mismatch"
+    assert res["verification_status"] == "crop_mismatch"
+    assert res["verifier_used"] is False
+    assert res["standard_advisory"] is None
+    assert res["specimen_advisory"] is None
+
+
+def test_no_verifier_mild_conflict_in_crop_diagnosis():
+    """
+    Checkbox 3b: No verifier configured and mild conflict
+    (local conflict triggered for escalation, but severe conflict threshold
+     mass >= 0.65 and lead >= 0.35 is not met) ->
+    diagnoses within the target crop taxonomy with crop_mismatch = False, is_ood = False.
+    """
+    class DeterministicMildConflictEngine(FoliarDiagnosticEngine):
+        def _prepare_views(self, img):
+            return [torch.zeros((3, 512, 512)) for _ in range(3)]
+
+        def __init__(self):
+            super().__init__(
+                artifact_path="croplens_dinov3_vitb16_512.pt",
+                advisories_path="advisories.json",
+                device="cpu",
+            )
+            class MockModel(torch.nn.Module):
+                def forward(self, x):
+                    # Peak cosine >= 0.50 so it's in-distribution
+                    c = torch.full((x.shape[0], 24), 0.2)
+                    # Tomato top class: cosine 0.55 -> mass ~ 0.55
+                    c[:, 0] = 0.55
+                    # Eggplant top class: cosine 0.52 -> mass ~ 0.35 (lead ~ 0.20, but other crop mass < 0.65)
+                    c[:, 10] = 0.52
+                    return c
+
+            self.model = MockModel()
+            self.model.eval()
+
+    mild_engine = DeterministicMildConflictEngine()
+    img = Image.new("RGB", (512, 512), color=(50, 150, 50))
+    res = mild_engine.diagnose(img, crop_context="Eggplant", verifier=None)
+
+    assert res["is_ood"] is False
+    assert res["crop_mismatch"] is False
+    assert res["detected_crop"] is None
+    assert res["crop"] == "Eggplant"
+    assert res["condition"] != "Crop Mismatch"
+    assert res["verification_status"] == "local_resolved"
+
+
+# ============================================================================
+# Checkbox 4: Backward compatibility - omitted or 'auto' crop_context
+# ============================================================================
+
+def test_omitted_or_auto_crop_context_unmasked_24_class(tomato_image_bytes, engine):
+    """
+    Checkbox 4: Omitted or 'auto' crop_context still returns unmasked 24-class inference
+    with crop_mismatch = False and detected_crop = None.
+    """
+    # 1. Omitted (None)
+    res_none = engine.diagnose(tomato_image_bytes, crop_context=None, verifier=None)
+    assert res_none["crop_mismatch"] is False
+    assert res_none["detected_crop"] is None
+    assert res_none["crop"] == "Tomato"
+    assert res_none["is_ood"] is False
+
+    # 2. 'auto'
+    res_auto = engine.diagnose(tomato_image_bytes, crop_context="auto", verifier=None)
+    assert res_auto["crop_mismatch"] is False
+    assert res_auto["detected_crop"] is None
+    assert res_auto["crop"] == "Tomato"
+    assert res_auto["is_ood"] is False
+
+
+def test_tagalog_crop_alias_normalization(tomato_image_bytes, eggplant_image_bytes, engine):
+    """
+    Tagalog aliases (kamatis -> Tomato, talong -> Eggplant, okra -> Okra) continue to normalize.
+    """
+    assert engine.normalize_crop_name("kamatis") == "Tomato"
+    assert engine.normalize_crop_name("talong") == "Eggplant"
+    assert engine.normalize_crop_name("okra") == "Okra"
+    assert engine.normalize_crop_name("awtomatiko") is None
+
+
+# ============================================================================
+# Checkbox 5: Server contract - DiagnosticResponse serializes crop_mismatch
+# ============================================================================
+
+def test_server_diagnostic_response_schema_and_serialization(tomato_image_bytes):
+    """
+    Checkbox 5: DiagnosticResponse schema includes crop_mismatch and detected_crop,
+    and FastAPI /api/predict endpoint serializes them correctly.
+    """
+    mock_verifier = MockVisionVerifier(
+        mode="correction",
+        correction_crop="Tomato",
+        correction_condition="Septoria Leaf Spot",
+        confidence=0.92,
+        differential_rationale="Identified Solanum lycopersicum morphology instead of selected Eggplant.",
+    )
+    app = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        verifier=mock_verifier,
+        device="cpu",
+    )
+    client = TestClient(app)
+
+    response = client.post(
+        "/api/predict",
+        files={"file": ("leaf.jpg", tomato_image_bytes, "image/jpeg")},
+        data={"crop": "Eggplant"},
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert "crop_mismatch" in data
+    assert "detected_crop" in data
+    assert data["crop_mismatch"] is True
+    assert data["detected_crop"] == "Tomato"
+    assert data["crop"] == "Eggplant"
+    assert data["condition"] == "Crop Mismatch"
+    assert data["verification_status"] == "crop_mismatch"
+    assert data["is_ood"] is True

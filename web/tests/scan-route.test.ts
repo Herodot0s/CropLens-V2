@@ -302,4 +302,75 @@ describe("POST /api/scan route", () => {
     const data = await response.json();
     expect(data.error).toBe("No image file provided");
   });
+
+  it("forwards crop_mismatch and detected_crop to client and persists verification_status='crop_mismatch' in telemetry", async () => {
+    vi.mocked(getAuthenticatedUser).mockResolvedValue({
+      id: "user-mismatch-1",
+      email: "farmer@croplens.ai",
+    } as any);
+
+    const mockDiagnosis = {
+      crop: "Eggplant",
+      detected_crop: "Tomato",
+      condition: "Crop Mismatch",
+      vernacular_name: "Hindi Tugmang Pananim (Crop Mismatch)",
+      confidence: 0.94,
+      is_ood: true,
+      crop_mismatch: true,
+      top_diagnoses: [],
+      remediation: {
+        cultural: "Ensure the camera is focused directly on a single leaf",
+        organic: "Recapture photo filling at least 60% of the frame",
+        chemical: "Avoid photographing weeds or unsupported crops",
+      },
+      verifier_used: true,
+      verification_status: "crop_mismatch",
+      diagnostic_rationale: "Selected Eggplant but foliar morphology exhibits Solanum lycopersicum characteristics.",
+      advisory_source: "none",
+      standard_advisory: null,
+      specimen_advisory: null,
+      verifier_dissent: null,
+      validator_removed_count: 0,
+    };
+
+    const mockFetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(mockDiagnosis), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+    vi.stubGlobal("fetch", mockFetch);
+
+    vi.mocked(prisma.diagnosticScan.create).mockResolvedValue({
+      id: "scan-mismatch-uuid-1",
+    } as any);
+
+    const request = createScanRequest({
+      crop: "Eggplant",
+      authHeader: "Bearer test-jwt",
+    });
+
+    const response = await POST(request);
+    expect(response.status).toBe(200);
+
+    const data = await response.json();
+    expect(data.scan_id).toBe("scan-mismatch-uuid-1");
+    expect(data.crop_mismatch).toBe(true);
+    expect(data.detected_crop).toBe("Tomato");
+    expect(data.crop).toBe("Eggplant");
+    expect(data.condition).toBe("Crop Mismatch");
+    expect(data.verification_status).toBe("crop_mismatch");
+    expect(data.is_ood).toBe(true);
+
+    expect(prisma.diagnosticScan.create).toHaveBeenCalledTimes(1);
+    const createArgs = vi.mocked(prisma.diagnosticScan.create).mock.calls[0][0];
+    expect(createArgs.data).toMatchObject({
+      userId: "user-mismatch-1",
+      cropContext: "Eggplant",
+      predictedCrop: "Eggplant",
+      predictedCondition: "Crop Mismatch",
+      isOod: true,
+      verificationStatus: "crop_mismatch",
+    });
+  });
 });

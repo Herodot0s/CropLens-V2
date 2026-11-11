@@ -337,7 +337,8 @@ class GeminiVisionVerifier:
 
             lines.extend([
                 "",
-                f"Client Crop Context constraint: {crop_context} (Restrict verification strictly to this crop taxonomy).",
+                f"Client Crop Context constraint: {crop_context} (Target crop selected by client).",
+                "Inspect leaf morphology carefully. If the leaf exhibits foliar morphology of another species (Tomato, Eggplant, Okra), report the actually visible species in verified_crop.",
             ])
             if canonical_conditions:
                 lines.extend([
@@ -725,6 +726,7 @@ class MockVisionVerifier:
         differential_rationale: Optional[str] = None,
         raise_exceptions: bool = False,
         is_ood: bool = False,
+        verified_crop: Optional[str] = None,
     ):
         self.mode = mode.lower()
         self.simulated_delay = float(simulated_delay)
@@ -734,6 +736,7 @@ class MockVisionVerifier:
         self.differential_rationale = differential_rationale
         self.raise_exceptions = raise_exceptions
         self.is_ood = is_ood
+        self.verified_crop = verified_crop
 
         # Call tracking for assertions
         self.call_count: int = 0
@@ -869,17 +872,18 @@ class MockVisionVerifier:
             "non_allowlisted_chemical_and_dose",
             "unlisted_chemical",
         ):
+            agreed_crop = self.verified_crop or top_crop
             rationale = (
                 self.differential_rationale
-                or f"Mock cloud verifier confirmed {top_crop} {top_cond} based on clear symptom alignment."
+                or f"Mock cloud verifier confirmed {agreed_crop} {top_cond} based on clear symptom alignment."
             )
             advisory = None
             if generate_advisory:
                 unlisted = self.mode in ("non_allowlisted_chemical_and_dose", "unlisted_chemical")
-                advisory = _generate_mock_specimen_advisory(top_crop, top_cond, unlisted_chemical_and_dose=unlisted)
+                advisory = _generate_mock_specimen_advisory(agreed_crop, top_cond, unlisted_chemical_and_dose=unlisted)
 
             return CloudVerificationResult(
-                verified_crop=top_crop,
+                verified_crop=agreed_crop,
                 verified_condition=top_cond,
                 confidence=self.confidence,
                 differential_rationale=rationale,
@@ -888,7 +892,7 @@ class MockVisionVerifier:
                 specimen_advisory=advisory,
                 verifier_dissent=None,
                 raw_response={
-                    "verified_crop": top_crop,
+                    "verified_crop": agreed_crop,
                     "verified_condition": top_cond,
                     "confidence": self.confidence,
                     "differential_rationale": rationale,
@@ -899,6 +903,8 @@ class MockVisionVerifier:
         elif self.mode in ("correction", "disagreement", "disagree", "dissent"):
             if self.correction_crop:
                 corr_crop = self.correction_crop
+            elif self.verified_crop:
+                corr_crop = self.verified_crop
             elif crop_context:
                 corr_crop = crop_context
             else:
