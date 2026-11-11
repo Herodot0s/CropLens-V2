@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-PARENT: 00 -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-LABELS: done -->
 <!-- DSH-IDEMPOTENCY-KEY: ticket-03-calibrated-cascade-and-full-crop-condition-menu -->
 <!-- DSH-CREATED: 2026-11-11T02:34:00.000Z -->
 # 03: Calibrated Confidence-Gated Cascade & Complete Canonical Crop Condition Menu for the Cloud Diagnostic Verifier
@@ -14,10 +14,16 @@ See ADR-0027 (amends ADR-0010, ADR-0013, ADR-0019) and the spec's "Calibrated Lo
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Default `logit_scale` is `20.0`; the server constructs the engine with the calibrated default.
-- [ ] A pytest with a mocked backbone/head shows a moderately uncertain cosine distribution now yields confidence `< 0.75` (or margin `< 0.15`) and invokes the verifier, whereas a clearly separated distribution stays `local_resolved`.
-- [ ] A pytest asserts the formatted verifier prompt for each crop contains every canonical condition name for that crop (6/8/10) plus the Top-3 priors.
-- [ ] A pytest shows the verifier selecting a condition ranked 4th or lower locally is accepted and mapped to its advisory.
-- [ ] Existing cascade, verifier and server contract tests are updated to the calibrated scale and remain green.
+- [x] Default `logit_scale` is `20.0`; the server constructs the engine with the calibrated default.
+- [x] A pytest with a mocked backbone/head shows a moderately uncertain cosine distribution now yields confidence `< 0.75` (or margin `< 0.15`) and invokes the verifier, whereas a clearly separated distribution stays `local_resolved`.
+- [x] A pytest asserts the formatted verifier prompt for each crop contains every canonical condition name for that crop (6/8/10) plus the Top-3 priors.
+- [x] A pytest shows the verifier selecting a condition ranked 4th or lower locally is accepted and mapped to its advisory.
+- [x] Existing cascade, verifier and server contract tests are updated to the calibrated scale and remain green.
+
+## Comments
+- **Merged by:** @merger
+- **Merge Commit:** b5d82f4788d50513bc749203a93dbc5e4fed4a92
+- **Verification:** Verified pytest `tests/test_calibrated_cascade_and_crop_menu.py`, `tests/test_diagnostic_engine.py`, and `tests/test_corpus.py` (39 passed).
+
