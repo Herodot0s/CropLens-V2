@@ -16,7 +16,7 @@ import {
   ShieldCheck,
   Sprout,
   BookOpen,
-  WifiOff,
+  Layers,
 } from "lucide-react";
 import {
   HeroIntakeConsole,
@@ -35,7 +35,7 @@ const GUARANTEE_CARDS = [
   { icon: Leaf, subKey: "home.telemetry.backboneTitle", titleKey: "home.guarantees.conditionsTitle", descKey: "home.guarantees.conditionsDesc" },
   { icon: ShieldCheck, subKey: "home.telemetry.lossTitle", titleKey: "home.guarantees.freeTitle", descKey: "home.guarantees.freeDesc" },
   { icon: Sprout, subKey: "home.telemetry.cropsTitle", titleKey: "home.guarantees.organicTitle", descKey: "home.guarantees.organicDesc" },
-  { icon: WifiOff, subKey: "home.telemetry.controlsTitle", titleKey: "home.guarantees.offlineTitle", descKey: "home.guarantees.offlineDesc" },
+  { icon: Layers, subKey: "home.telemetry.controlsTitle", titleKey: "home.guarantees.offlineTitle", descKey: "home.guarantees.offlineDesc" },
 ] as const;
 
 const RESEARCH_CARDS = [
