@@ -84,6 +84,7 @@ class UnifiedAssessmentSchema(BaseModel):
     verified_condition: str
     confidence: float
     differential_rationale: str
+    is_ood: bool = False
     specimen_advisory: Optional[SpecimenAdvisorySchema] = None
 
 
@@ -102,6 +103,7 @@ class CloudVerificationResult:
         fallback_to_standard: Whether execution fell back to Standard Advisory.
         specimen_advisory: Leaf-specific bilingual specimen advisory payload if generated.
         verifier_dissent: Gemini dissent record when override is disallowed.
+        is_ood: Whether the cloud verifier determined the image to be Out-of-Distribution.
     """
     verified_crop: str
     verified_condition: str
@@ -112,6 +114,7 @@ class CloudVerificationResult:
     fallback_to_standard: bool = False
     specimen_advisory: Optional[Dict[str, Any]] = None
     verifier_dissent: Optional[Dict[str, Any]] = None
+    is_ood: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         """Serializes verification result to a standard dictionary."""
@@ -125,6 +128,7 @@ class CloudVerificationResult:
             "fallback_to_standard": self.fallback_to_standard,
             "specimen_advisory": self.specimen_advisory,
             "verifier_dissent": self.verifier_dissent,
+            "is_ood": self.is_ood,
         }
 
     def __getitem__(self, item: str) -> Any:
@@ -388,6 +392,13 @@ class GeminiVisionVerifier:
                 "4. If you strongly disagree with Rank 1 based on clear visual morphological evidence, state your suggested crop/condition and differential rationale, but your specimen advisory must be grounded.",
             ])
 
+        lines.extend([
+            "",
+            "Out-of-Distribution & Non-Leaf Detection (ADR-0027):",
+            "- Set is_ood = true (and specimen_advisory = null) whenever the image does not depict recognizable vegetative leaf tissue of Tomato, Eggplant, or Okra (e.g., non-leaf object, soil bed, pots, plastic mulch, fruit/stem alone, weed, hands, or unsupported crop). In such cases, set verified_crop = 'Out of Distribution' and verified_condition = 'Unrecognized / Non-Leaf Image'.",
+            "- Set is_ood = false whenever genuine vegetative leaf tissue of Tomato, Eggplant, or Okra is present, even when photographed against cluttered farm backgrounds or soil.",
+        ])
+
         if generate_advisory:
             lines.extend([
                 "",
@@ -408,7 +419,7 @@ class GeminiVisionVerifier:
         lines.extend([
             "",
             "Output Requirement:",
-            "Respond strictly with valid JSON adhering to UnifiedAssessmentSchema with fields 'verified_crop', 'verified_condition', 'confidence', 'differential_rationale', and 'specimen_advisory'.",
+            "Respond strictly with valid JSON adhering to UnifiedAssessmentSchema with fields 'verified_crop', 'verified_condition', 'confidence', 'differential_rationale', 'is_ood', and 'specimen_advisory'.",
         ])
 
         return "\n".join(lines)
@@ -590,6 +601,8 @@ class GeminiVisionVerifier:
                 conf = round(conf / 100.0, 4)
             conf = max(0.0, min(1.0, conf))
 
+            is_ood = bool(getattr(assessment, "is_ood", False))
+
             return CloudVerificationResult(
                 verified_crop=final_crop,
                 verified_condition=final_cond,
@@ -599,6 +612,7 @@ class GeminiVisionVerifier:
                 fallback_to_standard=False,
                 specimen_advisory=specimen_adv_dict,
                 verifier_dissent=dissent,
+                is_ood=is_ood,
                 raw_response=assessment.model_dump(),
             )
 
@@ -710,6 +724,7 @@ class MockVisionVerifier:
         confidence: float = 0.95,
         differential_rationale: Optional[str] = None,
         raise_exceptions: bool = False,
+        is_ood: bool = False,
     ):
         self.mode = mode.lower()
         self.simulated_delay = float(simulated_delay)
@@ -718,6 +733,7 @@ class MockVisionVerifier:
         self.confidence = float(confidence)
         self.differential_rationale = differential_rationale
         self.raise_exceptions = raise_exceptions
+        self.is_ood = is_ood
 
         # Call tracking for assertions
         self.call_count: int = 0
@@ -772,6 +788,31 @@ class MockVisionVerifier:
         top_crop = top_cand.get("crop", crop_context or "Tomato")
         top_cond = top_cand.get("condition", "Unknown")
         top_conf = float(top_cand.get("confidence", 0.0))
+
+        if self.mode in ("ood", "out_of_distribution") or self.is_ood:
+            rationale = (
+                self.differential_rationale
+                or "Mock cloud verifier identified image as out-of-distribution (non-leaf / unsupported object)."
+            )
+            return CloudVerificationResult(
+                verified_crop="Out of Distribution",
+                verified_condition="Unrecognized / Non-Leaf Image",
+                confidence=self.confidence,
+                differential_rationale=rationale,
+                verification_status="cloud_verified",
+                fallback_to_standard=False,
+                specimen_advisory=None,
+                verifier_dissent=None,
+                is_ood=True,
+                raw_response={
+                    "verified_crop": "Out of Distribution",
+                    "verified_condition": "Unrecognized / Non-Leaf Image",
+                    "confidence": self.confidence,
+                    "differential_rationale": rationale,
+                    "is_ood": True,
+                    "specimen_advisory": None,
+                },
+            )
 
         if self.mode == "timeout":
             if self.raise_exceptions:

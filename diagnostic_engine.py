@@ -31,6 +31,7 @@ class FoliarDiagnosticEngine:
         artifact_path: str = "croplens_dinov3_vitb16_512.pt",
         advisories_path: str = "advisories.json",
         ood_threshold: float = 0.50,
+        hard_ood_threshold: float = 0.25,
         logit_scale: float = 20.0,
         device: str = "cpu",
         verifier: Optional[CloudVisionVerifier] = None,
@@ -39,8 +40,9 @@ class FoliarDiagnosticEngine:
     ):
         self.artifact_path = Path(artifact_path)
         self.advisories_path = Path(advisories_path)
-        self.ood_threshold = ood_threshold
-        self.logit_scale = logit_scale
+        self.ood_threshold = float(ood_threshold)
+        self.hard_ood_threshold = min(float(hard_ood_threshold), self.ood_threshold)
+        self.logit_scale = float(logit_scale)
         self.device = torch.device(device)
         self.verifier = verifier
 
@@ -256,8 +258,34 @@ class FoliarDiagnosticEngine:
         avg_cosine = cosines.mean(dim=0)  # shape (24,)
         peak_cosine = float(avg_cosine.max().item())
 
-        # 4. Out-of-Distribution Guardrail (ADR-0010)
-        if peak_cosine < self.ood_threshold:
+        effective_verifier = verifier if verifier is not None else self.verifier
+
+        # 4. Out-of-Distribution Guardrail (ADR-0010, ADR-0027)
+        # Tier 1: Hard OOD Floor (< 0.25) -> Immediate local rejection, verifier NEVER called
+        if peak_cosine < self.hard_ood_threshold:
+            return {
+                "crop": self.ood_advisory["crop"],
+                "condition": self.ood_advisory["condition"],
+                "vernacular_name": self.ood_advisory["vernacular_name"],
+                "confidence": round(max(0.0, peak_cosine), 4),
+                "is_ood": True,
+                "remediation": self.ood_advisory["remediation"],
+                "verifier_used": False,
+                "verification_status": "local_resolved",
+                "diagnostic_rationale": None,
+                "top_diagnoses": [],
+                "advisory_source": "none",
+                "standard_advisory": None,
+                "specimen_advisory": None,
+                "verifier_dissent": None,
+                "validator_removed_count": 0,
+            }
+
+        # Check if candidate falls in borderline OOD band [hard_ood_threshold, ood_threshold)
+        is_borderline_ood = peak_cosine < self.ood_threshold
+
+        # Borderline candidate with no verifier configured -> immediate OOD rejection
+        if is_borderline_ood and effective_verifier is None:
             return {
                 "crop": self.ood_advisory["crop"],
                 "condition": self.ood_advisory["condition"],
@@ -336,8 +364,8 @@ class FoliarDiagnosticEngine:
         effective_threshold = self.cascade_threshold if cascade_threshold is None else float(cascade_threshold)
         effective_margin_threshold = self.margin_threshold if margin_threshold is None else float(margin_threshold)
 
-        # Escalation condition (borderline)
-        is_borderline = (confidence < effective_threshold) or (top2_margin < effective_margin_threshold)
+        # Escalation condition (borderline OOD or cascade uncertainty)
+        is_borderline = is_borderline_ood or (confidence < effective_threshold) or (top2_margin < effective_margin_threshold)
 
         # 6. Confidence-Gated Cascade Decision (ADR-0019, ADR-0026)
         # Confident resolution: verifier is bypassed
@@ -413,8 +441,29 @@ class FoliarDiagnosticEngine:
 
             verification_status = getattr(res, "verification_status", "cloud_verified")
             fallback_to_standard = getattr(res, "fallback_to_standard", False)
+            verifier_is_ood = bool(getattr(res, "is_ood", False))
 
             if verification_status == "cloud_verified" and not fallback_to_standard:
+                if verifier_is_ood:
+                    rationale = getattr(res, "differential_rationale", None)
+                    return {
+                        "crop": "Out of Distribution",
+                        "condition": "Unrecognized / Non-Leaf Image",
+                        "vernacular_name": self.ood_advisory.get("vernacular_name", "Hindi Makilalang Dahon o Bagay"),
+                        "confidence": float(getattr(res, "confidence", round(max(0.0, peak_cosine), 4))),
+                        "is_ood": True,
+                        "remediation": self.ood_advisory["remediation"],
+                        "verifier_used": True,
+                        "verification_status": "cloud_verified",
+                        "diagnostic_rationale": rationale,
+                        "top_diagnoses": [],
+                        "advisory_source": "none",
+                        "standard_advisory": None,
+                        "specimen_advisory": None,
+                        "verifier_dissent": None,
+                        "validator_removed_count": 0,
+                    }
+
                 verified_crop = getattr(res, "verified_crop", local_crop)
                 verified_condition = getattr(res, "verified_condition", local_condition)
                 verified_confidence = float(getattr(res, "confidence", confidence))
@@ -501,6 +550,24 @@ class FoliarDiagnosticEngine:
             else:
                 # Verifier returned fallback (timeout, error, schema_invalid)
                 rationale = getattr(res, "differential_rationale", None)
+                if is_borderline_ood:
+                    return {
+                        "crop": self.ood_advisory["crop"],
+                        "condition": self.ood_advisory["condition"],
+                        "vernacular_name": self.ood_advisory["vernacular_name"],
+                        "confidence": round(max(0.0, peak_cosine), 4),
+                        "is_ood": True,
+                        "remediation": self.ood_advisory["remediation"],
+                        "verifier_used": False,
+                        "verification_status": verification_status,
+                        "diagnostic_rationale": rationale,
+                        "top_diagnoses": [],
+                        "advisory_source": "none",
+                        "standard_advisory": None,
+                        "specimen_advisory": None,
+                        "verifier_dissent": None,
+                        "validator_removed_count": 0,
+                    }
                 return {
                     "crop": local_crop,
                     "condition": local_condition,
@@ -519,6 +586,24 @@ class FoliarDiagnosticEngine:
                     "validator_removed_count": 0,
                 }
         except Exception as exc:
+            if is_borderline_ood:
+                return {
+                    "crop": self.ood_advisory["crop"],
+                    "condition": self.ood_advisory["condition"],
+                    "vernacular_name": self.ood_advisory["vernacular_name"],
+                    "confidence": round(max(0.0, peak_cosine), 4),
+                    "is_ood": True,
+                    "remediation": self.ood_advisory["remediation"],
+                    "verifier_used": False,
+                    "verification_status": "local_timeout_fallback",
+                    "diagnostic_rationale": f"Fail-open fallback: {exc}",
+                    "top_diagnoses": [],
+                    "advisory_source": "none",
+                    "standard_advisory": None,
+                    "specimen_advisory": None,
+                    "verifier_dissent": None,
+                    "validator_removed_count": 0,
+                }
             # Verifier raised exception; fail open to local prediction
             return {
                 "crop": local_crop,
