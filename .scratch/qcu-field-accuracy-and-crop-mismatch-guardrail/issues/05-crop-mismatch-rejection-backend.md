@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-PARENT: 00 -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-LABELS: done -->
 <!-- DSH-IDEMPOTENCY-KEY: ticket-05-crop-mismatch-rejection-backend -->
 <!-- DSH-CREATED: 2026-11-11T02:34:00.000Z -->
 # 05: Taxonomic Crop Mismatch Rejection (Diagnostic Engine → FastAPI → BFF → Telemetry)
@@ -18,11 +18,17 @@ See Crop Mismatch Rejection and Hierarchical Crop Gating in `GLOSSARY.md`; ADR-0
 
 **Blocked by:** 03: Calibrated Confidence-Gated Cascade & Complete Canonical Crop Condition Menu; 04: Verifier-Assisted Borderline Out-of-Distribution Rescue & Verifier `is_ood` Rejection
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A pytest: `crop_context = "Eggplant"`, verifier returns `verified_crop = "Tomato"` (`is_ood = false`) → `is_ood = true`, `crop_mismatch = true`, `detected_crop = "Tomato"`, `verification_status = "crop_mismatch"`.
-- [ ] A pytest: `crop_context = "Tomato"`, verifier confirms Tomato → normal Tomato diagnosis with `crop_mismatch = false`, `is_ood = false`.
-- [ ] A pytest: no verifier and a severe local conflict → Crop Mismatch Rejection with the locally predicted `detected_crop`; a mild conflict without verifier → in-crop diagnosis.
-- [ ] A pytest: omitted / `"auto"` `crop_context` still returns unmasked 24-class inference.
-- [ ] A server contract test asserts `DiagnosticResponse` serializes `crop_mismatch` and `detected_crop`.
-- [ ] The BFF scan route forwards both fields and stores `verification_status = "crop_mismatch"`; `npm run build` passes.
+- [x] A pytest: `crop_context = "Eggplant"`, verifier returns `verified_crop = "Tomato"` (`is_ood = false`) → `is_ood = true`, `crop_mismatch = true`, `detected_crop = "Tomato"`, `verification_status = "crop_mismatch"`.
+- [x] A pytest: `crop_context = "Tomato"`, verifier confirms Tomato → normal Tomato diagnosis with `crop_mismatch = false`, `is_ood = false`.
+- [x] A pytest: no verifier and a severe local conflict → Crop Mismatch Rejection with the locally predicted `detected_crop`; a mild conflict without verifier → in-crop diagnosis.
+- [x] A pytest: omitted / `"auto"` `crop_context` still returns unmasked 24-class inference.
+- [x] A server contract test asserts `DiagnosticResponse` serializes `crop_mismatch` and `detected_crop`.
+- [x] The BFF scan route forwards both fields and stores `verification_status = "crop_mismatch"`; `npm run build` passes.
+
+## Comments
+- **Merged by:** @merger
+- **Merge Commit:** 4aa93464e272a6b448f31642a1b850d715a0016c
+- **Verification:** Verified pytest `tests/test_crop_mismatch_rejection.py` (7 passed), vitest (8 test files, 59 passed), and `node web/scripts/verify-i18n.js` passed.
+
