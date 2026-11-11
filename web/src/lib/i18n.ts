@@ -526,8 +526,8 @@ export const en = {
   "home.guarantees.freeDesc": "An open public service maintained by Quezon City University for barangay growers and cooperative urban farms.",
   "home.guarantees.organicTitle": "DA-BAR Organic Treatments",
   "home.guarantees.organicDesc": "Philippine Bureau of Agricultural Research approved cultural sanitation and bio-rational remedies.",
-  "home.guarantees.offlineTitle": "Zero Data Consumption in Offline Mode",
-  "home.guarantees.offlineDesc": "Diagnose crops directly on your phone in the garden bed without consuming mobile data.",
+  "home.guarantees.offlineTitle": "Dual-Stage AI Verification",
+  "home.guarantees.offlineDesc": "Fine-tuned DINOv3 metric classification paired with multimodal Cloud Diagnostic Verifier inspection.",
 
   // Legacy Telemetry Mappings (Maintained with grounded farmer copy for backwards-compatibility)
   "home.telemetry.badge": "Community Impact ⁝ Field Guarantees",
@@ -537,8 +537,8 @@ export const en = {
   "home.telemetry.lossVal": "100% Free for QC Gardeners",
   "home.telemetry.cropsTitle": "Treatment Guidance",
   "home.telemetry.cropsVal": "DA-BAR Organic Treatments",
-  "home.telemetry.controlsTitle": "Connectivity Freedom",
-  "home.telemetry.controlsVal": "Zero Data Consumption in Offline Mode",
+  "home.telemetry.controlsTitle": "Dual-Stage Verification",
+  "home.telemetry.controlsVal": "Dual-Stage AI Verification",
 
   // Collapsible Research & Methodology Drawer (For evaluators, researchers, and agronomists)
   "home.research.badge": "Academic & Agronomic Research Notes",
