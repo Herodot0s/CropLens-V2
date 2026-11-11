@@ -36,6 +36,8 @@ export interface DiagnosisResultData extends AdvisoryRecord {
   vernacular_name: string;
   confidence: number;
   is_ood: boolean;
+  crop_mismatch?: boolean;
+  detected_crop?: string | null;
   remediation: RemediationTier;
   top_diagnoses?: DiagnosticCandidate[];
   topDiagnoses?: DiagnosticCandidate[];
