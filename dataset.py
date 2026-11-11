@@ -9,7 +9,7 @@ import csv
 import random
 from pathlib import Path
 from typing import List, Dict, Tuple, Optional, Callable
-from PIL import Image, ImageEnhance
+from PIL import Image, ImageEnhance, ImageFilter
 import torch
 from torch.utils.data import Dataset, DataLoader, WeightedRandomSampler
 import torchvision.transforms.functional as TF
@@ -17,10 +17,11 @@ import torchvision.transforms.functional as TF
 
 class FoliarSafeAugmentation:
     """
-    Foliar-Safe Color-Preserving Augmentations (ADR-0008).
+    Foliar-Safe Color-Preserving Augmentations (ADR-0008, ADR-0027).
     Strict zero hue shift (Delta Hue = 0.0), dihedral D4 rotations/reflections,
-    mild brightness/contrast scaling (0.85 - 1.15), and botanical pathology Cutout/GridMask
-    (16x16 to 32x32 patches, normalized tensor value 0.0, zero chromatic distortion).
+    mild brightness/contrast scaling (0.85 - 1.15), random scale-crop framing (65% - 100%),
+    mild optical defocus blur (Gaussian radius 0.5 - 1.2, probability 0.25),
+    and botanical pathology Cutout/GridMask (16x16 to 32x32 patches, normalized tensor value 0.0, zero chromatic distortion).
     """
     def __init__(
         self,
@@ -30,6 +31,11 @@ class FoliarSafeAugmentation:
         min_patch_size: int = 16,
         max_patch_size: int = 32,
         num_cutout_patches: Tuple[int, int] = (1, 3),
+        min_scale: float = 0.65,
+        max_scale: float = 1.0,
+        blur_prob: float = 0.25,
+        min_blur_radius: float = 0.5,
+        max_blur_radius: float = 1.2,
     ):
         self.is_train = is_train
         self.img_size = img_size
@@ -37,8 +43,56 @@ class FoliarSafeAugmentation:
         self.min_patch_size = min_patch_size
         self.max_patch_size = max_patch_size
         self.num_cutout_patches = num_cutout_patches
+        self.min_scale = min_scale
+        self.max_scale = max_scale
+        self.blur_prob = blur_prob
+        self.min_blur_radius = min_blur_radius
+        self.max_blur_radius = max_blur_radius
+        self.last_scale = 1.0
+        self.last_blur_radius: Optional[float] = None
         self.mean = [0.485, 0.456, 0.406]
         self.std = [0.229, 0.224, 0.225]
+
+    def apply_scale_crop(
+        self,
+        img: Image.Image,
+        scale: Optional[float] = None,
+    ) -> Image.Image:
+        """
+        Random scale-crop framing (65%–100% of image dimensions) before resizing to 512x512.
+        Learns scale and framing invariance while preserving aspect ratio.
+        """
+        if not self.is_train:
+            return img
+
+        w, h = img.size
+        if scale is None:
+            scale = random.uniform(self.min_scale, self.max_scale)
+
+        if scale >= 1.0:
+            return img
+
+        crop_w = max(1, min(int(round(w * scale)), w))
+        crop_h = max(1, min(int(round(h * scale)), h))
+        max_x = w - crop_w
+        max_y = h - crop_h
+        left = random.randint(0, max_x) if max_x > 0 else 0
+        top = random.randint(0, max_y) if max_y > 0 else 0
+
+        return img.crop((left, top, left + crop_w, top + crop_h))
+
+    def apply_defocus_blur(
+        self,
+        img: Image.Image,
+        radius: Optional[float] = None,
+    ) -> Image.Image:
+        """
+        Mild optical defocus blur (Gaussian, radius 0.5–1.2, probability 0.25).
+        Simulates hand-held mobile phone shake and focal plane variance (ADR-0027).
+        """
+        if radius is None:
+            radius = random.uniform(self.min_blur_radius, self.max_blur_radius)
+        return img.filter(ImageFilter.GaussianBlur(radius=radius))
 
     def apply_botanical_cutout(
         self,
@@ -123,11 +177,20 @@ class FoliarSafeAugmentation:
         return tensor
 
     def __call__(self, img: Image.Image) -> torch.Tensor:
-        # 1. Resize to target resolution (512x512)
+        if self.is_train:
+            # 1. Random scale-crop framing (65%–100% of image dimensions) before resizing to 512x512
+            scale = random.uniform(self.min_scale, self.max_scale)
+            img = self.apply_scale_crop(img, scale=scale)
+            self.last_scale = scale
+        else:
+            self.last_scale = 1.0
+            self.last_blur_radius = None
+
+        # 2. Resize to target resolution (512x512)
         img = img.resize((self.img_size, self.img_size), Image.Resampling.BILINEAR)
 
         if self.is_train:
-            # 2. Dihedral D4 symmetries (ADR-0008)
+            # 3. Dihedral D4 symmetries (ADR-0008)
             # Random horizontal flip
             if random.random() > 0.5:
                 img = img.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
@@ -139,7 +202,7 @@ class FoliarSafeAugmentation:
             if rot_choice != 0:
                 img = img.rotate(rot_choice)
 
-            # 3. Mild brightness and contrast scaling (+- 0.15), zero hue shift!
+            # 4. Mild brightness and contrast scaling (+- 0.15), zero hue shift!
             if random.random() > 0.5:
                 b_factor = random.uniform(0.85, 1.15)
                 img = ImageEnhance.Brightness(img).enhance(b_factor)
@@ -147,11 +210,19 @@ class FoliarSafeAugmentation:
                 c_factor = random.uniform(0.85, 1.15)
                 img = ImageEnhance.Contrast(img).enhance(c_factor)
 
-        # 4. Convert to tensor and normalize
+            # 5. Mild optical defocus blur (Gaussian radius 0.5 - 1.2, probability 0.25)
+            if self.blur_prob > 0.0 and random.random() < self.blur_prob:
+                radius = random.uniform(self.min_blur_radius, self.max_blur_radius)
+                img = self.apply_defocus_blur(img, radius=radius)
+                self.last_blur_radius = radius
+            else:
+                self.last_blur_radius = None
+
+        # 6. Convert to tensor and normalize
         tensor = TF.to_tensor(img)
         tensor = TF.normalize(tensor, mean=self.mean, std=self.std)
 
-        # 5. Botanical pathology Cutout/GridMask for training (16x16 to 32x32 patches)
+        # 7. Botanical pathology Cutout/GridMask for training (16x16 to 32x32 patches)
         if self.is_train and (self.cutout_prob > 0.0 and random.random() < self.cutout_prob):
             tensor = self.apply_botanical_cutout(tensor)
 
@@ -242,11 +313,13 @@ def get_data_loaders(
     manifest_path: str = "manifest.csv",
     batch_size: int = 8,
     num_workers: int = 0,
-    max_train_samples: Optional[int] = None,
+    max_train_samples: Optional[int] = 1500,
+    max_val_samples: Optional[int] = None,
+    max_test_samples: Optional[int] = None,
 ) -> Tuple[DataLoader, DataLoader, DataLoader, List[int]]:
     train_dataset = FoliarLeafDataset(manifest_path, split="train", max_samples_per_class=max_train_samples)
-    val_dataset = FoliarLeafDataset(manifest_path, split="val", max_samples_per_class=100)
-    test_dataset = FoliarLeafDataset(manifest_path, split="test", max_samples_per_class=100)
+    val_dataset = FoliarLeafDataset(manifest_path, split="val", max_samples_per_class=max_val_samples)
+    test_dataset = FoliarLeafDataset(manifest_path, split="test", max_samples_per_class=max_test_samples)
 
     train_sampler = build_sqrt_sampler(train_dataset)
 
