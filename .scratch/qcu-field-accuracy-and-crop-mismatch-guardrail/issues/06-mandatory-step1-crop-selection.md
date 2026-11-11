@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-PARENT: 00 -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-LABELS: done -->
 <!-- DSH-IDEMPOTENCY-KEY: ticket-06-mandatory-step1-crop-selection -->
 <!-- DSH-CREATED: 2026-11-11T02:34:00.000Z -->
 # 06: Mandatory Step 1 Crop Selection (Remove Auto-Detect)
@@ -17,10 +17,16 @@ See Hierarchical Crop Gating in `GLOSSARY.md`; ADR-0027.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] The crop selector renders exactly `tomato`, `eggplant`, `okra` — no `"auto"` option anywhere on the scan workstation.
-- [ ] `/scan` without query/demo/session state initializes with no crop selected, shows the select-a-crop prompt, and capture/upload triggers are disabled.
-- [ ] `/scan?crop=okra` and demo specimen links pre-select the specimen's crop and allow immediate analysis.
-- [ ] Scan submissions always include an explicit crop context.
-- [ ] A web UI contract test covers the above; `node web/scripts/verify-i18n.js` and `npm run build` pass with zero errors.
+- [x] The crop selector renders exactly `tomato`, `eggplant`, `okra` — no `"auto"` option anywhere on the scan workstation.
+- [x] `/scan` without query/demo/session state initializes with no crop selected, shows the select-a-crop prompt, and capture/upload triggers are disabled.
+- [x] `/scan?crop=okra` and demo specimen links pre-select the specimen's crop and allow immediate analysis.
+- [x] Scan submissions always include an explicit crop context.
+- [x] A web UI contract test covers the above; `node web/scripts/verify-i18n.js` and `npm run build` pass with zero errors.
+
+## Comments
+- **Merged by:** @merger
+- **Merge Commit:** 2c201fe1af6abfd57ce0d3888c844ae5a511acfb
+- **Verification:** Verified 8 web test suites (58 tests passed) including `mandatory-crop-selection.test.tsx` and confirmed `node web/scripts/verify-i18n.js` passes with 0 errors.
+
