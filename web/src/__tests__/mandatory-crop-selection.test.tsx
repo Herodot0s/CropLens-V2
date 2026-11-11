@@ -177,9 +177,9 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
     });
 
     it("always appends explicit target crop context to scan submission FormData", () => {
-      // Must unconditionally append crop context or require selectedCrop
+      // Must unconditionally append crop context or require selectedCrop / effectiveCrop
       expect(scanPageSrc).not.toContain('if (selectedCrop !== "auto") formData.append("crop"');
-      expect(scanPageSrc).toMatch(/formData\.append\(["']crop["'],\s*selectedCrop\)/);
+      expect(scanPageSrc).toMatch(/formData\.append\(["']crop["'],\s*(?:effectiveCrop|selectedCrop)\)/);
     });
 
     it("supports query parameter pre-selection (?crop=okra, tomato, eggplant)", () => {

@@ -201,7 +201,6 @@ export default function ScanPage() {
       const formData = new FormData();
       formData.append("file", compressedBlob, "leaf-capture.jpg");
       // Mandatory target crop context; supports one-tap switch override
-      // formData.append("crop", selectedCrop);
       formData.append("crop", effectiveCrop);
       const { data: { session } } = await supabase.auth.getSession();
       const headers: Record<string, string> = session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
