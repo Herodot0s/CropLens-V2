@@ -18,11 +18,13 @@ export type { SymptomMatrixSectionProps } from "./SymptomMatrixSection";
 export {
   OodWarningDialog,
   OodAlertCard,
+  CropMismatchAlertCard,
   OodRecaptureChecklist,
 } from "./OodWarningDialog";
 export type {
   OodWarningDialogProps,
   OodAlertCardProps,
+  CropMismatchAlertCardProps,
   OodRecaptureChecklistProps,
 } from "./OodWarningDialog";
 

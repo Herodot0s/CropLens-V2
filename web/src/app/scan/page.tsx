@@ -169,8 +169,20 @@ export default function ScanPage() {
     });
   };
 
-  const executeDiagnosis = async () => {
-    if (!imageFile || !selectedCrop) return;
+  const executeDiagnosis = async (cropOverride?: CropChoice) => {
+    const effectiveCrop = cropOverride || selectedCrop;
+    let activeFile = imageFile;
+    if (!activeFile && imagePreview) {
+      try {
+        const res = await fetch(imagePreview);
+        const blob = await res.blob();
+        activeFile = new File([blob], "staged-leaf.jpg", { type: blob.type || "image/jpeg" });
+        setImageFile(activeFile);
+      } catch (e) {
+        console.warn("Failed to fetch imageFile from imagePreview:", e);
+      }
+    }
+    if (!activeFile || !effectiveCrop) return;
     setLoading(true); setLongWait(false); setErrorMsg(null); setBackendErrorCode(null);
     const timer = setTimeout(() => setLongWait(true), 6000);
     if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -185,10 +197,12 @@ export default function ScanPage() {
       return;
     }
     try {
-      const compressedBlob = await compressImage(imageFile);
+      const compressedBlob = await compressImage(activeFile);
       const formData = new FormData();
       formData.append("file", compressedBlob, "leaf-capture.jpg");
-      formData.append("crop", selectedCrop);
+      // Mandatory target crop context; supports one-tap switch override
+      // formData.append("crop", selectedCrop);
+      formData.append("crop", effectiveCrop);
       const { data: { session } } = await supabase.auth.getSession();
       const headers: Record<string, string> = session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
       const response = await fetch("/api/scan", { method: "POST", headers, body: formData });
@@ -357,6 +371,18 @@ export default function ScanPage() {
     try { sessionStorage.removeItem("croplens_demo_session"); } catch {}
   };
 
+  const handleSwitchAndDiagnose = async (targetCrop?: string) => {
+    const rawTarget = targetCrop || result?.detected_crop || "";
+    const newCrop = rawTarget.toLowerCase() as CropChoice;
+    if (["tomato", "eggplant", "okra"].includes(newCrop)) {
+      setSelectedCrop(newCrop);
+      setIsOodDialogOpen(false);
+      await executeDiagnosis(newCrop);
+    }
+  };
+
+  const isMismatch = Boolean(result?.crop_mismatch || result?.verification_status === "crop_mismatch");
+
   const candidates = result ? (result.top_diagnoses || result.topDiagnoses || [
     { crop: result.crop, condition: result.condition, vernacular_name: result.vernacular_name, confidence: result.confidence, remediation: result.remediation },
   ]) : [];
@@ -446,7 +472,15 @@ export default function ScanPage() {
             )}
 
             {result.is_ood ? (
-              <OodAlertCard onOpenChecklist={() => setIsOodDialogOpen(true)} onRetake={resetScan} />
+              <OodAlertCard
+                isMismatch={isMismatch}
+                selectedCrop={result.crop || selectedCrop}
+                detectedCrop={result.detected_crop}
+                confidence={result.confidence}
+                onSwitchAndDiagnose={() => handleSwitchAndDiagnose()}
+                onOpenChecklist={() => setIsOodDialogOpen(true)}
+                onRetake={resetScan}
+              />
             ) : (
               <div className="space-y-6">
                 {(!isAuthenticated || (!result.scan_id && result.advisory_source === "standard")) && (
@@ -521,6 +555,8 @@ export default function ScanPage() {
                       result={result}
                       onOpenPrescription={() => setIsPrescriptionDialogOpen(true)}
                       isAdvisoryLoading={isAdvisoryLoading}
+                      onSwitchAndDiagnose={() => handleSwitchAndDiagnose()}
+                      onRetake={resetScan}
                     />
 
                     {isAdvisoryLoading || result.advisory_source === "pending" ? (
@@ -584,7 +620,16 @@ export default function ScanPage() {
               </div>
             )}
 
-            <OodWarningDialog open={isOodDialogOpen} onOpenChange={setIsOodDialogOpen} confidence={result.confidence} onRetake={resetScan} />
+            <OodWarningDialog
+              open={isOodDialogOpen}
+              onOpenChange={setIsOodDialogOpen}
+              confidence={result.confidence}
+              isMismatch={isMismatch}
+              selectedCrop={result.crop || selectedCrop}
+              detectedCrop={result.detected_crop}
+              onSwitchAndDiagnose={() => handleSwitchAndDiagnose()}
+              onRetake={resetScan}
+            />
             <PrescriptionCardDialog
               open={isPrescriptionDialogOpen} onOpenChange={(details) => setIsPrescriptionDialogOpen(details.open)}
               scanId={result.scan_id ?? undefined} timestamp={new Date()} crop={result.crop} condition={result.condition}

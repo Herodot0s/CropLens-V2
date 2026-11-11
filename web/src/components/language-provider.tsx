@@ -56,10 +56,19 @@ const LEGACY_STORAGE_KEY = "croplens_lang";
 
 export const LanguageContext = createContext<LanguageContextValue | null>(null);
 
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
+export function LanguageProvider({
+  children,
+  initialLanguage = "en",
+}: {
+  children: React.ReactNode;
+  initialLanguage?: Language;
+}) {
   // Hydration-safe initial state: always start with 'en' to match server-rendered markup
   const [diagnosticLanguage, setDiagnosticLanguageState] = useState<Language>("en");
   const [isHydrated, setIsHydrated] = useState(false);
+
+  // Allow explicit initialLanguage override for SSR test rendering
+  const activeDiagnosticLang = initialLanguage !== "en" ? initialLanguage : diagnosticLanguage;
 
   // Sync with localStorage on client mount without causing hydration mismatch
   useEffect(() => {
@@ -111,24 +120,24 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
   const tDiagnostic = useCallback(
     (key: TranslationKey | string, fallback?: string): string => {
-      return translate(key, diagnosticLanguage, fallback);
+      return translate(key, activeDiagnosticLang, fallback);
     },
-    [diagnosticLanguage]
+    [activeDiagnosticLang]
   );
 
   const value = useMemo<LanguageContextValue>(
     () => ({
       appLanguage: "en",
-      diagnosticLanguage,
+      diagnosticLanguage: activeDiagnosticLang,
       setDiagnosticLanguage,
       toggleDiagnosticLanguage,
       t,
       tDiagnostic,
-      language: diagnosticLanguage,
+      language: activeDiagnosticLang,
       setLanguage: setDiagnosticLanguage,
       toggleLanguage: toggleDiagnosticLanguage,
     }),
-    [diagnosticLanguage, setDiagnosticLanguage, toggleDiagnosticLanguage, t, tDiagnostic]
+    [activeDiagnosticLang, setDiagnosticLanguage, toggleDiagnosticLanguage, t, tDiagnostic]
   );
 
   return (

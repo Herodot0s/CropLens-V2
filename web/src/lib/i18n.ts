@@ -258,6 +258,14 @@ export const en = {
   "ood.checkDistance": "Optimal camera distance (15–30 cm) with sharp lesion focus",
   "ood.closeDialog": "Dismiss & Review",
 
+  // Crop Mismatch Alert copy
+  "mismatch.title": "Crop Mismatch Detected",
+  "mismatch.subtitle": "The photographed leaf does not match the target crop selected in Step 1.",
+  "mismatch.explanationTemplate": "You selected {selectedCrop\u007D, but this leaf appears to be {detectedCrop\u007D.",
+  "mismatch.switchButtonTemplate": "Switch to {detectedCrop\u007D & Diagnose",
+  "mismatch.retake": "Retake Photo",
+  "mismatch.advice": "To prevent misdiagnosis, switch to the detected crop or retake a photo of the intended plant.",
+
   // Phased IPM Remediation headers & status
   "ipm.sanitationTitle": "Cultural & Sanitation Practice (Immediate Action)",
   "ipm.organicTitle": "Organic & Biological Solutions (Medium Urgency)",
@@ -685,6 +693,13 @@ export const fil: Partial<Record<keyof typeof en, string>> = {
   "ood.checkLighting": "Natural na liwanag sa labas nang walang matinding silaw o anino",
   "ood.checkDistance": "Tamang layo ng camera (15–30 cm) na may malinaw na tutok sa sira",
   "ood.closeDialog": "Isara at Suriin",
+  // Crop Mismatch Alert copy
+  "mismatch.title": "Hindi Tugmang Pananim ang Natukoy",
+  "mismatch.subtitle": "Ang nakuhang dahon ay hindi tumutugma sa napiling pananim sa Hakbang 1.",
+  "mismatch.explanationTemplate": "Pinili mo ang {selectedCrop\u007D, ngunit ang dahong ito ay mukhang {detectedCrop\u007D.",
+  "mismatch.switchButtonTemplate": "Lumipat sa {detectedCrop\u007D at Suriin",
+  "mismatch.retake": "Kumuha Muli ng Larawan",
+  "mismatch.advice": "Upang maiwasan ang maling diagnosis, lumipat sa natukoy na pananim o kumuha muli ng larawan ng tamang halaman.",
   // Phased IPM Remediation headers & status
   "ipm.sanitationTitle": "Kasanayan sa Kalinisan at Pag-aalaga (Agarang Hakbang)",
   "ipm.organicTitle": "Organiko at Biyolohikal na Lunas (Katamtamang Pangangailangan)",
@@ -881,14 +896,55 @@ export function getCropDisplayName(
   lang: Language | string = "en",
   cropFil?: string | null
 ): string {
+  const lower = (crop || "").toLowerCase().trim();
   if (lang === "fil") {
     if (cropFil && cropFil.trim().length > 0) {
       return cropFil;
     }
-    const lower = (crop || "").toLowerCase().trim();
     if (lower === "tomato") return "Kamatis";
     if (lower === "eggplant") return "Talong";
     if (lower === "okra") return "Okra";
   }
+  if (lower === "tomato") return "Tomato";
+  if (lower === "eggplant") return "Eggplant";
+  if (lower === "okra") return "Okra";
   return crop || "";
+}
+
+/**
+ * Format crop mismatch explanation text naming both selected and detected crops.
+ */
+export function formatCropMismatchExplanation(
+  selectedCrop: string,
+  detectedCrop: string,
+  lang: Language = "en"
+): string {
+  const sel = getCropDisplayName(selectedCrop, lang);
+  const det = getCropDisplayName(detectedCrop, lang);
+  const template = translate(
+    "mismatch.explanationTemplate",
+    lang,
+    lang === "fil"
+      ? "Pinili mo ang {selectedCrop}, ngunit ang dahong ito ay mukhang {detectedCrop}."
+      : "You selected {selectedCrop}, but this leaf appears to be {detectedCrop}."
+  );
+  return template.replace("{selectedCrop}", sel).replace("{detectedCrop}", det);
+}
+
+/**
+ * Format primary 'Switch to <detected_crop> & Diagnose' action button label.
+ */
+export function formatSwitchAndDiagnoseButton(
+  detectedCrop: string,
+  lang: Language = "en"
+): string {
+  const det = getCropDisplayName(detectedCrop, lang);
+  const template = translate(
+    "mismatch.switchButtonTemplate",
+    lang,
+    lang === "fil"
+      ? "Lumipat sa {detectedCrop} at Suriin"
+      : "Switch to {detectedCrop} & Diagnose"
+  );
+  return template.replace("{detectedCrop}", det);
 }
