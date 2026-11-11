@@ -156,9 +156,9 @@ def test_scan_page_imports_and_uses_segment_group(scan_page_source: str):
 
 def test_scan_page_segment_group_crop_values(scan_page_source: str):
     """
-    SegmentGroup must support 4 target crop values: auto, tomato, eggplant, okra.
+    SegmentGroup must support 3 target crop values: tomato, eggplant, okra.
     """
-    crops = ["auto", "tomato", "eggplant", "okra"]
+    crops = ["tomato", "eggplant", "okra"]
     for crop in crops:
         assert f'"{crop}"' in scan_page_source or f"'{crop}'" in scan_page_source, (
             f"Crop choice '{crop}' missing in scan page"
@@ -184,11 +184,10 @@ def test_crop_selector_step_badge_and_heading(crop_selector_source: str):
 
 def test_crop_selector_linnaean_binomial_subtitles(crop_selector_source: str):
     """
-    Ticket 01: Crop choices must display non-redundant italicized Georgia serif Linnaean binomials
-    (All Supported Crops, Solanum lycopersicum, Solanum melongena, Abelmoschus esculentus)
-    without duplicate Kamatis, Talong, or Lady's Finger sub-labels.
+    Ticket 06: Crop choices must display non-redundant italicized Georgia serif Linnaean binomials
+    (Solanum lycopersicum, Solanum melongena, Abelmoschus esculentus) without 'auto' or duplicate vernacular sub-labels.
     """
-    assert "All Supported Crops" in crop_selector_source
+    assert "All Supported Crops" not in crop_selector_source
     assert "Solanum lycopersicum" in crop_selector_source
     assert "Solanum melongena" in crop_selector_source
     assert "Abelmoschus esculentus" in crop_selector_source

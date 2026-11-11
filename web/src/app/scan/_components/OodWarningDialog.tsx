@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { ShieldAlert, CheckCircle2, RefreshCw, Info } from "lucide-react";
+import { ShieldAlert, CheckCircle2, RefreshCw, Info, AlertTriangle, ArrowLeftRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -22,13 +22,15 @@ import {
   Portal,
 } from "@/components/ui/dialog";
 import { useLanguage } from "@/components/language-provider";
+import { formatCropMismatchExplanation, formatSwitchAndDiagnoseButton } from "@/lib/i18n";
 
 export interface OodRecaptureChecklistProps {
   className?: string;
 }
 
 export function OodRecaptureChecklist({ className }: OodRecaptureChecklistProps) {
-  const { t } = useLanguage();
+  const { t: tShell, tDiagnostic } = useLanguage();
+  const t = tDiagnostic ?? tShell;
 
   return (
     <div className={`rounded-xs bg-canvas-soft p-4 border border-hairline space-y-2 ${className || ""}`}>
@@ -77,17 +79,120 @@ export function OodRecaptureChecklist({ className }: OodRecaptureChecklistProps)
   );
 }
 
+export interface CropMismatchAlertCardProps {
+  selectedCrop: string;
+  detectedCrop: string;
+  onSwitchAndDiagnose: () => void;
+  onRetake: () => void;
+  confidence?: number;
+  className?: string;
+}
+
+export function CropMismatchAlertCard({
+  selectedCrop,
+  detectedCrop,
+  onSwitchAndDiagnose,
+  onRetake,
+  confidence,
+  className,
+}: CropMismatchAlertCardProps) {
+  const { t: tShell, tDiagnostic, diagnosticLanguage } = useLanguage();
+  const t = tDiagnostic ?? tShell;
+
+  const explanation = formatCropMismatchExplanation(selectedCrop, detectedCrop, diagnosticLanguage);
+  const switchLabel = formatSwitchAndDiagnoseButton(detectedCrop, diagnosticLanguage);
+
+  return (
+    <Card
+      data-testid="crop-mismatch-alert"
+      className={`border border-amber-600/40 bg-canvas-warm text-ink rounded-md shadow-none ${className || ""}`}
+    >
+      <CardHeader className="p-6">
+        <div className="flex items-center gap-2 text-ink">
+          <AlertTriangle className="h-6 w-6 text-amber-600 shrink-0" />
+          <CardTitle className="text-lg font-bold font-sans">
+            {t("mismatch.title", "Crop Mismatch Detected")}
+          </CardTitle>
+        </div>
+        <CardDescription className="text-xs text-ink/80 pt-1">
+          {t("mismatch.subtitle", "The photographed leaf does not match the target crop selected in Step 1.")}
+          {confidence !== undefined && (
+            <>
+              {" "}&bull;{" "}
+              <span className="font-semibold text-ink font-mono">
+                {(confidence * 100).toFixed(1)}% match
+              </span>
+            </>
+          )}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="p-6 pt-0 space-y-2">
+        <p className="text-xs text-ink font-semibold leading-relaxed">
+          {explanation}
+        </p>
+        <p className="text-xs text-ink/80 leading-relaxed">
+          {t(
+            "mismatch.advice",
+            "To prevent misdiagnosis, switch to the detected crop or retake a photo of the intended plant."
+          )}
+        </p>
+      </CardContent>
+      <CardFooter className="p-6 pt-0 flex flex-col sm:flex-row gap-2">
+        <Button
+          onClick={onSwitchAndDiagnose}
+          data-testid="switch-and-diagnose-btn"
+          className="w-full sm:w-1/2 gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs field-touch-target min-h-[48px] shadow-none font-bold"
+        >
+          <ArrowLeftRight className="h-4 w-4" />
+          <span>{switchLabel}</span>
+        </Button>
+        <Button
+          onClick={onRetake}
+          variant="outline"
+          data-testid="mismatch-retake-btn"
+          className="w-full sm:w-1/2 gap-2 field-touch-target min-h-[48px] rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
+        >
+          <RefreshCw className="h-4 w-4" />
+          <span>{t("mismatch.retake", "Retake Photo")}</span>
+        </Button>
+      </CardFooter>
+    </Card>
+  );
+}
+
 export interface OodAlertCardProps {
   confidence?: number;
-  onOpenChecklist: () => void;
+  onOpenChecklist?: () => void;
   onRetake: () => void;
+  isMismatch?: boolean;
+  selectedCrop?: string | null;
+  detectedCrop?: string | null;
+  onSwitchAndDiagnose?: () => void;
 }
 
 export function OodAlertCard({
+  confidence,
   onOpenChecklist,
   onRetake,
+  isMismatch = false,
+  selectedCrop,
+  detectedCrop,
+  onSwitchAndDiagnose,
 }: OodAlertCardProps) {
-  const { t } = useLanguage();
+  if (isMismatch) {
+    return (
+      <CropMismatchAlertCard
+        selectedCrop={selectedCrop || "Unknown"}
+        detectedCrop={detectedCrop || "Unknown"}
+        onSwitchAndDiagnose={onSwitchAndDiagnose || (() => {})}
+        onRetake={onRetake}
+        confidence={confidence}
+      />
+    );
+  }
+
+  const { t: tShell, tDiagnostic } = useLanguage();
+  const t = tDiagnostic ?? tShell;
 
   return (
     <Card className="border border-field-border bg-canvas-warm text-ink rounded-md shadow-none">
@@ -143,6 +248,10 @@ export interface OodWarningDialogProps {
   onOpenChange: (open: boolean) => void;
   confidence?: number;
   onRetake: () => void;
+  isMismatch?: boolean;
+  selectedCrop?: string | null;
+  detectedCrop?: string | null;
+  onSwitchAndDiagnose?: () => void;
 }
 
 export function OodWarningDialog({
@@ -150,8 +259,20 @@ export function OodWarningDialog({
   onOpenChange,
   confidence,
   onRetake,
+  isMismatch = false,
+  selectedCrop,
+  detectedCrop,
+  onSwitchAndDiagnose,
 }: OodWarningDialogProps) {
-  const { t } = useLanguage();
+  const { t: tShell, tDiagnostic, diagnosticLanguage } = useLanguage();
+  const t = tDiagnostic ?? tShell;
+
+  const explanation = isMismatch && selectedCrop && detectedCrop
+    ? formatCropMismatchExplanation(selectedCrop, detectedCrop, diagnosticLanguage)
+    : "";
+  const switchLabel = isMismatch && detectedCrop
+    ? formatSwitchAndDiagnoseButton(detectedCrop, diagnosticLanguage)
+    : "";
 
   return (
     <DialogRoot
@@ -162,54 +283,120 @@ export function OodWarningDialog({
         <DialogBackdrop />
         <DialogPositioner>
           <DialogContent
-            data-testid="ood-warning-dialog"
+            data-testid={isMismatch ? "crop-mismatch-dialog" : "ood-warning-dialog"}
             className="border border-hairline bg-canvas p-6 shadow-none max-w-md w-full rounded-md text-ink"
           >
-            <div className="flex items-center gap-3 text-error mb-2">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xs bg-canvas-soft border border-hairline">
-                <ShieldAlert className="h-6 w-6 text-error" />
-              </span>
-              <div>
-                <DialogTitle className="text-base sm:text-lg font-bold text-ink font-sans">
-                  {t("ood.title", "Unrecognized Foliage / Recapture Advised")}
-                </DialogTitle>
-                <p className="text-xs text-ink/70 font-mono">
-                  {confidence !== undefined
-                    ? `Confidence: ${(confidence * 100).toFixed(1)}%`
-                    : "Low Confidence"}
-                </p>
-              </div>
-            </div>
+            {isMismatch ? (
+              <>
+                <div className="flex items-center gap-3 text-amber-600 mb-2">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xs bg-canvas-soft border border-hairline">
+                    <AlertTriangle className="h-6 w-6 text-amber-600" />
+                  </span>
+                  <div>
+                    <DialogTitle className="text-base sm:text-lg font-bold text-ink font-sans">
+                      {t("mismatch.title", "Crop Mismatch Detected")}
+                    </DialogTitle>
+                    <p className="text-xs text-ink/70 font-mono">
+                      {confidence !== undefined
+                        ? `Confidence: ${(confidence * 100).toFixed(1)}%`
+                        : "Taxonomic Conflict"}
+                    </p>
+                  </div>
+                </div>
 
-            <DialogDescription className="text-xs text-ink/80 leading-relaxed mb-4">
-              {t(
-                "ood.reason",
-                "The capture may be blurry, off-target, showing non-foliar organs (fruit/stems), or heavily occluded."
-              )}
-            </DialogDescription>
+                <DialogDescription className="text-xs text-ink/80 leading-relaxed mb-3">
+                  {t(
+                    "mismatch.subtitle",
+                    "The photographed leaf does not match the target crop selected in Step 1."
+                  )}
+                </DialogDescription>
 
-            {/* Structured Recapture Checklist */}
-            <OodRecaptureChecklist className="mb-6" />
+                <div className="rounded-xs bg-canvas-soft p-4 border border-amber-600/30 space-y-2 mb-6">
+                  <p className="text-xs text-ink font-semibold leading-relaxed">
+                    {explanation}
+                  </p>
+                  <p className="text-xs text-ink/80 leading-relaxed">
+                    {t(
+                      "mismatch.advice",
+                      "To prevent misdiagnosis, switch to the detected crop or retake a photo of the intended plant."
+                    )}
+                  </p>
+                </div>
 
-            {/* Dialog Footer Actions */}
-            <div className="flex flex-col sm:flex-row gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => onOpenChange(false)}
-                className="w-full sm:w-1/2 field-touch-target min-h-[48px] rounded-xs border border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
-              >
-                {t("ood.closeDialog", "Dismiss & Review")}
-              </Button>
-              <Button
-                type="button"
-                onClick={onRetake}
-                className="w-full sm:w-1/2 gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white field-touch-target min-h-[48px] font-bold rounded-xs shadow-none"
-              >
-                <RefreshCw className="h-4 w-4" />
-                <span>{t("ood.recapture", "Retake Photo")}</span>
-              </Button>
-            </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  {onSwitchAndDiagnose && (
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        onOpenChange(false);
+                        onSwitchAndDiagnose();
+                      }}
+                      className="w-full sm:w-1/2 gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white field-touch-target min-h-[48px] font-bold rounded-xs shadow-none"
+                    >
+                      <ArrowLeftRight className="h-4 w-4" />
+                      <span>{switchLabel}</span>
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={onRetake}
+                    className="w-full sm:w-1/2 gap-2 field-touch-target min-h-[48px] rounded-xs border border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
+                  >
+                    <RefreshCw className="h-4 w-4" />
+                    <span>{t("mismatch.retake", "Retake Photo")}</span>
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-3 text-error mb-2">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xs bg-canvas-soft border border-hairline">
+                    <ShieldAlert className="h-6 w-6 text-error" />
+                  </span>
+                  <div>
+                    <DialogTitle className="text-base sm:text-lg font-bold text-ink font-sans">
+                      {t("ood.title", "Unrecognized Foliage / Recapture Advised")}
+                    </DialogTitle>
+                    <p className="text-xs text-ink/70 font-mono">
+                      {confidence !== undefined
+                        ? `Confidence: ${(confidence * 100).toFixed(1)}%`
+                        : "Low Confidence"}
+                    </p>
+                  </div>
+                </div>
+
+                <DialogDescription className="text-xs text-ink/80 leading-relaxed mb-4">
+                  {t(
+                    "ood.reason",
+                    "The capture may be blurry, off-target, showing non-foliar organs (fruit/stems), or heavily occluded."
+                  )}
+                </DialogDescription>
+
+                {/* Structured Recapture Checklist */}
+                <OodRecaptureChecklist className="mb-6" />
+
+                {/* Dialog Footer Actions */}
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => onOpenChange(false)}
+                    className="w-full sm:w-1/2 field-touch-target min-h-[48px] rounded-xs border border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
+                  >
+                    {t("ood.closeDialog", "Dismiss & Review")}
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={onRetake}
+                    className="w-full sm:w-1/2 gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white field-touch-target min-h-[48px] font-bold rounded-xs shadow-none"
+                  >
+                    <RefreshCw className="h-4 w-4" />
+                    <span>{t("ood.recapture", "Retake Photo")}</span>
+                  </Button>
+                </div>
+              </>
+            )}
 
             <DialogCloseTrigger className="rounded-xs p-2 text-ink/70 hover:bg-canvas-soft field-touch-target min-h-[48px] min-w-[48px]" />
           </DialogContent>

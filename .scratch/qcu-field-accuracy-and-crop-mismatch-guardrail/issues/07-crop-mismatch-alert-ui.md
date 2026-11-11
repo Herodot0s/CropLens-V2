@@ -16,8 +16,8 @@ Both the OOD warning dialog and the alert card support this state. All copy (hea
 
 **Status:** ready-for-agent
 
-- [ ] A mismatch response renders the Crop Mismatch Alert naming both the selected and the detected crop, in both languages.
-- [ ] "Switch to … & Diagnose" changes the Step 1 selection to the detected crop and re-submits the same staged image; the new result replaces the alert.
-- [ ] "Retake Photo" returns the farmer to capture.
-- [ ] Non-mismatch OOD responses still render the standard recapture checklist.
-- [ ] A web UI contract test covers the mismatch state and switch action; `node web/scripts/verify-i18n.js` and `npm run build` pass with zero errors.
+- [x] A mismatch response renders the Crop Mismatch Alert naming both the selected and the detected crop, in both languages.
+- [x] "Switch to … & Diagnose" changes the Step 1 selection to the detected crop and re-submits the same staged image; the new result replaces the alert.
+- [x] "Retake Photo" returns the farmer to capture.
+- [x] Non-mismatch OOD responses still render the standard recapture checklist.
+- [x] A web UI contract test covers the mismatch state and switch action; `node web/scripts/verify-i18n.js` and `npm run build` pass with zero errors.

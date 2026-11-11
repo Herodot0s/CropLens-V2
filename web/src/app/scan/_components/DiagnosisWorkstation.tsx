@@ -13,6 +13,7 @@ import {
   StandardAdvisoryPayload,
   resolveActiveAdvisory,
 } from "@/lib/advisory";
+import { CropMismatchAlertCard } from "./OodWarningDialog";
 
 export interface RemediationTier {
   cultural: string;
@@ -65,13 +66,29 @@ export interface DiagnosisWorkstationProps {
   result: DiagnosisResultData;
   onOpenPrescription: () => void;
   isAdvisoryLoading?: boolean;
+  onSwitchAndDiagnose?: () => void;
+  onRetake?: () => void;
 }
 
 export function DiagnosisWorkstation({
   result,
   onOpenPrescription,
   isAdvisoryLoading,
+  onSwitchAndDiagnose,
+  onRetake,
 }: DiagnosisWorkstationProps) {
+  if (result.crop_mismatch || result.verification_status === "crop_mismatch") {
+    return (
+      <CropMismatchAlertCard
+        selectedCrop={result.crop}
+        detectedCrop={result.detected_crop || "Unknown"}
+        onSwitchAndDiagnose={onSwitchAndDiagnose || (() => {})}
+        onRetake={onRetake || (() => {})}
+        confidence={result.confidence}
+      />
+    );
+  }
+
   const { t: tShell, tDiagnostic, diagnosticLanguage } = useLanguage();
   const t = tDiagnostic ?? tShell;
 
