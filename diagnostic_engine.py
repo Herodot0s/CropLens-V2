@@ -31,7 +31,7 @@ class FoliarDiagnosticEngine:
         artifact_path: str = "croplens_dinov3_vitb16_512.pt",
         advisories_path: str = "advisories.json",
         ood_threshold: float = 0.50,
-        logit_scale: float = 48.0,
+        logit_scale: float = 20.0,
         device: str = "cpu",
         verifier: Optional[CloudVisionVerifier] = None,
         cascade_threshold: Optional[float] = None,
@@ -378,7 +378,10 @@ class FoliarDiagnosticEngine:
             }
             for d in top_diagnoses
         ]
-        corpus_entries = self.corpus.get_candidates_grounding(candidates)
+        if effective_crop and effective_crop != "Unknown":
+            corpus_entries = self.corpus.get_crop_grounding(effective_crop)
+        else:
+            corpus_entries = self.corpus.get_candidates_grounding(candidates)
 
         try:
             if hasattr(effective_verifier, "assess"):

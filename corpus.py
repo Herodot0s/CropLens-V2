@@ -210,6 +210,31 @@ class AdvisoryCorpus:
             "allowlist_reviewed": entry.get("allowlist_reviewed", False),
         }
 
+    def get_canonical_conditions(self, crop: str) -> List[str]:
+        """Returns the list of canonical condition names for a given crop."""
+        crop_clean = crop.strip().lower()
+        conditions: List[str] = []
+        for adv in self.classes.values():
+            if adv.get("crop", "").strip().lower() == crop_clean:
+                cond = adv.get("condition")
+                if cond and cond not in conditions:
+                    conditions.append(cond)
+        return conditions
+
+    def get_crop_grounding(self, crop: str) -> List[Dict[str, Any]]:
+        """Returns grounding payloads for all canonical conditions of a given crop."""
+        crop_clean = crop.strip().lower()
+        payloads: List[Dict[str, Any]] = []
+        for adv in self.classes.values():
+            if adv.get("crop", "").strip().lower() == crop_clean:
+                payloads.append(
+                    self.get_grounding_payload(
+                        adv.get("crop", crop),
+                        adv.get("condition", ""),
+                    )
+                )
+        return payloads
+
     def get_candidates_grounding(self, candidates: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """Returns grounding payloads for a list of candidate diagnosis dicts."""
         return [

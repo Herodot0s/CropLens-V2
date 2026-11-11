@@ -79,6 +79,7 @@ def create_app(
     verifier: Optional[CloudVisionVerifier] = None,
     cascade_threshold: Optional[float] = None,
     margin_threshold: Optional[float] = None,
+    logit_scale: float = 20.0,
 ) -> FastAPI:
     app = FastAPI(
         title="CropLens V2 Diagnostic API",
@@ -115,6 +116,7 @@ def create_app(
                 verifier=verifier,
                 cascade_threshold=cascade_threshold,
                 margin_threshold=margin_threshold,
+                logit_scale=logit_scale,
             )
             print(f"Server initialized with artifact: {artifact_path}")
         else:
