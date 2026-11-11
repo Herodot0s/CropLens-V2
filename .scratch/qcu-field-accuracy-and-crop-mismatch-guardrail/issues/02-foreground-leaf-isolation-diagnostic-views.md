@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-PARENT: 00 -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-LABELS: done -->
 <!-- DSH-IDEMPOTENCY-KEY: ticket-02-foreground-leaf-isolation-diagnostic-views -->
 <!-- DSH-CREATED: 2026-11-11T02:34:00.000Z -->
 # 02: Foreground Leaf Isolation Diagnostic Views
@@ -15,8 +15,14 @@ Embeddings are still averaged across the 3 views as before (Diagnostic View, For
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] View preparation returns exactly 3 tensors of shape `(3, 512, 512)`.
-- [ ] A pytest verifies View 2 equals the horizontally flipped 85% central crop and View 3 equals the 70% central crop of a deterministic synthetic image (e.g., a patterned image where the expected crop contents are known).
-- [ ] Existing diagnostic engine and server contract tests remain green.
+- [x] View preparation returns exactly 3 tensors of shape `(3, 512, 512)`.
+- [x] A pytest verifies View 2 equals the horizontally flipped 85% central crop and View 3 equals the 70% central crop of a deterministic synthetic image (e.g., a patterned image where the expected crop contents are known).
+- [x] Existing diagnostic engine and server contract tests remain green.
+
+## Comments
+- **Merged by:** @merger
+- **Merge Commit:** 525edfcff9c3f1619671774ca808fa3ebc0f583f
+- **Verification:** Verified pytest `tests/test_server.py`, `tests/test_foreground_leaf_isolation_views.py`, and `tests/test_diagnostic_engine.py` (60 passed).
+

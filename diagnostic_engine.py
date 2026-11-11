@@ -127,26 +127,37 @@ class FoliarDiagnosticEngine:
 
     def _prepare_views(self, img: Image.Image) -> List[torch.Tensor]:
         """
-        Generates 3 Diagnostic Views (ADR-0013):
-        1. View 1: Canonical 512x512 resize.
-        2. View 2: Horizontal reflection.
-        3. View 3: Mild scale-zoom (central 90% crop resized to 512x512).
+        Generates 3 Foreground Leaf Isolation Diagnostic Views (ADR-0013 / ADR-0027):
+        1. View 1: 100% canonical frame resized to 512x512.
+        2. View 2: 85% central crop resized to 512x512 with horizontal reflection (FLIP_LEFT_RIGHT).
+        3. View 3: 70% tight central crop resized to 512x512 (strips ~51% of outer frame area).
         """
         img = img.convert("RGB")
         w, h = img.size
 
-        # View 1: Standard canonical resize
+        # View 1: 100% canonical resize to 512x512
         v1 = img.resize((512, 512), Image.Resampling.BILINEAR)
 
-        # View 2: Horizontal flip
-        v2 = v1.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        # View 2: 85% central crop resized to 512x512 with horizontal reflection
+        crop_w2 = int(w * 0.85)
+        crop_h2 = int(h * 0.85)
+        left2 = (w - crop_w2) // 2
+        top2 = (h - crop_h2) // 2
+        v2 = (
+            img.crop((left2, top2, left2 + crop_w2, top2 + crop_h2))
+            .resize((512, 512), Image.Resampling.BILINEAR)
+            .transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        )
 
-        # View 3: Mild central zoom (crop central 90% of image)
-        crop_w = int(w * 0.90)
-        crop_h = int(h * 0.90)
-        left = (w - crop_w) // 2
-        top = (h - crop_h) // 2
-        v3 = img.crop((left, top, left + crop_w, top + crop_h)).resize((512, 512), Image.Resampling.BILINEAR)
+        # View 3: 70% tight central crop resized to 512x512 (strips ~51% outer frame area)
+        crop_w3 = int(w * 0.70)
+        crop_h3 = int(h * 0.70)
+        left3 = (w - crop_w3) // 2
+        top3 = (h - crop_h3) // 2
+        v3 = (
+            img.crop((left3, top3, left3 + crop_w3, top3 + crop_h3))
+            .resize((512, 512), Image.Resampling.BILINEAR)
+        )
 
         tensors = []
         for v in (v1, v2, v3):
