@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-PARENT: 00 -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-LABELS: done -->
 <!-- DSH-IDEMPOTENCY-KEY: ticket-08-field-optical-augmentation-and-full-capacity-training -->
 <!-- DSH-CREATED: 2026-11-11T02:34:00.000Z -->
 # 08: Field-Optical Foliar-Safe Augmentation & Full-Capacity Training Defaults
@@ -17,9 +17,15 @@ This ticket changes code and defaults only; the actual GPU retrain is ticket 09.
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A pytest asserts augmented outputs are 512×512 and that mean hue of a deterministic test image is unchanged (ΔHue = 0.0) across many seeded augmentation draws.
-- [ ] A pytest asserts scale-crop and blur are applied (e.g., seeded draws produce framings within 65–100% and blur at roughly the configured rate).
-- [ ] Training CLI/function defaults are `2` warmup, `8` fine-tune epochs, `1500` max train samples per class; val/test loaders use the full split.
-- [ ] A smoke run on a tiny manifest subset completes one warmup and one fine-tune step without error.
+- [x] A pytest asserts augmented outputs are 512×512 and that mean hue of a deterministic test image is unchanged (ΔHue = 0.0) across many seeded augmentation draws.
+- [x] A pytest asserts scale-crop and blur are applied (e.g., seeded draws produce framings within 65–100% and blur at roughly the configured rate).
+- [x] Training CLI/function defaults are `2` warmup, `8` fine-tune epochs, `1500` max train samples per class; val/test loaders use the full split.
+- [x] A smoke run on a tiny manifest subset completes one warmup and one fine-tune step without error.
+
+## Comments
+- **Merged by:** @merger
+- **Merge Commit:** 6e60343cecfc641b4939bdbe349edbaadb5cb93e
+- **Verification:** Verified pytest `tests/test_train.py` (10 passed) including foliar-safe ΔHue=0 invariance, scale-crop and blur checks, full capacity training defaults, and smoke step.
+
