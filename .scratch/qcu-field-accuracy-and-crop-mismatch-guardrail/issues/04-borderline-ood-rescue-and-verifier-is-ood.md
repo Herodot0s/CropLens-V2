@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-PARENT: 00 -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-LABELS: done -->
 <!-- DSH-IDEMPOTENCY-KEY: ticket-04-borderline-ood-rescue-and-verifier-is-ood -->
 <!-- DSH-CREATED: 2026-11-11T02:34:00.000Z -->
 # 04: Verifier-Assisted Borderline Out-of-Distribution Rescue & Verifier `is_ood` Rejection
@@ -17,10 +17,16 @@ See Out-of-Distribution Rejection and Cloud Diagnostic Verifier in `GLOSSARY.md`
 
 **Blocked by:** 03: Calibrated Confidence-Gated Cascade & Complete Canonical Crop Condition Menu (shares the cascade and verifier-prompt code paths)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] A pytest: `peak_cosine < 0.25` returns `is_ood = true` and the mocked verifier is never called.
-- [ ] A pytest: borderline `peak_cosine` with verifier returning a valid condition (`is_ood = false`) returns a rescued `cloud_verified` diagnosis.
-- [ ] A pytest: borderline `peak_cosine` with verifier returning `is_ood = true` returns the OOD recapture response with `verifier_used = true`.
-- [ ] A pytest: borderline `peak_cosine` with no verifier, and with verifier timeout/error, returns `is_ood = true`.
-- [ ] Verifier schema parsing accepts `is_ood` and defaults it to `false` when absent; existing verifier tests remain green.
+- [x] A pytest: `peak_cosine < 0.25` returns `is_ood = true` and the mocked verifier is never called.
+- [x] A pytest: borderline `peak_cosine` with verifier returning a valid condition (`is_ood = false`) returns a rescued `cloud_verified` diagnosis.
+- [x] A pytest: borderline `peak_cosine` with verifier returning `is_ood = true` returns the OOD recapture response with `verifier_used = true`.
+- [x] A pytest: borderline `peak_cosine` with no verifier, and with verifier timeout/error, returns `is_ood = true`.
+- [x] Verifier schema parsing accepts `is_ood` and defaults it to `false` when absent; existing verifier tests remain green.
+
+## Comments
+- **Merged by:** @merger
+- **Merge Commit:** a0747576ec7adbfd3db8c19d82d906b81793d363
+- **Verification:** Verified pytest `tests/test_borderline_ood_rescue.py` and `tests/test_verifier.py` (45 passed).
+
