@@ -1,10 +1,11 @@
 """
 server.py - Unified FastAPI Diagnostic Service
 CropLens V2 - Mobile-Friendly Foliar Pathology Diagnostic System
-ADR-0006, ADR-0011, ADR-0018, ADR-0019
+ADR-0006, ADR-0011, ADR-0018, ADR-0019, ADR-0026
 """
 
 import io
+import json
 import os
 from pathlib import Path
 from typing import Dict, Any, Optional, List
@@ -37,11 +38,28 @@ class DiagnosticResponse(BaseModel):
     vernacular_name: str
     confidence: float
     is_ood: bool
+    crop_mismatch: bool = False
+    detected_crop: Optional[str] = None
     remediation: RemediationPlan
     verifier_used: bool = False
     verification_status: str = "local_resolved"
     diagnostic_rationale: Optional[str] = None
     top_diagnoses: List[DiagnosticCandidate] = Field(default_factory=list)
+    advisory_source: str = "standard"
+    standard_advisory: Optional[Dict[str, Any]] = None
+    specimen_advisory: Optional[Dict[str, Any]] = None
+    verifier_dissent: Optional[Dict[str, Any]] = None
+    validator_removed_count: int = 0
+
+
+class AdvisoryResponse(BaseModel):
+    crop: str
+    condition: str
+    advisory_source: str = "standard"
+    specimen_advisory: Optional[Dict[str, Any]] = None
+    standard_advisory: Optional[Dict[str, Any]] = None
+    verifier_dissent: Optional[Dict[str, Any]] = None
+    validator_removed_count: int = 0
 
 
 class HealthResponse(BaseModel):
@@ -59,9 +77,12 @@ def create_app(
     artifact_path: str = "croplens_dinov3_vitb16_512.pt",
     advisories_path: str = "advisories.json",
     ood_threshold: float = 0.50,
+    hard_ood_threshold: float = 0.25,
     device: str = "cpu",
     verifier: Optional[CloudVisionVerifier] = None,
-    cascade_threshold: float = 0.75,
+    cascade_threshold: Optional[float] = None,
+    margin_threshold: Optional[float] = None,
+    logit_scale: float = 20.0,
 ) -> FastAPI:
     app = FastAPI(
         title="CropLens V2 Diagnostic API",
@@ -94,9 +115,12 @@ def create_app(
                 artifact_path=artifact_path,
                 advisories_path=advisories_path,
                 ood_threshold=ood_threshold,
+                hard_ood_threshold=hard_ood_threshold,
                 device=device,
                 verifier=verifier,
                 cascade_threshold=cascade_threshold,
+                margin_threshold=margin_threshold,
+                logit_scale=logit_scale,
             )
             print(f"Server initialized with artifact: {artifact_path}")
         else:
@@ -127,6 +151,7 @@ def create_app(
         request: Request,
         file: UploadFile = File(...),
         crop: Optional[str] = Form(None),
+        generate_advisory: Optional[str] = Form(None),
     ):
         eng: Optional[FoliarDiagnosticEngine] = app.state.engine
         if eng is None:
@@ -151,6 +176,20 @@ def create_app(
                     "okra": "Okra",
                 }
                 selected_crop = crop_alias.get(c_clean, raw_crop.strip())
+
+        # Extract generate_advisory boolean flag from multipart form-data or query string (Ticket 04)
+        raw_gen_adv = (
+            generate_advisory
+            if (generate_advisory is not None and str(generate_advisory).strip() != "")
+            else request.query_params.get("generate_advisory")
+        )
+        should_generate_advisory = False
+        if raw_gen_adv is not None:
+            if isinstance(raw_gen_adv, bool):
+                should_generate_advisory = raw_gen_adv
+            else:
+                s = str(raw_gen_adv).strip().lower()
+                should_generate_advisory = s in ("true", "1", "yes")
 
         # 1. Filename validation
         filename = file.filename or ""
@@ -183,9 +222,13 @@ def create_app(
             )
 
         # 4. Ingestion conforming to client compression contract (ADR-0006)
-        # Client downsizes captures up to 768px. Server passes raw bytes to engine (ADR-0019, Ticket 11)
+        # Client downsizes captures up to 768px. Server passes raw bytes to engine (ADR-0019, Ticket 11, Ticket 04)
         try:
-            diagnosis = eng.diagnose(contents, crop_context=selected_crop)
+            diagnosis = eng.diagnose(
+                contents,
+                crop_context=selected_crop,
+                generate_advisory=should_generate_advisory,
+            )
         except Exception as e:
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -193,6 +236,77 @@ def create_app(
             )
 
         return DiagnosticResponse(**diagnosis)
+
+    @app.post("/api/advisory", response_model=AdvisoryResponse)
+    async def generate_advisory_endpoint(
+        request: Request,
+        file: UploadFile = File(...),
+        crop: str = Form(...),
+        condition: str = Form(...),
+        candidates: Optional[str] = Form(None),
+    ):
+        eng: Optional[FoliarDiagnosticEngine] = app.state.engine
+        if eng is None:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Diagnostic model artifact not loaded. Service unavailable.",
+            )
+
+        # 1. Filename validation
+        filename = file.filename or ""
+        ext = Path(filename).suffix.lower()
+        if ext and ext not in ALLOWED_IMAGE_EXTENSIONS:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail=f"Unsupported file format '{ext}'. Allowed extensions: {sorted(ALLOWED_IMAGE_EXTENSIONS)}",
+            )
+
+        # 2. Content-Type and payload reading
+        contents = await file.read()
+        if not contents or len(contents) == 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Empty upload: image payload contains 0 bytes.",
+            )
+
+        # 3. Image validation and decompression
+        try:
+            image = Image.open(io.BytesIO(contents))
+            image.verify()  # verify integrity
+            # Reopen after verify
+            image = Image.open(io.BytesIO(contents))
+            image.load()
+        except Exception:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid or corrupted image file. Please provide a valid JPEG or PNG.",
+            )
+
+        # 4. Parse candidates if provided
+        parsed_candidates: Optional[List[Dict[str, Any]]] = None
+        if candidates and isinstance(candidates, str) and candidates.strip():
+            try:
+                loaded = json.loads(candidates)
+                if isinstance(loaded, list):
+                    parsed_candidates = loaded
+            except Exception:
+                parsed_candidates = None
+
+        # 5. Generate advisory via engine orchestration (ADR-0026, Ticket 05)
+        try:
+            advisory_result = eng.generate_advisory(
+                image_input=contents,
+                crop=crop,
+                condition=condition,
+                candidates=parsed_candidates,
+            )
+        except Exception as e:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Advisory generation failure: {str(e)}",
+            )
+
+        return AdvisoryResponse(**advisory_result)
 
     return app
 

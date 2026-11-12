@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getAuthenticatedUser, getAdminClient, supabase } from "@/lib/supabase";
 import { prisma } from "@/lib/prisma";
+import { resolveAdvisorySource } from "@/lib/advisory";
+import { buildStandardAdvisory } from "@/lib/advisory-server";
 
 export async function GET(request: Request) {
   try {
@@ -35,7 +37,25 @@ export async function GET(request: Request) {
       take: 100,
     });
 
-    return NextResponse.json({ scans });
+    const enrichedScans = scans.map((scan) => {
+      const source = resolveAdvisorySource(scan);
+      const standardAdv = scan.isOod
+        ? null
+        : buildStandardAdvisory(scan.predictedCrop, scan.predictedCondition);
+      const specimenAdv = scan.specimenAdvisory ?? null;
+
+      return {
+        ...scan,
+        advisorySource: source,
+        advisory_source: source,
+        specimenAdvisory: specimenAdv,
+        specimen_advisory: specimenAdv,
+        standardAdvisory: standardAdv,
+        standard_advisory: standardAdv,
+      };
+    });
+
+    return NextResponse.json({ scans: enrichedScans });
   } catch (err: any) {
     console.error("Fetch scans error:", err);
     return NextResponse.json(

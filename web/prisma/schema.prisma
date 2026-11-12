@@ -38,6 +38,9 @@ model DiagnosticScan {
   verifierUsed        Boolean  @default(false) @map("verifier_used")
   verificationStatus  String   @default("local_resolved") @map("verification_status")
   diagnosticRationale String?  @map("diagnostic_rationale")
+  specimenAdvisory    Json?    @map("specimen_advisory")
+  advisorySource      String?  @map("advisory_source")
+  verifierDissent     Json?    @map("verifier_dissent")
   createdAt           DateTime @default(now()) @map("created_at")
 
   @@index([userId])

@@ -25,6 +25,7 @@ $RECYCLE.BIN/
 
 # Large datasets & local test directories
 Datasets/
+*.xlsx
 IPT2 CropLens - Documentation Sample/
 docs/academic/IPT2 CropLens - Documentation Sample/
 Internet Images test/

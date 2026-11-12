@@ -95,10 +95,11 @@ def build_optimizer_and_llrd(
 def run_training(
     manifest_path: str = "manifest.csv",
     backbone_checkpoint: str = "dinov3_vitb16_pretrain_lvd1689m-73cec8be.pth",
+    classifier_checkpoint: Optional[str] = None,
     warmup_epochs: int = 2,
-    finetune_epochs: int = 4,
+    finetune_epochs: int = 8,
     batch_size: int = 8,
-    max_train_samples: int = 200,
+    max_train_samples: int = 1500,
     max_train_batches: Optional[int] = None,
     output_dir: str = "checkpoints",
     device_str: Optional[str] = None,
@@ -125,6 +126,10 @@ def run_training(
     # 2. Model & Classifier
     model = load_dinov3_vitb16(backbone_checkpoint, device=str(device))
     classifier = ArcMarginCosineClassifier(in_features=768, num_classes=24, scale=16.0, margin=0.30).to(device)
+    if classifier_checkpoint and Path(classifier_checkpoint).exists():
+        print(f"Loading classifier checkpoint: {classifier_checkpoint}")
+        c_state = torch.load(classifier_checkpoint, map_location=device)
+        classifier.load_state_dict(c_state)
 
     # 3. Loss function (ADR-0004)
     criterion = ClassBalancedFocalLoss(samples_per_class=class_counts, beta=0.999, gamma=2.0, device=device)
@@ -254,22 +259,29 @@ def run_training(
     }
 
 
-def main():
+def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="CropLens V2 Model Fine-Tuning Pipeline")
     parser.add_argument("--manifest", type=str, default="manifest.csv")
     parser.add_argument("--backbone", type=str, default="dinov3_vitb16_pretrain_lvd1689m-73cec8be.pth")
+    parser.add_argument("--classifier-checkpoint", type=str, default=None)
     parser.add_argument("--warmup-epochs", type=int, default=2)
-    parser.add_argument("--finetune-epochs", type=int, default=3)
+    parser.add_argument("--finetune-epochs", type=int, default=8)
     parser.add_argument("--batch-size", type=int, default=8)
-    parser.add_argument("--max-train-samples", type=int, default=150)
+    parser.add_argument("--max-train-samples", type=int, default=1500)
     parser.add_argument("--max-train-batches", type=int, default=None)
     parser.add_argument("--output-dir", type=str, default="checkpoints")
     parser.add_argument("--unfreeze-from-block", type=int, default=4)
+    return parser
+
+
+def main():
+    parser = build_arg_parser()
     args = parser.parse_args()
 
     run_training(
         manifest_path=args.manifest,
         backbone_checkpoint=args.backbone,
+        classifier_checkpoint=args.classifier_checkpoint,
         warmup_epochs=args.warmup_epochs,
         finetune_epochs=args.finetune_epochs,
         batch_size=args.batch_size,

@@ -13,7 +13,8 @@ import os
 import re
 import time
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Protocol, Union, runtime_checkable
+from typing import Any, Dict, List, Literal, Optional, Protocol, Union, runtime_checkable
+from pydantic import BaseModel, Field
 
 # Load environment variables from .env if python-dotenv is present
 try:
@@ -45,10 +46,52 @@ except ImportError:
 logger = logging.getLogger(__name__)
 
 
+# ============================================================================
+# Pydantic Schemas for Structured Output Enforcement (ADR-0026)
+# ============================================================================
+
+class SymptomProfileSchema(BaseModel):
+    spot_diameter: str
+    chlorotic_halo: str
+    concentric_rings: str
+    sporulation: str
+    leaf_texture: str
+
+
+class RemediationProtocolSchema(BaseModel):
+    cultural: List[str]
+    organic: List[str]
+    chemical: List[str]
+
+
+class LocalizedAdvisoryBlockSchema(BaseModel):
+    clinical_description: str
+    symptom_profile: SymptomProfileSchema
+    lesion_distribution: str
+    remediation: RemediationProtocolSchema
+
+
+class SpecimenAdvisorySchema(BaseModel):
+    foliar_severity_pct: float = Field(ge=0.0, le=100.0)
+    disease_stage: Literal["early", "mid", "late"]
+    prioritised_tier: Literal["cultural", "organic", "chemical"]
+    en: LocalizedAdvisoryBlockSchema
+    fil: LocalizedAdvisoryBlockSchema
+
+
+class UnifiedAssessmentSchema(BaseModel):
+    verified_crop: str
+    verified_condition: str
+    confidence: float
+    differential_rationale: str
+    is_ood: bool = False
+    specimen_advisory: Optional[SpecimenAdvisorySchema] = None
+
+
 @dataclass
 class CloudVerificationResult:
     """
-    Structured outcome of a cloud multimodal vision verification (ADR-0019).
+    Structured outcome of a cloud multimodal vision verification (ADR-0019, ADR-0026).
 
     Attributes:
         verified_crop: Canonical crop name (e.g. Tomato, Okra, Eggplant).
@@ -57,6 +100,10 @@ class CloudVerificationResult:
         differential_rationale: Morphological rationale detailing visual pathology evidence.
         verification_status: Status code (e.g. 'cloud_verified', 'local_timeout_fallback').
         raw_response: Raw dictionary response or diagnostics from the verifier.
+        fallback_to_standard: Whether execution fell back to Standard Advisory.
+        specimen_advisory: Leaf-specific bilingual specimen advisory payload if generated.
+        verifier_dissent: Gemini dissent record when override is disallowed.
+        is_ood: Whether the cloud verifier determined the image to be Out-of-Distribution.
     """
     verified_crop: str
     verified_condition: str
@@ -64,6 +111,10 @@ class CloudVerificationResult:
     differential_rationale: Optional[str] = None
     verification_status: str = "cloud_verified"
     raw_response: Optional[Dict[str, Any]] = None
+    fallback_to_standard: bool = False
+    specimen_advisory: Optional[Dict[str, Any]] = None
+    verifier_dissent: Optional[Dict[str, Any]] = None
+    is_ood: bool = False
 
     def to_dict(self) -> Dict[str, Any]:
         """Serializes verification result to a standard dictionary."""
@@ -74,6 +125,10 @@ class CloudVerificationResult:
             "differential_rationale": self.differential_rationale,
             "verification_status": self.verification_status,
             "raw_response": self.raw_response,
+            "fallback_to_standard": self.fallback_to_standard,
+            "specimen_advisory": self.specimen_advisory,
+            "verifier_dissent": self.verifier_dissent,
+            "is_ood": self.is_ood,
         }
 
     def __getitem__(self, item: str) -> Any:
@@ -83,10 +138,14 @@ class CloudVerificationResult:
         return getattr(self, item, default)
 
 
+# Canonical alias (ADR-0026)
+CloudAssessmentResult = CloudVerificationResult
+
+
 @runtime_checkable
 class CloudVisionVerifier(Protocol):
     """
-    Protocol defining the injectable Cloud Vision Verifier contract (ADR-0019).
+    Protocol defining the injectable Cloud Vision Verifier contract (ADR-0019, ADR-0026).
     """
     def verify(
         self,
@@ -96,14 +155,20 @@ class CloudVisionVerifier(Protocol):
     ) -> CloudVerificationResult:
         """
         Verify foliar pathology candidate hypotheses against multimodal image evidence.
+        """
+        ...
 
-        Args:
-            image_bytes: Encoded leaf image bytes (JPEG / PNG / WebP).
-            candidates: Ranked list of candidate hypotheses with crop, condition, and confidence.
-            crop_context: Optional client-selected crop constraint (Okra, Tomato, Eggplant).
-
-        Returns:
-            CloudVerificationResult containing verified diagnosis and differential rationale.
+    def assess(
+        self,
+        image_bytes: bytes,
+        candidates: List[Dict[str, Any]],
+        crop_context: Optional[str] = None,
+        corpus_entries: Optional[List[Dict[str, Any]]] = None,
+        allow_override: bool = True,
+        generate_advisory: bool = True,
+    ) -> CloudVerificationResult:
+        """
+        Unified assessment evaluating foliar pathology and generating bilingual specimen advisory.
         """
         ...
 
@@ -114,25 +179,51 @@ class GeminiVisionVerifier:
 
     Features:
     - Sourced from GEMINI_API_KEY environment variable.
-    - Configured with strict 3.0-second timeout.
+    - Configured with timeout budgets: DEFAULT_BORDERLINE_TIMEOUT = 10.0s for borderline verification and DEFAULT_ADVISORY_TIMEOUT = 15.0s for advisory generation.
     - Multimodal differential prompt seeded with local candidate priors.
     - Structured JSON output parsing with markdown fence stripping & repair.
     - Fail-open fallback to local model prediction on timeouts, quota limits, or network errors.
     - Strict credential isolation (API keys are never logged or stored in diagnostic payloads).
     """
 
-    DEFAULT_TIMEOUT: float = 3.0
-    DEFAULT_MODEL: str = "gemini-2.0-flash-lite"
+    DEFAULT_BORDERLINE_TIMEOUT: float = 10.0
+    DEFAULT_ADVISORY_TIMEOUT: float = 15.0
+    DEFAULT_TIMEOUT: float = DEFAULT_BORDERLINE_TIMEOUT
+    DEFAULT_MODEL: str = "gemini-3.5-flash-lite"
 
     def __init__(
         self,
         api_key: Optional[str] = None,
         model_name: Optional[str] = None,
-        timeout: float = DEFAULT_TIMEOUT,
+        borderline_timeout: Optional[float] = None,
+        advisory_timeout: Optional[float] = None,
+        timeout: Optional[float] = None,
         fail_open: bool = True,
         client: Optional[Any] = None,
     ):
-        self.timeout = float(timeout)
+        # Resolve borderline timeout
+        if borderline_timeout is not None:
+            self.borderline_timeout = float(borderline_timeout)
+        elif timeout is not None:
+            self.borderline_timeout = float(timeout)
+        else:
+            env_borderline = (
+                os.environ.get("GEMINI_BORDERLINE_TIMEOUT_S")
+                or os.environ.get("VERIFIER_TIMEOUT_BORDERLINE")
+            )
+            self.borderline_timeout = float(env_borderline) if env_borderline else self.DEFAULT_BORDERLINE_TIMEOUT
+
+        # Resolve advisory timeout
+        if advisory_timeout is not None:
+            self.advisory_timeout = float(advisory_timeout)
+        else:
+            env_advisory = (
+                os.environ.get("GEMINI_ADVISORY_TIMEOUT_S")
+                or os.environ.get("VERIFIER_TIMEOUT_ADVISORY")
+            )
+            self.advisory_timeout = float(env_advisory) if env_advisory else self.DEFAULT_ADVISORY_TIMEOUT
+
+        self.timeout = self.borderline_timeout
         self.fail_open = fail_open
         self.model_name = (
             model_name
@@ -146,7 +237,7 @@ class GeminiVisionVerifier:
         elif self.api_key and GENAI_AVAILABLE:
             self.client = genai.Client(
                 api_key=self.api_key,
-                http_options=types.HttpOptions(timeout=int(self.timeout * 1000)),
+                http_options=types.HttpOptions(timeout=int(self.borderline_timeout * 1000)),
             )
         else:
             self.client = None
@@ -155,7 +246,8 @@ class GeminiVisionVerifier:
         key_status = "configured" if (self.api_key or os.environ.get("GEMINI_API_KEY")) else "missing"
         return (
             f"GeminiVisionVerifier(model='{self.model_name}', "
-            f"timeout={self.timeout}s, api_key={key_status}, fail_open={self.fail_open})"
+            f"borderline_timeout={self.borderline_timeout}s, advisory_timeout={self.advisory_timeout}s, "
+            f"api_key={key_status}, fail_open={self.fail_open})"
         )
 
     def _get_client(self) -> Optional[Any]:
@@ -184,13 +276,25 @@ class GeminiVisionVerifier:
             return "image/webp"
         return "image/jpeg"
 
-    def _format_candidates_prompt(
+    def _redact_key(self, text: str) -> str:
+        """Sanitizes text by removing raw Gemini API keys."""
+        if not text:
+            return text
+        key = self.api_key or os.environ.get("GEMINI_API_KEY")
+        if key and key in text:
+            text = text.replace(key, "[REDACTED]")
+        return text
+
+    def _format_unified_prompt(
         self,
         candidates: List[Dict[str, Any]],
         crop_context: Optional[str] = None,
+        corpus_entries: Optional[List[Dict[str, Any]]] = None,
+        allow_override: bool = True,
+        generate_advisory: bool = True,
     ) -> str:
         """
-        Formats a prior-conditioned differential pathology verification prompt.
+        Formats a prior-conditioned differential pathology verification and advisory prompt.
         """
         lines = [
             "You are CropLens V2's expert plant pathologist and multimodal vision verifier for smallholder vegetable crops (Okra, Tomato, Eggplant) in the Philippines.",
@@ -212,112 +316,136 @@ class GeminiVisionVerifier:
             lines.append("  (No specific candidate priors provided; evaluate image directly)")
 
         if crop_context:
+            canonical_conditions: List[str] = []
+            try:
+                from corpus import AdvisoryCorpus
+                corpus = AdvisoryCorpus()
+                canonical_conditions = corpus.get_canonical_conditions(crop_context)
+                if corpus_entries is None:
+                    corpus_entries = corpus.get_crop_grounding(crop_context)
+                else:
+                    existing_conds = {
+                        e.get("condition", "").strip().lower()
+                        for e in corpus_entries
+                        if e.get("crop", "").strip().lower() == crop_context.strip().lower()
+                    }
+                    for cond in canonical_conditions:
+                        if cond.strip().lower() not in existing_conds:
+                            corpus_entries.append(corpus.get_grounding_payload(crop_context, cond))
+            except Exception:
+                canonical_conditions = []
+
             lines.extend([
                 "",
-                f"Client Crop Context constraint: {crop_context} (Restrict verification strictly to this crop taxonomy).",
+                f"Client Crop Context constraint: {crop_context} (Target crop selected by client).",
+                "Inspect leaf morphology carefully. If the leaf exhibits foliar morphology of another species (Tomato, Eggplant, Okra), report the actually visible species in verified_crop.",
             ])
+            if canonical_conditions:
+                lines.extend([
+                    "",
+                    f"Canonical {crop_context} Condition Menu ({len(canonical_conditions)} classes):",
+                ])
+                for c_name in canonical_conditions:
+                    lines.append(f"  - {c_name}")
+
+        if corpus_entries:
+            lines.extend([
+                "",
+                "Curated Advisory Corpus Grounding Facts (Use ONLY these botanical and remediation facts):",
+            ])
+            for entry in corpus_entries:
+                c_crop = entry.get("crop", "")
+                c_cond = entry.get("condition", "")
+                c_sci = entry.get("scientific_name", "")
+                c_desc_en = entry.get("clinical_description_en", "")
+                c_desc_fil = entry.get("clinical_description_fil", "")
+                c_allowlist = [
+                    item.get("name_en", item.get("id", ""))
+                    for item in entry.get("chemical_allowlist", [])
+                    if isinstance(item, dict)
+                ]
+                lines.append(f"- Crop: {c_crop}, Condition: {c_cond} ({c_sci})")
+                if c_desc_en:
+                    lines.append(f"  Clinical EN: {c_desc_en}")
+                if c_desc_fil:
+                    lines.append(f"  Clinical FIL: {c_desc_fil}")
+                if c_allowlist:
+                    lines.append(f"  Chemical Active Ingredient Allowlist: {', '.join(c_allowlist)}")
+                else:
+                    lines.append("  Chemical Active Ingredient Allowlist: [None registered / curative]")
 
         lines.extend([
             "",
             "Diagnostic Instructions:",
             "1. Inspect the vegetative foliar tissue in the provided leaf image.",
-            "2. Examine diagnostic lesion morphological markers (e.g. chlorotic halos, necrotic margins, circular/angular geometry, stippling, concentric rings, fungal fruiting bodies, pest feeding shot-holes).",
-            "3. If Rank 1 candidate is correct, verify and confirm it.",
-            "4. If Rank 1 is ambiguous or incorrect and another candidate or condition matches better, perform differential correction.",
-            "5. If the leaf is completely healthy with no pathological lesion, identify as 'Fresh <Crop> Leaf'.",
+            "2. Examine diagnostic lesion morphological markers (e.g. chlorotic halos, necrotic margins, circular/angular geometry, stippling, concentric rings, fruiting bodies, pest feeding injury).",
+        ])
+
+        if allow_override:
+            lines.extend([
+                "3. If Rank 1 candidate is correct, verify and confirm it.",
+                "4. If Rank 1 is ambiguous or incorrect and another candidate or condition matches better, perform differential correction.",
+                "5. If the leaf is completely healthy with no pathological lesion, identify as 'Fresh <Crop> Leaf'.",
+            ])
+        else:
+            lines.extend([
+                "3. Rank 1 is the confirmed diagnosis. Restrict your assessment to Rank 1.",
+                "4. If you strongly disagree with Rank 1 based on clear visual morphological evidence, state your suggested crop/condition and differential rationale, but your specimen advisory must be grounded.",
+            ])
+
+        lines.extend([
+            "",
+            "Out-of-Distribution & Non-Leaf Detection (ADR-0027):",
+            "- Set is_ood = true (and specimen_advisory = null) whenever the image does not depict recognizable vegetative leaf tissue of Tomato, Eggplant, or Okra (e.g., non-leaf object, soil bed, pots, plastic mulch, fruit/stem alone, weed, hands, or unsupported crop). In such cases, set verified_crop = 'Out of Distribution' and verified_condition = 'Unrecognized / Non-Leaf Image'.",
+            "- Set is_ood = false whenever genuine vegetative leaf tissue of Tomato, Eggplant, or Okra is present, even when photographed against cluttered farm backgrounds or soil.",
+        ])
+
+        if generate_advisory:
+            lines.extend([
+                "",
+                "Specimen Advisory Instructions:",
+                "Generate a leaf-specific bilingual Specimen Advisory adhering strictly to the JSON schema:",
+                "- foliar_severity_pct: estimated percentage of total foliar leaf blade affected by lesions/damage (0.0 to 100.0).",
+                "- disease_stage: 'early', 'mid', or 'late' based on lesion progression.",
+                "- prioritised_tier: 'cultural', 'organic', or 'chemical' indicating the most urgent remediation tier for this leaf.",
+                "- en & fil blocks: clinical_description, 5-trait symptom_profile (spot_diameter, chlorotic_halo, concentric_rings, sporulation, leaf_texture), lesion_distribution, and 3-tier remediation (cultural, organic, chemical).",
+                "- CHEMICAL SAFETY: Recommend ONLY active ingredients explicitly listed in the Chemical Active Ingredient Allowlist. NEVER generate numeric doses, rates, or mixing quantities. Always instruct the farmer to follow the product label or consult their municipal agriculturist.",
+            ])
+        else:
+            lines.extend([
+                "",
+                "Advisory Generation: Not requested. Set specimen_advisory to null.",
+            ])
+
+        lines.extend([
             "",
             "Output Requirement:",
-            "Respond strictly with a single valid JSON object adhering to this schema (no extra markdown or text outside JSON):",
-            "{",
-            '  "verified_crop": "<Crop name, e.g. Tomato, Okra, Eggplant>",',
-            '  "verified_condition": "<Canonical condition name>",',
-            '  "confidence": <float between 0.0 and 1.0>,',
-            '  "differential_rationale": "<Concise morphological rationale detailing visual evidence>"',
-            "}",
+            "Respond strictly with valid JSON adhering to UnifiedAssessmentSchema with fields 'verified_crop', 'verified_condition', 'confidence', 'differential_rationale', 'is_ood', and 'specimen_advisory'.",
         ])
+
         return "\n".join(lines)
 
-    @classmethod
-    def _parse_json_response(cls, text: str) -> Dict[str, Any]:
-        """
-        Robustly extracts and parses JSON payload from model response text.
-        Handles markdown code fences, surrounding commentary, and minor syntax anomalies.
-        """
-        cleaned = text.strip()
-
-        # 1. Strip markdown code fences if present
-        if cleaned.startswith("```"):
-            lines = cleaned.splitlines()
-            if lines and lines[0].startswith("```"):
-                lines = lines[1:]
-            if lines and lines[-1].strip() == "```":
-                lines = lines[:-1]
-            cleaned = "\n".join(lines).strip()
-
-        # 2. Attempt standard json.loads
-        try:
-            return json.loads(cleaned)
-        except json.JSONDecodeError:
-            pass
-
-        # 3. Search for outermost JSON object {...}
-        match = re.search(r"\{.*\}", cleaned, re.DOTALL)
-        if match:
-            candidate_json = match.group(0)
-            try:
-                return json.loads(candidate_json)
-            except json.JSONDecodeError:
-                pass
-
-        # 4. Fallback to json_repair if available
-        if JSON_REPAIR_AVAILABLE and json_repair:
-            try:
-                repaired = json_repair.loads(cleaned)
-                if isinstance(repaired, dict):
-                    return repaired
-            except Exception:
-                pass
-
-        raise ValueError(f"Failed to parse valid JSON from Gemini response: {cleaned[:120]}")
-
-    def _extract_verification_result(
+    def _format_candidates_prompt(
         self,
-        parsed: Dict[str, Any],
         candidates: List[Dict[str, Any]],
         crop_context: Optional[str] = None,
-    ) -> CloudVerificationResult:
-        """Extracts and normalizes fields from parsed JSON into CloudVerificationResult."""
-        top_cand = candidates[0] if candidates else {}
-        top_crop = top_cand.get("crop") or crop_context or "Unknown"
-        top_cond = top_cand.get("condition") or "Unknown"
-
-        crop = str(parsed.get("verified_crop") or parsed.get("crop") or top_crop)
-        condition = str(parsed.get("verified_condition") or parsed.get("condition") or top_cond)
-
-        conf_raw = parsed.get("confidence", parsed.get("score", 0.90))
-        try:
-            conf = float(conf_raw)
-            if conf > 1.0 and conf <= 100.0:
-                conf = conf / 100.0
-            conf = max(0.0, min(1.0, conf))
-        except (ValueError, TypeError):
-            conf = 0.85
-
-        rationale = (
-            parsed.get("differential_rationale")
-            or parsed.get("rationale")
-            or parsed.get("explanation")
-            or f"Cloud verified {crop} {condition}."
+    ) -> str:
+        """Backward-compatible prompt formatter delegating to _format_unified_prompt."""
+        return self._format_unified_prompt(
+            candidates=candidates,
+            crop_context=crop_context,
+            corpus_entries=None,
+            allow_override=True,
+            generate_advisory=False,
         )
 
-        return CloudVerificationResult(
-            verified_crop=crop,
-            verified_condition=condition,
-            confidence=round(conf, 4),
-            differential_rationale=str(rationale),
-            verification_status="cloud_verified",
-            raw_response=parsed,
-        )
+    @classmethod
+    def _parse_json_response(cls, text: str) -> UnifiedAssessmentSchema:
+        """
+        Parses and validates model response text strictly against UnifiedAssessmentSchema.
+        Retires legacy regex fence-stripping and json_repair heuristics (ADR-0026).
+        """
+        return UnifiedAssessmentSchema.model_validate_json(text)
 
     def _create_fallback_result(
         self,
@@ -339,27 +467,37 @@ class GeminiVisionVerifier:
             top_cond = "Unknown"
             top_conf = 0.0
 
+        clean_reason = self._redact_key(reason)
+        clean_error = self._redact_key(str(raw_error)) if raw_error else clean_reason
+
         return CloudVerificationResult(
             verified_crop=top_crop,
             verified_condition=top_cond,
             confidence=round(top_conf, 4),
-            differential_rationale=f"Fail-open fallback: {reason}",
+            differential_rationale=f"Fail-open fallback: {clean_reason}",
             verification_status="local_timeout_fallback",
+            fallback_to_standard=True,
+            specimen_advisory=None,
+            verifier_dissent=None,
             raw_response={
-                "error": str(raw_error) if raw_error else reason,
+                "error": clean_error,
                 "status": "local_timeout_fallback",
             },
         )
 
-    def verify(
+    def assess(
         self,
         image_bytes: bytes,
         candidates: List[Dict[str, Any]],
         crop_context: Optional[str] = None,
+        corpus_entries: Optional[List[Dict[str, Any]]] = None,
+        allow_override: bool = True,
+        generate_advisory: bool = True,
     ) -> CloudVerificationResult:
         """
-        Verifies foliar pathology candidates against the image using Gemini Flash-Lite.
-        Enforces 3.0s timeout and safe fail-open fallback.
+        Unified assessment evaluating foliar pathology and generating bilingual specimen advisory.
+        Uses 10.0s timeout budget (DEFAULT_BORDERLINE_TIMEOUT) when allow_override=True, 15.0s (DEFAULT_ADVISORY_TIMEOUT) when allow_override=False.
+        Enforces structured output schema and fails open to standard advisory on any failure.
         """
         client = self._get_client()
         if client is None:
@@ -371,24 +509,30 @@ class GeminiVisionVerifier:
                 )
             raise ValueError("GEMINI_API_KEY is not configured or google-genai is unavailable.")
 
-        prompt = self._format_candidates_prompt(candidates, crop_context)
+        selected_timeout = self.borderline_timeout if allow_override else self.advisory_timeout
+        prompt = self._format_unified_prompt(
+            candidates=candidates,
+            crop_context=crop_context,
+            corpus_entries=corpus_entries,
+            allow_override=allow_override,
+            generate_advisory=generate_advisory,
+        )
         mime_type = self._detect_mime_type(image_bytes)
 
         try:
-            # Build multimodal payload
             if GENAI_AVAILABLE and types is not None:
                 part = types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
                 contents = [part, prompt]
                 config = types.GenerateContentConfig(
                     response_mime_type="application/json",
+                    response_schema=UnifiedAssessmentSchema,
                     temperature=0.1,
-                    http_options=types.HttpOptions(timeout=int(self.timeout * 1000)),
+                    http_options=types.HttpOptions(timeout=int(selected_timeout * 1000)),
                 )
             else:
                 contents = [image_bytes, prompt]
                 config = None
 
-            # Execute API call via SDK client or injected mock
             if hasattr(client, "models") and hasattr(client.models, "generate_content"):
                 kwargs: Dict[str, Any] = {"model": self.model_name, "contents": contents}
                 if config is not None:
@@ -399,29 +543,85 @@ class GeminiVisionVerifier:
             else:
                 raise RuntimeError(f"Unsupported client interface: {type(client)}")
 
-            # Extract response text
-            raw_text = getattr(response, "text", None)
-            if raw_text is None and isinstance(response, dict):
-                raw_text = json.dumps(response)
-            elif raw_text is None and isinstance(response, str):
-                raw_text = response
+            # Parse strictly via UnifiedAssessmentSchema
+            assessment: UnifiedAssessmentSchema
+            parsed_attr = getattr(response, "parsed", None)
+            is_mock = hasattr(parsed_attr, "_mock_return_value") or type(parsed_attr).__name__.endswith("Mock")
+            if parsed_attr is not None and not is_mock:
+                if isinstance(parsed_attr, UnifiedAssessmentSchema):
+                    assessment = parsed_attr
+                else:
+                    assessment = UnifiedAssessmentSchema.model_validate(parsed_attr)
+            else:
+                raw_text = getattr(response, "text", None)
+                if isinstance(raw_text, str):
+                    assessment = UnifiedAssessmentSchema.model_validate_json(raw_text)
+                elif isinstance(raw_text, dict):
+                    assessment = UnifiedAssessmentSchema.model_validate(raw_text)
+                elif isinstance(response, dict):
+                    assessment = UnifiedAssessmentSchema.model_validate(response)
+                elif isinstance(response, str):
+                    assessment = UnifiedAssessmentSchema.model_validate_json(response)
+                else:
+                    raise ValueError(f"Empty or unsupported response received from Gemini API: {type(response)}")
 
-            if not raw_text:
-                raise ValueError("Empty response text received from Gemini API")
+            specimen_adv_dict: Optional[Dict[str, Any]] = None
+            if generate_advisory:
+                if assessment.specimen_advisory is None:
+                    raise ValueError("Missing specimen_advisory in Gemini structured response")
+                specimen_adv_dict = assessment.specimen_advisory.model_dump()
 
-            parsed = self._parse_json_response(raw_text)
-            return self._extract_verification_result(parsed, candidates, crop_context)
+            top_cand = candidates[0] if candidates else {}
+            top_crop = top_cand.get("crop", crop_context or "Unknown")
+            top_cond = top_cand.get("condition", "Unknown")
+
+            dissent: Optional[Dict[str, Any]] = None
+            if not allow_override:
+                # Rank 1 diagnosis MUST remain confirmed; dissent recorded if model disagrees
+                final_crop = top_crop
+                final_cond = top_cond
+                gemini_crop = assessment.verified_crop.strip()
+                gemini_cond = assessment.verified_condition.strip()
+                if (
+                    gemini_crop.lower() != top_crop.strip().lower()
+                    or gemini_cond.lower() != top_cond.strip().lower()
+                ):
+                    dissent = {
+                        "suggested_crop": gemini_crop,
+                        "suggested_condition": gemini_cond,
+                        "confidence": round(float(assessment.confidence), 4),
+                        "rationale": assessment.differential_rationale,
+                    }
+            else:
+                final_crop = assessment.verified_crop
+                final_cond = assessment.verified_condition
+                dissent = None
+
+            conf = round(float(assessment.confidence), 4)
+            if conf > 1.0 and conf <= 100.0:
+                conf = round(conf / 100.0, 4)
+            conf = max(0.0, min(1.0, conf))
+
+            is_ood = bool(getattr(assessment, "is_ood", False))
+
+            return CloudVerificationResult(
+                verified_crop=final_crop,
+                verified_condition=final_cond,
+                confidence=conf,
+                differential_rationale=assessment.differential_rationale,
+                verification_status="cloud_verified",
+                fallback_to_standard=False,
+                specimen_advisory=specimen_adv_dict,
+                verifier_dissent=dissent,
+                is_ood=is_ood,
+                raw_response=assessment.model_dump(),
+            )
 
         except Exception as exc:
             if not self.fail_open:
                 raise
 
-            error_msg = str(exc)
-            # Ensure API key is never exposed in error message or logs
-            key = self.api_key or os.environ.get("GEMINI_API_KEY")
-            if key and key in error_msg:
-                error_msg = error_msg.replace(key, "[REDACTED]")
-
+            error_msg = self._redact_key(str(exc))
             is_timeout = (
                 isinstance(exc, TimeoutError)
                 or "timeout" in error_msg.lower()
@@ -437,12 +637,83 @@ class GeminiVisionVerifier:
                 raw_error=error_msg,
             )
 
+    def verify(
+        self,
+        image_bytes: bytes,
+        candidates: List[Dict[str, Any]],
+        crop_context: Optional[str] = None,
+    ) -> CloudVerificationResult:
+        """
+        Verifies foliar pathology candidates against the image using Gemini Flash-Lite.
+        Enforces borderline timeout budget and safe fail-open fallback.
+        """
+        return self.assess(
+            image_bytes=image_bytes,
+            candidates=candidates,
+            crop_context=crop_context,
+            corpus_entries=None,
+            allow_override=True,
+            generate_advisory=False,
+        )
+
+
+def _generate_mock_specimen_advisory(
+    crop: str,
+    condition: str,
+    unlisted_chemical_and_dose: bool = False,
+) -> Dict[str, Any]:
+    """Generates a valid specimen advisory payload matching SpecimenAdvisorySchema."""
+    if unlisted_chemical_and_dose:
+        chem_en = ["Apply paraquat (5ml/L) immediately.", "Spray chlorpyrifos 10 g/L."]
+        chem_fil = ["Mag-spray ng paraquat 5ml/L.", "Gamitin ang chlorpyrifos 10 g/L sa halaman."]
+    else:
+        chem_en = ["Apply copper hydroxide following the product label or consult your municipal agriculturist for dosage."]
+        chem_fil = ["Mag-spray ng copper hydroxide ayon sa label o kumonsulta sa municipal agriculturist para sa tamang sukat."]
+
+    return {
+        "foliar_severity_pct": 25.0,
+        "disease_stage": "early",
+        "prioritised_tier": "cultural",
+        "en": {
+            "clinical_description": f"Observed foliar lesions on {crop} consistent with {condition}.",
+            "symptom_profile": {
+                "spot_diameter": "2-4 mm",
+                "chlorotic_halo": "Present",
+                "concentric_rings": "Absent",
+                "sporulation": "None",
+                "leaf_texture": "Slightly brittle",
+            },
+            "lesion_distribution": "Concentrated along lower leaf margins",
+            "remediation": {
+                "cultural": ["Prune and destroy infected leaves.", "Improve air circulation."],
+                "organic": ["Apply neem oil extract preventively."],
+                "chemical": chem_en,
+            },
+        },
+        "fil": {
+            "clinical_description": f"Mga nakitang patse sa dahon ng {crop} na tugma sa {condition}.",
+            "symptom_profile": {
+                "spot_diameter": "2-4 mm",
+                "chlorotic_halo": "Mayroon",
+                "concentric_rings": "Wala",
+                "sporulation": "Wala",
+                "leaf_texture": "Bahagyang malutong",
+            },
+            "lesion_distribution": "Nasa ibabang bahagi ng dahon",
+            "remediation": {
+                "cultural": ["Alisin at sunugin ang mga apektadong dahon.", "Paluwagin ang taniman para sa sirkulasyon ng hangin."],
+                "organic": ["Mag-spray ng neem oil extract bilang proteksyon."],
+                "chemical": chem_fil,
+            },
+        },
+    }
+
 
 class MockVisionVerifier:
     """
-    Offline mock vision verifier for deterministic testing of cascade pipelines (ADR-0019).
-    Supports simulated agreement, differential correction (disagreement), simulated delays,
-    timeouts, and rate-limiting / server errors.
+    Offline mock vision verifier for deterministic testing of cascade pipelines (ADR-0019, ADR-0026).
+    Supports simulated agreement, differential correction, dissent, valid specimen advisories,
+    non-allowlisted chemicals with doses, schema-invalid outputs, timeouts, and rate limits.
     """
 
     def __init__(
@@ -454,6 +725,8 @@ class MockVisionVerifier:
         confidence: float = 0.95,
         differential_rationale: Optional[str] = None,
         raise_exceptions: bool = False,
+        is_ood: bool = False,
+        verified_crop: Optional[str] = None,
     ):
         self.mode = mode.lower()
         self.simulated_delay = float(simulated_delay)
@@ -462,12 +735,17 @@ class MockVisionVerifier:
         self.confidence = float(confidence)
         self.differential_rationale = differential_rationale
         self.raise_exceptions = raise_exceptions
+        self.is_ood = is_ood
+        self.verified_crop = verified_crop
 
         # Call tracking for assertions
         self.call_count: int = 0
         self.last_image_bytes: Optional[bytes] = None
         self.last_candidates: Optional[List[Dict[str, Any]]] = None
         self.last_crop_context: Optional[str] = None
+        self.last_corpus_entries: Optional[List[Dict[str, Any]]] = None
+        self.last_allow_override: Optional[bool] = None
+        self.last_generate_advisory: Optional[bool] = None
 
     def __repr__(self) -> str:
         return f"MockVisionVerifier(mode='{self.mode}', simulated_delay={self.simulated_delay}s)"
@@ -478,11 +756,33 @@ class MockVisionVerifier:
         candidates: List[Dict[str, Any]],
         crop_context: Optional[str] = None,
     ) -> CloudVerificationResult:
-        """Simulates cloud vision verification according to configured test mode."""
+        """Simulates cloud vision verification, delegating to assess()."""
+        return self.assess(
+            image_bytes=image_bytes,
+            candidates=candidates,
+            crop_context=crop_context,
+            corpus_entries=None,
+            allow_override=True,
+            generate_advisory=False,
+        )
+
+    def assess(
+        self,
+        image_bytes: bytes,
+        candidates: List[Dict[str, Any]],
+        crop_context: Optional[str] = None,
+        corpus_entries: Optional[List[Dict[str, Any]]] = None,
+        allow_override: bool = True,
+        generate_advisory: bool = True,
+    ) -> CloudVerificationResult:
+        """Unified assessment simulation adhering to ADR-0026 testing contracts."""
         self.call_count += 1
         self.last_image_bytes = image_bytes
         self.last_candidates = candidates
         self.last_crop_context = crop_context
+        self.last_corpus_entries = corpus_entries
+        self.last_allow_override = allow_override
+        self.last_generate_advisory = generate_advisory
 
         if self.simulated_delay > 0:
             time.sleep(self.simulated_delay)
@@ -490,30 +790,121 @@ class MockVisionVerifier:
         top_cand = candidates[0] if candidates else {}
         top_crop = top_cand.get("crop", crop_context or "Tomato")
         top_cond = top_cand.get("condition", "Unknown")
+        top_conf = float(top_cand.get("confidence", 0.0))
 
-        if self.mode in ("agreement", "agree"):
+        if self.mode in ("ood", "out_of_distribution") or self.is_ood:
             rationale = (
                 self.differential_rationale
-                or f"Mock cloud verifier confirmed {top_crop} {top_cond} based on clear symptom alignment."
+                or "Mock cloud verifier identified image as out-of-distribution (non-leaf / unsupported object)."
             )
             return CloudVerificationResult(
+                verified_crop="Out of Distribution",
+                verified_condition="Unrecognized / Non-Leaf Image",
+                confidence=self.confidence,
+                differential_rationale=rationale,
+                verification_status="cloud_verified",
+                fallback_to_standard=False,
+                specimen_advisory=None,
+                verifier_dissent=None,
+                is_ood=True,
+                raw_response={
+                    "verified_crop": "Out of Distribution",
+                    "verified_condition": "Unrecognized / Non-Leaf Image",
+                    "confidence": self.confidence,
+                    "differential_rationale": rationale,
+                    "is_ood": True,
+                    "specimen_advisory": None,
+                },
+            )
+
+        if self.mode == "timeout":
+            if self.raise_exceptions:
+                raise TimeoutError("Simulated cloud vision verification timed out after 3.0s")
+            return CloudVerificationResult(
                 verified_crop=top_crop,
+                verified_condition=top_cond,
+                confidence=top_conf,
+                differential_rationale="Fail-open fallback: Mock verifier simulated timeout.",
+                verification_status="local_timeout_fallback",
+                fallback_to_standard=True,
+                specimen_advisory=None,
+                verifier_dissent=None,
+                raw_response={"error": "timeout", "mode": "timeout"},
+            )
+
+        elif self.mode in ("error", "rate_limit"):
+            if self.raise_exceptions:
+                msg = "HTTP 429 ResourceExhausted" if self.mode == "rate_limit" else "HTTP 500 InternalServerError"
+                raise RuntimeError(f"Simulated cloud verifier failure: {msg}")
+            return CloudVerificationResult(
+                verified_crop=top_crop,
+                verified_condition=top_cond,
+                confidence=top_conf,
+                differential_rationale=f"Fail-open fallback: Mock verifier simulated {self.mode}.",
+                verification_status="local_timeout_fallback",
+                fallback_to_standard=True,
+                specimen_advisory=None,
+                verifier_dissent=None,
+                raw_response={"error": self.mode, "simulated": True},
+            )
+
+        elif self.mode in ("schema_invalid", "schema-invalid"):
+            if self.raise_exceptions:
+                raise ValueError("Simulated schema-invalid response from verifier")
+            return CloudVerificationResult(
+                verified_crop=top_crop,
+                verified_condition=top_cond,
+                confidence=top_conf,
+                differential_rationale="Fail-open fallback: Mock verifier simulated schema-invalid response.",
+                verification_status="local_timeout_fallback",
+                fallback_to_standard=True,
+                specimen_advisory=None,
+                verifier_dissent=None,
+                raw_response={"error": "schema_invalid", "simulated": True},
+            )
+
+        elif self.mode in (
+            "agreement",
+            "agree",
+            "specimen",
+            "valid_specimen",
+            "valid specimen advisory",
+            "non_allowlisted_chemical_and_dose",
+            "unlisted_chemical",
+        ):
+            agreed_crop = self.verified_crop or top_crop
+            rationale = (
+                self.differential_rationale
+                or f"Mock cloud verifier confirmed {agreed_crop} {top_cond} based on clear symptom alignment."
+            )
+            advisory = None
+            if generate_advisory:
+                unlisted = self.mode in ("non_allowlisted_chemical_and_dose", "unlisted_chemical")
+                advisory = _generate_mock_specimen_advisory(agreed_crop, top_cond, unlisted_chemical_and_dose=unlisted)
+
+            return CloudVerificationResult(
+                verified_crop=agreed_crop,
                 verified_condition=top_cond,
                 confidence=self.confidence,
                 differential_rationale=rationale,
                 verification_status="cloud_verified",
+                fallback_to_standard=False,
+                specimen_advisory=advisory,
+                verifier_dissent=None,
                 raw_response={
-                    "verified_crop": top_crop,
+                    "verified_crop": agreed_crop,
                     "verified_condition": top_cond,
                     "confidence": self.confidence,
                     "differential_rationale": rationale,
+                    "specimen_advisory": advisory,
                 },
             )
 
-        elif self.mode in ("correction", "disagreement", "disagree"):
-            # Provide differential correction
+        elif self.mode in ("correction", "disagreement", "disagree", "dissent"):
             if self.correction_crop:
                 corr_crop = self.correction_crop
+            elif self.verified_crop:
+                corr_crop = self.verified_crop
             elif crop_context:
                 corr_crop = crop_context
             else:
@@ -530,43 +921,43 @@ class MockVisionVerifier:
                 self.differential_rationale
                 or f"Mock cloud verifier corrected diagnosis to {corr_crop} {corr_cond} due to distinctive necrotic lesion margins."
             )
+
+            # When allow_override is False: diagnosis remains confirmed Rank 1, record dissent
+            if not allow_override:
+                final_crop = top_crop
+                final_cond = top_cond
+                dissent: Optional[Dict[str, Any]] = {
+                    "suggested_crop": corr_crop,
+                    "suggested_condition": corr_cond,
+                    "confidence": self.confidence,
+                    "rationale": rationale,
+                }
+            else:
+                final_crop = corr_crop
+                final_cond = corr_cond
+                dissent = None
+
+            advisory = None
+            if generate_advisory:
+                advisory = _generate_mock_specimen_advisory(final_crop, final_cond)
+
             return CloudVerificationResult(
-                verified_crop=corr_crop,
-                verified_condition=corr_cond,
+                verified_crop=final_crop,
+                verified_condition=final_cond,
                 confidence=self.confidence,
                 differential_rationale=rationale,
                 verification_status="cloud_verified",
+                fallback_to_standard=False,
+                specimen_advisory=advisory,
+                verifier_dissent=dissent,
                 raw_response={
                     "verified_crop": corr_crop,
                     "verified_condition": corr_cond,
                     "confidence": self.confidence,
                     "differential_rationale": rationale,
+                    "specimen_advisory": advisory,
+                    "verifier_dissent": dissent,
                 },
-            )
-
-        elif self.mode == "timeout":
-            if self.raise_exceptions:
-                raise TimeoutError("Simulated cloud vision verification timed out after 3.0s")
-            return CloudVerificationResult(
-                verified_crop=top_crop,
-                verified_condition=top_cond,
-                confidence=float(top_cand.get("confidence", 0.0)),
-                differential_rationale="Fail-open fallback: Mock verifier simulated timeout.",
-                verification_status="local_timeout_fallback",
-                raw_response={"error": "timeout", "mode": "timeout"},
-            )
-
-        elif self.mode in ("error", "rate_limit"):
-            if self.raise_exceptions:
-                msg = "HTTP 429 ResourceExhausted" if self.mode == "rate_limit" else "HTTP 500 InternalServerError"
-                raise RuntimeError(f"Simulated cloud verifier failure: {msg}")
-            return CloudVerificationResult(
-                verified_crop=top_crop,
-                verified_condition=top_cond,
-                confidence=float(top_cand.get("confidence", 0.0)),
-                differential_rationale=f"Fail-open fallback: Mock verifier simulated {self.mode}.",
-                verification_status="local_timeout_fallback",
-                raw_response={"error": self.mode, "simulated": True},
             )
 
         else:

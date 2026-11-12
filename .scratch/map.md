@@ -38,7 +38,13 @@ Deployable, field-grade CropLens V2 diagnostic system:
 - **ADR-0025**: English-default web application shell with scoped vernacular diagnostic localization (zero-reload Tagalog toggling exclusively on diagnostic findings and IPM remediation).
 - [CropLens Redwood Botanical System App Redesign](redwood-redesign/map.md): Redwood Botanical design tokens, warm neutral ladders, and Ark UI headless component architecture.
 - [Field-Ready Diagnostic Intake Card, Visual Scannability, and Mobile Ergonomics Overhaul](field-ready-diagnostic-intake-card-visua/spec.md): Clutter-free single-diagnosis workstation and vernacular localization.
+- **ADR-0026**: Grounded scan-specific Specimen Advisory generation with Gemini 3.5 Flash-Lite; Curated Advisory Corpus as hidden grounding + Standard Advisory fallback; unified Gemini call with cascade-gated override authority (confidence < 0.75 or top-2 margin < 0.15).
+- [Grounded Specimen Advisory Generation with Gemini 3.5 Flash-Lite](gemini-specimen-advisory/spec.md): Fully implemented and verified on `feature/gemini-specimen-advisory` (tickets 01–11 resolved: `corpus.py`, `verifier.py`, `advisory_validator.py`, `diagnostic_engine.py`, `server.py`, Next.js BFF routes + Vitest suite, API-driven Scan/History/Prescription Card UI, FPA agronomy allowlist review across all 24 classes, and real-Gemini 3.5 Flash-Lite cascade benchmark).
 - [Workspace Cleanup, Directory Reorganization, and Domain Map Synchronization](workspace-cleanup-and-directory-organization/spec.md): Cleaned-up workspace layout, consolidated academic docs/diagrams, reports/ directory, and ADR/persona synchronization.
+- [Navbar Mobile & Desktop UI Overhaul, SCAN CTA, and Classes (Soon) Library Navigation](navbar-mobile-desktop-ui-and-classes-soon/spec.md): Streamlined `Home`, `History`, `Classes (Soon)` navigation, `SCAN` CTA button, restored mobile pill header, and opaque mobile bottom dock.
+- [Scan Page UX/UI Redesign, Sub-Navigation Removal, and Redwood Botanical Typography & Surface Alignment](scan-page-ux-ui-redesign-and-subnav-removal/spec.md): Removal of the sticky dark diagnostic sub-navigation bar beneath the navbar, warm neutral ladder surface hierarchy (`bg-canvas-soft`), Georgia serif editorial headers, Linnaean taxonomic crop selector subtitles, and Action Charcoal (`#2a2e2a`) visual alignment across `/scan`.
+- **ADR-0027**: Zero-cost lab-to-field domain adaptation for QCU urban farms (amends ADR-0008, ADR-0010, ADR-0013, ADR-0019, ADR-0020, ADR-0022): strictly online hybrid pipeline, mandatory Step 1 crop selection with Taxonomic Crop Mismatch Rejection, 100%/85%/70% Foreground Leaf Isolation views, calibrated `logit_scale = 20.0`, verifier-assisted borderline OOD rescue (`0.25 <= cos < 0.50`), and scale/blur Foliar-Safe Augmentations with full minority-class training capacity.
+- [Zero-Cost Lab-to-Field Domain Adaptation, Mandatory Crop Selection, and Taxonomic Crop Mismatch Rejection for QCU Urban Farms](qcu-field-accuracy-and-crop-mismatch-guardrail/spec.md): Formal specification (`ready-for-agent`) for QCU field accuracy upgrades, mandatory crop selection, cross-crop mismatch rejection, calibrated cascade escalation, and removal of remaining offline UI claims.
 
 ## Not yet specified
 *(None - the design tree frontier is completely resolved and ready for formal specification.)*
@@ -54,7 +60,7 @@ Deployable, field-grade CropLens V2 diagnostic system:
 - **`reports/`**: Model Acceptance Gate metrics (`metrics.json`), tri-modal cascade benchmark report (`benchmark_report.md`), and confusion matrix PNGs (`confusion_matrix*.png`).
 - **`tests/`**: Unified `pytest` contract & integration test suite and `tests/fixtures/internet_images/` field validation leaf specimens.
 - **`docs/`**:
-  - `docs/adr/`: Architecture Decision Records (`ADR-0001` through `ADR-0025`).
+  - `docs/adr/`: Architecture Decision Records (`ADR-0001` through `ADR-0026`).
   - `docs/agents/`: Agent tracker conventions, triage labels, domain docs guide, and Custom Expert Personas.
   - `docs/academic/`: Academic technical documentation draft assembler, DOCX compilers, `draft_sections/`, blueprints, and templates.
   - `docs/diagrams/`: DrawIO architecture/ERD diagrams (`.drawio`) and interactive HTML ERD viewers.

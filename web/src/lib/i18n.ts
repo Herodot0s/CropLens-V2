@@ -202,12 +202,17 @@ export const en = {
   "nav.login": "Sign In",
   "nav.logout": "Sign Out",
   "nav.tagline": "QCU Urban Farming Diagnostic",
+  "nav.classes": "Classes",
+  "nav.soon": "Soon",
+  "nav.scanCta": "SCAN",
 
   // Crop species
   "crop.auto": "Auto-Detect",
   "crop.tomato": "Tomato (Kamatis)",
   "crop.eggplant": "Eggplant (Talong)",
   "crop.okra": "Okra (Lady's Finger)",
+  "crop.selectPrompt": "Please select a target crop above (Tomato, Eggplant, or Okra) to begin foliar inspection.",
+  "crop.step2Prompt": "Select Tomato, Eggplant, or Okra in Step 1 first to enable camera capture and leaf photo upload.",
 
   // Scan viewfinder copy & instructions
   "scan.title": "Foliar Leaf Scanner",
@@ -253,6 +258,14 @@ export const en = {
   "ood.checkDistance": "Optimal camera distance (15–30 cm) with sharp lesion focus",
   "ood.closeDialog": "Dismiss & Review",
 
+  // Crop Mismatch Alert copy
+  "mismatch.title": "Crop Mismatch Detected",
+  "mismatch.subtitle": "The photographed leaf does not match the target crop selected in Step 1.",
+  "mismatch.explanationTemplate": "You selected {selectedCrop\u007D, but this leaf appears to be {detectedCrop\u007D.",
+  "mismatch.switchButtonTemplate": "Switch to {detectedCrop\u007D & Diagnose",
+  "mismatch.retake": "Retake Photo",
+  "mismatch.advice": "To prevent misdiagnosis, switch to the detected crop or retake a photo of the intended plant.",
+
   // Phased IPM Remediation headers & status
   "ipm.sanitationTitle": "Cultural & Sanitation Practice (Immediate Action)",
   "ipm.organicTitle": "Organic & Biological Solutions (Medium Urgency)",
@@ -268,6 +281,15 @@ export const en = {
   "rx.confidenceScore": "Diagnostic Confidence",
   "rx.modelVerifier": "Cloud Verifier Rationale",
   "rx.notes": "Agronomic Field Notes & Verification Sign-Off",
+  "rx.standardAdvisory": "Standard advisory",
+  "rx.advisoryGenerating": "Advisory Generating...",
+  "rx.severityLabel": "Severity:",
+  "rx.leafBladeAffected": "% of leaf blade affected",
+  "rx.stageLabel": "Stage:",
+  "rx.lesionDistributionLabel": "Lesion distribution:",
+  "rx.stageEarly": "Early",
+  "rx.stageMid": "Mid",
+  "rx.stageLate": "Late",
 
   // Botanical condition vernacular titles (English canonical)
   "condition.Aphids": "Aphids",
@@ -514,8 +536,8 @@ export const en = {
   "home.guarantees.freeDesc": "An open public service maintained by Quezon City University for barangay growers and cooperative urban farms.",
   "home.guarantees.organicTitle": "DA-BAR Organic Treatments",
   "home.guarantees.organicDesc": "Philippine Bureau of Agricultural Research approved cultural sanitation and bio-rational remedies.",
-  "home.guarantees.offlineTitle": "Zero Data Consumption in Offline Mode",
-  "home.guarantees.offlineDesc": "Diagnose crops directly on your phone in the garden bed without consuming mobile data.",
+  "home.guarantees.offlineTitle": "Dual-Stage AI Verification",
+  "home.guarantees.offlineDesc": "Fine-tuned DINOv3 metric classification paired with multimodal Cloud Diagnostic Verifier inspection.",
 
   // Legacy Telemetry Mappings (Maintained with grounded farmer copy for backwards-compatibility)
   "home.telemetry.badge": "Community Impact ⁝ Field Guarantees",
@@ -525,8 +547,8 @@ export const en = {
   "home.telemetry.lossVal": "100% Free for QC Gardeners",
   "home.telemetry.cropsTitle": "Treatment Guidance",
   "home.telemetry.cropsVal": "DA-BAR Organic Treatments",
-  "home.telemetry.controlsTitle": "Connectivity Freedom",
-  "home.telemetry.controlsVal": "Zero Data Consumption in Offline Mode",
+  "home.telemetry.controlsTitle": "Dual-Stage Verification",
+  "home.telemetry.controlsVal": "Dual-Stage AI Verification",
 
   // Collapsible Research & Methodology Drawer (For evaluators, researchers, and agronomists)
   "home.research.badge": "Academic & Agronomic Research Notes",
@@ -610,6 +632,7 @@ export const en = {
   "dock.home": "Home",
   "dock.scan": "Scan",
   "dock.history": "History",
+  "dock.classes": "Classes",
   "dock.guide": "Guide",
   "dock.guidelines": "Guidelines",
   "dock.desktopWorkstation": "Desktop Workstation",
@@ -656,6 +679,8 @@ export const fil: Partial<Record<keyof typeof en, string>> = {
   "crop.tomato": "Kamatis (Tomato)",
   "crop.eggplant": "Talong (Eggplant)",
   "crop.okra": "Okra (Lady's Finger)",
+  "crop.selectPrompt": "Pumili ng target na pananim sa itaas (Kamatis, Talong, o Okra) upang masimulan ang pagsusuri ng dahon.",
+  "crop.step2Prompt": "Pumili muna ng Kamatis, Talong, o Okra sa Hakbang 1 upang magamit ang kamera at pag-upload ng larawan ng dahon.",
   // Out-of-Distribution & error handling
   "ood.title": "Hindi Makilalang Dahon / Pinapayuhan ang Muling Pagkuha",
   "ood.subtitle": "Ang larawan ay hindi tumutugma sa target na dahon o mas mababa sa pamantayan ng kumpiyansa.",
@@ -668,6 +693,13 @@ export const fil: Partial<Record<keyof typeof en, string>> = {
   "ood.checkLighting": "Natural na liwanag sa labas nang walang matinding silaw o anino",
   "ood.checkDistance": "Tamang layo ng camera (15–30 cm) na may malinaw na tutok sa sira",
   "ood.closeDialog": "Isara at Suriin",
+  // Crop Mismatch Alert copy
+  "mismatch.title": "Hindi Tugmang Pananim ang Natukoy",
+  "mismatch.subtitle": "Ang nakuhang dahon ay hindi tumutugma sa napiling pananim sa Hakbang 1.",
+  "mismatch.explanationTemplate": "Pinili mo ang {selectedCrop\u007D, ngunit ang dahong ito ay mukhang {detectedCrop\u007D.",
+  "mismatch.switchButtonTemplate": "Lumipat sa {detectedCrop\u007D at Suriin",
+  "mismatch.retake": "Kumuha Muli ng Larawan",
+  "mismatch.advice": "Upang maiwasan ang maling diagnosis, lumipat sa natukoy na pananim o kumuha muli ng larawan ng tamang halaman.",
   // Phased IPM Remediation headers & status
   "ipm.sanitationTitle": "Kasanayan sa Kalinisan at Pag-aalaga (Agarang Hakbang)",
   "ipm.organicTitle": "Organiko at Biyolohikal na Lunas (Katamtamang Pangangailangan)",
@@ -682,6 +714,15 @@ export const fil: Partial<Record<keyof typeof en, string>> = {
   "rx.confidenceScore": "Kumpiyansa sa Pagsusuri",
   "rx.modelVerifier": "Paliwanag ng Pagsusuri sa Cloud",
   "rx.notes": "Mga Tala sa Bukid at Pagpapatunay ng Agronomo",
+  "rx.standardAdvisory": "Karaniwang gabay",
+  "rx.advisoryGenerating": "Bumubuo ng Gabay...",
+  "rx.severityLabel": "Lala ng Sakit:",
+  "rx.leafBladeAffected": "% ng dahon ang apektado",
+  "rx.stageLabel": "Yugto:",
+  "rx.lesionDistributionLabel": "Kalat ng sugat:",
+  "rx.stageEarly": "Maaga",
+  "rx.stageMid": "Katamtaman",
+  "rx.stageLate": "Malubha",
   // Botanical condition vernacular titles (Tagalog vernacular)
   "condition.Aphids": "Halamanong Kuto / Aphids ng Talong",
   "condition.Cercospora Leaf Spot": "Batik sa Dahon ng Talong (Cercospora)",
@@ -845,15 +886,65 @@ export function getScientificName(condition: string): string {
   return taxon?.scientificName || "Taxon unverified";
 }
 
-// Re-export authoritative bilingual remediation and diagnostic findings helpers
-export {
-  getBilingualRemediation,
-  getBilingualDiagnosticFindings,
-  getAllBilingualConditions,
-  getBilingualConditionRecord,
-  type RemediationTier,
-  type BotanicalSymptoms,
-  type BilingualConditionRecord,
-  type BilingualDiagnosticFindings,
-} from "./remediation-bilingual";
+/**
+ * Retrieve user-facing crop display name respecting Tagalog localization.
+ * Prefers standardAdv.crop_fil if provided in Filipino mode, otherwise maps known crops
+ * (Tomato -> Kamatis, Eggplant -> Talong, Okra -> Okra), and falls back to original crop name.
+ */
+export function getCropDisplayName(
+  crop: string,
+  lang: Language | string = "en",
+  cropFil?: string | null
+): string {
+  const lower = (crop || "").toLowerCase().trim();
+  if (lang === "fil") {
+    if (cropFil && cropFil.trim().length > 0) {
+      return cropFil;
+    }
+    if (lower === "tomato") return "Kamatis";
+    if (lower === "eggplant") return "Talong";
+    if (lower === "okra") return "Okra";
+  }
+  if (lower === "tomato") return "Tomato";
+  if (lower === "eggplant") return "Eggplant";
+  if (lower === "okra") return "Okra";
+  return crop || "";
+}
 
+/**
+ * Format crop mismatch explanation text naming both selected and detected crops.
+ */
+export function formatCropMismatchExplanation(
+  selectedCrop: string,
+  detectedCrop: string,
+  lang: Language = "en"
+): string {
+  const sel = getCropDisplayName(selectedCrop, lang);
+  const det = getCropDisplayName(detectedCrop, lang);
+  const template = translate(
+    "mismatch.explanationTemplate",
+    lang,
+    lang === "fil"
+      ? "Pinili mo ang {selectedCrop}, ngunit ang dahong ito ay mukhang {detectedCrop}."
+      : "You selected {selectedCrop}, but this leaf appears to be {detectedCrop}."
+  );
+  return template.replace("{selectedCrop}", sel).replace("{detectedCrop}", det);
+}
+
+/**
+ * Format primary 'Switch to <detected_crop> & Diagnose' action button label.
+ */
+export function formatSwitchAndDiagnoseButton(
+  detectedCrop: string,
+  lang: Language = "en"
+): string {
+  const det = getCropDisplayName(detectedCrop, lang);
+  const template = translate(
+    "mismatch.switchButtonTemplate",
+    lang,
+    lang === "fil"
+      ? "Lumipat sa {detectedCrop} at Suriin"
+      : "Switch to {detectedCrop} & Diagnose"
+  );
+  return template.replace("{detectedCrop}", det);
+}

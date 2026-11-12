@@ -14,7 +14,7 @@ import { BookOpen, Camera, History, Home } from "lucide-react";
  * - Home Navigation Target (48px)
  * - Prominent Camera Shutter Target (56px)
  * - History Navigation Target (48px)
- * - Guide Navigation Target (48px) linking smoothly to #photography-directives
+ * - Classes Reference Target (48px) with Soon indicator
  * 
  * All interactive targets meet or exceed the mandatory 48px touch dimension.
  */
@@ -46,26 +46,11 @@ export function BottomActionDock() {
     }
   };
 
-  const handleGuideClick = (e: React.MouseEvent) => {
-    if (pathname === "/") {
-      e.preventDefault();
-      const target = document.getElementById("photography-directives");
-      if (target) {
-        target.scrollIntoView({ behavior: "smooth" });
-        window.history.pushState(null, "", "#photography-directives");
-      } else {
-        router.push("/#photography-directives");
-      }
-    } else {
-      router.push("/#photography-directives");
-    }
-  };
-
   return (
     <nav
       aria-label="Mobile Field Action Dock"
       data-testid="bottom-action-dock"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-canvas/95 border-t border-hairline pb-safe pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-none transition-colors"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-canvas border-t border-hairline pb-safe pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-none transition-colors"
     >
       <div className="mx-auto flex max-w-md items-center justify-around px-2 py-1.5">
         {/* Tab 1: Home (>=48px) */}
@@ -122,19 +107,25 @@ export function BottomActionDock() {
           </span>
         </Link>
 
-        {/* Tab 4: Guide (>=48px, smooth scroll to #photography-directives) */}
-        <Link
-          href="/#photography-directives"
-          onClick={handleGuideClick}
-          data-testid="dock-guide-button"
-          aria-label={t("dock.guide", "Guide")}
-          className="field-touch-target flex h-12 w-14 min-h-[48px] min-w-[48px] flex-col items-center justify-center rounded-xs text-ink/80 hover:text-ink hover:bg-canvas-tint transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus shadow-none"
+        {/* Tab 4: Classes (Soon) (>=48px touch target, upcoming foliar library) */}
+        <button
+          type="button"
+          data-testid="dock-classes-button"
+          aria-disabled="true"
+          title={`${t("dock.classes", "Classes")} (${t("nav.soon", "Soon")})`}
+          aria-label={`${t("dock.classes", "Classes")} (${t("nav.soon", "Soon")})`}
+          className="field-touch-target relative flex h-12 w-14 min-h-[48px] min-w-[48px] flex-col items-center justify-center rounded-xs text-ink/70 cursor-default select-none transition-colors duration-150 shadow-none"
         >
-          <BookOpen className="h-5 w-5" aria-hidden="true" />
+          <div className="relative">
+            <BookOpen className="h-5 w-5" aria-hidden="true" />
+            <span className="absolute -top-1.5 -right-3 text-[8px] font-mono uppercase tracking-wider px-1 py-[1px] rounded-xs bg-primary/10 text-primary border border-primary/25 leading-tight font-semibold">
+              {t("nav.soon", "Soon")}
+            </span>
+          </div>
           <span className="text-[10px] font-medium leading-none mt-1">
-            {t("dock.guide", "Guide")}
+            {t("dock.classes", "Classes")}
           </span>
-        </Link>
+        </button>
       </div>
     </nav>
   );

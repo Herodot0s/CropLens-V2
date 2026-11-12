@@ -17,8 +17,9 @@ import {
 import { SymptomContrastMatrix } from "@/components/symptom-contrast-matrix";
 import { PhasedRemediation } from "@/components/phased-remediation";
 import { useLanguage } from "@/components/language-provider";
-import { getBilingualDiagnosticFindings } from "@/lib/remediation-bilingual";
+import { getVernacularTitle, getCropDisplayName } from "@/lib/i18n";
 import { formatPercent } from "@/lib/utils";
+import { resolveActiveAdvisory } from "@/lib/advisory";
 import type { DiagnosisResultData } from "./DiagnosisWorkstation";
 
 export interface MobileOutcomesSheetProps {
@@ -38,18 +39,41 @@ export function MobileOutcomesSheet({
   onOpenPrescription,
   onResetScan,
 }: MobileOutcomesSheetProps) {
-  const { t, diagnosticLanguage } = useLanguage();
+  const { t: tShell, tDiagnostic, diagnosticLanguage } = useLanguage();
+  const t = tDiagnostic ?? tShell;
 
-  const primaryFindings = getBilingualDiagnosticFindings(
-    result.condition,
+  const {
+    advisorySource,
+    isSpecimen,
+    isStandard,
+    isPending,
+    specimenAdvisory,
+    standardAdvisory,
+    activeLangBlock,
+    foliarSeverityPct,
+    diseaseStage,
+    prioritisedTier,
+  } = resolveActiveAdvisory(result, diagnosticLanguage);
+
+  const diseaseStageDisplay =
+    diseaseStage === "early"
+      ? t("rx.stageEarly", "Early")
+      : diseaseStage === "mid"
+      ? t("rx.stageMid", "Mid")
+      : diseaseStage === "late"
+      ? t("rx.stageLate", "Late")
+      : diseaseStage;
+
+  const cropDisplay = getCropDisplayName(
+    result.crop,
     diagnosticLanguage,
-    result.crop
+    standardAdvisory?.crop_fil
   );
 
-  const rawDiagnoses = result.top_diagnoses || result.topDiagnoses || [];
-  const differentialCandidates = rawDiagnoses.filter(
-    (c: any) => c.condition.toLowerCase() !== result.condition.toLowerCase()
-  );
+  const conditionTitle =
+    (activeLangBlock && "title" in activeLangBlock ? activeLangBlock.title : null) ||
+    (standardAdvisory && (diagnosticLanguage === "fil" ? standardAdvisory.fil.title : standardAdvisory.en.title)) ||
+    getVernacularTitle(result.condition, diagnosticLanguage);
 
   return (
     <>
@@ -60,17 +84,17 @@ export function MobileOutcomesSheet({
             variant="outline"
             className="text-xs border-hairline bg-canvas text-ink rounded-xs font-mono"
           >
-            {primaryFindings ? primaryFindings.cropLocalized : result.crop}
+            {cropDisplay}
           </Badge>
           <span className="text-xs font-bold truncate max-w-[140px] text-ink">
-            {primaryFindings ? primaryFindings.conditionTitle : result.condition}
+            {conditionTitle}
           </span>
         </div>
         <Button
           size="sm"
           onClick={() => onOpenChange(true)}
           data-testid="open-mobile-sheet-trigger"
-          className="open-mobile-sheet-trigger field-touch-target min-h-[48px] gap-1.5 text-xs font-bold shrink-0 bg-primary text-on-primary hover:bg-primary-pressed rounded-xs shadow-none"
+          className="open-mobile-sheet-trigger field-touch-target min-h-[48px] gap-1.5 text-xs font-bold shrink-0 bg-action-charcoal hover:bg-action-charcoal-pressed text-on-primary rounded-xs shadow-none"
         >
           <FileCheck2 className="h-4 w-4" />
           <span>{t("dock.viewOutcomes", "View Diagnostic Outcomes")}</span>
@@ -93,15 +117,66 @@ export function MobileOutcomesSheet({
               {/* Pull handle bar */}
               <div className="mx-auto w-12 h-1 rounded-none bg-divider mb-2" />
               <div className="flex items-center justify-between border-b border-hairline pb-3">
-                <div>
-                  <DialogTitle className="text-lg font-bold text-ink font-sans">
-                    {t("dock.mobileSheetTitle", "Diagnostic Outcomes & IPM Guidance")}
-                  </DialogTitle>
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <DialogTitle className="text-lg font-bold text-ink font-sans">
+                      {t("dock.mobileSheetTitle", "Diagnostic Outcomes & IPM Guidance")}
+                    </DialogTitle>
+                    {isStandard && (
+                      <Badge
+                        variant="outline"
+                        data-testid="standard-advisory-badge"
+                        className="text-[10px] font-mono font-bold border-hairline bg-canvas text-ink"
+                      >
+                        {t("rx.standardAdvisory", "Standard advisory")}
+                      </Badge>
+                    )}
+                    {isPending && (
+                      <Badge
+                        variant="outline"
+                        data-testid="advisory-loading-skeleton"
+                        className="text-[10px] font-mono font-medium border-accent-gold/40 bg-accent-gold/20 text-accent-gold-soft animate-pulse"
+                      >
+                        {t("rx.advisoryGenerating", "Advisory Generating...")}
+                      </Badge>
+                    )}
+                  </div>
                   <DialogDescription className="text-xs text-ink/70">
-                    {primaryFindings ? primaryFindings.cropLocalized : result.crop} &bull;{" "}
-                    {primaryFindings ? primaryFindings.conditionTitle : result.condition} (
+                    {cropDisplay} &bull;{" "}
+                    {conditionTitle} (
                     {formatPercent(result.confidence)})
                   </DialogDescription>
+                  {isSpecimen && specimenAdvisory && (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <div
+                        data-testid="foliar-severity"
+                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-xs bg-canvas-soft border border-hairline text-xs font-mono"
+                      >
+                        <span className="font-bold text-ink/70">{t("rx.severityLabel", "Severity:")}</span>
+                        <span className="font-extrabold text-ink">
+                          {foliarSeverityPct}{t("rx.leafBladeAffected", "% of leaf blade affected")}
+                        </span>
+                      </div>
+                      <div
+                        data-testid="disease-stage"
+                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-xs bg-canvas-soft border border-hairline text-xs font-mono capitalize"
+                      >
+                        <span className="font-bold text-ink/70">{t("rx.stageLabel", "Stage:")}</span>
+                        <span className="font-extrabold text-ink">
+                          {diseaseStageDisplay}
+                        </span>
+                      </div>
+                      {activeLangBlock && "lesion_distribution" in activeLangBlock && activeLangBlock.lesion_distribution && (
+                        <div
+                          data-testid="lesion-distribution"
+                          className="w-full text-[11px] text-ink/80 italic pt-0.5"
+                        >
+                          <span className="font-semibold text-ink">{t("rx.lesionDistributionLabel", "Lesion distribution:")} </span>
+                          {activeLangBlock.lesion_distribution}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <DialogCloseTrigger className="rounded-xs p-2 text-ink/70 hover:bg-canvas-soft field-touch-target min-h-[48px] min-w-[48px] flex items-center justify-center">
                   <X className="h-5 w-5" />
@@ -109,42 +184,12 @@ export function MobileOutcomesSheet({
               </div>
 
               <div className="space-y-6">
-                {/* Differential Candidates for Mobile */}
-                {differentialCandidates.length > 0 && (
-                  <div className="space-y-3">
-                    <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-ink/70">
-                      Differential Candidates
-                    </h4>
-                    <div className="space-y-2">
-                      {differentialCandidates.map((candidate: any, idx: number) => (
-                        <div
-                          key={`mobile-cand-${idx}`}
-                          className="product-card bg-canvas-soft border border-hairline rounded-xs p-3 text-ink flex items-center justify-between"
-                        >
-                          <div>
-                            <div className="text-xs font-bold text-ink">{candidate.condition}</div>
-                            {candidate.vernacular_name && (
-                              <div className="text-[11px] text-ink/70 italic">
-                                {candidate.vernacular_name}
-                              </div>
-                            )}
-                          </div>
-                          <Badge
-                            variant="outline"
-                            className="text-[10px] font-mono border-hairline bg-canvas text-ink"
-                          >
-                            {formatPercent(candidate.confidence)}
-                          </Badge>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
                 <SymptomContrastMatrix
                   candidates={candidates}
                   primaryCondition={result.condition}
                   crop={result.crop}
+                  symptomProfile={activeLangBlock?.symptom_profile as Record<string, string> | undefined}
+                  advisorySource={advisorySource}
                 />
 
                 <div className="border border-hairline rounded-md p-4 bg-canvas-soft shadow-none">
@@ -152,6 +197,8 @@ export function MobileOutcomesSheet({
                     remediation={result.remediation}
                     condition={result.condition}
                     crop={result.crop}
+                    advisoryRemediation={activeLangBlock?.remediation}
+                    prioritisedTier={prioritisedTier}
                   />
                 </div>
               </div>
@@ -162,7 +209,7 @@ export function MobileOutcomesSheet({
                     onOpenChange(false);
                     onOpenPrescription();
                   }}
-                  className="flex-1 field-touch-target min-h-[48px] gap-2 bg-primary text-on-primary hover:bg-primary-pressed font-bold rounded-xs shadow-none"
+                  className="flex-1 field-touch-target min-h-[48px] gap-2 bg-action-charcoal hover:bg-action-charcoal-pressed text-on-primary font-bold rounded-xs shadow-none"
                 >
                   <FileCheck2 className="h-4 w-4" />
                   <span>{t("rx.title", "Prescription Card")}</span>

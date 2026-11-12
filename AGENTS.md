@@ -18,6 +18,10 @@ Single-context (one `GLOSSARY.md` at repo root + `docs/adr/`). See `docs/agents/
 - **CropLens AI Engineer**: See `docs/agents/croplens-ai-engineer.md`.
 - **CropLens Frontend Developer**: See `docs/agents/croplens-frontend-developer.md`.
 
+### Environment & Tooling Conventions
+
+- **Windows PowerShell Node/NPM Runner**: On Windows, PowerShell resolves `npm` to `npm.ps1` which may be restricted by execution policies. Always invoke package tasks via `npm.cmd` (e.g. `npm.cmd --prefix web run build`, `npm.cmd --prefix web test`) or `cmd /c "npm ..."` in CLI commands.
+
 ### Repository Directory Map
 
 The CropLens V2 codebase follows a modular, decoupled architecture organized across distinct top-level directories:
@@ -27,7 +31,7 @@ The CropLens V2 codebase follows a modular, decoupled architecture organized acr
 - **`reports/`**: Model Acceptance Gate metrics (`metrics.json`), tri-modal cascade benchmark report (`benchmark_report.md`), and confusion matrix PNGs (`confusion_matrix*.png`).
 - **`tests/`**: Unified `pytest` contract & integration test suite and `tests/fixtures/internet_images/` field validation leaf specimens.
 - **`docs/`**:
-  - `docs/adr/`: Architecture Decision Records (`ADR-0001` through `ADR-0025`).
+  - `docs/adr/`: Architecture Decision Records (`ADR-0001` through `ADR-0026`).
   - `docs/agents/`: Agent tracker conventions, triage labels, domain docs guide, and Custom Expert Personas.
   - `docs/academic/`: Academic technical documentation draft assembler, DOCX compilers, `draft_sections/`, blueprints, and templates.
   - `docs/diagrams/`: DrawIO architecture/ERD diagrams (`.drawio`) and interactive HTML ERD viewers.

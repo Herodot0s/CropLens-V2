@@ -132,6 +132,13 @@ def prescription_dialog_source() -> str:
 
 
 @pytest.fixture(scope="module")
+def diagnosis_workstation_source() -> str:
+    path = APP_DIR / "scan" / "_components" / "DiagnosisWorkstation.tsx"
+    assert path.exists(), f"DiagnosisWorkstation.tsx missing at {path}"
+    return path.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
 def history_page_source() -> str:
     path = APP_DIR / "history" / "page.tsx"
     assert path.exists(), f"history/page.tsx missing at {path}"
@@ -160,10 +167,8 @@ def register_page_source() -> str:
 
 
 @pytest.fixture(scope="module")
-def remediation_bilingual_source() -> str:
-    path = LIB_DIR / "remediation-bilingual.ts"
-    assert path.exists(), f"remediation-bilingual.ts missing at {path}"
-    return path.read_text(encoding="utf-8")
+def lib_dir() -> Path:
+    return LIB_DIR
 
 
 # =========================================================================
@@ -528,51 +533,64 @@ class TestDiagnosticFindingsAndClassCoverage:
 
 class TestBilingualRemediationDatasetContracts:
     """
-    Contract assertions ensuring web/src/lib/remediation-bilingual.ts defines
-    100% complete bilingual data for all 24 classes + OOD recapture.
+    Contract assertions ensuring frontend remediation-bilingual catalogue is removed
+    and backend advisories.json serves as the authoritative single source of truth (ADR 0026).
     """
 
-    def test_remediation_bilingual_file_and_exports(self, remediation_bilingual_source: str):
+    def test_remediation_bilingual_file_removed(self):
         """
-        remediation-bilingual.ts must export BILINGUAL_CONDITIONS_DATA and accessors.
+        web/src/lib/remediation-bilingual.ts must be completely removed to eliminate frontend drift.
         """
-        assert "export const BILINGUAL_CONDITIONS_DATA" in remediation_bilingual_source
-        assert "export function getBilingualRemediation" in remediation_bilingual_source
-        assert "export function getBilingualDiagnosticFindings" in remediation_bilingual_source
-        assert "export function getAllBilingualConditions" in remediation_bilingual_source
-
-    def test_all_24_classes_and_ood_in_remediation_bilingual(self, remediation_bilingual_source: str):
-        """
-        remediation-bilingual.ts must contain entries for all 24 class IDs ('0'..'23') plus OOD.
-        """
-        for idx in range(24):
-            class_id_str = f'class_id: "{idx}"'
-            assert class_id_str in remediation_bilingual_source, (
-                f"Missing class_id '{idx}' in BILINGUAL_CONDITIONS_DATA"
-            )
-        assert 'class_id: "ood_recapture"' in remediation_bilingual_source, (
-            "Missing ood_recapture entry in BILINGUAL_CONDITIONS_DATA"
+        assert not (LIB_DIR / "remediation-bilingual.ts").exists(), (
+            "remediation-bilingual.ts must not exist; single source of truth is backend advisories.json"
         )
 
-    def test_bilingual_remediation_has_both_languages_for_all_tiers(self, remediation_bilingual_source: str):
+    def test_all_24_classes_and_ood_in_backend_advisories_corpus(self, advisories_data: dict[str, Any]):
         """
-        Every condition record must define both remediation_en and remediation_fil
+        advisories.json must contain entries for all 24 class IDs ('0'..'23') plus ood_recapture.
+        """
+        classes = advisories_data.get("classes", {})
+        for idx in range(24):
+            class_id_str = str(idx)
+            assert class_id_str in classes, (
+                f"Missing class_id '{idx}' in backend advisories.json classes"
+            )
+        assert "ood_recapture" in advisories_data, (
+            "Missing ood_recapture entry in backend advisories.json"
+        )
+
+    def test_bilingual_remediation_has_both_languages_for_all_tiers(self, advisories_data: dict[str, Any]):
+        """
+        Every condition record must define both remediation and remediation_fil
         with cultural, organic, and chemical tiers.
         """
-        # Count occurrences of remediation_en and remediation_fil
-        en_remedy_count = len(re.findall(r"remediation_en:\s*\{", remediation_bilingual_source))
-        fil_remedy_count = len(re.findall(r"remediation_fil:\s*\{", remediation_bilingual_source))
-        assert en_remedy_count >= 25, f"Expected at least 25 remediation_en blocks, found {en_remedy_count}"
-        assert fil_remedy_count >= 25, f"Expected at least 25 remediation_fil blocks, found {fil_remedy_count}"
+        classes = advisories_data.get("classes", {})
+        for idx in range(24):
+            entry = classes[str(idx)]
+            for tier in ["cultural", "organic", "chemical"]:
+                assert tier in entry.get("remediation", {}), f"Class {idx} missing remediation.{tier}"
+                assert len(entry["remediation"][tier].strip()) > 10
+                assert tier in entry.get("remediation_fil", {}), f"Class {idx} missing remediation_fil.{tier}"
+                assert len(entry["remediation_fil"][tier].strip()) > 10
 
-    def test_bilingual_symptoms_and_clinical_descriptions(self, remediation_bilingual_source: str):
+        ood = advisories_data["ood_recapture"]
+        for tier in ["cultural", "organic", "chemical"]:
+            assert tier in ood.get("remediation", {})
+            assert tier in ood.get("remediation_fil", {})
+
+    def test_bilingual_symptoms_and_clinical_descriptions(self, advisories_data: dict[str, Any]):
         """
         Every condition record must define clinical descriptions and symptoms in both EN and FIL.
         """
-        en_desc_count = len(re.findall(r"clinical_description_en:\s*", remediation_bilingual_source))
-        fil_desc_count = len(re.findall(r"clinical_description_fil:\s*", remediation_bilingual_source))
-        assert en_desc_count >= 25, f"Expected at least 25 clinical_description_en, found {en_desc_count}"
-        assert fil_desc_count >= 25, f"Expected at least 25 clinical_description_fil, found {fil_desc_count}"
+        classes = advisories_data.get("classes", {})
+        required_symptoms = ["spot_diameter", "chlorotic_halo", "concentric_rings", "sporulation", "leaf_texture"]
+        for idx in range(24):
+            entry = classes[str(idx)]
+            assert len(entry.get("clinical_description_en", "").strip()) >= 15
+            assert len(entry.get("clinical_description_fil", "").strip()) >= 15
+            for s_key in required_symptoms:
+                assert s_key in entry.get("symptoms_en", {}), f"Class {idx} missing symptoms_en.{s_key}"
+                assert s_key in entry.get("symptoms_fil", {}), f"Class {idx} missing symptoms_fil.{s_key}"
 
 
 # =========================================================================
@@ -613,11 +631,12 @@ class TestScopedUIIntegration:
         self, phased_remediation_source: str
     ):
         """
-        PhasedRemediation must import DiagnosticLanguageToggle and getBilingualRemediation.
+        PhasedRemediation must import DiagnosticLanguageToggle and consume advisoryRemediation without importing remediation-bilingual.
         """
         assert "DiagnosticLanguageToggle" in phased_remediation_source
         assert "<DiagnosticLanguageToggle" in phased_remediation_source
-        assert "getBilingualRemediation" in phased_remediation_source
+        assert "advisoryRemediation" in phased_remediation_source
+        assert "remediation-bilingual" not in phased_remediation_source
         assert "tDiagnostic" in phased_remediation_source
 
     def test_prescription_card_dialog_integrates_localization(
@@ -625,13 +644,18 @@ class TestScopedUIIntegration:
     ):
         """
         PrescriptionCardDialog must consume useLanguage, render DiagnosticLanguageToggle,
-        and localize official prescription findings and directives.
+        display persisted advisory (including Foliar Severity and Disease Stage),
+        and not import remediation-bilingual.
         """
         assert "useLanguage" in prescription_dialog_source
         assert "DiagnosticLanguageToggle" in prescription_dialog_source
         assert "<DiagnosticLanguageToggle" in prescription_dialog_source
-        assert "getBilingualDiagnosticFindings" in prescription_dialog_source
-        assert "getBilingualRemediation" in prescription_dialog_source
+        assert "remediation-bilingual" not in prescription_dialog_source
+        assert "advisorySource" in prescription_dialog_source
+        assert "specimenAdvisory" in prescription_dialog_source
+        assert "standardAdvisory" in prescription_dialog_source
+        assert "foliar_severity_pct" in prescription_dialog_source or "Foliar Severity" in prescription_dialog_source
+        assert "disease_stage" in prescription_dialog_source or "Disease Stage" in prescription_dialog_source
         assert "rx.title" in prescription_dialog_source
         assert "rx.subtitle" in prescription_dialog_source
         assert "rx.printButton" in prescription_dialog_source
@@ -640,11 +664,49 @@ class TestScopedUIIntegration:
         self, history_page_source: str
     ):
         """
-        History inspection modal must import DiagnosticLanguageToggle and getBilingualDiagnosticFindings.
+        History inspection modal must import DiagnosticLanguageToggle, render persisted advisory,
+        and not import remediation-bilingual.
         """
         assert "DiagnosticLanguageToggle" in history_page_source
         assert "<DiagnosticLanguageToggle" in history_page_source
-        assert "getBilingualDiagnosticFindings" in history_page_source
+        assert "remediation-bilingual" not in history_page_source
+        assert "specimenAdvisory" in history_page_source
+        assert "standardAdvisory" in history_page_source
+
+    def test_diagnosis_workstation_localized_labels(
+        self, diagnosis_workstation_source: str
+    ):
+        """
+        Under ADR 0025, diagnostic workstation labels must use t() localization
+        instead of hard-coded English literals in JSX.
+        """
+        prohibited_jsx_patterns = [
+            r">\s*Standard advisory\s*<",
+            r">\s*Advisory Generating\.\.\.\s*<",
+            r">\s*Severity:\s*<",
+            r">\s*Stage:\s*<",
+            r">\s*Lesion distribution:\s*<",
+        ]
+        for pattern in prohibited_jsx_patterns:
+            assert not re.search(pattern, diagnosis_workstation_source), (
+                f"DiagnosisWorkstation.tsx contains hard-coded English JSX literal matching '{pattern}'"
+            )
+        assert "% of leaf blade affected</span>" not in diagnosis_workstation_source, (
+            "DiagnosisWorkstation.tsx must localize '% of leaf blade affected'"
+        )
+
+        required_rx_keys = [
+            "rx.standardAdvisory",
+            "rx.advisoryGenerating",
+            "rx.severityLabel",
+            "rx.leafBladeAffected",
+            "rx.stageLabel",
+            "rx.lesionDistributionLabel",
+        ]
+        for key in required_rx_keys:
+            assert key in diagnosis_workstation_source, (
+                f"DiagnosisWorkstation.tsx must use translation key '{key}'"
+            )
 
     def test_ipm_headers_and_urgency_in_i18n(self, i18n_source: str):
         """
@@ -716,6 +778,8 @@ class TestI18nKeyParityAndZeroRegressions:
             "ood.title", "ood.subtitle", "ood.reason", "ood.recapture",
             "ipm.sanitationTitle", "ipm.organicTitle", "ipm.chemicalTitle",
             "rx.title", "rx.subtitle", "rx.printButton", "rx.confidenceScore",
+            "rx.standardAdvisory", "rx.advisoryGenerating", "rx.severityLabel",
+            "rx.leafBladeAffected", "rx.stageLabel", "rx.lesionDistributionLabel",
             "matrix.title", "matrix.spotDiameter", "matrix.chloroticHalo",
             "telemetry.arcmarginTitle", "telemetry.tierHigh",
         ]

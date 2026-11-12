@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { toaster } from "@/components/ui/toast";
@@ -20,23 +21,34 @@ import {
   CropChoice,
   ViewfinderConsole,
   DiagnosisWorkstation,
-  DifferentialList,
   SymptomMatrixSection,
   OodWarningDialog,
   OodAlertCard,
   MobileOutcomesSheet,
   DiagnosisResultData,
 } from "./_components";
+import {
+  resolveActiveAdvisory,
+  type SpecimenAdvisoryPayload,
+  type StandardAdvisoryPayload,
+} from "@/lib/advisory";
 
 export type { CropChoice };
 export type DiagnosisResult = DiagnosisResultData;
 
+const WORKSTATION_JUMP_LINKS = [
+  { href: "#foliar-triage", label: "Primary Diagnosis" },
+  { href: "#ipm-remediation", label: "IPM Remediation" },
+] as const;
+
 export default function ScanPage() {
-  const { t } = useLanguage();
-  const [selectedCrop, setSelectedCrop] = useState<CropChoice>("auto");
+  const { t, diagnosticLanguage } = useLanguage();
+  const [selectedCrop, setSelectedCrop] = useState<CropChoice | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [isAdvisoryLoading, setIsAdvisoryLoading] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
   const [longWait, setLongWait] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [backendErrorCode, setBackendErrorCode] = useState<"BACKEND_UNAVAILABLE" | "BACKEND_TIMEOUT" | null>(null);
@@ -44,8 +56,18 @@ export default function ScanPage() {
   const [isOodDialogOpen, setIsOodDialogOpen] = useState(false);
   const [isPrescriptionDialogOpen, setIsPrescriptionDialogOpen] = useState(false);
   const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
-  const [activeSubnav, setActiveSubnav] = useState("triage");
+
   const [autoTriggerCamera, setAutoTriggerCamera] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setIsAuthenticated(!!session?.user);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAuthenticated(!!session?.user);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -88,6 +110,9 @@ export default function ScanPage() {
             symptoms: localSpecimen.symptoms,
             sample_id: localSpecimen.id,
             demo_mode: true,
+            advisory_source: localSpecimen.advisory_source || "specimen",
+            specimen_advisory: localSpecimen.specimen_advisory ?? null,
+            standard_advisory: localSpecimen.standard_advisory ?? null,
             saliency_matrix: localSpecimen.saliency_matrix || generateFoliarSaliencyGrid(localSpecimen.condition, 32),
           };
           sessionStorage.setItem("croplens_demo_session", JSON.stringify(sampleData));
@@ -144,8 +169,20 @@ export default function ScanPage() {
     });
   };
 
-  const executeDiagnosis = async () => {
-    if (!imageFile) return;
+  const executeDiagnosis = async (cropOverride?: CropChoice) => {
+    const effectiveCrop = cropOverride || selectedCrop;
+    let activeFile = imageFile;
+    if (!activeFile && imagePreview) {
+      try {
+        const res = await fetch(imagePreview);
+        const blob = await res.blob();
+        activeFile = new File([blob], "staged-leaf.jpg", { type: blob.type || "image/jpeg" });
+        setImageFile(activeFile);
+      } catch (e) {
+        console.warn("Failed to fetch imageFile from imagePreview:", e);
+      }
+    }
+    if (!activeFile || !effectiveCrop) return;
     setLoading(true); setLongWait(false); setErrorMsg(null); setBackendErrorCode(null);
     const timer = setTimeout(() => setLongWait(true), 6000);
     if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -160,10 +197,11 @@ export default function ScanPage() {
       return;
     }
     try {
-      const compressedBlob = await compressImage(imageFile);
+      const compressedBlob = await compressImage(activeFile);
       const formData = new FormData();
       formData.append("file", compressedBlob, "leaf-capture.jpg");
-      if (selectedCrop !== "auto") formData.append("crop", selectedCrop);
+      // Mandatory target crop context; supports one-tap switch override
+      formData.append("crop", effectiveCrop);
       const { data: { session } } = await supabase.auth.getSession();
       const headers: Record<string, string> = session?.access_token ? { Authorization: `Bearer ${session.access_token}` } : {};
       const response = await fetch("/api/scan", { method: "POST", headers, body: formData });
@@ -212,6 +250,43 @@ export default function ScanPage() {
       const data: DiagnosisResultData = await response.json();
       setResult(data);
       if (data.is_ood) setIsOodDialogOpen(true);
+
+      if (data.advisory_source === "pending" && data.scan_id) {
+        setIsAdvisoryLoading(true);
+        (async () => {
+          try {
+            const { data: { session: advSession } } = await supabase.auth.getSession();
+            const advHeaders: Record<string, string> = advSession?.access_token
+              ? { Authorization: `Bearer ${advSession.access_token}` }
+              : {};
+            const advRes = await fetch(`/api/scan/${data.scan_id}/advisory`, {
+              method: "POST",
+              headers: advHeaders,
+            });
+            if (advRes.ok) {
+              const advData = await advRes.json();
+              setResult((prev) => {
+                if (!prev) return prev;
+                return {
+                  ...prev,
+                  advisory_source: advData.advisory_source,
+                  specimen_advisory: advData.specimen_advisory ?? null,
+                  standard_advisory: advData.standard_advisory ?? prev.standard_advisory,
+                  verifier_dissent: advData.verifier_dissent ?? prev.verifier_dissent,
+                  validator_removed_count: advData.validator_removed_count ?? prev.validator_removed_count,
+                };
+              });
+            } else {
+              setResult((prev) => (prev ? { ...prev, advisory_source: "standard" } : prev));
+            }
+          } catch (advErr) {
+            console.warn("Async advisory fetch error:", advErr);
+            setResult((prev) => (prev ? { ...prev, advisory_source: "standard" } : prev));
+          } finally {
+            setIsAdvisoryLoading(false);
+          }
+        })();
+      }
     } catch (err: any) {
       clearTimeout(timer);
       const isNet = (typeof navigator !== "undefined" && !navigator.onLine) || err?.name === "TypeError";
@@ -262,6 +337,9 @@ export default function ScanPage() {
       symptoms: voucher.symptoms,
       sample_id: voucher.id,
       demo_mode: true,
+      advisory_source: voucher.advisory_source || "specimen",
+      specimen_advisory: voucher.specimen_advisory ?? null,
+      standard_advisory: voucher.standard_advisory ?? null,
       saliency_matrix: voucher.saliency_matrix || generateFoliarSaliencyGrid(voucher.condition, 32),
     };
 
@@ -288,51 +366,61 @@ export default function ScanPage() {
     setImageFile(null); setImagePreview(null); setResult(null); setErrorMsg(null);
     setBackendErrorCode(null);
     setIsOodDialogOpen(false); setIsPrescriptionDialogOpen(false); setIsMobileSheetOpen(false);
-    setActiveSubnav("triage");
+
     try { sessionStorage.removeItem("croplens_demo_session"); } catch {}
   };
 
-  const subnavItems = [
-    { id: "triage", targetId: result ? "foliar-triage" : "capture-triage", label: t("scan.subnavTriage", "Foliar Triage") },
-    { id: "differential", targetId: "differential-diagnosis", label: t("scan.subnavDifferential", "Differential Diagnosis") },
-    { id: "remediation", targetId: "ipm-remediation", label: t("scan.subnavRemediation", "IPM Remediation") },
-    { id: "guide", targetId: "field-guide", label: t("scan.subnavGuide", "Field Guide") },
-  ];
+  const handleSwitchAndDiagnose = async (targetCrop?: string) => {
+    const rawTarget = targetCrop || result?.detected_crop || "";
+    const newCrop = rawTarget.toLowerCase() as CropChoice;
+    if (["tomato", "eggplant", "okra"].includes(newCrop)) {
+      setSelectedCrop(newCrop);
+      setIsOodDialogOpen(false);
+      await executeDiagnosis(newCrop);
+    }
+  };
+
+  const isMismatch = Boolean(result?.crop_mismatch || result?.verification_status === "crop_mismatch");
 
   const candidates = result ? (result.top_diagnoses || result.topDiagnoses || [
     { crop: result.crop, condition: result.condition, vernacular_name: result.vernacular_name, confidence: result.confidence, remediation: result.remediation },
   ]) : [];
 
-  const differentialCandidates = candidates.filter((c) => result && c.condition.toLowerCase() !== result.condition.toLowerCase());
+  const { activeLangBlock, prioritisedTier } = resolveActiveAdvisory(result, diagnosticLanguage);
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <nav aria-label="Diagnostic Sub-navigation" className="product-subnav sticky top-16 sm:top-[85px] z-30 w-full h-16 bg-ink-deep text-on-primary rounded-none shadow-none border-b border-[#2a2e2a]">
-        <div className="container h-full max-w-7xl mx-auto flex items-center justify-start overflow-x-auto no-scrollbar">
-          <div className="flex items-center h-full space-x-1 sm:space-x-4">
-            {subnavItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setActiveSubnav(item.id);
-                  document.getElementById(item.targetId)?.scrollIntoView({ behavior: "smooth", block: "start" });
-                }}
-                className={cn("relative h-16 field-touch-target min-h-[48px] px-4 sm:px-6 flex items-center justify-center text-sm font-medium transition-colors whitespace-nowrap cursor-pointer rounded-none", activeSubnav === item.id ? "text-on-primary font-bold" : "text-on-primary/70 hover:text-on-primary")}
-              >
-                <span>{item.label}</span>
-                {activeSubnav === item.id && <span data-testid="subnav-active-bar" className="subnav-active-bar absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-[5px] bg-accent-gold-soft rounded-none" />}
-              </button>
-            ))}
+    <div className="min-h-screen bg-canvas-soft text-ink">
+      <div className={cn("container py-8 sm:py-10 mx-auto px-4 sm:px-6", !result ? "max-w-4xl" : "max-w-6xl lg:max-w-7xl")}>
+        <header className="mb-8 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-ink/70">
+              <Camera className="h-3.5 w-3.5 text-ink/60 shrink-0" />
+              <span className="font-mono text-xs uppercase tracking-wider text-ink/60 font-semibold">
+                QCU Urban Agriculture &bull; Foliar Diagnostic Workstation
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs text-[11px] font-mono border border-hairline bg-canvas text-ink/80 shadow-none">
+              <span className={cn("h-1.5 w-1.5 rounded-full", result ? "bg-[#2a2e2a]" : "bg-accent-gold")} />
+              <span>{result ? "Inspection Complete" : "DINOv3 Engine Ready"}</span>
+            </span>
           </div>
-        </div>
-      </nav>
-
-      <div className="container py-6 max-w-3xl lg:max-w-7xl mx-auto">
-        <div className="mb-6 space-y-1 text-center sm:text-left">
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl text-ink font-sans">{t("scan.title", "Foliar Leaf Scanner")}</h1>
-          <p className="text-sm text-ink/70">{t("scan.subtitle", "Diagnose foliar diseases and pest damage in campus crops with calibrated confidence and actionable Philippine IPM remediation.")}</p>
-        </div>
+          <div className="space-y-2">
+            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-normal tracking-tight text-ink font-serif leading-[1.15]">
+              {t("scan.title", "Foliar Leaf Scanner")}
+            </h1>
+            <div className="w-10 h-1 bg-accent-gold rounded-none" />
+          </div>
+          <p className="text-sm sm:text-base text-ink/75 font-sans leading-relaxed max-w-2xl">
+            {t("scan.subtitle", "Diagnose foliar diseases and pest damage in campus crops with calibrated confidence and actionable Philippine IPM remediation.")}
+          </p>
+          <div
+            data-testid="gemini-disclosure"
+            className="flex items-center gap-2 p-2.5 rounded-xs border border-hairline bg-canvas text-xs text-ink/75 shadow-none"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-accent-gold shrink-0" />
+            <span>Leaf photos are analysed by Google Gemini to generate your advisory.</span>
+          </div>
+        </header>
 
         {!result ? (
           <div id="capture-triage" className="space-y-6">
@@ -366,7 +454,7 @@ export default function ScanPage() {
         ) : (
           <div className="space-y-6">
             {result.demo_mode && (
-              <div data-testid="demo-session-banner" className="demo-session-banner flex items-center justify-between gap-3 p-4 bg-primary text-on-primary rounded-md shadow-none">
+              <div data-testid="demo-session-banner" className="demo-session-banner flex items-center justify-between gap-3 p-4 bg-action-charcoal text-on-primary border border-hairline rounded-md shadow-none">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-5 w-5 text-accent-gold-soft shrink-0" />
                   <div>
@@ -383,9 +471,70 @@ export default function ScanPage() {
             )}
 
             {result.is_ood ? (
-              <OodAlertCard onOpenChecklist={() => setIsOodDialogOpen(true)} onRetake={resetScan} />
+              <OodAlertCard
+                isMismatch={isMismatch}
+                selectedCrop={result.crop || selectedCrop}
+                detectedCrop={result.detected_crop}
+                confidence={result.confidence}
+                onSwitchAndDiagnose={() => handleSwitchAndDiagnose()}
+                onOpenChecklist={() => setIsOodDialogOpen(true)}
+                onRetake={resetScan}
+              />
             ) : (
               <div className="space-y-6">
+                {(!isAuthenticated || (!result.scan_id && result.advisory_source === "standard")) && (
+                  <div
+                    data-testid="guest-signin-hint"
+                    className="guest-signin-hint p-4 rounded-xs border border-accent-gold/40 bg-accent-gold/10 text-xs text-ink flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-none"
+                  >
+                    <div className="space-y-0.5">
+                      <span className="font-bold text-ink block font-serif">Unlock Leaf-Specific Specimen Advisories</span>
+                      <span className="text-ink/80 text-[11px]">
+                        You are viewing a standard advisory. Sign in to enable Gemini foliar severity analysis, disease staging, and specimen-tailored IPM remediation.
+                      </span>
+                    </div>
+                    <Link
+                      href="/auth/login"
+                      className="inline-flex items-center justify-center px-3 py-1.5 rounded-xs bg-action-charcoal hover:bg-action-charcoal-pressed text-on-primary text-xs font-bold shrink-0 field-touch-target min-h-[48px]"
+                    >
+                      Sign In to Unlock
+                    </Link>
+                  </div>
+                )}
+
+                <div
+                  data-testid="workstation-action-bar"
+                  className="workstation-action-bar p-3 sm:p-4 bg-canvas border border-hairline rounded-md shadow-none flex flex-wrap items-center justify-between gap-3"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-ink/60 px-1">
+                      Jump to:
+                    </span>
+                    {WORKSTATION_JUMP_LINKS.map((link) => (
+                      <a
+                        key={link.href}
+                        href={link.href}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          document.getElementById(link.href.slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint text-xs font-medium text-ink transition-colors field-touch-target min-h-[48px]"
+                      >
+                        {link.label}
+                      </a>
+                    ))}
+                  </div>
+                  <Button
+                    type="button"
+                    onClick={resetScan}
+                    variant="outline"
+                    className="field-touch-target min-h-[48px] gap-2 rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
+                  >
+                    <Camera className="h-4 w-4" />
+                    <span>Scan Another Leaf</span>
+                  </Button>
+                </div>
+
                 <MobileOutcomesSheet
                   open={isMobileSheetOpen}
                   onOpenChange={setIsMobileSheetOpen}
@@ -396,23 +545,70 @@ export default function ScanPage() {
                 />
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-                  <div className="lg:col-span-6 lg:sticky lg:top-36 space-y-4">
+                  <div className="lg:col-span-6 lg:sticky lg:top-24 space-y-4">
                     {imagePreview && <LeafSpecimenPreview imageUrl={imagePreview} condition={result.condition} crop={result.crop} />}
                   </div>
 
                   <div className="lg:col-span-6 space-y-6">
-                    <DiagnosisWorkstation result={result} onOpenPrescription={() => setIsPrescriptionDialogOpen(true)} />
-                    <DifferentialList candidates={differentialCandidates} crop={result.crop} deltaTheta={result.delta_theta} />
-                    <SymptomMatrixSection candidates={candidates} primaryCondition={result.condition} crop={result.crop} />
-                    <div id="ipm-remediation" className="border border-hairline rounded-md p-6 bg-canvas shadow-none">
-                      <PhasedRemediation remediation={result.remediation} condition={result.condition} crop={result.crop} />
-                    </div>
+                    <DiagnosisWorkstation
+                      result={result}
+                      onOpenPrescription={() => setIsPrescriptionDialogOpen(true)}
+                      isAdvisoryLoading={isAdvisoryLoading}
+                      onSwitchAndDiagnose={() => handleSwitchAndDiagnose()}
+                      onRetake={resetScan}
+                    />
+
+                    {isAdvisoryLoading || result.advisory_source === "pending" ? (
+                      <div
+                        data-testid="advisory-loading-skeleton"
+                        className="advisory-loading-skeleton border border-hairline rounded-md p-6 bg-canvas shadow-none space-y-4 animate-pulse"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="space-y-2">
+                            <div className="h-4 w-48 bg-canvas-soft rounded-xs" />
+                            <div className="h-3 w-64 bg-canvas-soft/80 rounded-xs" />
+                          </div>
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs text-[11px] font-mono border border-hairline bg-canvas-soft text-ink">
+                            <span className="h-2 w-2 rounded-full bg-accent-gold animate-ping" />
+                            Generating Specimen Advisory...
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                          <div className="h-16 bg-canvas-soft rounded-xs" />
+                          <div className="h-16 bg-canvas-soft rounded-xs" />
+                          <div className="h-16 bg-canvas-soft rounded-xs" />
+                        </div>
+                        <div className="space-y-2 pt-2">
+                          <div className="h-14 bg-canvas-soft rounded-xs" />
+                          <div className="h-14 bg-canvas-soft rounded-xs" />
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <SymptomMatrixSection
+                          candidates={candidates}
+                          primaryCondition={result.condition}
+                          crop={result.crop}
+                          symptomProfile={activeLangBlock?.symptom_profile as Record<string, string>}
+                          advisorySource={result.advisorySource ?? result.advisory_source ?? undefined}
+                        />
+                        <div id="ipm-remediation" className="border border-hairline rounded-md p-6 bg-canvas shadow-none">
+                          <PhasedRemediation
+                            remediation={result.remediation}
+                            condition={result.condition}
+                            crop={result.crop}
+                            advisoryRemediation={activeLangBlock?.remediation}
+                            prioritisedTier={prioritisedTier}
+                          />
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
 
                 <div id="field-guide" className="p-6 bg-canvas-soft border border-hairline rounded-md shadow-none flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="space-y-1 text-center sm:text-left">
-                    <h3 className="text-sm font-bold text-ink">Field Inspection Completed</h3>
+                    <h3 className="text-sm font-bold text-ink font-serif">Field Inspection Completed</h3>
                     <p className="text-xs text-ink/70">Review the verified Linnaean taxonomy, differential candidates, and IPM remediation directives.</p>
                   </div>
                   <Button onClick={resetScan} variant="outline" className="field-touch-target min-h-[48px] gap-2 rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none">
@@ -423,12 +619,24 @@ export default function ScanPage() {
               </div>
             )}
 
-            <OodWarningDialog open={isOodDialogOpen} onOpenChange={setIsOodDialogOpen} confidence={result.confidence} onRetake={resetScan} />
+            <OodWarningDialog
+              open={isOodDialogOpen}
+              onOpenChange={setIsOodDialogOpen}
+              confidence={result.confidence}
+              isMismatch={isMismatch}
+              selectedCrop={result.crop || selectedCrop}
+              detectedCrop={result.detected_crop}
+              onSwitchAndDiagnose={() => handleSwitchAndDiagnose()}
+              onRetake={resetScan}
+            />
             <PrescriptionCardDialog
               open={isPrescriptionDialogOpen} onOpenChange={(details) => setIsPrescriptionDialogOpen(details.open)}
-              scanId={result.scan_id} timestamp={new Date()} crop={result.crop} condition={result.condition}
+              scanId={result.scan_id ?? undefined} timestamp={new Date()} crop={result.crop} condition={result.condition}
               imageUrl={imagePreview || result.image_url} candidates={candidates} remediation={result.remediation}
               verifierUsed={result.verifier_used} verifierRationale={result.diagnostic_rationale}
+              advisorySource={(result.advisorySource ?? result.advisory_source) as any}
+              specimenAdvisory={result.specimenAdvisory ?? result.specimen_advisory}
+              standardAdvisory={result.standardAdvisory ?? result.standard_advisory}
             />
           </div>
         )}

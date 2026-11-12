@@ -48,6 +48,20 @@ def i18n_source() -> str:
     return path.read_text(encoding="utf-8")
 
 
+@pytest.fixture(scope="module")
+def crop_selector_source() -> str:
+    path = Path("web/src/app/scan/_components/CropSelectorCard.tsx")
+    assert path.exists(), f"CropSelectorCard.tsx missing at {path}"
+    return path.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def viewfinder_source() -> str:
+    path = Path("web/src/app/scan/_components/ViewfinderConsole.tsx")
+    assert path.exists(), f"ViewfinderConsole.tsx missing at {path}"
+    return path.read_text(encoding="utf-8")
+
+
 # =========================================================================
 # 1. Foliar Reticle Overlay Contract Tests
 # =========================================================================
@@ -142,9 +156,9 @@ def test_scan_page_imports_and_uses_segment_group(scan_page_source: str):
 
 def test_scan_page_segment_group_crop_values(scan_page_source: str):
     """
-    SegmentGroup must support 4 target crop values: auto, tomato, eggplant, okra.
+    SegmentGroup must support 3 target crop values: tomato, eggplant, okra.
     """
-    crops = ["auto", "tomato", "eggplant", "okra"]
+    crops = ["tomato", "eggplant", "okra"]
     for crop in crops:
         assert f'"{crop}"' in scan_page_source or f"'{crop}'" in scan_page_source, (
             f"Crop choice '{crop}' missing in scan page"
@@ -157,6 +171,91 @@ def test_scan_page_segment_group_touch_target_contracts(scan_page_source: str):
     """
     assert "field-touch-target" in scan_page_source
     assert "min-h-[48px]" in scan_page_source
+
+
+def test_crop_selector_step_badge_and_heading(crop_selector_source: str):
+    """
+    Ticket 01: CropSelectorCard must render a STEP 01 monospace badge and Georgia serif / bold step heading.
+    """
+    assert "STEP 01" in crop_selector_source
+    assert "font-mono" in crop_selector_source
+    assert "Step 1: Select Target Crop" in crop_selector_source
+
+
+def test_crop_selector_linnaean_binomial_subtitles(crop_selector_source: str):
+    """
+    Ticket 06: Crop choices must display non-redundant italicized Georgia serif Linnaean binomials
+    (Solanum lycopersicum, Solanum melongena, Abelmoschus esculentus) without 'auto' or duplicate vernacular sub-labels.
+    """
+    assert "All Supported Crops" not in crop_selector_source
+    assert "Solanum lycopersicum" in crop_selector_source
+    assert "Solanum melongena" in crop_selector_source
+    assert "Abelmoschus esculentus" in crop_selector_source
+    assert "font-serif" in crop_selector_source
+    assert "italic" in crop_selector_source
+
+    # Vernacular sub-labels must not be duplicated in sub property
+    assert 'sub: "Kamatis"' not in crop_selector_source
+    assert 'sub: "Talong"' not in crop_selector_source
+    assert "Lady's Finger" not in crop_selector_source
+
+
+def test_crop_selector_action_charcoal_active_state(crop_selector_source: str):
+    """
+    Ticket 01: Checked SegmentGroup crop items in CropSelectorCard must highlight in high-contrast
+    Action Charcoal (#2a2e2a) with crisp white text and an active status indicator, eliminating bg-primary.
+    """
+    assert "data-[state=checked]:bg-[#2a2e2a]" in crop_selector_source
+    assert "data-[state=checked]:border-[#2a2e2a]" in crop_selector_source
+    assert "data-[state=checked]:text-white" in crop_selector_source
+    assert "data-[state=checked]:bg-primary" not in crop_selector_source
+    assert "bg-accent-gold-soft" in crop_selector_source
+    assert "field-touch-target" in crop_selector_source
+    assert "min-h-[48px]" in crop_selector_source
+    assert "shadow-none" in crop_selector_source
+
+
+# =========================================================================
+# 3. Viewfinder Console Ergonomics & Capture Mode Contract Tests (Ticket 01)
+# =========================================================================
+
+def test_viewfinder_step_badge_and_framing_checklist(viewfinder_source: str):
+    """
+    Ticket 01: ViewfinderConsole must render a STEP 02 monospace badge, step title,
+    and inline 3-pill foliar framing reminder tags.
+    """
+    assert "STEP 02" in viewfinder_source
+    assert "font-mono" in viewfinder_source
+    assert "Step 2: Foliar Leaf Inspection Viewfinder" in viewfinder_source
+    assert "1 Single Leaf" in viewfinder_source
+    assert "Natural Daylight" in viewfinder_source
+    assert "Fill 70–80% Frame" in viewfinder_source
+
+
+def test_viewfinder_mode_c_capture_options_and_dropzone(viewfinder_source: str):
+    """
+    Ticket 01: In initial capture mode (Mode C), Open Camera Viewfinder is styled in Action Charcoal (#2a2e2a),
+    Upload from Gallery is styled as a tactile dashed dropzone (border-2 border-dashed), and a quick demo specimen
+    trigger strip is provided.
+    """
+    assert "bg-[#2a2e2a]" in viewfinder_source
+    assert "hover:bg-[#3e443e]" in viewfinder_source
+    assert "border-dashed" in viewfinder_source
+    assert "border-2" in viewfinder_source
+    assert 'data-testid="quick-demo-specimen-trigger"' in viewfinder_source
+
+
+def test_viewfinder_action_buttons_action_charcoal(viewfinder_source: str):
+    """
+    Ticket 01: Primary action buttons across Mode A (Snap Photo), Mode B (Diagnose Leaf), and backend error fallback
+    must use Action Charcoal (#2a2e2a) rather than bright green bg-primary.
+    """
+    assert "bg-primary" not in viewfinder_source
+    assert "bg-primary-pressed" not in viewfinder_source
+    assert "bg-[#2a2e2a]" in viewfinder_source
+    assert "hover:bg-[#3e443e]" in viewfinder_source
+    assert "field-touch-target" in viewfinder_source
+    assert "min-h-[48px]" in viewfinder_source
 
 
 # =========================================================================

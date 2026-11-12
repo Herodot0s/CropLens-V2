@@ -4,7 +4,7 @@ import * as React from "react";
 import { useState, useMemo, useEffect } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
-import { getBilingualRemediation } from "@/lib/remediation-bilingual";
+
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -31,6 +31,12 @@ export interface PhasedRemediationProps {
   className?: string;
   showProgressSummary?: boolean;
   storageKey?: string;
+  prioritisedTier?: "cultural" | "organic" | "chemical" | null;
+  advisoryRemediation?: {
+    cultural: string[];
+    organic: string[];
+    chemical: string[];
+  } | null;
 }
 
 interface PhaseConfig {
@@ -49,9 +55,12 @@ interface PhaseConfig {
 
 /**
  * Parses free-form remediation advisory text into discrete actionable directives.
- * Splits on semicolons (;), line breaks (\n), or bullet points.
+ * Splits on semicolons (;), line breaks (\n), or bullet points. Also supports string[].
  */
-export function parseDirectives(text?: string, fallback?: string): string[] {
+export function parseDirectives(text?: string | string[], fallback?: string): string[] {
+  if (Array.isArray(text)) {
+    return text.map((item) => item.trim()).filter((item) => item.length > 0);
+  }
   const content = text?.trim() || fallback?.trim() || "";
   if (!content) return [];
 
@@ -85,6 +94,8 @@ export function PhasedRemediation({
   className,
   showProgressSummary = true,
   storageKey,
+  prioritisedTier,
+  advisoryRemediation,
 }: PhasedRemediationProps) {
   const { tDiagnostic, diagnosticLanguage } = useLanguage();
 
@@ -136,18 +147,13 @@ export function PhasedRemediation({
     []
   );
 
-  // Dynamically resolve bilingual DA-compliant remediation directives when condition is provided
+  // Dynamically resolve remediation directives from advisory payload or legacy remediation prop
   const effectiveRemediation = useMemo(() => {
-    if (condition) {
-      const bilingual = getBilingualRemediation(condition, diagnosticLanguage, crop);
-      return {
-        cultural: bilingual.cultural || remediation?.cultural,
-        organic: bilingual.organic || remediation?.organic,
-        chemical: bilingual.chemical || remediation?.chemical,
-      };
+    if (advisoryRemediation) {
+      return advisoryRemediation;
     }
     return remediation;
-  }, [condition, diagnosticLanguage, crop, remediation]);
+  }, [advisoryRemediation, remediation]);
 
   // Parse each phase's actionable items
   const parsedPhases = useMemo(() => {
@@ -288,11 +294,18 @@ export function PhasedRemediation({
           const phaseTitle = tDiagnostic(phase.titleKey, phase.defaultTitle);
           const badgeLabel = tDiagnostic(phase.badgeKey, phase.defaultBadge);
 
+          const isPrioritised = prioritisedTier === phase.id;
+
           return (
             <div
               key={phase.id}
               data-phase={phase.id}
-              className="product-card channel-column rounded-md border border-hairline bg-canvas text-ink p-6 shadow-none transition-colors space-y-4"
+              className={cn(
+                "product-card channel-column rounded-md border bg-canvas text-ink p-6 shadow-none transition-colors space-y-4",
+                isPrioritised
+                  ? "border-field-border bg-canvas-tint/50"
+                  : "border-hairline"
+              )}
             >
               {/* Phase Header */}
               <div className="flex flex-wrap items-center justify-between gap-2.5 mb-2">
@@ -307,13 +320,26 @@ export function PhasedRemediation({
                   </div>
                 </div>
 
-                {/* Urgency Badge */}
-                <Badge
-                  variant={phase.badgeVariant}
-                  className="rounded-xs text-[10px] font-mono font-bold tracking-wide uppercase px-2.5 py-0.5 shadow-none border border-hairline"
-                >
-                  {badgeLabel}
-                </Badge>
+                <div className="flex items-center gap-2">
+                  {/* Prioritised Tier Indicator */}
+                  {isPrioritised && (
+                    <Badge
+                      data-testid="prioritised-tier-badge"
+                      variant="outline"
+                      className="rounded-xs text-[10px] font-mono font-bold tracking-wide uppercase px-2.5 py-0.5 border border-field-border bg-canvas-tint text-ink shadow-none"
+                    >
+                      ★ {diagnosticLanguage === "fil" ? "Pangunahing Aksyon" : "Prioritised Tier"}
+                    </Badge>
+                  )}
+
+                  {/* Urgency Badge */}
+                  <Badge
+                    variant={phase.badgeVariant}
+                    className="rounded-xs text-[10px] font-mono font-bold tracking-wide uppercase px-2.5 py-0.5 shadow-none border border-hairline"
+                  >
+                    {badgeLabel}
+                  </Badge>
+                </div>
               </div>
 
               {/* Explicit Philippine FPA Caution Callout for Chemical Phase (Tier 3) */}
