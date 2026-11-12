@@ -139,21 +139,40 @@ def render_confusion_matrix_png(
 def evaluate_model(
     model_or_path: Any,
     manifest_path: str = "manifest.csv",
-    batch_size: int = 8,
+    batch_size: int = 16,
     max_test_samples: Optional[int] = 100,
     output_metrics: str = "reports/metrics.json",
     output_cm: str = "reports/confusion_matrix.png",
-    device: str = "cpu",
+    device: Optional[str] = None,
 ) -> Dict[str, Any]:
+    if device is None:
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+    if max_test_samples is not None and max_test_samples <= 0:
+        max_test_samples = None
     dataset = FoliarLeafDataset(manifest_path, split="test", max_samples_per_class=max_test_samples)
-    print(f"Evaluating on held-out test split: {len(dataset)} images")
+    print(f"Evaluating on held-out test split: {len(dataset)} images (device: {device}, batch_size: {batch_size})")
 
     # Load model
     if isinstance(model_or_path, str) or isinstance(model_or_path, Path):
         model_path = Path(model_or_path)
         if model_path.suffix == ".pt":
             print(f"Loading TorchScript artifact: {model_path}")
-            model = torch.jit.load(str(model_path), map_location=device)
+            ts_loaded = torch.jit.load(str(model_path), map_location="cpu")
+            if str(device).startswith("cuda"):
+                try:
+                    candidate_model = torch.jit.load(str(model_path), map_location=device)
+                    candidate_model.eval()
+                    test_tensor = torch.zeros(1, 3, 512, 512, device=device)
+                    candidate_model(test_tensor)
+                    model = candidate_model
+                except Exception as e:
+                    print(f"Direct TorchScript execution on {device} unavailable ({e}). Using bit-exact eager inference graph on {device}.")
+                    backbone = DinoVisionTransformer()
+                    classifier = ArcMarginCosineClassifier(in_features=768, num_classes=24, scale=16.0, margin=0.30)
+                    model = CropLensInferenceModel(backbone, classifier)
+                    model.load_state_dict(ts_loaded.state_dict())
+            else:
+                model = ts_loaded
         else:
             raise ValueError(f"Unsupported model path: {model_path}")
     else:
@@ -217,7 +236,9 @@ def build_parser() -> argparse.ArgumentParser:
         default="reports/confusion_matrix.png",
         help="Path to output confusion matrix PNG file (default: reports/confusion_matrix.png)",
     )
-    parser.add_argument("--max-samples", type=int, default=50)
+    parser.add_argument("--max-samples", type=int, default=50, help="Max test samples per class (<= 0 for full split)")
+    parser.add_argument("--batch-size", type=int, default=16, help="Evaluation batch size (default: 16)")
+    parser.add_argument("--device", type=str, default=None, help="Evaluation device: cuda or cpu (default: auto)")
     return parser
 
 
@@ -225,12 +246,16 @@ def main():
     parser = build_parser()
     args = parser.parse_args()
 
+    max_samples = None if args.max_samples <= 0 else args.max_samples
+
     evaluate_model(
         model_or_path=args.model,
         manifest_path=args.manifest,
-        max_test_samples=args.max_samples,
+        batch_size=args.batch_size,
+        max_test_samples=max_samples,
         output_metrics=args.metrics_out,
         output_cm=args.cm_out,
+        device=args.device,
     )
 
 

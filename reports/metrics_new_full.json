@@ -1,0 +1,233 @@
+{
+  "total_samples": 4533,
+  "top1_accuracy": 0.9638,
+  "macro_f1": 0.9317,
+  "recall_floor": 0.7692,
+  "gates": {
+    "top1_accuracy_target": 0.95,
+    "macro_f1_target": 0.9,
+    "recall_floor_target": 0.8,
+    "top1_accuracy_met": true,
+    "macro_f1_met": true,
+    "recall_floor_met": false,
+    "all_passed": false
+  },
+  "per_class": [
+    {
+      "class_id": 0,
+      "crop": "Eggplant",
+      "condition": "Aphids",
+      "precision": 0.7826,
+      "recall": 0.8182,
+      "f1": 0.8,
+      "support": 22
+    },
+    {
+      "class_id": 1,
+      "crop": "Eggplant",
+      "condition": "Cercospora Leaf Spot",
+      "precision": 0.7692,
+      "recall": 0.7692,
+      "f1": 0.7692,
+      "support": 13
+    },
+    {
+      "class_id": 2,
+      "crop": "Eggplant",
+      "condition": "Flea Beetles",
+      "precision": 1.0,
+      "recall": 0.8,
+      "f1": 0.8889,
+      "support": 35
+    },
+    {
+      "class_id": 3,
+      "crop": "Eggplant",
+      "condition": "Fresh Eggplant Leaf",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 26
+    },
+    {
+      "class_id": 4,
+      "crop": "Eggplant",
+      "condition": "Leaf Wilt",
+      "precision": 0.7273,
+      "recall": 1.0,
+      "f1": 0.8421,
+      "support": 8
+    },
+    {
+      "class_id": 5,
+      "crop": "Eggplant",
+      "condition": "Phytophthora Blight",
+      "precision": 0.9767,
+      "recall": 1.0,
+      "f1": 0.9882,
+      "support": 42
+    },
+    {
+      "class_id": 6,
+      "crop": "Eggplant",
+      "condition": "Powdery Mildew",
+      "precision": 0.8696,
+      "recall": 0.9524,
+      "f1": 0.9091,
+      "support": 21
+    },
+    {
+      "class_id": 7,
+      "crop": "Eggplant",
+      "condition": "Tobacco Mosaic Virus",
+      "precision": 0.9302,
+      "recall": 0.9756,
+      "f1": 0.9524,
+      "support": 41
+    },
+    {
+      "class_id": 8,
+      "crop": "Okra",
+      "condition": "Alternaria Leaf Spot",
+      "precision": 1.0,
+      "recall": 0.8125,
+      "f1": 0.8966,
+      "support": 32
+    },
+    {
+      "class_id": 9,
+      "crop": "Okra",
+      "condition": "Cercospora Leaf Spot",
+      "precision": 0.75,
+      "recall": 1.0,
+      "f1": 0.8571,
+      "support": 21
+    },
+    {
+      "class_id": 10,
+      "crop": "Okra",
+      "condition": "Downy Mildew",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 21
+    },
+    {
+      "class_id": 11,
+      "crop": "Okra",
+      "condition": "Healthy",
+      "precision": 0.8966,
+      "recall": 0.8387,
+      "f1": 0.8667,
+      "support": 31
+    },
+    {
+      "class_id": 12,
+      "crop": "Okra",
+      "condition": "Leaf Curly Virus",
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 21
+    },
+    {
+      "class_id": 13,
+      "crop": "Okra",
+      "condition": "Phyllosticta Leaf Spot",
+      "precision": 0.913,
+      "recall": 0.9545,
+      "f1": 0.9333,
+      "support": 22
+    },
+    {
+      "class_id": 14,
+      "crop": "Tomato",
+      "condition": "Bacterial Spot",
+      "precision": 0.9567,
+      "recall": 0.9633,
+      "f1": 0.96,
+      "support": 436
+    },
+    {
+      "class_id": 15,
+      "crop": "Tomato",
+      "condition": "Early Blight",
+      "precision": 0.9493,
+      "recall": 0.9684,
+      "f1": 0.9587,
+      "support": 348
+    },
+    {
+      "class_id": 16,
+      "crop": "Tomato",
+      "condition": "Healthy",
+      "precision": 0.9926,
+      "recall": 0.9926,
+      "f1": 0.9926,
+      "support": 405
+    },
+    {
+      "class_id": 17,
+      "crop": "Tomato",
+      "condition": "Late Blight",
+      "precision": 0.9928,
+      "recall": 0.9537,
+      "f1": 0.9728,
+      "support": 432
+    },
+    {
+      "class_id": 18,
+      "crop": "Tomato",
+      "condition": "Leaf Mold",
+      "precision": 0.991,
+      "recall": 0.9705,
+      "f1": 0.9806,
+      "support": 339
+    },
+    {
+      "class_id": 19,
+      "crop": "Tomato",
+      "condition": "Mosaic Virus",
+      "precision": 0.9742,
+      "recall": 0.9925,
+      "f1": 0.9832,
+      "support": 266
+    },
+    {
+      "class_id": 20,
+      "crop": "Tomato",
+      "condition": "Septoria Leaf Spot",
+      "precision": 0.9661,
+      "recall": 0.9756,
+      "f1": 0.9708,
+      "support": 409
+    },
+    {
+      "class_id": 21,
+      "crop": "Tomato",
+      "condition": "Spider Mites",
+      "precision": 0.8784,
+      "recall": 0.9948,
+      "f1": 0.933,
+      "support": 385
+    },
+    {
+      "class_id": 22,
+      "crop": "Tomato",
+      "condition": "Target Spot",
+      "precision": 0.9906,
+      "recall": 0.8564,
+      "f1": 0.9186,
+      "support": 369
+    },
+    {
+      "class_id": 23,
+      "crop": "Tomato",
+      "condition": "Yellow Leaf Curl Virus",
+      "precision": 0.9861,
+      "recall": 0.9886,
+      "f1": 0.9873,
+      "support": 788
+    }
+  ]
+}
