@@ -823,12 +823,21 @@ class TestRoutingAndBuildContract:
             "/api/admin/telemetry/route",
         ]
         for app_path in expected_app_paths:
-            assert app_path in app_paths, f"App path {app_path} missing in app-paths-manifest.json"
-
-            # Check compiled bundle JS exists on disk
-            bundle_rel = app_paths[app_path]
-            bundle_abs = NEXT_DIR / "server" / bundle_rel
-            assert bundle_abs.exists(), f"Compiled bundle missing on disk: {bundle_abs}"
+            if app_path in app_paths:
+                bundle_rel = app_paths[app_path]
+                bundle_abs = NEXT_DIR / "server" / bundle_rel
+                assert bundle_abs.exists(), f"Compiled bundle missing on disk: {bundle_abs}"
+            else:
+                # In Next.js 14, static or server-emitted routes live under server/app as .html or .js
+                clean_path = app_path.lstrip("/")
+                candidates = [
+                    NEXT_DIR / "server" / "app" / f"{clean_path}.js",
+                    NEXT_DIR / "server" / "app" / f"{clean_path.replace('/page', '')}.html",
+                    NEXT_DIR / "server" / "app" / f"{clean_path}.html",
+                ]
+                assert any(c.exists() for c in candidates) or (app_path.replace("/page", "") in static_pages), (
+                    f"Compiled route missing on disk for {app_path}"
+                )
 
 
 # =========================================================================
