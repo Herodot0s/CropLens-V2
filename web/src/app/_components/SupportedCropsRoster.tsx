@@ -1,10 +1,9 @@
 "use client";
 
-import React from "react";
-import Link from "next/link";
+import React, { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { useLanguage } from "@/components/language-provider";
-import { Sprout, Leaf } from "lucide-react";
+import { Sprout, Leaf, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const TOMATO_CONDITIONS = [
@@ -40,6 +39,122 @@ export const OKRA_CONDITIONS = [
   "Healthy",
 ] as const;
 
+export type BotanicalCategory = "Bacterial" | "Fungal" | "Viral & Pests" | "Healthy";
+
+export interface ConditionCategoryGroup {
+  category: BotanicalCategory;
+  categoryKey: string;
+  conditions: readonly string[];
+}
+
+export const TOMATO_CATEGORIES: ConditionCategoryGroup[] = [
+  {
+    category: "Bacterial",
+    categoryKey: "home.crops.categoryBacterial",
+    conditions: ["Bacterial Spot"],
+  },
+  {
+    category: "Fungal",
+    categoryKey: "home.crops.categoryFungal",
+    conditions: [
+      "Early Blight",
+      "Late Blight",
+      "Leaf Mold",
+      "Septoria Leaf Spot",
+      "Target Spot",
+    ],
+  },
+  {
+    category: "Viral & Pests",
+    categoryKey: "home.crops.categoryViralPests",
+    conditions: [
+      "Mosaic Virus",
+      "Spider Mites",
+      "Yellow Leaf Curl Virus",
+    ],
+  },
+  {
+    category: "Healthy",
+    categoryKey: "home.crops.categoryHealthy",
+    conditions: ["Healthy"],
+  },
+];
+
+export const EGGPLANT_CATEGORIES: ConditionCategoryGroup[] = [
+  {
+    category: "Bacterial",
+    categoryKey: "home.crops.categoryBacterial",
+    conditions: ["Leaf Wilt"],
+  },
+  {
+    category: "Fungal",
+    categoryKey: "home.crops.categoryFungal",
+    conditions: [
+      "Cercospora Leaf Spot",
+      "Phytophthora Blight",
+      "Powdery Mildew",
+    ],
+  },
+  {
+    category: "Viral & Pests",
+    categoryKey: "home.crops.categoryViralPests",
+    conditions: [
+      "Aphids",
+      "Flea Beetles",
+      "Tobacco Mosaic Virus",
+    ],
+  },
+  {
+    category: "Healthy",
+    categoryKey: "home.crops.categoryHealthy",
+    conditions: ["Healthy"],
+  },
+];
+
+export const OKRA_CATEGORIES: ConditionCategoryGroup[] = [
+  {
+    category: "Fungal",
+    categoryKey: "home.crops.categoryFungal",
+    conditions: [
+      "Alternaria Leaf Spot",
+      "Downy Mildew",
+      "Phyllosticta Leaf Spot",
+      "Powdery Mildew",
+    ],
+  },
+  {
+    category: "Viral & Pests",
+    categoryKey: "home.crops.categoryViralPests",
+    conditions: ["Leaf Curly Virus"],
+  },
+  {
+    category: "Healthy",
+    categoryKey: "home.crops.categoryHealthy",
+    conditions: ["Healthy"],
+  },
+];
+
+export const TOMATO_TOP_CONDITIONS = [
+  "Bacterial Spot",
+  "Early Blight",
+  "Late Blight",
+  "Healthy",
+] as const;
+
+export const EGGPLANT_TOP_CONDITIONS = [
+  "Phytophthora Blight",
+  "Cercospora Leaf Spot",
+  "Flea Beetles",
+  "Healthy",
+] as const;
+
+export const OKRA_TOP_CONDITIONS = [
+  "Alternaria Leaf Spot",
+  "Downy Mildew",
+  "Leaf Curly Virus",
+  "Healthy",
+] as const;
+
 export interface SupportedCropsRosterProps {
   isProcessing?: boolean;
 }
@@ -48,16 +163,53 @@ export function SupportedCropsRoster({ isProcessing = false }: SupportedCropsRos
   const { tDiagnostic } = useLanguage();
   const t = tDiagnostic;
 
+  const [expandedCrops, setExpandedCrops] = useState<{
+    tomato?: boolean;
+    eggplant?: boolean;
+    okra?: boolean;
+  }>({});
+
+  const toggleCropExpanded = (crop: "tomato" | "eggplant" | "okra") => {
+    setExpandedCrops((prev) => ({
+      ...prev,
+      [crop]: !prev[crop],
+    }));
+  };
+
+  const handleScanCrop = (crop: "Tomato" | "Eggplant" | "Okra") => {
+    if (typeof window !== "undefined") {
+      try {
+        sessionStorage.setItem("croplens_selected_crop", crop);
+      } catch (err) {
+        console.warn("Unable to store selected crop in sessionStorage:", err);
+      }
+      window.dispatchEvent(
+        new CustomEvent("croplens:select-crop", { detail: { crop } })
+      );
+      const target = document.getElementById("hero-intake-console");
+      if (target) {
+        if (typeof target.scrollIntoView === "function") {
+          target.scrollIntoView({ behavior: "smooth" });
+        } else {
+          window.location.hash = "hero-intake-console";
+        }
+      } else {
+        window.location.hash = "hero-intake-console";
+      }
+    }
+  };
+
   return (
     /* =========================================================================
        BAND 5: Supported Urban Crops (Kamatis, Talong, Okra)
        Rung 2 on Botanical Neutral Ladder: bg-canvas-soft, py-12, border-b border-hairline
        ========================================================================= */
     <section
+      id="supported-crops-roster"
       aria-label={t("home.crops.title")}
       className="w-full bg-canvas-soft py-12 border-b border-hairline"
     >
-      <div className="container max-w-5xl mx-auto px-4">
+      <div className="container max-w-[1140px] mx-auto px-6 sm:px-8">
         <div className="space-y-1 mb-6">
           <div className="flex items-center gap-2">
             <Sprout className="h-5 w-5 text-ink" />
@@ -122,32 +274,85 @@ export function SupportedCropsRoster({ isProcessing = false }: SupportedCropsRos
                     {TOMATO_CONDITIONS.length} {t("home.crops.conditionCount")}
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-1.5" data-testid="crop-conditions-tomato">
-                  {TOMATO_CONDITIONS.map((c) => (
-                    <span
-                      key={c}
-                      className="inline-flex items-center gap-1.5 text-xs font-mono px-2 py-0.5 rounded-xs border border-rose-200/80 text-rose-950 bg-rose-50/50 font-medium shadow-none hover:border-rose-400 hover:bg-rose-50 transition-colors"
-                    >
-                      <span className="h-1 w-1 rounded-full bg-rose-500/70 shrink-0" aria-hidden="true" />
-                      {t(`condition.${c}`, c)}
-                    </span>
-                  ))}
-                </div>
+
+                {expandedCrops.tomato ? (
+                  <div id="crop-conditions-tomato" className="space-y-2.5" data-testid="crop-conditions-tomato">
+                    {TOMATO_CATEGORIES.map((cat) => (
+                      <div key={cat.category} className="space-y-1">
+                        <span className="text-[10px] font-bold tracking-wider uppercase text-ink/70 block">
+                          {t(cat.categoryKey, cat.category)}
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {cat.conditions.map((c) => (
+                            <span
+                              key={c}
+                              className="inline-flex items-center gap-1.5 text-xs font-mono px-2 py-0.5 rounded-xs border border-rose-200/80 text-rose-950 bg-rose-50/50 font-medium shadow-none hover:border-rose-400 hover:bg-rose-50 transition-colors"
+                            >
+                              <span className="h-1 w-1 rounded-full bg-rose-500/70 shrink-0" aria-hidden="true" />
+                              {t(`condition.${c}`, c)}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div id="crop-conditions-tomato" className="flex flex-wrap gap-1.5" data-testid="crop-conditions-tomato">
+                    {TOMATO_TOP_CONDITIONS.map((c) => (
+                      <span
+                        key={c}
+                        className="inline-flex items-center gap-1.5 text-xs font-mono px-2 py-0.5 rounded-xs border border-rose-200/80 text-rose-950 bg-rose-50/50 font-medium shadow-none hover:border-rose-400 hover:bg-rose-50 transition-colors"
+                      >
+                        <span className="h-1 w-1 rounded-full bg-rose-500/70 shrink-0" aria-hidden="true" />
+                        {t(`condition.${c}`, c)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => toggleCropExpanded("tomato")}
+                  aria-expanded={Boolean(expandedCrops.tomato)}
+                  aria-controls="crop-conditions-tomato"
+                  data-testid="toggle-conditions-tomato"
+                  className="inline-flex items-center gap-1 text-xs font-mono text-link hover:underline mt-1 pt-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus cursor-pointer"
+                >
+                  {expandedCrops.tomato ? (
+                    <>
+                      <span>{t("home.crops.showLess", "Show Less")}</span>
+                      <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    </>
+                  ) : (
+                    <>
+                      <span>
+                        {t("home.crops.showMore", "+{count} more conditions").replace(
+                          "{count}",
+                          String(TOMATO_CONDITIONS.length - TOMATO_TOP_CONDITIONS.length)
+                        )}
+                      </span>
+                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    </>
+                  )}
+                </button>
               </div>
             </div>
 
             <div className="pt-2">
-              <Link
-                href="/scan?crop=Tomato"
+              <button
+                type="button"
+                onClick={() => handleScanCrop("Tomato")}
+                disabled={isProcessing}
                 aria-disabled={isProcessing}
-                tabIndex={isProcessing ? -1 : 0}
+                aria-controls="hero-intake-console"
+                data-testid="scan-crop-tomato"
                 className={cn(
-                  "min-h-[48px] inline-flex items-center py-2.5 px-4 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas text-xs font-semibold text-link hover:underline focus-visible:ring-2 focus-visible:ring-focus field-touch-target",
+                  "w-full min-h-[48px] inline-flex items-center justify-center py-2.5 px-4 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas text-xs font-semibold text-link hover:underline focus-visible:ring-2 focus-visible:ring-focus field-touch-target cursor-pointer",
                   isProcessing && "pointer-events-none opacity-60"
                 )}
               >
-                {t("home.crops.tomatoAction")} &rarr;
-              </Link>
+                {t("home.crops.scanTomatoAction", "Scan Tomato Leaf ↑")}
+              </button>
             </div>
           </div>
 
@@ -188,32 +393,85 @@ export function SupportedCropsRoster({ isProcessing = false }: SupportedCropsRos
                     {EGGPLANT_CONDITIONS.length} {t("home.crops.conditionCount")}
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-1.5" data-testid="crop-conditions-eggplant">
-                  {EGGPLANT_CONDITIONS.map((c) => (
-                    <span
-                      key={c}
-                      className="inline-flex items-center gap-1.5 text-xs font-mono px-2 py-0.5 rounded-xs border border-purple-200/80 text-purple-950 bg-purple-50/50 font-medium shadow-none hover:border-purple-400 hover:bg-purple-50 transition-colors"
-                    >
-                      <span className="h-1 w-1 rounded-full bg-purple-500/70 shrink-0" aria-hidden="true" />
-                      {t(`condition.${c}`, c)}
-                    </span>
-                  ))}
-                </div>
+
+                {expandedCrops.eggplant ? (
+                  <div id="crop-conditions-eggplant" className="space-y-2.5" data-testid="crop-conditions-eggplant">
+                    {EGGPLANT_CATEGORIES.map((cat) => (
+                      <div key={cat.category} className="space-y-1">
+                        <span className="text-[10px] font-bold tracking-wider uppercase text-ink/70 block">
+                          {t(cat.categoryKey, cat.category)}
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {cat.conditions.map((c) => (
+                            <span
+                              key={c}
+                              className="inline-flex items-center gap-1.5 text-xs font-mono px-2 py-0.5 rounded-xs border border-purple-200/80 text-purple-950 bg-purple-50/50 font-medium shadow-none hover:border-purple-400 hover:bg-purple-50 transition-colors"
+                            >
+                              <span className="h-1 w-1 rounded-full bg-purple-500/70 shrink-0" aria-hidden="true" />
+                              {t(`condition.${c}`, c)}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div id="crop-conditions-eggplant" className="flex flex-wrap gap-1.5" data-testid="crop-conditions-eggplant">
+                    {EGGPLANT_TOP_CONDITIONS.map((c) => (
+                      <span
+                        key={c}
+                        className="inline-flex items-center gap-1.5 text-xs font-mono px-2 py-0.5 rounded-xs border border-purple-200/80 text-purple-950 bg-purple-50/50 font-medium shadow-none hover:border-purple-400 hover:bg-purple-50 transition-colors"
+                      >
+                        <span className="h-1 w-1 rounded-full bg-purple-500/70 shrink-0" aria-hidden="true" />
+                        {t(`condition.${c}`, c)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => toggleCropExpanded("eggplant")}
+                  aria-expanded={Boolean(expandedCrops.eggplant)}
+                  aria-controls="crop-conditions-eggplant"
+                  data-testid="toggle-conditions-eggplant"
+                  className="inline-flex items-center gap-1 text-xs font-mono text-link hover:underline mt-1 pt-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus cursor-pointer"
+                >
+                  {expandedCrops.eggplant ? (
+                    <>
+                      <span>{t("home.crops.showLess", "Show Less")}</span>
+                      <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    </>
+                  ) : (
+                    <>
+                      <span>
+                        {t("home.crops.showMore", "+{count} more conditions").replace(
+                          "{count}",
+                          String(EGGPLANT_CONDITIONS.length - EGGPLANT_TOP_CONDITIONS.length)
+                        )}
+                      </span>
+                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    </>
+                  )}
+                </button>
               </div>
             </div>
 
             <div className="pt-2">
-              <Link
-                href="/scan?crop=Eggplant"
+              <button
+                type="button"
+                onClick={() => handleScanCrop("Eggplant")}
+                disabled={isProcessing}
                 aria-disabled={isProcessing}
-                tabIndex={isProcessing ? -1 : 0}
+                aria-controls="hero-intake-console"
+                data-testid="scan-crop-eggplant"
                 className={cn(
-                  "min-h-[48px] inline-flex items-center py-2.5 px-4 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas text-xs font-semibold text-link hover:underline focus-visible:ring-2 focus-visible:ring-focus field-touch-target",
+                  "w-full min-h-[48px] inline-flex items-center justify-center py-2.5 px-4 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas text-xs font-semibold text-link hover:underline focus-visible:ring-2 focus-visible:ring-focus field-touch-target cursor-pointer",
                   isProcessing && "pointer-events-none opacity-60"
                 )}
               >
-                {t("home.crops.eggplantAction")} &rarr;
-              </Link>
+                {t("home.crops.scanEggplantAction", "Scan Eggplant Leaf ↑")}
+              </button>
             </div>
           </div>
 
@@ -254,32 +512,85 @@ export function SupportedCropsRoster({ isProcessing = false }: SupportedCropsRos
                     {OKRA_CONDITIONS.length} {t("home.crops.conditionCount")}
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-1.5" data-testid="crop-conditions-okra">
-                  {OKRA_CONDITIONS.map((c) => (
-                    <span
-                      key={c}
-                      className="inline-flex items-center gap-1.5 text-xs font-mono px-2 py-0.5 rounded-xs border border-amber-200/80 text-amber-950 bg-amber-50/50 font-medium shadow-none hover:border-amber-400 hover:bg-amber-50 transition-colors"
-                    >
-                      <span className="h-1 w-1 rounded-full bg-amber-500/70 shrink-0" aria-hidden="true" />
-                      {t(`condition.${c}`, c)}
-                    </span>
-                  ))}
-                </div>
+
+                {expandedCrops.okra ? (
+                  <div id="crop-conditions-okra" className="space-y-2.5" data-testid="crop-conditions-okra">
+                    {OKRA_CATEGORIES.map((cat) => (
+                      <div key={cat.category} className="space-y-1">
+                        <span className="text-[10px] font-bold tracking-wider uppercase text-ink/70 block">
+                          {t(cat.categoryKey, cat.category)}
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {cat.conditions.map((c) => (
+                            <span
+                              key={c}
+                              className="inline-flex items-center gap-1.5 text-xs font-mono px-2 py-0.5 rounded-xs border border-amber-200/80 text-amber-950 bg-amber-50/50 font-medium shadow-none hover:border-amber-400 hover:bg-amber-50 transition-colors"
+                            >
+                              <span className="h-1 w-1 rounded-full bg-amber-500/70 shrink-0" aria-hidden="true" />
+                              {t(`condition.${c}`, c)}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div id="crop-conditions-okra" className="flex flex-wrap gap-1.5" data-testid="crop-conditions-okra">
+                    {OKRA_TOP_CONDITIONS.map((c) => (
+                      <span
+                        key={c}
+                        className="inline-flex items-center gap-1.5 text-xs font-mono px-2 py-0.5 rounded-xs border border-amber-200/80 text-amber-950 bg-amber-50/50 font-medium shadow-none hover:border-amber-400 hover:bg-amber-50 transition-colors"
+                      >
+                        <span className="h-1 w-1 rounded-full bg-amber-500/70 shrink-0" aria-hidden="true" />
+                        {t(`condition.${c}`, c)}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => toggleCropExpanded("okra")}
+                  aria-expanded={Boolean(expandedCrops.okra)}
+                  aria-controls="crop-conditions-okra"
+                  data-testid="toggle-conditions-okra"
+                  className="inline-flex items-center gap-1 text-xs font-mono text-link hover:underline mt-1 pt-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus cursor-pointer"
+                >
+                  {expandedCrops.okra ? (
+                    <>
+                      <span>{t("home.crops.showLess", "Show Less")}</span>
+                      <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    </>
+                  ) : (
+                    <>
+                      <span>
+                        {t("home.crops.showMore", "+{count} more conditions").replace(
+                          "{count}",
+                          String(OKRA_CONDITIONS.length - OKRA_TOP_CONDITIONS.length)
+                        )}
+                      </span>
+                      <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    </>
+                  )}
+                </button>
               </div>
             </div>
 
             <div className="pt-2">
-              <Link
-                href="/scan?crop=Okra"
+              <button
+                type="button"
+                onClick={() => handleScanCrop("Okra")}
+                disabled={isProcessing}
                 aria-disabled={isProcessing}
-                tabIndex={isProcessing ? -1 : 0}
+                aria-controls="hero-intake-console"
+                data-testid="scan-crop-okra"
                 className={cn(
-                  "min-h-[48px] inline-flex items-center py-2.5 px-4 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas text-xs font-semibold text-link hover:underline focus-visible:ring-2 focus-visible:ring-focus field-touch-target",
+                  "w-full min-h-[48px] inline-flex items-center justify-center py-2.5 px-4 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas text-xs font-semibold text-link hover:underline focus-visible:ring-2 focus-visible:ring-focus field-touch-target cursor-pointer",
                   isProcessing && "pointer-events-none opacity-60"
                 )}
               >
-                {t("home.crops.okraAction")} &rarr;
-              </Link>
+                {t("home.crops.scanOkraAction", "Scan Okra Leaf ↑")}
+              </button>
             </div>
           </div>
         </div>

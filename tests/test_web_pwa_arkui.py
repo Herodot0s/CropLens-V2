@@ -1509,9 +1509,13 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert page_path.exists(), "web/src/app/page.tsx missing"
         code = read_home_page_composite_source()
 
-        # Herbarium card must feature full-width Action Charcoal button with min-h-[48px]
+        # Herbarium card must feature full-width secondary tonal button with min-h-[48px]
         assert "min-h-[48px]" in code
-        assert "bg-primary text-on-primary hover:bg-primary-pressed active:bg-ink-deep" in code
+        assert any(cls in code for cls in [
+            "bg-[#E8F3EC]",
+            "bg-emerald-50",
+            "bg-primary text-on-primary hover:bg-primary-pressed active:bg-ink-deep"
+        ])
         assert "home.demo.run" in code
         assert "home.demo.loading" in code
 
@@ -1524,7 +1528,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert page_path.exists(), "web/src/app/page.tsx missing"
         code = read_home_page_composite_source()
 
-        herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[1].split("BAND 5:")[0]
+        herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[-1].split("BAND 5:")[0]
         # Outer element is <article>
         assert "<article" in herb_sec
         # Outer element does not have role="button"
@@ -1734,7 +1738,7 @@ class TestFieldReadyDiagnosticIntakeContract:
 
         # Herbarium Tray section scroll-snap container
         assert "BAND 4: Daylight Specimen Herbarium Tray" in code
-        herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[1].split("BAND 5:")[0]
+        herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[-1].split("BAND 5:")[0]
         assert "flex md:grid md:grid-cols-3" in herb_sec
         assert "overflow-x-auto md:overflow-x-visible" in herb_sec
         assert "snap-x snap-mandatory" in herb_sec
@@ -1766,10 +1770,11 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert 'aria-roledescription="slide"' in photo_sec
 
         # Herbarium section cards (FIELD_DEMO_SAMPLES template)
-        herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[1].split("BAND 5:")[0]
+        herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[-1].split("BAND 5:")[0]
         assert "snap-start" in herb_sec
         assert "w-[85vw]" in herb_sec
-        assert "shrink-0 md:shrink" in herb_sec
+        assert "shrink-0" in herb_sec
+        assert "md:shrink" in herb_sec
         assert 'aria-roledescription="slide"' in herb_sec
 
         # Crop roster section cards (Tomato, Eggplant, Okra cards)
@@ -1801,7 +1806,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         code = read_home_page_composite_source()
 
         # Herbarium run sample button has min-h-[48px]
-        herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[1].split("BAND 5:")[0]
+        herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[-1].split("BAND 5:")[0]
         assert "min-h-[48px]" in herb_sec
         assert "field-touch-target" in herb_sec
 

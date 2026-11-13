@@ -15,6 +15,7 @@ import {
   Loader2,
   Sun,
   Maximize2,
+  ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -102,7 +103,15 @@ export async function downsampleImage(
   });
 }
 
-export function HeroIntakeConsole() {
+interface HeroIntakeConsoleProps {
+  id?: string;
+  className?: string;
+}
+
+export function HeroIntakeConsole({
+  id = "hero-intake-console",
+  className,
+}: HeroIntakeConsoleProps = {}) {
   const { tDiagnostic, diagnosticLanguage } = useLanguage();
   const t = tDiagnostic;
   const router = useRouter();
@@ -110,6 +119,7 @@ export function HeroIntakeConsole() {
   const [isDragging, setIsDragging] = useState(false);
   const [activeDemoId, setActiveDemoId] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isTipsOpen, setIsTipsOpen] = useState(false);
   const [failedSampleImages, setFailedSampleImages] = useState<Record<string, boolean>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -191,201 +201,271 @@ export function HeroIntakeConsole() {
   };
 
   return (
-    /* =========================================================================
-       BAND 1: Hero & Field Diagnostic Intake (Above-the-fold)
-       Rung 4 on Botanical Neutral Ladder: bg-canvas-warm, py-12, border-b border-hairline
-       ========================================================================= */
-    <section className="w-full bg-canvas-warm py-12 border-b border-hairline">
-      <div className="container max-w-5xl mx-auto px-4 text-center">
-        {/* Primary Editorial Headline: Georgia display serif */}
-        <h1 className="font-serif text-3xl sm:text-5xl font-normal text-ink leading-[1.2] max-w-3xl mx-auto">
-          {t("home.headline")}
-        </h1>
+    <div
+      id={id}
+      className={cn(
+        "w-full rounded-xl border border-hairline bg-canvas p-5 sm:p-7 text-ink shadow-none text-left",
+        className
+      )}
+    >
+      {/* Console Header & Status Telemetry Pin */}
+      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-5 mb-5 border-b border-hairline">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 text-xs font-mono font-medium text-ink/75 mb-1">
+            <Leaf className="h-3.5 w-3.5 text-ink shrink-0" />
+            <span>{t("home.badge")}</span>
+          </div>
+          <h2 className="text-base sm:text-lg font-bold text-ink">
+            {t("home.console.title")}
+          </h2>
+          <p className="text-xs text-ink/70 mt-0.5">
+            {t("home.console.subtitle")}
+          </p>
 
-        {/* 40x4px Harvest Gold rule directly under the headline */}
-        <div
-          className="w-10 h-1 bg-accent-gold rounded-none mx-auto my-4 hero-eyebrow-rule"
-          aria-hidden="true"
-        />
-
-        {/* Grounded subheadline in text-ink/80 */}
-        <p className="text-base sm:text-lg text-ink/80 max-w-2xl mx-auto leading-relaxed mb-6">
-          {t("home.subheadline")}
-        </p>
-
-        {/* Central Diagnostic Intake Console: High-level intake console wrapped in content-card */}
-        <div className="max-w-3xl mx-auto rounded-xl border border-hairline bg-canvas p-6 sm:p-8 text-ink shadow-none text-left">
-          {/* Console Header & Status Telemetry Pin */}
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-5 mb-5 border-b border-hairline">
-            <div>
-              <div className="flex items-center gap-1.5 text-xs font-mono font-medium text-ink/75 mb-1">
-                <Leaf className="h-3.5 w-3.5 text-ink shrink-0" />
-                <span>{t("home.badge")}</span>
-              </div>
-              <h2 className="text-base sm:text-lg font-bold text-ink">
-                {t("home.console.title")}
-              </h2>
-              <p className="text-xs text-ink/70 mt-0.5">
-                {t("home.console.subtitle")}
-              </p>
-
-              {/* Crop Scope Badges */}
-              <div className="flex flex-wrap items-center gap-2 mt-3 pt-1">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-ink/60">
-                  {t("home.console.cropScope")}
-                </span>
-                <span className="inline-flex items-center gap-1.5 bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium">
-                  <span className="h-1.5 w-1.5 rounded-full bg-brand-mark" aria-hidden="true" />
-                  {t("home.console.cropKamatis")}
-                </span>
-                <span className="inline-flex items-center gap-1.5 bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium">
-                  <span className="h-1.5 w-1.5 rounded-full bg-brand-mark" aria-hidden="true" />
-                  {t("home.console.cropTalong")}
-                </span>
-                <span className="inline-flex items-center gap-1.5 bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium">
-                  <span className="h-1.5 w-1.5 rounded-full bg-brand-mark" aria-hidden="true" />
-                  {t("home.console.cropOkra")}
-                </span>
-              </div>
-            </div>
-            <div className="inline-flex items-center gap-2 text-xs font-mono text-ink bg-canvas-soft px-3 py-1.5 rounded-xs border border-hairline shrink-0 shadow-none self-start sm:self-auto">
-              <span className="h-2 w-2 rounded-full bg-brand-mark animate-pulse" />
-              <span className="font-semibold tracking-wider">{t("home.console.statusOnline")}</span>
-            </div>
+          {/* Crop Scope Badges */}
+          <div className="flex flex-wrap items-center gap-2 mt-3 pt-1">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-ink/60">
+              {t("home.console.cropScope")}
+            </span>
+            <span className="inline-flex items-center gap-1.5 bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-mark" aria-hidden="true" />
+              {t("home.console.cropKamatis")}
+            </span>
+            <span className="inline-flex items-center gap-1.5 bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-mark" aria-hidden="true" />
+              {t("home.console.cropTalong")}
+            </span>
+            <span className="inline-flex items-center gap-1.5 bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-mark" aria-hidden="true" />
+              {t("home.console.cropOkra")}
+            </span>
           </div>
 
-          {/* Enlarged Unified Diagnostic Dropzone */}
-          <div
-            role="button"
-            tabIndex={isProcessing ? -1 : 0}
-            aria-disabled={isProcessing}
-            aria-label={t("home.console.unifiedDropPrompt")}
-            onDrop={isProcessing ? undefined : handleDrop}
-            onDragOver={isProcessing ? undefined : handleDragOver}
-            onDragLeave={isProcessing ? undefined : handleDragLeave}
-            onClick={() => {
+          {/* Collapsible Photo Tips Micro-Checklist Drawer in Header */}
+          <div className="mt-3.5 pt-2 border-t border-hairline/60">
+            <button
+              type="button"
+              aria-expanded={isTipsOpen}
+              aria-controls="hero-photo-tips-drawer"
+              onClick={() => setIsTipsOpen((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-ink/80 hover:text-ink transition-colors cursor-pointer group"
+            >
+              <span>📸 {t("home.console.photoTipsTitle", "Photo Tips for 95%+ Accuracy")}</span>
+              <ChevronDown
+                className={cn(
+                  "h-3.5 w-3.5 text-ink/60 transition-transform duration-200 group-hover:text-ink",
+                  isTipsOpen && "rotate-180"
+                )}
+              />
+            </button>
+
+            {isTipsOpen && (
+              <div
+                id="hero-photo-tips-drawer"
+                className="mt-2.5 p-3 rounded-md bg-canvas-soft border border-hairline text-xs grid grid-cols-1 sm:grid-cols-3 gap-2.5 shadow-none"
+              >
+                <div className="flex items-start gap-2">
+                  <div className="p-1 rounded-xs bg-canvas text-ink border border-hairline shrink-0">
+                    <Leaf className="h-3.5 w-3.5 text-brand-mark" />
+                  </div>
+                  <div>
+                    <span className="font-bold text-ink block">1 Single Leaf</span>
+                    <span className="text-[11px] text-ink/75 leading-tight block">
+                      Isolate one leaf blade; keep background foliage out.
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <div className="p-1 rounded-xs bg-canvas text-ink border border-hairline shrink-0">
+                    <Sun className="h-3.5 w-3.5 text-accent-gold" />
+                  </div>
+                  <div>
+                    <span className="font-bold text-ink block">Even Daylight</span>
+                    <span className="text-[11px] text-ink/75 leading-tight block">
+                      Soft natural daylight; avoid harsh direct flash or shadows.
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-start gap-2">
+                  <div className="p-1 rounded-xs bg-canvas text-ink border border-hairline shrink-0">
+                    <Maximize2 className="h-3.5 w-3.5 text-ink" />
+                  </div>
+                  <div>
+                    <span className="font-bold text-ink block">Fill 70–80% Frame</span>
+                    <span className="text-[11px] text-ink/75 leading-tight block">
+                      Hold 15–30 cm away; ensure disease lesions are sharp.
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="inline-flex items-center gap-2 text-xs font-mono text-ink bg-canvas-soft px-3 py-1.5 rounded-xs border border-hairline shrink-0 shadow-none self-start sm:self-auto">
+          <span className="h-2 w-2 rounded-full bg-brand-mark animate-pulse" />
+          <span className="font-semibold tracking-wider">{t("home.console.statusOnline")}</span>
+        </div>
+      </div>
+
+      {/* Enlarged Unified Diagnostic Dropzone */}
+      <div
+        role="button"
+        tabIndex={isProcessing ? -1 : 0}
+        aria-disabled={isProcessing}
+        aria-label={t("home.console.unifiedDropPrompt")}
+        onDrop={isProcessing ? undefined : handleDrop}
+        onDragOver={isProcessing ? undefined : handleDragOver}
+        onDragLeave={isProcessing ? undefined : handleDragLeave}
+        onClick={() => {
+          if (!isProcessing) {
+            fileInputRef.current?.click();
+          }
+        }}
+        onKeyDown={(e) => {
+          if (!isProcessing && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            fileInputRef.current?.click();
+          }
+        }}
+        className={cn(
+          "w-full rounded-xs border-2 border-dashed border-field-border bg-canvas-soft hover:bg-canvas-tint hover:border-ink py-8 sm:py-12 px-6 sm:px-8 text-center transition-all duration-200 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus group flex flex-col items-center justify-center mb-6",
+          isDragging && !isProcessing && "border-ink bg-canvas-tint scale-[1.005] ring-2 ring-ink/10",
+          isProcessing && "opacity-60 cursor-not-allowed pointer-events-none"
+        )}
+      >
+        <input
+          type="file"
+          ref={fileInputRef}
+          disabled={isProcessing}
+          onChange={handleFileInputChange}
+          accept="image/jpeg,image/png,image/webp"
+          className="hidden"
+          aria-label={t("home.console.unifiedDropPrompt")}
+        />
+        <div className="w-12 h-12 rounded-xs bg-canvas border border-hairline flex items-center justify-center text-ink shrink-0 group-hover:scale-105 transition-transform shadow-none mb-3">
+          {isProcessing ? (
+            <Loader2 className="h-6 w-6 animate-spin text-ink" />
+          ) : (
+            <Upload className="h-6 w-6 text-ink" />
+          )}
+        </div>
+        <div className="space-y-1 max-w-md mx-auto">
+          <p className="text-base sm:text-lg font-bold text-ink">
+            {isProcessing ? t("home.demo.loading") : t("home.console.unifiedDropPrompt")}
+          </p>
+          <p className="text-xs text-ink/70">
+            {t("home.console.unifiedDropSub")} &bull;{" "}
+            <span className="underline-offset-2 hover:underline">
+              {t("home.console.browseOrLink")}
+            </span>
+          </p>
+        </div>
+
+        {/* Primary Action CTA Button inside Dropzone */}
+        <button
+          type="button"
+          disabled={isProcessing}
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!isProcessing) {
+              fileInputRef.current?.click();
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              e.stopPropagation();
               if (!isProcessing) {
                 fileInputRef.current?.click();
               }
-            }}
-            onKeyDown={(e) => {
-              if (!isProcessing && (e.key === "Enter" || e.key === " ")) {
-                e.preventDefault();
-                fileInputRef.current?.click();
-              }
-            }}
-            className={cn(
-              "w-full rounded-xs border-2 border-dashed border-field-border bg-canvas-soft hover:bg-canvas-tint hover:border-ink py-10 sm:py-14 px-6 sm:px-10 text-center transition-all duration-200 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus group flex flex-col items-center justify-center mb-6",
-              isDragging && !isProcessing && "border-ink bg-canvas-tint scale-[1.005] ring-2 ring-ink/10",
-              isProcessing && "opacity-60 cursor-not-allowed pointer-events-none"
-            )}
-          >
-            <input
-              type="file"
-              ref={fileInputRef}
-              disabled={isProcessing}
-              onChange={handleFileInputChange}
-              accept="image/jpeg,image/png,image/webp"
-              className="hidden"
-              aria-label={t("home.console.unifiedDropPrompt")}
-            />
-            <div className="w-14 h-14 rounded-xs bg-canvas border border-hairline flex items-center justify-center text-ink shrink-0 group-hover:scale-105 transition-transform shadow-none mb-4">
-              {isProcessing ? (
-                <Loader2 className="h-6 w-6 animate-spin text-ink" />
-              ) : (
-                <Upload className="h-6 w-6" />
-              )}
-            </div>
-            <div className="space-y-1.5 max-w-md mx-auto">
-              <p className="text-base sm:text-lg md:text-xl font-bold text-ink">
-                {isProcessing ? t("home.demo.loading") : t("home.console.unifiedDropPrompt")}
-              </p>
-              <p className="text-xs sm:text-sm text-ink/70">
-                {t("home.console.unifiedDropSub")} &bull;{" "}
-                <span className="underline-offset-2 hover:underline">
-                  {t("home.console.browseOrLink")}
-                </span>
-              </p>
-            </div>
+            }
+          }}
+          className="mt-4 inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xs bg-[#2a2e2a] hover:bg-[#3e443e] active:bg-[#1f221f] text-white text-sm font-semibold min-h-[44px] transition-colors shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ink cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed field-touch-target"
+        >
+          <Upload className="h-4 w-4 shrink-0 text-white" />
+          <span>{t("home.console.selectFileCta", "Select Leaf Photo")}</span>
+        </button>
 
-            {/* Inline Photography Checklist */}
-            <div className="flex flex-wrap items-center justify-center gap-2 mt-5 pt-1">
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-canvas border border-hairline text-ink text-[11px] font-mono">
-                <Leaf className="h-3 w-3 text-ink/75" />
-                <span>{t("home.console.checklistLeaf")}</span>
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-canvas border border-hairline text-ink text-[11px] font-mono">
-                <Sun className="h-3 w-3 text-ink/75" />
-                <span>{t("home.console.checklistLight")}</span>
-              </span>
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-canvas border border-hairline text-ink text-[11px] font-mono">
-                <Maximize2 className="h-3 w-3 text-ink/75" />
-                <span>{t("home.console.checklistFrame")}</span>
-              </span>
-            </div>
-          </div>
-
-          {/* Instant Sample Trigger Bar: Quick-pick demonstration specimen row */}
-          <div className="pt-4 border-t border-hairline">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2.5">
-              <span className="text-xs font-semibold text-ink">
-                {t("home.console.quickSamplePrompt")}
-              </span>
-              <span className="text-[11px] text-ink/60 hidden sm:inline">
-                {t("home.console.quickSampleSub")}
-              </span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {FIELD_DEMO_SAMPLES.map((sample) => {
-                const isSelected = activeDemoId === sample.id;
-                const hasImageError = failedSampleImages[sample.id];
-
-                return (
-                  <button
-                    key={`quick-${sample.id}`}
-                    type="button"
-                    disabled={isProcessing}
-                    onClick={() => handleSelectDemo(sample)}
-                    className={cn(
-                      "w-full min-h-[48px] p-2 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint hover:border-ink text-left transition-colors flex items-center gap-2.5 shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed group field-touch-target",
-                      isSelected && "border-ink bg-canvas-tint ring-1 ring-ink/20"
-                    )}
-                  >
-                    {/* Mini Image Thumbnail or Leaf Icon */}
-                    <div className="w-8 h-8 rounded-xs overflow-hidden shrink-0 border border-hairline bg-canvas flex items-center justify-center">
-                      {isSelected ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-ink" />
-                      ) : hasImageError ? (
-                        <Leaf className="h-4 w-4 text-ink/60" />
-                      ) : (
-                        <img
-                          src={sample.image_url}
-                          alt=""
-                          className="w-full h-full object-cover"
-                          onError={() => setFailedSampleImages((prev) => ({ ...prev, [sample.id]: true }))}
-                        />
-                      )}
-                    </div>
-
-                    {/* Crop Badge & Condition Title */}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1">
-                        <span className="text-[10px] font-mono font-medium text-ink/60 uppercase">
-                          {diagnosticLanguage === "fil" ? (sample.crop_fil || sample.crop) : sample.crop}
-                        </span>
-                      </div>
-                      <p className="text-xs font-semibold text-ink truncate group-hover:text-ink">
-                        {diagnosticLanguage === "fil" ? (sample.title_fil || sample.title) : sample.title}
-                      </p>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+        {/* Inline Photography Checklist */}
+        <div className="flex flex-wrap items-center justify-center gap-2 mt-4 pt-1">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-canvas border border-hairline text-ink text-[11px] font-mono">
+            <Leaf className="h-3 w-3 text-ink/75" />
+            <span>{t("home.console.checklistLeaf")}</span>
+          </span>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-canvas border border-hairline text-ink text-[11px] font-mono">
+            <Sun className="h-3 w-3 text-ink/75" />
+            <span>{t("home.console.checklistLight")}</span>
+          </span>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-canvas border border-hairline text-ink text-[11px] font-mono">
+            <Maximize2 className="h-3 w-3 text-ink/75" />
+            <span>{t("home.console.checklistFrame")}</span>
+          </span>
         </div>
       </div>
-    </section>
+
+      {/* Instant Sample Trigger Bar: Quick-pick demonstration specimen row */}
+      <div className="pt-4 border-t border-hairline">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2.5">
+          <span className="text-xs font-semibold text-ink">
+            {t("home.console.quickSamplePrompt")}
+          </span>
+          <span className="text-[11px] text-ink/60 hidden sm:inline">
+            {t("home.console.quickSampleSub")}
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {FIELD_DEMO_SAMPLES.map((sample) => {
+            const isSelected = activeDemoId === sample.id;
+            const hasImageError = failedSampleImages[sample.id];
+
+            return (
+              <button
+                key={`quick-${sample.id}`}
+                type="button"
+                disabled={isProcessing}
+                onClick={() => handleSelectDemo(sample)}
+                className={cn(
+                  "w-full min-h-[48px] p-2 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint hover:border-ink text-left transition-colors flex items-center gap-2.5 shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed group field-touch-target",
+                  isSelected && "border-ink bg-canvas-tint ring-1 ring-ink/20"
+                )}
+              >
+                {/* Enlarged 40x40px (w-10 h-10) Thumbnail */}
+                <div className="w-10 h-10 rounded-xs overflow-hidden shrink-0 border border-hairline bg-canvas flex items-center justify-center">
+                  {isSelected ? (
+                    <Loader2 className="h-5 w-5 animate-spin text-ink" />
+                  ) : hasImageError ? (
+                    <Leaf className="h-5 w-5 text-ink/60" />
+                  ) : (
+                    <img
+                      src={sample.image_url}
+                      alt=""
+                      className="w-full h-full object-cover"
+                      onError={() => setFailedSampleImages((prev) => ({ ...prev, [sample.id]: true }))}
+                    />
+                  )}
+                </div>
+
+                {/* Crop Badge, Condition Title & Linnaean Scientific Binomial */}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1">
+                    <span className="text-[10px] font-mono font-semibold text-ink/60 uppercase">
+                      {diagnosticLanguage === "fil" ? (sample.crop_fil || sample.crop) : sample.crop}
+                    </span>
+                  </div>
+                  <p className="text-xs font-semibold text-ink truncate group-hover:text-ink">
+                    {diagnosticLanguage === "fil" ? (sample.title_fil || sample.title) : sample.title}
+                  </p>
+                  <p className="text-[11px] font-serif italic text-ink/70 truncate">
+                    {sample.scientific_name}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
   );
 }
 

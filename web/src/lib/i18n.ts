@@ -473,6 +473,13 @@ export const en = {
   "home.console.quickSamplePrompt": "No photo? Test with a sample leaf",
   "home.console.quickSampleSub": "Click any voucher specimen to run an instant demonstration:",
   "home.console.statusOnline": "COOPERATIVE DIAGNOSTIC ENGINE: READY",
+  "home.console.selectFileCta": "Select Leaf Photo",
+  "home.console.openCameraCta": "Open Camera",
+  "home.console.photoTipsTitle": "Photo Tips for 95%+ Accuracy",
+  "home.console.photoTipsSummary": "1 Leaf • Bright Daylight • Fill the Frame",
+  "home.console.photoTipsItem1": "1 Single Leaf: Isolate one leaf blade; keep background clean",
+  "home.console.photoTipsItem2": "Even Daylight: Photograph in soft natural daylight, avoid harsh flash",
+  "home.console.photoTipsItem3": "Fill 70–80% Frame: Hold camera 15–30 cm away with sharp lesion focus",
 
   // Photography Guidance ("1 Leaf • Bright Daylight • Fill the Frame")
   "home.photography.badge": "Field Photography Directives",
@@ -492,6 +499,14 @@ export const en = {
   "home.photography.daylightDont": "Harsh direct flash or dark indoor shadows",
   "home.photography.frameDo": "Leaf blade fills 70–80% of the viewfinder",
   "home.photography.frameDont": "Distant foliage or extreme blurry close-ups",
+  "home.photography.goodLabel": "Good",
+  "home.photography.avoidLabel": "Avoid",
+  "home.photography.singleLeafGoodDesc": "Single isolated leaf blade on neutral background",
+  "home.photography.singleLeafAvoidDesc": "Multiple overlapping leaves or clustered canopy",
+  "home.photography.daylightGoodDesc": "Diffused even daylight with balanced illumination",
+  "home.photography.daylightAvoidDesc": "Harsh solar glare or deep camera flash shadows",
+  "home.photography.frameGoodDesc": "Leaf blade fills 70–80% of the viewfinder with sharp focus",
+  "home.photography.frameAvoidDesc": "Distant whole plant or extreme blurry macro shot",
 
   // Daylight Specimen Herbarium Tray
   "home.demo.title": "Daylight Specimen Herbarium Tray",
@@ -525,6 +540,15 @@ export const en = {
   "home.crops.okraAction": "Diagnose Okra",
   "home.crops.conditionsLabel": "Conditions:",
   "home.crops.conditionCount": "conditions",
+  "home.crops.categoryFungal": "Fungal Pathologies",
+  "home.crops.categoryBacterial": "Bacterial Blights",
+  "home.crops.categoryViralPests": "Viral & Foliar Pests",
+  "home.crops.categoryHealthy": "Healthy Baseline",
+  "home.crops.showMore": "+{count\u007D more conditions",
+  "home.crops.showLess": "Show Less",
+  "home.crops.scanTomatoAction": "Scan Tomato Leaf ↑",
+  "home.crops.scanEggplantAction": "Scan Eggplant Leaf ↑",
+  "home.crops.scanOkraAction": "Scan Okra Leaf ↑",
 
   // Community Impact & Field Guarantees (Primary Farmer View replacing ML Telemetry Wall)
   "home.guarantees.badge": "Community Impact ⁝ Field Guarantees",

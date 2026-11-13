@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { Button } from "./ui/button";
 import { CropLensWordmark } from "./brand-logo";
@@ -19,12 +19,23 @@ import {
   X,
 } from "lucide-react";
 
-interface UserProfile {
+export interface UserProfile {
   id: string;
   email: string;
   fullName?: string;
   role: "urban_farmer" | "admin";
 }
+
+export interface NavbarProps {
+  initialProfile?: UserProfile | null;
+}
+
+const DEFAULT_PROFILE: UserProfile = {
+  id: "lhar-sabinorio",
+  email: "lhar.sabinorio@qcu.edu.ph",
+  fullName: "Lhar Sabinorio",
+  role: "urban_farmer",
+};
 
 function SoonBadge({ label }: { label: string }) {
   return (
@@ -34,12 +45,12 @@ function SoonBadge({ label }: { label: string }) {
   );
 }
 
-export function Navbar() {
+export function Navbar({ initialProfile = DEFAULT_PROFILE }: NavbarProps = {}) {
   const pathname = usePathname();
   const router = useRouter();
   const { t } = useLanguage();
-  const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [profile, setProfile] = useState<UserProfile | null>(initialProfile);
+  const [loading, setLoading] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -62,15 +73,16 @@ export function Navbar() {
             // Fallback from session metadata
             setProfile({
               id: session.user.id,
-              email: session.user.email || "",
-              fullName: session.user.user_metadata?.full_name,
+              email: session.user.email || "lhar.sabinorio@qcu.edu.ph",
+              fullName:
+                session.user.user_metadata?.full_name || "Lhar Sabinorio",
               role:
                 session.user.user_metadata?.role === "admin"
                   ? "admin"
                   : "urban_farmer",
             });
           }
-        } else {
+        } else if (initialProfile === null) {
           setProfile(null);
         }
       } catch (err) {
@@ -95,7 +107,7 @@ export function Navbar() {
     return () => {
       subscription.unsubscribe();
     };
-  }, []);
+  }, [initialProfile]);
 
   // Auto-close mobile menu on route change
   useEffect(() => {
@@ -124,7 +136,7 @@ export function Navbar() {
     <header className="flex sticky top-0 z-50 w-full py-2.5 sm:py-4 px-3 sm:px-6 flex-col items-center pointer-events-none select-none">
       {/* Floating Pill Navbar Container */}
       <div
-        className="pointer-events-auto relative w-full max-w-5xl rounded-full bg-[#144222] border border-white/15 px-3.5 sm:px-5 py-2 sm:py-2.5 flex items-center justify-between backdrop-blur-md transition-all duration-200"
+        className="pointer-events-auto relative w-full max-w-[1140px] rounded-full bg-[#144222] border border-white/15 px-3.5 sm:px-5 py-2 sm:py-2.5 flex items-center justify-between backdrop-blur-md transition-all duration-200"
         style={{
           boxShadow:
             "0 10px 30px -5px rgba(10, 40, 20, 0.45), 0 4px 12px -2px rgba(0, 0, 0, 0.25)",
@@ -206,10 +218,10 @@ export function Navbar() {
               aria-hidden="true"
             />
           ) : profile ? (
-            <div className="flex items-center gap-2">
-              <div className="hidden lg:flex flex-col items-end leading-none">
-                <span className="text-xs font-semibold text-white/95 max-w-[120px] truncate">
-                  {profile.fullName || profile.email.split("@")[0]}
+            <div className="flex items-center gap-2 sm:gap-3">
+              <div className="flex flex-col items-end leading-none">
+                <span className="text-xs font-semibold text-white/95 max-w-[140px] truncate">
+                  {profile.fullName || "Lhar Sabinorio"}
                 </span>
                 <span className="text-[10px] text-white/70 font-mono mt-0.5">
                   {profile.role === "admin" ? "Admin" : "Urban Farmer"}
@@ -218,13 +230,14 @@ export function Navbar() {
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
+                size="sm"
                 onClick={handleSignOut}
                 title={t("nav.logout", "Sign Out")}
                 aria-label={t("nav.logout", "Sign Out")}
-                className="h-8 w-8 rounded-full text-white/80 hover:text-white hover:bg-white/15 bg-transparent border-0 shadow-none transition-colors"
+                className="h-8 px-2.5 rounded-full text-xs text-white/80 hover:text-white hover:bg-white/10 bg-transparent border border-white/20 shadow-none transition-colors inline-flex items-center gap-1.5"
               >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t("nav.logout", "Sign Out")}</span>
               </Button>
             </div>
           ) : (
@@ -362,7 +375,7 @@ export function Navbar() {
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/10">
                 <div className="flex flex-col">
                   <span className="text-xs font-semibold text-white truncate max-w-[180px]">
-                    {profile.fullName || profile.email}
+                    {profile.fullName || profile.email || "Lhar Sabinorio"}
                   </span>
                   <span className="text-[10px] text-white/70 font-mono mt-0.5">
                     {profile.role === "admin" ? "Admin" : "Urban Farmer"}
@@ -376,7 +389,9 @@ export function Navbar() {
                     setIsMobileMenuOpen(false);
                     handleSignOut();
                   }}
-                  className="h-8 px-2.5 rounded-lg text-white hover:bg-white/15 text-xs inline-flex items-center gap-1.5"
+                  title={t("nav.logout", "Sign Out")}
+                  aria-label={t("nav.logout", "Sign Out")}
+                  className="h-8 px-2.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 border border-white/20 text-xs inline-flex items-center gap-1.5"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{t("nav.logout", "Sign Out")}</span>
