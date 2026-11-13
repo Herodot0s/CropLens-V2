@@ -362,6 +362,28 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
       expect(html).toContain('aria-label="Good: Leaf blade fills 70–80% of frame with sharp focus"');
       expect(html).toContain('aria-label="Avoid: Blurry or distant whole plant"');
     });
+
+    it("renders authentic curated leaf photographs instead of synthetic SVGs across all 6 comparison cards", () => {
+      const html = renderWithLanguage(<PhotographyDirectives />, "en");
+
+      // Verify all 6 directive images exist with exact public paths
+      expect(html).toContain('src="/directives/directive-1-good-single-leaf.jpg"');
+      expect(html).toContain('src="/directives/directive-1-avoid-cluttered.jpg"');
+      expect(html).toContain('src="/directives/directive-2-good-daylight.jpg"');
+      expect(html).toContain('src="/directives/directive-2-avoid-flash-glare.jpg"');
+      expect(html).toContain('src="/directives/directive-3-good-closeup.jpg"');
+      expect(html).toContain('src="/directives/directive-3-avoid-blurry-distant.jpg"');
+
+      // Verify img attributes and styling in source
+      expect(photoSrc).toContain('src="/directives/directive-1-good-single-leaf.jpg"');
+      expect(photoSrc).toContain('className="object-cover absolute inset-0 w-full h-full"');
+      expect(photoSrc).toContain('loading="lazy"');
+      expect(photoSrc).toContain('decoding="async"');
+
+      // Verify no synthetic leaf SVG illustrations remain in PhotographyDirectives.tsx
+      expect(photoSrc).not.toContain('viewBox="0 0 160 120"');
+      expect(photoSrc).not.toContain('<path d="M80 18 C115 35 118 80 80 102 C42 80 45 35 80 18 Z"');
+    });
   });
 
   // =========================================================================
