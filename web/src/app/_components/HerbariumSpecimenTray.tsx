@@ -164,7 +164,7 @@ export function HerbariumSpecimenTray() {
             <div className="lg:col-span-5 relative aspect-[4/3] w-full rounded-md overflow-hidden border border-hairline bg-canvas-soft select-none">
               <img
                 src="/samples/tomato-bacterial-spot.jpg"
-                alt="Tomato Bacterial Spot Sample Diagnosis Preview"
+                alt={t("home.demo.previewImageAlt", "Tomato Bacterial Spot Sample Diagnosis Preview")}
                 className="h-full w-full object-cover"
                 loading="lazy"
                 decoding="async"
@@ -172,7 +172,7 @@ export function HerbariumSpecimenTray() {
               <FoliarReticle
                 targetAcquired={true}
                 species="Solanum lycopersicum"
-                prompt="Foliar alignment locked • Xanthomonas perforans"
+                prompt={t("home.demo.previewReticlePrompt", "Foliar alignment locked • Xanthomonas perforans")}
                 showScanline={true}
               />
               <div className="absolute top-2.5 left-2.5 z-30">
@@ -180,7 +180,7 @@ export function HerbariumSpecimenTray() {
                   variant="outline"
                   className="bg-black/75 border-white/20 text-white text-[10px] font-mono font-semibold rounded-xs shadow-none px-2 py-0.5 backdrop-blur-xs"
                 >
-                  LIVE RETICLE OVERLAY
+                  {t("home.demo.previewReticleBadge", "LIVE RETICLE OVERLAY")}
                 </Badge>
               </div>
             </div>
@@ -191,17 +191,19 @@ export function HerbariumSpecimenTray() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs bg-emerald-50 text-emerald-900 border border-emerald-300/80 font-mono text-xs font-semibold shadow-none">
                     <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
-                    <span>Tomato Bacterial Spot • 96.4% Confidence</span>
+                    <span>{t("home.demo.previewDiagnosis", "Tomato Bacterial Spot • 96.4% Confidence")}</span>
                   </span>
                   <span className="text-[10px] font-mono font-semibold text-ink/60 uppercase tracking-wider bg-canvas-soft px-2 py-0.5 rounded-xs border border-hairline">
-                    DA-BAR IPM TIER 2
+                    {t("home.demo.previewTier", "DA-BAR IPM TIER 2")}
                   </span>
                 </div>
                 <h3 className="font-serif text-xl sm:text-2xl font-normal text-ink">
-                  Tomato Bacterial Spot (Solanum lycopersicum)
+                  {t("home.demo.previewHeading", "Tomato Bacterial Spot (Solanum lycopersicum)")}
                 </h3>
                 <p className="text-xs font-serif italic text-ink/75">
-                  Xanthomonas perforans &bull; Angular necrotic lesions with chlorotic halos &bull; ArcMargin &Delta;&theta; = 0.328 rad
+                  {t("home.demo.previewPathogen", "Xanthomonas perforans")} &bull;{" "}
+                  {t("home.demo.previewSymptoms", "Angular necrotic lesions with chlorotic halos")} &bull;{" "}
+                  {t("home.demo.previewEmbedding", "DINOv3 ViT-B/16 Cosine Similarity Embedding")}
                 </p>
               </div>
 
@@ -210,11 +212,14 @@ export function HerbariumSpecimenTray() {
                 <div className="flex items-center gap-2">
                   <Leaf className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
                   <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-emerald-900">
-                    DA-BAR Organic IPM Remediation Excerpt
+                    {t("home.demo.previewIpmHeader", "DA-BAR Organic IPM Remediation Excerpt")}
                   </span>
                 </div>
                 <p className="text-xs text-ink/90 leading-relaxed font-sans">
-                  Apply copper hydroxide or copper sulfate sprays early in the morning. Prune and safely dispose of severely infected lower leaves; avoid overhead sprinkler irrigation to prevent splash dispersal.
+                  {t(
+                    "home.demo.previewIpmExcerpt",
+                    "Apply copper hydroxide or copper sulfate sprays early in the morning. Prune and safely dispose of severely infected lower leaves; avoid overhead sprinkler irrigation to prevent splash dispersal."
+                  )}
                 </p>
               </div>
 
@@ -233,7 +238,7 @@ export function HerbariumSpecimenTray() {
                     </>
                   ) : (
                     <>
-                      <span>Try This Sample in Workstation →</span>
+                      <span>{t("home.demo.trySampleAction", "Try This Sample in Workstation →")}</span>
                     </>
                   )}
                 </button>

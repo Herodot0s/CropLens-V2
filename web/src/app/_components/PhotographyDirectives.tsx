@@ -90,17 +90,17 @@ export function PhotographyDirectives() {
                 {/* Good: Isolated Single Leaf */}
                 <div
                   role="img"
-                  aria-label="Good: Isolated single leaf blade on neutral ground"
+                  aria-label={t("home.photography.ariaSingleLeafGood", "Good: Isolated single leaf blade on neutral ground")}
                   className="relative aspect-[4/3] rounded-xs border border-emerald-300/80 bg-emerald-50/20 overflow-hidden flex flex-col justify-between p-2 select-none group shadow-none"
                 >
                   <div className="flex items-center justify-between z-10">
                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-none">
                       <CheckCircle2 className="h-2.5 w-2.5 text-emerald-700 shrink-0" />
-                      <span>✓ Good</span>
+                      <span>{`✓ ${t("home.photography.goodLabel", "Good")}`}</span>
                       <span className="sr-only"> ({t("home.photography.do")})</span>
                     </span>
                     <span className="text-[9px] font-mono text-emerald-800/80 bg-emerald-100/60 px-1 py-0.2 rounded-xs border border-emerald-300/50">
-                      1 Leaf
+                      {t("home.photography.tag1Leaf", "1 Leaf")}
                     </span>
                   </div>
 
@@ -138,17 +138,17 @@ export function PhotographyDirectives() {
                 {/* Avoid: Cluttered Canopy */}
                 <div
                   role="img"
-                  aria-label="Avoid: Cluttered canopy with overlapping foliage"
+                  aria-label={t("home.photography.ariaSingleLeafAvoid", "Avoid: Cluttered canopy with overlapping foliage")}
                   className="relative aspect-[4/3] rounded-xs border border-rose-300/80 bg-rose-50/20 overflow-hidden flex flex-col justify-between p-2 select-none group shadow-none"
                 >
                   <div className="flex items-center justify-between z-10">
                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-rose-50 text-rose-800 border border-rose-300 shadow-none">
                       <XCircle className="h-2.5 w-2.5 text-rose-700 shrink-0" />
-                      <span>✕ Avoid</span>
+                      <span>{`✕ ${t("home.photography.avoidLabel", "Avoid")}`}</span>
                       <span className="sr-only"> ({t("home.photography.dont")})</span>
                     </span>
                     <span className="text-[9px] font-mono text-rose-800/80 bg-rose-100/60 px-1 py-0.2 rounded-xs border border-rose-300/50">
-                      Multi-Leaf
+                      {t("home.photography.tagMultiLeaf", "Multi-Leaf")}
                     </span>
                   </div>
 
@@ -208,17 +208,17 @@ export function PhotographyDirectives() {
                 {/* Good: Diffused Daylight */}
                 <div
                   role="img"
-                  aria-label="Good: Natural daylight with even illumination"
+                  aria-label={t("home.photography.ariaDaylightGood", "Good: Natural daylight with even illumination")}
                   className="relative aspect-[4/3] rounded-xs border border-emerald-300/80 bg-emerald-50/20 overflow-hidden flex flex-col justify-between p-2 select-none group shadow-none"
                 >
                   <div className="flex items-center justify-between z-10">
                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-none">
                       <CheckCircle2 className="h-2.5 w-2.5 text-emerald-700 shrink-0" />
-                      <span>✓ Good</span>
+                      <span>{`✓ ${t("home.photography.goodLabel", "Good")}`}</span>
                       <span className="sr-only"> ({t("home.photography.do")})</span>
                     </span>
                     <span className="text-[9px] font-mono text-emerald-800/80 bg-emerald-100/60 px-1 py-0.2 rounded-xs border border-emerald-300/50">
-                      Daylight
+                      {t("home.photography.tagDaylight", "Daylight")}
                     </span>
                   </div>
 
@@ -265,17 +265,17 @@ export function PhotographyDirectives() {
                 {/* Avoid: Harsh Glare / Flash Shadow */}
                 <div
                   role="img"
-                  aria-label="Avoid: Harsh glare or deep flash shadow"
+                  aria-label={t("home.photography.ariaDaylightAvoid", "Avoid: Harsh glare or deep flash shadow")}
                   className="relative aspect-[4/3] rounded-xs border border-rose-300/80 bg-rose-50/20 overflow-hidden flex flex-col justify-between p-2 select-none group shadow-none"
                 >
                   <div className="flex items-center justify-between z-10">
                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-rose-50 text-rose-800 border border-rose-300 shadow-none">
                       <XCircle className="h-2.5 w-2.5 text-rose-700 shrink-0" />
-                      <span>✕ Avoid</span>
+                      <span>{`✕ ${t("home.photography.avoidLabel", "Avoid")}`}</span>
                       <span className="sr-only"> ({t("home.photography.dont")})</span>
                     </span>
                     <span className="text-[9px] font-mono text-rose-800/80 bg-rose-100/60 px-1 py-0.2 rounded-xs border border-rose-300/50">
-                      Flash Glare
+                      {t("home.photography.tagFlashGlare", "Flash Glare")}
                     </span>
                   </div>
 
@@ -348,17 +348,17 @@ export function PhotographyDirectives() {
                 {/* Good: 70–80% Leaf Frame */}
                 <div
                   role="img"
-                  aria-label="Good: Leaf blade fills 70–80% of frame with sharp focus"
+                  aria-label={t("home.photography.ariaFrameGood", "Good: Leaf blade fills 70–80% of frame with sharp focus")}
                   className="relative aspect-[4/3] rounded-xs border border-emerald-300/80 bg-emerald-50/20 overflow-hidden flex flex-col justify-between p-2 select-none group shadow-none"
                 >
                   <div className="flex items-center justify-between z-10">
                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-none">
                       <CheckCircle2 className="h-2.5 w-2.5 text-emerald-700 shrink-0" />
-                      <span>✓ Good</span>
+                      <span>{`✓ ${t("home.photography.goodLabel", "Good")}`}</span>
                       <span className="sr-only"> ({t("home.photography.do")})</span>
                     </span>
                     <span className="text-[9px] font-mono text-emerald-800/80 bg-emerald-100/60 px-1 py-0.2 rounded-xs border border-emerald-300/50">
-                      70–80%
+                      {t("home.photography.tag7080", "70–80%")}
                     </span>
                   </div>
 
@@ -395,17 +395,17 @@ export function PhotographyDirectives() {
                 {/* Avoid: Blurry / Distant */}
                 <div
                   role="img"
-                  aria-label="Avoid: Blurry or distant whole plant"
+                  aria-label={t("home.photography.ariaFrameAvoid", "Avoid: Blurry or distant whole plant")}
                   className="relative aspect-[4/3] rounded-xs border border-rose-300/80 bg-rose-50/20 overflow-hidden flex flex-col justify-between p-2 select-none group shadow-none"
                 >
                   <div className="flex items-center justify-between z-10">
                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-rose-50 text-rose-800 border border-rose-300 shadow-none">
                       <XCircle className="h-2.5 w-2.5 text-rose-700 shrink-0" />
-                      <span>✕ Avoid</span>
+                      <span>{`✕ ${t("home.photography.avoidLabel", "Avoid")}`}</span>
                       <span className="sr-only"> ({t("home.photography.dont")})</span>
                     </span>
                     <span className="text-[9px] font-mono text-rose-800/80 bg-rose-100/60 px-1 py-0.2 rounded-xs border border-rose-300/50">
-                      Blurry
+                      {t("home.photography.tagBlurry", "Blurry")}
                     </span>
                   </div>
 

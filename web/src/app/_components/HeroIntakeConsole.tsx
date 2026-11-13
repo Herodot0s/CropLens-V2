@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { toaster } from "@/components/ui/toast";
 import { useLanguage } from "@/components/language-provider";
@@ -12,6 +12,7 @@ import {
 import {
   Leaf,
   Upload,
+  Camera,
   Loader2,
   Sun,
   Maximize2,
@@ -121,7 +122,50 @@ export function HeroIntakeConsole({
   const [isProcessing, setIsProcessing] = useState(false);
   const [isTipsOpen, setIsTipsOpen] = useState(false);
   const [failedSampleImages, setFailedSampleImages] = useState<Record<string, boolean>>({});
+  const [selectedCrop, setSelectedCrop] = useState<string | null>(null);
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Sync active crop from sessionStorage & listen to custom crop selection events
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const stored = sessionStorage.getItem("croplens_selected_crop");
+        if (stored) {
+          setSelectedCrop(stored);
+        }
+      } catch (err) {
+        console.warn("Unable to access sessionStorage for selected crop:", err);
+      }
+
+      const handleCropSelect = (e: Event) => {
+        const customEvent = e as CustomEvent<{ crop?: string }>;
+        if (customEvent.detail?.crop) {
+          setSelectedCrop(customEvent.detail.crop);
+        }
+      };
+
+      window.addEventListener("croplens:select-crop", handleCropSelect);
+
+      const hasTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0;
+      setIsTouchDevice(hasTouch);
+
+      return () => {
+        window.removeEventListener("croplens:select-crop", handleCropSelect);
+      };
+    }
+  }, []);
+
+  const handleBadgeClick = (crop: string) => {
+    setSelectedCrop(crop);
+    if (typeof window !== "undefined") {
+      try {
+        sessionStorage.setItem("croplens_selected_crop", crop);
+      } catch (err) {
+        console.warn("Unable to set selected crop in sessionStorage:", err);
+      }
+    }
+  };
 
   // Handle demo specimen selection
   const handleSelectDemo = (sample: FieldDemoSample) => {
@@ -227,18 +271,69 @@ export function HeroIntakeConsole({
             <span className="text-[11px] font-mono uppercase tracking-wider text-ink/60">
               {t("home.console.cropScope")}
             </span>
-            <span className="inline-flex items-center gap-1.5 bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-mark" aria-hidden="true" />
-              {t("home.console.cropKamatis")}
-            </span>
-            <span className="inline-flex items-center gap-1.5 bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-mark" aria-hidden="true" />
-              {t("home.console.cropTalong")}
-            </span>
-            <span className="inline-flex items-center gap-1.5 bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium">
-              <span className="h-1.5 w-1.5 rounded-full bg-brand-mark" aria-hidden="true" />
-              {t("home.console.cropOkra")}
-            </span>
+            <button
+              type="button"
+              onClick={() => handleBadgeClick("Tomato")}
+              aria-pressed={selectedCrop?.toLowerCase() === "tomato"}
+              className={cn(
+                "inline-flex items-center gap-1.5 bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium transition-all duration-150 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
+                selectedCrop?.toLowerCase() === "tomato" &&
+                  "bg-[#144222] text-white border-[#144222] font-bold shadow-xs ring-1 ring-ink/20"
+              )}
+            >
+              <span
+                className={cn(
+                  "h-1.5 w-1.5 rounded-full",
+                  selectedCrop?.toLowerCase() === "tomato"
+                    ? "bg-[#fef08a]"
+                    : "bg-brand-mark"
+                )}
+                aria-hidden="true"
+              />
+              <span>{t("home.console.cropKamatis")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleBadgeClick("Eggplant")}
+              aria-pressed={selectedCrop?.toLowerCase() === "eggplant"}
+              className={cn(
+                "inline-flex items-center gap-1.5 bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium transition-all duration-150 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
+                selectedCrop?.toLowerCase() === "eggplant" &&
+                  "bg-[#144222] text-white border-[#144222] font-bold shadow-xs ring-1 ring-ink/20"
+              )}
+            >
+              <span
+                className={cn(
+                  "h-1.5 w-1.5 rounded-full",
+                  selectedCrop?.toLowerCase() === "eggplant"
+                    ? "bg-[#fef08a]"
+                    : "bg-brand-mark"
+                )}
+                aria-hidden="true"
+              />
+              <span>{t("home.console.cropTalong")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleBadgeClick("Okra")}
+              aria-pressed={selectedCrop?.toLowerCase() === "okra"}
+              className={cn(
+                "inline-flex items-center gap-1.5 bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium transition-all duration-150 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
+                selectedCrop?.toLowerCase() === "okra" &&
+                  "bg-[#144222] text-white border-[#144222] font-bold shadow-xs ring-1 ring-ink/20"
+              )}
+            >
+              <span
+                className={cn(
+                  "h-1.5 w-1.5 rounded-full",
+                  selectedCrop?.toLowerCase() === "okra"
+                    ? "bg-[#fef08a]"
+                    : "bg-brand-mark"
+                )}
+                aria-hidden="true"
+              />
+              <span>{t("home.console.cropOkra")}</span>
+            </button>
           </div>
 
           {/* Collapsible Photo Tips Micro-Checklist Drawer in Header */}
@@ -269,9 +364,11 @@ export function HeroIntakeConsole({
                     <Leaf className="h-3.5 w-3.5 text-brand-mark" />
                   </div>
                   <div>
-                    <span className="font-bold text-ink block">1 Single Leaf</span>
+                    <span className="font-bold text-ink block">
+                      {t("home.console.photoTipsRule1Title", "1 Single Leaf")}
+                    </span>
                     <span className="text-[11px] text-ink/75 leading-tight block">
-                      Isolate one leaf blade; keep background foliage out.
+                      {t("home.console.photoTipsRule1Desc", "Isolate one leaf blade; keep background foliage out.")}
                     </span>
                   </div>
                 </div>
@@ -280,9 +377,11 @@ export function HeroIntakeConsole({
                     <Sun className="h-3.5 w-3.5 text-accent-gold" />
                   </div>
                   <div>
-                    <span className="font-bold text-ink block">Even Daylight</span>
+                    <span className="font-bold text-ink block">
+                      {t("home.console.photoTipsRule2Title", "Even Daylight")}
+                    </span>
                     <span className="text-[11px] text-ink/75 leading-tight block">
-                      Soft natural daylight; avoid harsh direct flash or shadows.
+                      {t("home.console.photoTipsRule2Desc", "Soft natural daylight; avoid harsh direct flash or shadows.")}
                     </span>
                   </div>
                 </div>
@@ -291,9 +390,11 @@ export function HeroIntakeConsole({
                     <Maximize2 className="h-3.5 w-3.5 text-ink" />
                   </div>
                   <div>
-                    <span className="font-bold text-ink block">Fill 70–80% Frame</span>
+                    <span className="font-bold text-ink block">
+                      {t("home.console.photoTipsRule3Title", "Fill 70–80% Frame")}
+                    </span>
                     <span className="text-[11px] text-ink/75 leading-tight block">
-                      Hold 15–30 cm away; ensure disease lesions are sharp.
+                      {t("home.console.photoTipsRule3Desc", "Hold 15–30 cm away; ensure disease lesions are sharp.")}
                     </span>
                   </div>
                 </div>
@@ -383,8 +484,16 @@ export function HeroIntakeConsole({
           }}
           className="mt-4 inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xs bg-[#2a2e2a] hover:bg-[#3e443e] active:bg-[#1f221f] text-white text-sm font-semibold min-h-[44px] transition-colors shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ink cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed field-touch-target"
         >
-          <Upload className="h-4 w-4 shrink-0 text-white" />
-          <span>{t("home.console.selectFileCta", "Select Leaf Photo")}</span>
+          {isTouchDevice ? (
+            <Camera className="h-4 w-4 shrink-0 text-white" />
+          ) : (
+            <Upload className="h-4 w-4 shrink-0 text-white" />
+          )}
+          <span>
+            {isTouchDevice
+              ? t("home.console.openCameraCta", "Open Camera")
+              : t("home.console.selectFileCta", "Select Leaf Photo")}
+          </span>
         </button>
 
         {/* Inline Photography Checklist */}

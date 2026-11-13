@@ -30,13 +30,6 @@ export interface NavbarProps {
   initialProfile?: UserProfile | null;
 }
 
-const DEFAULT_PROFILE: UserProfile = {
-  id: "lhar-sabinorio",
-  email: "lhar.sabinorio@qcu.edu.ph",
-  fullName: "Lhar Sabinorio",
-  role: "urban_farmer",
-};
-
 function SoonBadge({ label }: { label: string }) {
   return (
     <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-[#fef08a]/20 text-[#fef08a] border border-[#fef08a]/40">
@@ -45,7 +38,7 @@ function SoonBadge({ label }: { label: string }) {
   );
 }
 
-export function Navbar({ initialProfile = DEFAULT_PROFILE }: NavbarProps = {}) {
+export function Navbar({ initialProfile = null }: NavbarProps = {}) {
   const pathname = usePathname();
   const router = useRouter();
   const { t } = useLanguage();
