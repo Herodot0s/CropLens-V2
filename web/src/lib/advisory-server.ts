@@ -4,10 +4,17 @@ import type {
   StandardAdvisory,
   AdvisoryRemediation,
   AdvisoryReference,
+  CanonicalSymptomKey,
   DiagnosticClassCatalogEntry,
   ChemicalAllowlistItem,
+  RemediationDirectiveReferences,
+  SymptomTraitReferences,
 } from "./advisory";
-import { splitRemediationDirectives, resolveEtiologyCategory } from "./advisory";
+import {
+  CANONICAL_SYMPTOM_TRAITS,
+  splitRemediationDirectives,
+  resolveEtiologyCategory,
+} from "./advisory";
 
 let cachedAdvisories: { classes: Record<string, any>; ood_recapture?: any } | null = null;
 
@@ -155,9 +162,64 @@ function buildFallbackAdvisory(
       remediation: filRemediation,
     },
     references: [],
+    remediation_references: { cultural: [], organic: [], chemical: [] },
+    symptom_references: {},
+    clinical_references: [],
+    claim_references: {},
     reviewed_by: null,
     reviewed_at: null,
   };
+}
+
+const CANONICAL_SYMPTOM_KEY_SET = new Set<string>(
+  CANONICAL_SYMPTOM_TRAITS.map((trait) => trait.key)
+);
+
+function normalizeStringArray(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+}
+
+function normalizeNestedStringArray(raw: unknown): string[][] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(Array.isArray).map((inner) => normalizeStringArray(inner));
+}
+
+function normalizeRemediationReferences(raw: unknown): RemediationDirectiveReferences {
+  const obj = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  return {
+    cultural: normalizeNestedStringArray(obj.cultural),
+    organic: normalizeNestedStringArray(obj.organic),
+    chemical: normalizeNestedStringArray(obj.chemical),
+  };
+}
+
+function normalizeStringRecord(raw: unknown): Record<string, string[]> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const result: Record<string, string[]> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    const cleanKey = key.trim();
+    if (!cleanKey) continue;
+    const ids = normalizeStringArray(value);
+    if (ids.length > 0) {
+      result[cleanKey] = ids;
+    }
+  }
+  return result;
+}
+
+function normalizeSymptomReferences(raw: unknown): SymptomTraitReferences {
+  const record = normalizeStringRecord(raw);
+  const result: SymptomTraitReferences = {};
+  for (const [key, ids] of Object.entries(record)) {
+    if (CANONICAL_SYMPTOM_KEY_SET.has(key)) {
+      result[key as CanonicalSymptomKey] = ids;
+    }
+  }
+  return result;
 }
 
 /**
@@ -187,7 +249,7 @@ function normalizeOptionalReviewField(value: unknown): string | null {
 /**
  * Normalizes a single advisories.json class entry into a canonical StandardAdvisory.
  */
-function buildStandardAdvisoryFromEntry(
+export function buildStandardAdvisoryFromEntry(
   entry: Record<string, any>,
   fallbackCrop: string = "",
   fallbackCondition: string = ""
@@ -250,6 +312,10 @@ function buildStandardAdvisoryFromEntry(
       remediation: filRemediation,
     },
     references: normalizeReferences(entry.references),
+    remediation_references: normalizeRemediationReferences(entry.remediation_references),
+    symptom_references: normalizeSymptomReferences(entry.symptom_references),
+    clinical_references: normalizeStringArray(entry.clinical_references),
+    claim_references: normalizeStringRecord(entry.claim_references),
     reviewed_by: normalizeOptionalReviewField(entry.reviewed_by),
     reviewed_at: normalizeOptionalReviewField(entry.reviewed_at),
   };
@@ -270,8 +336,9 @@ export function buildStandardAdvisory(crop: string, condition: string): Standard
 }
 
 /**
- * Ensures a Standard Advisory carries corpus-curated Advisory References and
- * review metadata when an upstream service omits standard_advisory or returns a stub.
+ * Ensures a Standard Advisory carries corpus-curated Advisory References,
+ * per-directive/symptom/clinical citation metadata, and review attribution
+ * when an upstream service omits standard_advisory or returns an older stub.
  */
 export function enrichStandardAdvisory(
   existing: Partial<StandardAdvisory> | null | undefined,
@@ -281,7 +348,13 @@ export function enrichStandardAdvisory(
   if (!crop || !condition) {
     return (existing as StandardAdvisory | null | undefined) ?? null;
   }
-  if (existing && Array.isArray(existing.references)) {
+  if (
+    existing &&
+    Array.isArray(existing.references) &&
+    existing.remediation_references !== undefined &&
+    existing.symptom_references !== undefined &&
+    existing.clinical_references !== undefined
+  ) {
     return existing as StandardAdvisory;
   }
   const built = buildStandardAdvisory(crop, condition);
@@ -291,7 +364,26 @@ export function enrichStandardAdvisory(
   return {
     ...built,
     ...existing,
-    references: built.references ?? [],
+    references:
+      Array.isArray(existing.references) && existing.references.length > 0
+        ? existing.references
+        : built.references ?? [],
+    remediation_references:
+      existing.remediation_references !== undefined
+        ? existing.remediation_references
+        : built.remediation_references,
+    symptom_references:
+      existing.symptom_references !== undefined
+        ? existing.symptom_references
+        : built.symptom_references,
+    clinical_references:
+      existing.clinical_references !== undefined
+        ? existing.clinical_references
+        : built.clinical_references,
+    claim_references:
+      existing.claim_references !== undefined
+        ? existing.claim_references
+        : built.claim_references,
     reviewed_by:
       existing.reviewed_by !== undefined ? existing.reviewed_by : built.reviewed_by ?? null,
     reviewed_at:

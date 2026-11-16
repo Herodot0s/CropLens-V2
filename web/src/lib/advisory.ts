@@ -24,6 +24,27 @@ export interface AdvisoryReviewMetadata {
   reviewedAt: string | null;
 }
 
+export interface ResolvedCitationChip {
+  id: string;
+  index: number; // 1-based position in class `references`
+  shortPublisher: string;
+  year: number;
+  label: string; // "${index} · ${shortPublisher} ${year}"
+  title: string;
+  publisher: string;
+  tooltip: string; // "${title} — ${publisher} (${year})"
+  url: string;
+  tier: AdvisoryReferenceTier;
+}
+
+export interface RemediationDirectiveReferences {
+  cultural?: string[][];
+  organic?: string[][];
+  chemical?: string[][];
+}
+
+export type SymptomTraitReferences = Partial<Record<CanonicalSymptomKey, string[]>>;
+
 export type ConfidenceBand = "high" | "moderate" | "low";
 
 export type ProvenanceKind = "specimen" | "standard";
@@ -45,6 +66,7 @@ export interface SymptomTraitEntry {
   labelEn: string;
   labelFil: string;
   value: string;
+  citations?: ResolvedCitationChip[];
 }
 
 export interface AdvisorySymptomProfile {
@@ -99,6 +121,10 @@ export interface StandardAdvisory {
   en: AdvisoryLanguageBlock;
   fil: AdvisoryLanguageBlock;
   references?: AdvisoryReference[];
+  remediation_references?: RemediationDirectiveReferences;
+  symptom_references?: SymptomTraitReferences;
+  clinical_references?: string[];
+  claim_references?: Record<string, string[]>;
   reviewed_by?: string | null;
   reviewed_at?: string | null;
   reviewedBy?: string | null;
@@ -310,6 +336,8 @@ export interface ActiveAdvisoryResolution {
   absentTraits: SymptomTraitEntry[];
   references: AdvisoryReference[];
   review: AdvisoryReviewMetadata;
+  directiveCitations: Record<RemediationTierKey, ResolvedCitationChip[][]>;
+  clinicalCitations: ResolvedCitationChip[];
 }
 
 /**
@@ -348,6 +376,17 @@ export function resolveAdvisorySource(scan?: {
 }
 
 /**
+ * Trims a remediation directive and capitalizes a leading ASCII lowercase letter
+ * while leaving numbers, punctuation, and already-capitalized text unchanged.
+ */
+export function capitalizeDirective(text: string): string {
+  if (typeof text !== "string") return "";
+  const trimmed = text.trim();
+  if (!trimmed) return "";
+  return trimmed.replace(/^([a-z])/, (ch) => ch.toUpperCase());
+}
+
+/**
  * Parses remediation advisory text (string or string[]) into discrete non-empty
  * actionable directives without substituting hard-coded fallback text.
  */
@@ -355,7 +394,7 @@ export function parseDirectives(value?: string | string[] | null): string[] {
   if (!value) return [];
   if (Array.isArray(value)) {
     return value
-      .map((item) => (typeof item === "string" ? item.trim() : ""))
+      .map((item) => (typeof item === "string" ? capitalizeDirective(item) : ""))
       .filter((item) => item.length > 0);
   }
   if (typeof value !== "string") return [];
@@ -364,7 +403,7 @@ export function parseDirectives(value?: string | string[] | null): string[] {
 
   const items = content
     .split(/;|\n|•/)
-    .map((item) => item.trim().replace(/^[-*]\s*/, ""))
+    .map((item) => capitalizeDirective(item.trim().replace(/^[-*]\s*/, "")))
     .filter((item) => item.length > 0);
   if (items.length === 0) return [];
   if (items.length > 1) {
@@ -373,14 +412,16 @@ export function parseDirectives(value?: string | string[] | null): string[] {
 
   const sentenceItems = items[0]
     .split(/\.\s+/)
-    .map((item) => item.trim().replace(/^[-*]\s*/, "").replace(/\.$/, ""))
+    .map((item) =>
+      capitalizeDirective(item.trim().replace(/^[-*]\s*/, "").replace(/\.$/, ""))
+    )
     .filter((item) => item.length > 0);
   if (sentenceItems.length === 0) return [];
   if (sentenceItems.length > 1) {
     return sentenceItems;
   }
 
-  return [items[0]];
+  return [capitalizeDirective(items[0])];
 }
 
 const REMEDIATION_TIER_ORDER: RemediationTierKey[] = ["cultural", "organic", "chemical"];
@@ -510,7 +551,7 @@ export function splitRemediationDirectives(
   const cleanedText = stripDoseExpressions(text);
   const rawParts = cleanedText
     .split(";")
-    .map((p) => p.trim())
+    .map((p) => capitalizeDirective(p))
     .filter((p) => p.length > 0);
   if (rawParts.length === 0) return [];
 
@@ -537,7 +578,291 @@ export function splitRemediationDirectives(
       }
     }
   }
-  return directives;
+  return directives.map(capitalizeDirective);
+}
+
+const SHORT_PUBLISHER_RULES: ReadonlyArray<{
+  match: (lower: string, original: string) => boolean;
+  shortName: string;
+}> = [
+  { match: (l) => l.includes("uc ipm"), shortName: "UC IPM" },
+  { match: (l) => l.includes("cornell"), shortName: "Cornell" },
+  { match: (l) => l.includes("penn state"), shortName: "Penn State" },
+  {
+    match: (l) => l.includes("world vegetable center") || l.includes("avrdc"),
+    shortName: "WorldVeg",
+  },
+  { match: (_, o) => /\bcabi\b/i.test(o), shortName: "CABI" },
+  {
+    match: (l, o) =>
+      l.includes("american phytopathological society") || /\baps\b/i.test(o),
+    shortName: "APS",
+  },
+  {
+    match: (l) =>
+      l.includes("plant pathology & quarantine") ||
+      l.includes("plant pathology and quarantine"),
+    shortName: "PPQ",
+  },
+  {
+    match: (l) => l.includes("university of the philippines los ba"),
+    shortName: "UPLB",
+  },
+  {
+    match: (l) => l.includes("university of florida") || l.includes("uf/ifas"),
+    shortName: "UF/IFAS",
+  },
+  {
+    match: (l) => l.includes("university of minnesota"),
+    shortName: "UMN Extension",
+  },
+  { match: (l) => l.includes("clemson"), shortName: "Clemson" },
+];
+
+/**
+ * Formats an Advisory Reference publisher string into a compact badge label.
+ */
+export function formatShortPublisher(publisher: string): string {
+  if (typeof publisher !== "string") return "";
+  const trimmed = publisher.trim();
+  if (!trimmed) return "";
+
+  const acronymMatch = trimmed.match(/\(([A-Z0-9][A-Z0-9\s-]{1,14})\)/);
+  if (acronymMatch?.[1]) {
+    return acronymMatch[1].trim();
+  }
+
+  const lower = trimmed.toLowerCase();
+  for (const rule of SHORT_PUBLISHER_RULES) {
+    if (rule.match(lower, trimmed)) {
+      return rule.shortName;
+    }
+  }
+
+  return trimmed.split(/\s+(?:-|\/)\s+/)[0].trim();
+}
+
+/**
+ * Resolves ordered, deduplicated citation chips from reference IDs against a
+ * class `references` array using 1-based positions and HTTPS-only URL checks.
+ */
+export function resolveCitationChips(
+  refIds: readonly string[] | undefined | null,
+  references: readonly AdvisoryReference[] | undefined | null
+): ResolvedCitationChip[] {
+  if (
+    !Array.isArray(refIds) ||
+    refIds.length === 0 ||
+    !Array.isArray(references) ||
+    references.length === 0
+  ) {
+    return [];
+  }
+
+  const refLookup = new Map<string, { ref: AdvisoryReference; index: number }>();
+  references.forEach((ref, idx) => {
+    const id = typeof ref?.id === "string" ? ref.id.trim() : "";
+    if (id && !refLookup.has(id)) {
+      refLookup.set(id, { ref, index: idx + 1 });
+    }
+  });
+
+  const seen = new Set<string>();
+  const chips: ResolvedCitationChip[] = [];
+
+  for (const rawId of refIds) {
+    if (typeof rawId !== "string") continue;
+    const id = rawId.trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+
+    const found = refLookup.get(id);
+    if (!found) continue;
+
+    const { ref, index } = found;
+    const url = typeof ref.url === "string" ? ref.url.trim() : "";
+    if (!url.startsWith("https://")) continue;
+
+    const shortPublisher = formatShortPublisher(ref.publisher);
+    const publisherYear = shortPublisher
+      ? `${shortPublisher} ${ref.year}`
+      : String(ref.year);
+
+    chips.push({
+      id: ref.id,
+      index,
+      shortPublisher,
+      year: ref.year,
+      label: `${index} · ${publisherYear}`,
+      title: ref.title,
+      publisher: ref.publisher,
+      tooltip: `${ref.title} — ${ref.publisher} (${ref.year})`,
+      url,
+      tier: ref.tier,
+    });
+  }
+
+  return chips;
+}
+
+function isFpaReference(ref: AdvisoryReference): boolean {
+  const pub = (ref.publisher || "").toLowerCase();
+  const id = (ref.id || "").toLowerCase();
+  return (
+    /\bfpa\b/.test(pub) ||
+    pub.includes("fertilizer and pesticide authority") ||
+    id === "fpa" ||
+    id.startsWith("fpa-")
+  );
+}
+
+function isFpaOrBpiReference(ref: AdvisoryReference): boolean {
+  if (isFpaReference(ref)) return true;
+  const pub = (ref.publisher || "").toLowerCase();
+  const id = (ref.id || "").toLowerCase();
+  return (
+    /\b(?:da-)?bpi\b/.test(pub) ||
+    pub.includes("bureau of plant industry") ||
+    id.includes("da-bpi") ||
+    id.startsWith("bpi-")
+  );
+}
+
+function claimKeyMatchesText(claimKey: string, text: string): boolean {
+  const trimmed = claimKey.trim();
+  if (!trimmed || !text || !/\d/.test(trimmed)) return false;
+
+  const escaped = trimmed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const prefix = /^\d/.test(trimmed) ? "(?<!\\d|\\d\\.)" : "(?<![a-zA-Z0-9])";
+  const suffix = /\d$/.test(trimmed)
+    ? "(?!\\d|\\.\\d)"
+    : /[a-zA-Z]$/.test(trimmed)
+    ? "(?![a-zA-Z0-9])"
+    : "(?!\\d)";
+  return new RegExp(`${prefix}${escaped}${suffix}`, "i").test(text);
+}
+
+function collectMatchingClaimReferenceIds(
+  text: string,
+  claimReferences?: Record<string, string[]> | null
+): string[] {
+  if (!text || !claimReferences || typeof claimReferences !== "object") {
+    return [];
+  }
+  const matched: string[] = [];
+  for (const [claimKey, refIds] of Object.entries(claimReferences)) {
+    if (!Array.isArray(refIds) || refIds.length === 0) continue;
+    if (claimKeyMatchesText(claimKey, text)) {
+      matched.push(...refIds);
+    }
+  }
+  return matched;
+}
+
+function resolveDefaultTierFallbackIds(
+  tier: RemediationTierKey,
+  references: readonly AdvisoryReference[]
+): string[] {
+  if (references.length === 0) return [];
+  if (tier === "chemical") {
+    const preferred =
+      references.find((ref) => isFpaReference(ref)) ??
+      references.find((ref) => isFpaOrBpiReference(ref)) ??
+      references[0];
+    return preferred?.id ? [preferred.id] : [];
+  }
+  return references[0]?.id ? [references[0].id] : [];
+}
+
+function resolveDirectiveCitationsMap(
+  directivesByTier: Record<RemediationTierKey, string[]>,
+  references: readonly AdvisoryReference[],
+  standardAdvisory: StandardAdvisoryPayload | null,
+  provenance: ProvenanceKind
+): Record<RemediationTierKey, ResolvedCitationChip[][]> {
+  const result: Record<RemediationTierKey, ResolvedCitationChip[][]> = {
+    cultural: [],
+    organic: [],
+    chemical: [],
+  };
+
+  for (const tier of REMEDIATION_TIER_ORDER) {
+    const directives = directivesByTier[tier];
+    if (directives.length === 0) {
+      result[tier] = [];
+      continue;
+    }
+
+    const perDirectiveRaw = standardAdvisory?.remediation_references?.[tier];
+    const rawUnionIds = Array.isArray(perDirectiveRaw)
+      ? perDirectiveRaw
+          .flat()
+          .filter((id): id is string => typeof id === "string" && id.trim().length > 0)
+          .map((id) => id.trim())
+      : [];
+    const dedupedUnionIds = Array.from(new Set(rawUnionIds));
+    const tierUnionIds =
+      dedupedUnionIds.length > 0
+        ? dedupedUnionIds
+        : resolveDefaultTierFallbackIds(tier, references);
+
+    if (provenance === "specimen") {
+      const tierChips = resolveCitationChips(tierUnionIds, references);
+      result[tier] = directives.map(() => [...tierChips]);
+    } else {
+      result[tier] = directives.map((_, idx) => {
+        const lineRefIds = Array.isArray(perDirectiveRaw) ? perDirectiveRaw[idx] : undefined;
+        const targetIds =
+          Array.isArray(lineRefIds) && lineRefIds.length > 0 ? lineRefIds : tierUnionIds;
+        return resolveCitationChips(targetIds, references);
+      });
+    }
+  }
+
+  return result;
+}
+
+function resolveSymptomRowCitations(
+  row: SymptomTraitEntry,
+  references: readonly AdvisoryReference[],
+  standardAdvisory: StandardAdvisoryPayload | null
+): ResolvedCitationChip[] {
+  const traitRefIds = Array.isArray(standardAdvisory?.symptom_references?.[row.key])
+    ? standardAdvisory!.symptom_references![row.key]!
+    : [];
+  const claimRefIds = collectMatchingClaimReferenceIds(
+    row.value,
+    standardAdvisory?.claim_references
+  );
+  const combinedIds = [...traitRefIds, ...claimRefIds];
+
+  const targetIds =
+    combinedIds.length > 0
+      ? combinedIds
+      : references.length > 0
+      ? standardAdvisory?.clinical_references?.length
+        ? standardAdvisory.clinical_references
+        : [references[0].id]
+      : [];
+
+  return resolveCitationChips(targetIds, references);
+}
+
+function resolveClinicalCitations(
+  references: readonly AdvisoryReference[],
+  standardAdvisory: StandardAdvisoryPayload | null
+): ResolvedCitationChip[] {
+  if (references.length === 0) return [];
+  const configured = standardAdvisory?.clinical_references;
+  if (Array.isArray(configured) && configured.length > 0) {
+    return resolveCitationChips(configured, references);
+  }
+  const nonFpa = references.filter((ref) => !isFpaReference(ref));
+  const fallbackRefs = nonFpa.length > 0 ? nonFpa : references.slice(0, 2);
+  return resolveCitationChips(
+    fallbackRefs.map((ref) => ref.id),
+    references
+  );
 }
 
 /**
@@ -570,6 +895,8 @@ export function resolveActiveAdvisory(
       absentTraits: [],
       references: [],
       review: { reviewedBy: null, reviewedAt: null },
+      directiveCitations: { cultural: [], organic: [], chemical: [] },
+      clinicalCitations: [],
     };
   }
 
@@ -667,13 +994,21 @@ export function resolveActiveAdvisory(
     ? "low_confidence"
     : null;
 
+  const directivesByTier: Record<RemediationTierKey, string[]> = {
+    cultural: [],
+    organic: [],
+    chemical: [],
+  };
+
   const visibleTiers: RemediationTierKey[] = REMEDIATION_TIER_ORDER.filter((tier) => {
+    const activeDirectives = parseDirectives(activeLangBlock?.remediation?.[tier]);
+    const recordDirectives = parseDirectives(record.remediation?.[tier]);
+    const directives = activeDirectives.length > 0 ? activeDirectives : recordDirectives;
+    directivesByTier[tier] = directives;
     if (tier === "chemical" && chemicalWithheldReason !== null) {
       return false;
     }
-    const activeDirectives = parseDirectives(activeLangBlock?.remediation?.[tier]);
-    const recordDirectives = parseDirectives(record.remediation?.[tier]);
-    return activeDirectives.length > 0 || recordDirectives.length > 0;
+    return directives.length > 0;
   });
 
   const rawSymptomProfile =
@@ -685,7 +1020,10 @@ export function resolveActiveAdvisory(
         Object.keys(record.symptoms).length > 0
       ? record.symptoms
       : null;
-  const { symptomRows, absentTraits } = parseSymptomProfile(rawSymptomProfile, lang);
+  const { symptomRows: rawSymptomRows, absentTraits } = parseSymptomProfile(
+    rawSymptomProfile,
+    lang
+  );
 
   const references: AdvisoryReference[] = Array.isArray(standardAdvisory?.references)
     ? standardAdvisory.references
@@ -698,6 +1036,18 @@ export function resolveActiveAdvisory(
       standardAdvisory?.reviewed_at ?? standardAdvisory?.reviewedAt
     ),
   };
+
+  const symptomRows: SymptomTraitEntry[] = rawSymptomRows.map((row) => ({
+    ...row,
+    citations: resolveSymptomRowCitations(row, references, standardAdvisory),
+  }));
+  const directiveCitations = resolveDirectiveCitationsMap(
+    directivesByTier,
+    references,
+    standardAdvisory,
+    provenance
+  );
+  const clinicalCitations = resolveClinicalCitations(references, standardAdvisory);
 
   return {
     advisorySource: normalizedSource,
@@ -720,5 +1070,7 @@ export function resolveActiveAdvisory(
     absentTraits,
     references,
     review,
+    directiveCitations,
+    clinicalCitations,
   };
 }

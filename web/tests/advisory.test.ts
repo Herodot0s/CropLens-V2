@@ -4,10 +4,20 @@ import {
   resolveActiveAdvisory,
   parseDirectives,
   parseSymptomProfile,
+  capitalizeDirective,
+  splitRemediationDirectives,
+  formatShortPublisher,
+  resolveCitationChips,
   type AdvisoryReference,
   type StandardAdvisory,
+  type ResolvedCitationChip,
 } from "@/lib/advisory";
-import { buildStandardAdvisory, getAllDiagnosticClasses } from "@/lib/advisory-server";
+import {
+  buildStandardAdvisory,
+  buildStandardAdvisoryFromEntry,
+  enrichStandardAdvisory,
+  getAllDiagnosticClasses,
+} from "@/lib/advisory-server";
 
 describe("resolveAdvisorySource", () => {
   it("returns standard when advisorySource is null", () => {
@@ -568,6 +578,64 @@ describe("resolveActiveAdvisory", () => {
       expect(parseDirectives(null)).toEqual([]);
     });
 
+    it("capitalizeDirective trims and uppercases leading ASCII lowercase letters only", () => {
+      expect(capitalizeDirective("prune lower leaves")).toBe("Prune lower leaves");
+      expect(capitalizeDirective("  apply neem oil  ")).toBe("Apply neem oil");
+      expect(capitalizeDirective("Already capitalized")).toBe("Already capitalized");
+      expect(capitalizeDirective("50-mesh insect screen")).toBe("50-mesh insect screen");
+      expect(capitalizeDirective("- bullet item")).toBe("- bullet item");
+      expect(capitalizeDirective("   ")).toBe("");
+      expect(capitalizeDirective("")).toBe("");
+    });
+
+    it("capitalizes every directive returned by parseDirectives and splitRemediationDirectives", () => {
+      expect(parseDirectives("prune lower leaves; wash foliage; 50-mesh screen.")).toEqual([
+        "Prune lower leaves",
+        "Wash foliage",
+        "50-mesh screen.",
+      ]);
+      expect(parseDirectives("prune leaves. burn debris.")).toEqual([
+        "Prune leaves",
+        "Burn debris",
+      ]);
+      expect(parseDirectives(["  prune lower leaves ", "", "apply neem"])).toEqual([
+        "Prune lower leaves",
+        "Apply neem",
+      ]);
+
+      expect(
+        splitRemediationDirectives("inspect undersides weekly; wash foliage; prune infested leaves")
+      ).toEqual([
+        "Inspect undersides weekly",
+        "Wash foliage",
+        "Prune infested leaves",
+      ]);
+
+      expect(
+        splitRemediationDirectives(
+          "apply mancozeb (2g/L); rotate actives",
+          true,
+          false,
+          true
+        )
+      ).toEqual([
+        "Apply mancozeb",
+        "Rotate actives. Follow the product label or consult your municipal agriculturist for dosage.",
+      ]);
+
+      expect(
+        splitRemediationDirectives(
+          "gumamit ng FPA-registered spray; sundin ang label",
+          true,
+          true,
+          true
+        )
+      ).toEqual([
+        "Gumamit ng FPA-registered spray",
+        "Sundin ang label",
+      ]);
+    });
+
     it.each([
       {
         label: "EN pest traits (Absent and empty)",
@@ -712,6 +780,7 @@ describe("resolveActiveAdvisory", () => {
           labelEn: "Spot Diameter",
           labelFil: "Laki ng Spot (Spot Diameter)",
           value: "1-2mm colonies",
+          citations: [],
         },
       ]);
       expect(res.absentTraits).toEqual([
@@ -813,6 +882,708 @@ describe("resolveActiveAdvisory", () => {
 
       const targetSpot = tomatoClasses.find((c) => c.classId === 22)!;
       expect(targetSpot.chemical_allowlist.map((c) => c.id)).toEqual(["pyraclostrobin", "fluopyram"]);
+    });
+  });
+
+  describe("citation chip helpers (formatShortPublisher & resolveCitationChips)", () => {
+    it.each([
+      {
+        publisher: "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+        expected: "DA-ATI",
+      },
+      {
+        publisher: "Fertilizer and Pesticide Authority (FPA)",
+        expected: "FPA",
+      },
+      {
+        publisher: "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+        expected: "DA-BPI",
+      },
+      {
+        publisher: "DOST-PCAARRD (DOST-PCAARRD)",
+        expected: "DOST-PCAARRD",
+      },
+      {
+        publisher: "DOST-PCAARRD",
+        expected: "DOST-PCAARRD",
+      },
+      {
+        publisher: "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+        expected: "DA-RFO 02",
+      },
+      {
+        publisher: "University of California Statewide IPM Program (UC IPM)",
+        expected: "UC IPM",
+      },
+      {
+        publisher: "UC IPM",
+        expected: "UC IPM",
+      },
+      {
+        publisher: "Cornell Vegetables / Cornell Cooperative Extension",
+        expected: "Cornell",
+      },
+      {
+        publisher: "Penn State Extension",
+        expected: "Penn State",
+      },
+      {
+        publisher: "World Vegetable Center / Frontiers in Sustainable Food Systems",
+        expected: "WorldVeg",
+      },
+      {
+        publisher: "AVRDC - The World Vegetable Center",
+        expected: "WorldVeg",
+      },
+      {
+        publisher: "CABI Compendium",
+        expected: "CABI",
+      },
+      {
+        publisher: "American Phytopathological Society",
+        expected: "APS",
+      },
+      {
+        publisher: "APS Press",
+        expected: "APS",
+      },
+      {
+        publisher: "Plant Pathology & Quarantine",
+        expected: "PPQ",
+      },
+      {
+        publisher: "University of the Philippines Los Baños UKDR",
+        expected: "UPLB",
+      },
+      {
+        publisher: "University of Florida IFAS Extension",
+        expected: "UF/IFAS",
+      },
+      {
+        publisher: "UF/IFAS Extension",
+        expected: "UF/IFAS",
+      },
+      {
+        publisher: "University of Minnesota Extension",
+        expected: "UMN Extension",
+      },
+      {
+        publisher: "Clemson Cooperative Extension",
+        expected: "Clemson",
+      },
+      {
+        publisher: "NC State Extension - Plant Pathology",
+        expected: "NC State Extension",
+      },
+      {
+        publisher: "Frontiers in Plant Science / Crop Pathology",
+        expected: "Frontiers in Plant Science",
+      },
+      {
+        publisher: "Capsicum Research Institute",
+        expected: "Capsicum Research Institute",
+      },
+    ])("formats '$publisher' as '$expected'", ({ publisher, expected }) => {
+      expect(formatShortPublisher(publisher)).toBe(expected);
+    });
+
+    it("resolves numbered, deduplicated, ordered citation chips and skips invalid/unsafe refs", () => {
+      const refs: AdvisoryReference[] = [
+        {
+          id: "fpa-2026",
+          title: "List of Registered Agricultural Pesticides",
+          publisher: "Fertilizer and Pesticide Authority (FPA)",
+          year: 2026,
+          url: "https://fpa.da.gov.ph/resources/reports/registered-products/",
+          tier: 1,
+          kind: "government",
+        },
+        {
+          id: "da-bpi-2024",
+          title: "Tomato Production Guide",
+          publisher: "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+          year: 2024,
+          url: "https://bpi.da.gov.ph/tomato-guide",
+          tier: 1,
+          kind: "government",
+        },
+        {
+          id: "cornell-2022",
+          title: "Tomato Leaf Mold Management",
+          publisher: "Cornell Vegetables / Cornell Cooperative Extension",
+          year: 2022,
+          url: "https://vegetablemdonline.ppath.cornell.edu/tomato-leaf-mold",
+          tier: 2,
+          kind: "extension",
+        },
+        {
+          id: "bad-http-ref",
+          title: "Insecure HTTP Source",
+          publisher: "CABI Compendium",
+          year: 2021,
+          url: "http://example.org/insecure",
+          tier: 2,
+          kind: "compendium",
+        },
+        {
+          id: "empty-url-ref",
+          title: "Empty URL Source",
+          publisher: "APS",
+          year: 2020,
+          url: "   ",
+          tier: 2,
+          kind: "journal",
+        },
+      ];
+
+      const chips: ResolvedCitationChip[] = resolveCitationChips(
+        ["cornell-2022", "unknown-id", "fpa-2026", "cornell-2022", "bad-http-ref", "empty-url-ref"],
+        refs
+      );
+
+      expect(chips).toEqual([
+        {
+          id: "cornell-2022",
+          index: 3,
+          shortPublisher: "Cornell",
+          year: 2022,
+          label: "3 · Cornell 2022",
+          title: "Tomato Leaf Mold Management",
+          publisher: "Cornell Vegetables / Cornell Cooperative Extension",
+          tooltip: "Tomato Leaf Mold Management — Cornell Vegetables / Cornell Cooperative Extension (2022)",
+          url: "https://vegetablemdonline.ppath.cornell.edu/tomato-leaf-mold",
+          tier: 2,
+        },
+        {
+          id: "fpa-2026",
+          index: 1,
+          shortPublisher: "FPA",
+          year: 2026,
+          label: "1 · FPA 2026",
+          title: "List of Registered Agricultural Pesticides",
+          publisher: "Fertilizer and Pesticide Authority (FPA)",
+          tooltip: "List of Registered Agricultural Pesticides — Fertilizer and Pesticide Authority (FPA) (2026)",
+          url: "https://fpa.da.gov.ph/resources/reports/registered-products/",
+          tier: 1,
+        },
+      ]);
+
+      expect(resolveCitationChips(null, refs)).toEqual([]);
+      expect(resolveCitationChips(["fpa-2026"], null)).toEqual([]);
+      expect(resolveCitationChips([], refs)).toEqual([]);
+    });
+  });
+
+  describe("per-directive, per-symptom, and clinical citation resolution in resolveActiveAdvisory", () => {
+    const curatedRefs: AdvisoryReference[] = [
+      {
+        id: "fpa-registered-pesticides-2026",
+        title: "List of Registered Agricultural Pesticides",
+        publisher: "Fertilizer and Pesticide Authority (FPA)",
+        year: 2026,
+        url: "https://fpa.da.gov.ph/resources/reports/registered-products/",
+        tier: 1,
+        kind: "government",
+      },
+      {
+        id: "da-bpi-tomato-2024",
+        title: "Tomato Production Guide",
+        publisher: "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+        year: 2024,
+        url: "https://bpi.da.gov.ph/tomato-guide",
+        tier: 1,
+        kind: "government",
+      },
+      {
+        id: "cornell-tomato-leaf-mold",
+        title: "Tomato Leaf Mold",
+        publisher: "Cornell Vegetables / Cornell Cooperative Extension",
+        year: 2022,
+        url: "https://vegetablemdonline.ppath.cornell.edu/tomato-leaf-mold",
+        tier: 2,
+        kind: "extension",
+      },
+      {
+        id: "psu-leaf-mold-high-tunnels",
+        title: "Leaf Mold in High Tunnel Tomatoes",
+        publisher: "Penn State Extension",
+        year: 2025,
+        url: "https://extension.psu.edu/leaf-mold-in-high-tunnels",
+        tier: 2,
+        kind: "extension",
+      },
+    ];
+
+    const fullStandardAdvisory: StandardAdvisory = {
+      crop: "Tomato",
+      crop_fil: "Kamatis",
+      condition: "Leaf Mold",
+      condition_en: "Leaf Mold",
+      condition_fil: "Leaf Mold sa Kamatis",
+      vernacular_name: "Leaf Mold sa Kamatis",
+      scientific_name: "Passalora fulva",
+      references: curatedRefs,
+      remediation_references: {
+        cultural: [["cornell-tomato-leaf-mold"], ["da-bpi-tomato-2024", "psu-leaf-mold-high-tunnels"]],
+        organic: [["da-bpi-tomato-2024"]],
+        chemical: [["fpa-registered-pesticides-2026", "cornell-tomato-leaf-mold"]],
+      },
+      symptom_references: {
+        spot_diameter: ["cornell-tomato-leaf-mold"],
+        chlorotic_halo: ["cornell-tomato-leaf-mold"],
+        sporulation: ["psu-leaf-mold-high-tunnels"],
+      },
+      clinical_references: ["cornell-tomato-leaf-mold", "da-bpi-tomato-2024"],
+      claim_references: {
+        "85%": ["psu-leaf-mold-high-tunnels"],
+        "2": ["da-bpi-tomato-2024"],
+      },
+      reviewed_by: null,
+      reviewed_at: null,
+      en: {
+        title: "Leaf Mold",
+        scientific_name: "Passalora fulva",
+        clinical_description: "Olive-green velvety mold favored above 85% relative humidity.",
+        symptom_profile: {
+          spot_diameter: "12-15mm pale green spots",
+          chlorotic_halo: "Yellow patches developing above 85% RH",
+          concentric_rings: "Absent",
+          sporulation: "Olive-green mold on undersides",
+          leaf_texture: "Velvety underside, papery when dry",
+        },
+        remediation: {
+          cultural: [
+            "Keep relative humidity below 85%",
+            "Drip-irrigate",
+            "Prune lower leaves for airflow",
+          ],
+          organic: ["Apply copper soap spray"],
+          chemical: ["Apply registered fungicide per label"],
+        },
+      },
+      fil: {
+        title: "Leaf Mold sa Kamatis",
+        scientific_name: "Passalora fulva",
+        clinical_description: "Olive-green na amag sa ilalim ng dahon.",
+        symptom_profile: {
+          spot_diameter: "12-15mm na maputlang spots",
+          chlorotic_halo: "Naninilaw kapag lampas 85% ang humidity",
+          concentric_rings: "Wala",
+          sporulation: "Olive-green na amag sa ilalim",
+          leaf_texture: "Malambot at parang velvet",
+        },
+        remediation: {
+          cultural: [
+            "Panatilihing below 85% ang humidity",
+            "Gumamit ng drip irrigation",
+            "Bawasan ang mga dahon sa ibaba",
+          ],
+          organic: ["Mag-spray ng copper soap"],
+          chemical: ["Gumamit ng registered fungicide ayon sa label"],
+        },
+      },
+    };
+
+    it("returns empty directiveCitations and clinicalCitations for null/undefined records", () => {
+      for (const input of [null, undefined]) {
+        const res = resolveActiveAdvisory(input, "en");
+        expect(res.directiveCitations).toEqual({ cultural: [], organic: [], chemical: [] });
+        expect(res.clinicalCitations).toEqual([]);
+      }
+    });
+
+    it("resolves per-directive, per-symptom (with boundary-safe claim_references merge), and clinical citations for Standard Advisory", () => {
+      const res = resolveActiveAdvisory(
+        {
+          advisory_source: "standard",
+          confidence: 0.91,
+          condition: "Leaf Mold",
+          standard_advisory: fullStandardAdvisory,
+        },
+        "en"
+      );
+
+      expect(res.clinicalCitations.map((c) => c.id)).toEqual([
+        "cornell-tomato-leaf-mold",
+        "da-bpi-tomato-2024",
+      ]);
+
+      // Cultural has 3 directives while remediation_references.cultural has 2 entries -> index 2 falls back to deduplicated tier union
+      expect(res.directiveCitations.cultural).toHaveLength(3);
+      expect(res.directiveCitations.cultural[0].map((c) => c.label)).toEqual(["3 · Cornell 2022"]);
+      expect(res.directiveCitations.cultural[1].map((c) => c.label)).toEqual([
+        "2 · DA-BPI 2024",
+        "4 · Penn State 2025",
+      ]);
+      expect(res.directiveCitations.cultural[2].map((c) => c.id)).toEqual([
+        "cornell-tomato-leaf-mold",
+        "da-bpi-tomato-2024",
+        "psu-leaf-mold-high-tunnels",
+      ]);
+
+      expect(res.directiveCitations.organic).toHaveLength(1);
+      expect(res.directiveCitations.organic[0].map((c) => c.id)).toEqual(["da-bpi-tomato-2024"]);
+
+      expect(res.directiveCitations.chemical).toHaveLength(1);
+      expect(res.directiveCitations.chemical[0].map((c) => c.id)).toEqual([
+        "fpa-registered-pesticides-2026",
+        "cornell-tomato-leaf-mold",
+      ]);
+
+      // Symptom trait citations:
+      // - spot_diameter ("12-15mm") must NOT false-match claim_references["2"]
+      const spotRow = res.symptomRows.find((r) => r.key === "spot_diameter")!;
+      expect(spotRow.citations?.map((c) => c.id)).toEqual(["cornell-tomato-leaf-mold"]);
+
+      // - decimal like "2.5mm" must NOT false-match claim_references["2"]
+      const decimalRes = resolveActiveAdvisory(
+        {
+          advisory_source: "standard",
+          confidence: 0.91,
+          condition: "Leaf Mold",
+          standard_advisory: {
+            ...fullStandardAdvisory,
+            en: {
+              ...fullStandardAdvisory.en,
+              symptom_profile: {
+                ...fullStandardAdvisory.en.symptom_profile,
+                spot_diameter: "2.5mm lesions",
+              },
+            },
+          },
+        },
+        "en"
+      );
+      expect(
+        decimalRes.symptomRows.find((r) => r.key === "spot_diameter")!.citations?.map((c) => c.id)
+      ).toEqual(["cornell-tomato-leaf-mold"]);
+
+      // - chlorotic_halo ("...85% RH") merges symptom_references + claim_references["85%"]
+      const haloRow = res.symptomRows.find((r) => r.key === "chlorotic_halo")!;
+      expect(haloRow.citations?.map((c) => c.id)).toEqual([
+        "cornell-tomato-leaf-mold",
+        "psu-leaf-mold-high-tunnels",
+      ]);
+
+      // - leaf_texture has no entry in symptom_references -> falls back to clinical_references
+      const textureRow = res.symptomRows.find((r) => r.key === "leaf_texture")!;
+      expect(textureRow.citations?.map((c) => c.id)).toEqual([
+        "cornell-tomato-leaf-mold",
+        "da-bpi-tomato-2024",
+      ]);
+    });
+
+    it("deterministically inherits corpus tier union citations across Specimen Advisory directives regardless of directive count", () => {
+      const res = resolveActiveAdvisory(
+        {
+          advisory_source: "specimen",
+          confidence: 0.87,
+          condition: "Leaf Mold",
+          standard_advisory: fullStandardAdvisory,
+          specimen_advisory: {
+            foliar_severity_pct: 31,
+            disease_stage: "mid",
+            prioritised_tier: "cultural",
+            en: {
+              clinical_description: "Specimen mold observation.",
+              symptom_profile: {
+                spot_diameter: "10mm pale spots",
+                chlorotic_halo: "Yellow margin above 85% humidity",
+                concentric_rings: "Absent",
+                sporulation: "Olive mold on lower leaf",
+                leaf_texture: "Soft velvet",
+              },
+              lesion_distribution: "Lower and mid canopy",
+              remediation: {
+                cultural: ["Improve ventilation immediately."],
+                organic: ["Spray copper soap.", "Monitor undersides."],
+                chemical: [],
+              },
+            },
+            fil: {
+              clinical_description: "Specimen mold fil.",
+              symptom_profile: {
+                spot_diameter: "10mm pale spots",
+                chlorotic_halo: "Naninilaw sa 85% humidity",
+                concentric_rings: "Wala",
+                sporulation: "Olive mold",
+                leaf_texture: "Velvet",
+              },
+              lesion_distribution: "Ibabang dahon",
+              remediation: {
+                cultural: ["Ayusin ang airflow."],
+                organic: ["Mag-copper soap.", "I-check ang ilalim."],
+                chemical: [],
+              },
+            },
+          },
+        },
+        "en"
+      );
+
+      // Cultural has 1 specimen directive -> gets full cultural tier union (3 refs)
+      expect(res.directiveCitations.cultural).toHaveLength(1);
+      expect(res.directiveCitations.cultural[0].map((c) => c.id)).toEqual([
+        "cornell-tomato-leaf-mold",
+        "da-bpi-tomato-2024",
+        "psu-leaf-mold-high-tunnels",
+      ]);
+
+      // Organic has 2 specimen directives -> both get organic tier union
+      expect(res.directiveCitations.organic).toHaveLength(2);
+      expect(res.directiveCitations.organic[0].map((c) => c.id)).toEqual(["da-bpi-tomato-2024"]);
+      expect(res.directiveCitations.organic[1].map((c) => c.id)).toEqual(["da-bpi-tomato-2024"]);
+
+      // Chemical has 0 specimen directives -> []
+      expect(res.directiveCitations.chemical).toEqual([]);
+
+      // Symptom rows inherit corpus symptom_references + claim_references
+      const haloRow = res.symptomRows.find((r) => r.key === "chlorotic_halo")!;
+      expect(haloRow.citations?.map((c) => c.id)).toEqual([
+        "cornell-tomato-leaf-mold",
+        "psu-leaf-mold-high-tunnels",
+      ]);
+    });
+
+    it("falls back cleanly when per-line citation maps are omitted (legacy Standard Advisory & all-FPA references)", () => {
+      const legacyNoMaps: StandardAdvisory = {
+        ...fullStandardAdvisory,
+        references: curatedRefs, // [fpa, da-bpi, cornell, psu]
+        remediation_references: undefined,
+        symptom_references: undefined,
+        clinical_references: undefined,
+        claim_references: undefined,
+        en: {
+          ...fullStandardAdvisory.en,
+          remediation: {
+            cultural: ["Ventilate greenhouse"],
+            organic: ["Apply copper soap"],
+            chemical: ["Follow label"],
+          },
+        },
+      };
+
+      const res = resolveActiveAdvisory(
+        {
+          advisory_source: "standard",
+          confidence: 0.9,
+          condition: "Leaf Mold",
+          standard_advisory: legacyNoMaps,
+        },
+        "en"
+      );
+
+      // Cultural/organic fall back to references[0]; chemical prefers FPA/BPI reference first
+      expect(res.directiveCitations.cultural[0].map((c) => c.id)).toEqual([
+        "fpa-registered-pesticides-2026",
+      ]);
+      expect(res.directiveCitations.chemical[0].map((c) => c.id)).toEqual([
+        "fpa-registered-pesticides-2026",
+      ]);
+
+      // clinicalCitations excludes FPA and preserves DA-BPI + extension refs
+      expect(res.clinicalCitations.map((c) => c.id)).toEqual([
+        "da-bpi-tomato-2024",
+        "cornell-tomato-leaf-mold",
+        "psu-leaf-mold-high-tunnels",
+      ]);
+
+      // Symptom rows fall back to [references[0].id] when symptom_references & clinical_references are absent
+      expect(res.symptomRows[0].citations?.map((c) => c.id)).toEqual([
+        "fpa-registered-pesticides-2026",
+      ]);
+
+      // Chemical fallback prefers FPA/BPI even when FPA is not first in references
+      const reorderedRefs = [curatedRefs[2], curatedRefs[1], curatedRefs[0]]; // [cornell, da-bpi, fpa]
+      const reorderedRes = resolveActiveAdvisory(
+        {
+          advisory_source: "standard",
+          confidence: 0.9,
+          condition: "Leaf Mold",
+          standard_advisory: { ...legacyNoMaps, references: reorderedRefs },
+        },
+        "en"
+      );
+      expect(reorderedRes.directiveCitations.chemical[0].map((c) => c.id)).toEqual([
+        "fpa-registered-pesticides-2026",
+      ]);
+
+      // When all references are FPA and clinical_references is omitted, clinicalCitations takes references.slice(0, 2)
+      const allFpaRefs: AdvisoryReference[] = [
+        curatedRefs[0],
+        { ...curatedRefs[0], id: "fpa-annex-b", title: "FPA Annex B" },
+        { ...curatedRefs[0], id: "fpa-annex-c", title: "FPA Annex C" },
+      ];
+      const allFpaRes = resolveActiveAdvisory(
+        {
+          advisory_source: "standard",
+          confidence: 0.9,
+          condition: "Leaf Mold",
+          standard_advisory: { ...legacyNoMaps, references: allFpaRefs },
+        },
+        "en"
+      );
+      expect(allFpaRes.clinicalCitations.map((c) => c.id)).toEqual([
+        "fpa-registered-pesticides-2026",
+        "fpa-annex-b",
+      ]);
+    });
+  });
+
+  describe("server builder & enrichStandardAdvisory citation metadata (advisory-server.ts)", () => {
+    it("buildStandardAdvisory attaches claim_references and initialized citation maps on known and fallback advisories", () => {
+      const leafMold = buildStandardAdvisory("Tomato", "Leaf Mold");
+      expect(leafMold.remediation_references).toBeDefined();
+      expect(leafMold.symptom_references).toBeDefined();
+      expect(Array.isArray(leafMold.clinical_references)).toBe(true);
+      expect(leafMold.claim_references).toEqual({
+        "85%": ["cornell-tomato-leaf-mold", "psu-leaf-mold-high-tunnels"],
+      });
+
+      const fallback = buildStandardAdvisory("Dragonfruit", "Unknown Condition");
+      expect(fallback.remediation_references).toEqual({
+        cultural: [],
+        organic: [],
+        chemical: [],
+      });
+      expect(fallback.symptom_references).toEqual({});
+      expect(fallback.clinical_references).toEqual([]);
+      expect(fallback.claim_references).toEqual({});
+    });
+
+    it("buildStandardAdvisoryFromEntry normalizes remediation_references, symptom_references, clinical_references, and claim_references", () => {
+      const built = buildStandardAdvisoryFromEntry({
+        crop: "Tomato",
+        crop_fil: "Kamatis",
+        condition: "Early Blight",
+        condition_en: "Early Blight",
+        condition_fil: "Early Blight sa Kamatis",
+        vernacular_name: "Early Blight sa Kamatis",
+        scientific_name: "Alternaria solani",
+        remediation: {
+          cultural: "prune lower leaves; mulch beds",
+          organic: "apply copper soap",
+          chemical: "apply mancozeb",
+        },
+        remediation_fil: {
+          cultural: "alisin ang dahon; mag-mulch",
+          organic: "mag-spray ng copper soap",
+          chemical: "mag-spray ng mancozeb",
+        },
+        chemical_allowlist: [{ id: "mancozeb" }],
+        references: [
+          {
+            id: "da-bpi-tomato-2024",
+            title: "Tomato Production Guide",
+            publisher: "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+            year: 2024,
+            url: "https://bpi.da.gov.ph/tomato-guide",
+            tier: 1,
+            kind: "government",
+          },
+          {
+            id: "fpa-registered-pesticides-2026",
+            title: "FPA Registered Pesticides",
+            publisher: "Fertilizer and Pesticide Authority (FPA)",
+            year: 2026,
+            url: "https://fpa.da.gov.ph/resources/reports/registered-products/",
+            tier: 1,
+            kind: "government",
+          },
+        ],
+        remediation_references: {
+          cultural: [[" da-bpi-tomato-2024 ", ""], ["da-bpi-tomato-2024"]],
+          organic: [["da-bpi-tomato-2024"]],
+          chemical: [["fpa-registered-pesticides-2026"]],
+        },
+        symptom_references: {
+          spot_diameter: ["da-bpi-tomato-2024"],
+          non_canonical_key: ["da-bpi-tomato-2024"],
+        },
+        clinical_references: [" da-bpi-tomato-2024 "],
+        claim_references: {
+          "2-5mm": ["da-bpi-tomato-2024"],
+        },
+      });
+
+      expect(built.en.remediation.cultural).toEqual(["Prune lower leaves", "Mulch beds"]);
+      expect(built.fil.remediation.cultural).toEqual(["Alisin ang dahon", "Mag-mulch"]);
+      expect(built.remediation_references).toEqual({
+        cultural: [["da-bpi-tomato-2024"], ["da-bpi-tomato-2024"]],
+        organic: [["da-bpi-tomato-2024"]],
+        chemical: [["fpa-registered-pesticides-2026"]],
+      });
+      expect(built.symptom_references).toEqual({
+        spot_diameter: ["da-bpi-tomato-2024"],
+      });
+      expect(built.clinical_references).toEqual(["da-bpi-tomato-2024"]);
+      expect(built.claim_references).toEqual({
+        "2-5mm": ["da-bpi-tomato-2024"],
+      });
+    });
+
+    it("enrichStandardAdvisory returns complete existing advisory untouched and backfills missing citation metadata on older saved scans", () => {
+      const completeExisting: StandardAdvisory = {
+        ...buildStandardAdvisory("Tomato", "Leaf Mold"),
+        remediation_references: {
+          cultural: [["cornell-tomato-leaf-mold"]],
+          organic: [["da-bpi-tomato-2024"]],
+          chemical: [["fpa-registered-pesticides-2026"]],
+        },
+        symptom_references: { spot_diameter: ["cornell-tomato-leaf-mold"] },
+        clinical_references: ["cornell-tomato-leaf-mold"],
+      };
+      expect(enrichStandardAdvisory(completeExisting, "Tomato", "Leaf Mold")).toBe(completeExisting);
+
+      // Older saved scan has references from Ticket 02/03 but omits per-line citation metadata
+      const builtLeafMold = buildStandardAdvisory("Tomato", "Leaf Mold");
+      const legacyExisting: Partial<StandardAdvisory> = {
+        crop: "Tomato",
+        condition: "Leaf Mold",
+        references: builtLeafMold.references,
+        remediation_references: undefined,
+        symptom_references: undefined,
+        clinical_references: undefined,
+      };
+      const enriched = enrichStandardAdvisory(legacyExisting, "Tomato", "Leaf Mold")!;
+      expect(enriched.references).toEqual(builtLeafMold.references);
+      expect(enriched.remediation_references).toEqual(builtLeafMold.remediation_references);
+      expect(enriched.symptom_references).toEqual(builtLeafMold.symptom_references);
+      expect(enriched.clinical_references).toEqual(builtLeafMold.clinical_references);
+      expect(enriched.claim_references).toEqual({
+        "85%": ["cornell-tomato-leaf-mold", "psu-leaf-mold-high-tunnels"],
+      });
+
+      // Null existing builds full StandardAdvisory
+      const fromNull = enrichStandardAdvisory(null, "Tomato", "Leaf Mold")!;
+      expect(fromNull.claim_references).toEqual({
+        "85%": ["cornell-tomato-leaf-mold", "psu-leaf-mold-high-tunnels"],
+      });
+    });
+
+    it("getAllDiagnosticClasses exposes initialized citation metadata across all 24 classes", () => {
+      const classes = getAllDiagnosticClasses();
+      expect(classes).toHaveLength(24);
+      for (const entry of classes) {
+        expect(entry.standardAdvisory.remediation_references).toBeDefined();
+        expect(entry.standardAdvisory.symptom_references).toBeDefined();
+        expect(Array.isArray(entry.standardAdvisory.clinical_references)).toBe(true);
+        expect(entry.standardAdvisory.claim_references).toBeDefined();
+
+        const resolved = resolveActiveAdvisory(
+          {
+            advisory_source: "standard",
+            confidence: 0.9,
+            condition: entry.condition,
+            standard_advisory: entry.standardAdvisory,
+          },
+          "en"
+        );
+        expect(resolved.clinicalCitations.length).toBeGreaterThan(0);
+        for (const row of resolved.symptomRows) {
+          expect(row.citations && row.citations.length).toBeGreaterThan(0);
+        }
+      }
     });
   });
 });
