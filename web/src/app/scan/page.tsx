@@ -619,6 +619,7 @@ export default function ScanPage(props: any = {}) {
             <PrescriptionCardDialog
               open={isPrescriptionDialogOpen} onOpenChange={(details) => setIsPrescriptionDialogOpen(details.open)}
               scanId={result.scan_id ?? undefined} timestamp={new Date()} crop={result.crop} condition={result.condition}
+              confidence={result.confidence}
               imageUrl={imagePreview || result.image_url} candidates={candidates} remediation={result.remediation}
               verifierUsed={result.verifier_used} verifierRationale={result.diagnostic_rationale}
               advisorySource={(result.advisorySource ?? result.advisory_source) as any}
