@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { toaster } from "@/components/ui/toast";
 import { PhasedRemediation } from "@/components/phased-remediation";
+import { AdvisorySourcesSection } from "@/components/advisory-sources-section";
 import { PrescriptionCardDialog } from "@/components/prescription-card-dialog";
 import { LeafSpecimenPreview } from "@/components/leaf-specimen-preview";
 import { useLanguage } from "@/components/language-provider";
@@ -401,7 +402,8 @@ export default function ScanPage(props: any = {}) {
     { crop: result.crop, condition: result.condition, vernacular_name: result.vernacular_name, confidence: result.confidence, remediation: result.remediation },
   ]) : [];
 
-  const { activeLangBlock, prioritisedTier } = resolveActiveAdvisory(result, diagnosticLanguage);
+  const { activeLangBlock, prioritisedTier, references, review, provenance } =
+    resolveActiveAdvisory(result, diagnosticLanguage);
 
   return (
     <div className="min-h-screen bg-canvas-soft text-ink">
@@ -581,6 +583,11 @@ export default function ScanPage(props: any = {}) {
                             prioritisedTier={prioritisedTier}
                           />
                         </div>
+                        <AdvisorySourcesSection
+                          references={references}
+                          review={review}
+                          provenance={provenance}
+                        />
                       </>
                     )}
                   </div>

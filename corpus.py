@@ -295,6 +295,9 @@ class AdvisoryCorpus:
                         "chemical": ["Magtanong sa DA o municipal agriculturist at sundin ang label ng produkto para sa tamang sukat."],
                     },
                 },
+                "references": [],
+                "reviewed_by": None,
+                "reviewed_at": None,
             }
 
         resolved_crop = entry.get("crop", crop)
@@ -354,4 +357,7 @@ class AdvisoryCorpus:
                 "symptom_profile": entry.get("symptoms_fil", {}),
                 "remediation": fil_remediation,
             },
+            "references": list(entry.get("references", [])),
+            "reviewed_by": entry.get("reviewed_by", None),
+            "reviewed_at": entry.get("reviewed_at", None),
         }

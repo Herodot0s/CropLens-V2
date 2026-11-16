@@ -769,4 +769,50 @@ describe("resolveActiveAdvisory", () => {
       expect(septoriaEn.symptomRows.map((r) => r.key)).toContain("concentric_rings");
     });
   });
+
+  describe("server builder & catalog advisory references pass-through (Ticket 02)", () => {
+    it("buildStandardAdvisory attaches curated Tomato references and null review metadata", () => {
+      const earlyBlight = buildStandardAdvisory("Tomato", "Early Blight");
+      expect(Array.isArray(earlyBlight.references)).toBe(true);
+      expect(earlyBlight.references!.length).toBeGreaterThanOrEqual(3);
+      expect(earlyBlight.reviewed_by).toBeNull();
+      expect(earlyBlight.reviewed_at).toBeNull();
+      expect(earlyBlight.references!.some((r) => r.url.startsWith("https://"))).toBe(true);
+
+      const tylcv = buildStandardAdvisory("Tomato", "Yellow Leaf Curl Virus");
+      expect(Array.isArray(tylcv.references)).toBe(true);
+      expect(tylcv.references!.some((r) => r.id === "dost-pcaarrd-tomato-2021")).toBe(true);
+      expect(tylcv.reviewed_by).toBeNull();
+      expect(tylcv.reviewed_at).toBeNull();
+    });
+
+    it("buildStandardAdvisory fallback returns empty references and null review metadata", () => {
+      const fallback = buildStandardAdvisory("Dragonfruit", "Unknown Condition");
+      expect(fallback.references).toEqual([]);
+      expect(fallback.reviewed_by).toBeNull();
+      expect(fallback.reviewed_at).toBeNull();
+    });
+
+    it("getAllDiagnosticClasses exposes the same references and chemical reference_ids for all 10 Tomato classes", () => {
+      const classes = getAllDiagnosticClasses();
+      const tomatoClasses = classes.filter((c) => c.crop === "Tomato");
+      expect(tomatoClasses).toHaveLength(10);
+
+      for (const entry of tomatoClasses) {
+        const built = buildStandardAdvisory(entry.crop, entry.condition);
+        expect(entry.standardAdvisory.references).toEqual(built.references);
+        expect(entry.standardAdvisory.references!.length).toBeGreaterThanOrEqual(3);
+        expect(entry.standardAdvisory.reviewed_by).toBeNull();
+        expect(entry.standardAdvisory.reviewed_at).toBeNull();
+
+        for (const chem of entry.chemical_allowlist) {
+          expect(Array.isArray(chem.reference_ids)).toBe(true);
+          expect(chem.reference_ids!.length).toBeGreaterThan(0);
+        }
+      }
+
+      const targetSpot = tomatoClasses.find((c) => c.classId === 22)!;
+      expect(targetSpot.chemical_allowlist.map((c) => c.id)).toEqual(["pyraclostrobin", "fluopyram"]);
+    });
+  });
 });

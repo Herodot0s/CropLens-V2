@@ -140,7 +140,11 @@ describe("POST /api/scan route", () => {
     expect(data.image_url).toBe("https://storage.supabase.co/scan-images/test.jpg");
     expect(data.advisory_source).toBe("specimen");
     expect(data.specimen_advisory).toEqual(mockDiagnosis.specimen_advisory);
-    expect(data.standard_advisory).toEqual(mockDiagnosis.standard_advisory);
+    expect(data.standard_advisory).toMatchObject(mockDiagnosis.standard_advisory);
+    expect(Array.isArray(data.standard_advisory.references)).toBe(true);
+    expect(data.standard_advisory.references.length).toBeGreaterThan(0);
+    expect(data.standard_advisory.reviewed_by).toBeNull();
+    expect(data.standard_advisory.reviewed_at).toBeNull();
 
     // Verify forwarded form data to FastAPI
     expect(forwardedBody).not.toBeNull();
@@ -387,5 +391,57 @@ describe("POST /api/scan route", () => {
     const data = await response.json();
     expect(data.code).toBe("INVALID_CROP_CONTEXT");
     expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("enriches standard_advisory.references for non-OOD Tomato scan when FastAPI omits standard_advisory without mutating DB record", async () => {
+    vi.mocked(getAuthenticatedUser).mockResolvedValue({
+      id: "user-tomato-1",
+      email: "farmer@croplens.ai",
+    } as any);
+
+    const mockDiagnosis = {
+      crop: "Tomato",
+      condition: "Early Blight",
+      confidence: 0.89,
+      is_ood: false,
+      advisory_source: "pending",
+      top_diagnoses: [{ crop: "Tomato", condition: "Early Blight", confidence: 0.89 }],
+      remediation: {
+        cultural: "Stake tomato vines",
+        organic: "Apply copper soap",
+        chemical: "Rotate azoxystrobin",
+      },
+    };
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify(mockDiagnosis), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      )
+    );
+    vi.mocked(prisma.diagnosticScan.create).mockResolvedValue({
+      id: "scan-tomato-eb-1",
+    } as any);
+
+    const response = await POST(
+      createScanRequest({ crop: "Tomato", authHeader: "Bearer valid" })
+    );
+    expect(response.status).toBe(200);
+
+    const data = await response.json();
+    expect(data.standard_advisory).toBeDefined();
+    expect(data.standard_advisory.condition).toBe("Early Blight");
+    expect(Array.isArray(data.standard_advisory.references)).toBe(true);
+    expect(data.standard_advisory.references.length).toBeGreaterThanOrEqual(3);
+    expect(data.standard_advisory.reviewed_by).toBeNull();
+    expect(data.standard_advisory.reviewed_at).toBeNull();
+
+    // Immutable scan DB write must NOT persist references or standardAdvisory
+    const createArgs = vi.mocked(prisma.diagnosticScan.create).mock.calls[0][0];
+    expect((createArgs.data as any).standardAdvisory).toBeUndefined();
+    expect((createArgs.data as any).references).toBeUndefined();
   });
 });
