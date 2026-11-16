@@ -27,6 +27,3 @@ export type {
   CropMismatchAlertCardProps,
   OodRecaptureChecklistProps,
 } from "./OodWarningDialog";
-
-export { MobileOutcomesSheet } from "./MobileOutcomesSheet";
-export type { MobileOutcomesSheetProps } from "./MobileOutcomesSheet";
