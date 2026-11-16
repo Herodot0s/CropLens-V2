@@ -9,7 +9,7 @@
 
 **Blocked by:** 01 (Results View Model)
 
-**Status:** in-progress
+**Status:** resolved
 
 - [x] Corpus class entries support `references` (`id`, `title`, `publisher`, `year`, `url`, `tier` 1|2, `kind` ∈ government/academic/extension/journal/compendium), `reviewed_by`, `reviewed_at`; chemical allowlist items support `reference_ids`; numeric threshold claims are traceable to reference ids (simplest verifiable form).
 - [x] All Tomato classes are sourced with real, reachable Tier 1 (DA-BPI, FPA, DOST-PCAARRD, ATI, UPLB) or Tier 2 (CABI, APS, World Vegetable Center, university extension IPM, peer-reviewed) references; no blogs, vendor pages, Wikipedia, or AI output. Gemini is not used to find or generate citations.
