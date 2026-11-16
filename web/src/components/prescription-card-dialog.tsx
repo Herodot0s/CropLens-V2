@@ -33,6 +33,7 @@ import {
 } from "lucide-react";
 import { SymptomContrastMatrix } from "@/components/symptom-contrast-matrix";
 import { PhasedRemediation } from "@/components/phased-remediation";
+import { CitationChipList } from "@/components/advisory-sources-section";
 import {
   parseDirectives,
   resolveActiveAdvisory,
@@ -202,6 +203,8 @@ export function PrescriptionCardDialog({
     absentTraits,
     references,
     review,
+    directiveCitations,
+    clinicalCitations,
   } = resolveActiveAdvisory(
     {
       advisorySource,
@@ -483,6 +486,7 @@ export function PrescriptionCardDialog({
                       <p className="text-xs leading-relaxed text-ink/80 print:text-black font-sans">
                         {clinicalDescription}
                       </p>
+                      <CitationChipList chips={clinicalCitations} className="pt-1.5" />
                     </div>
                   )}
 
@@ -593,6 +597,8 @@ export function PrescriptionCardDialog({
                 chemicalWithheldReason={chemicalWithheldReason}
                 isHealthy={isHealthy}
                 prioritisedTier={prioritisedTier}
+                directiveCitations={directiveCitations}
+                standardAdvisory={standardAdv}
               />
 
               {/* 6. Sources & Review (Always Visible on Screen and in @media print) */}

@@ -71,6 +71,19 @@ function makeEarlyBlightStandardAdvisory(reviewedBy: string | null = null, revie
         kind: "government",
       },
     ],
+    remediation_references: {
+      cultural: [["uc-ipm-tomato-early-blight"], ["uc-ipm-tomato-early-blight"]],
+      organic: [["uc-ipm-tomato-early-blight"]],
+      chemical: [["fpa-registered-pesticides-2026"]],
+    },
+    symptom_references: {
+      spot_diameter: ["uc-ipm-tomato-early-blight"],
+      chlorotic_halo: ["uc-ipm-tomato-early-blight"],
+      concentric_rings: ["uc-ipm-tomato-early-blight"],
+      sporulation: ["uc-ipm-tomato-early-blight"],
+      leaf_texture: ["uc-ipm-tomato-early-blight"],
+    },
+    clinical_references: ["uc-ipm-tomato-early-blight"],
     reviewed_by: reviewedBy,
     reviewed_at: reviewedAt,
     en: {
@@ -455,6 +468,156 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
       expect(filSpecimenHtml).toContain("AI-generated mula sa curated corpus");
       expect(filSpecimenHtml).toContain("Tinipon ng CropLens team — naghihintay ng agronomist review");
       expect(filSpecimenHtml).toContain("Tomato Early Blight — UC IPM Pest Management Guidelines");
+    });
+
+    it("renders per-directive, per-trait, and clinical citation chips inside PrescriptionCardDialog for both Standard and Specimen advisories", () => {
+      const richStandard: StandardAdvisory = {
+        ...makeEarlyBlightStandardAdvisory(),
+        references: [
+          {
+            id: "fpa-registered-pesticides-2026",
+            title: "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+            publisher: "Fertilizer and Pesticide Authority (FPA)",
+            year: 2026,
+            url: "https://fpa.da.gov.ph/resources/reports/registered-products/",
+            tier: 1,
+            kind: "government",
+          },
+          {
+            id: "da-bpi-tomato-2024",
+            title: "Tomato Production Guide",
+            publisher: "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+            year: 2024,
+            url: "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+            tier: 1,
+            kind: "government",
+          },
+          {
+            id: "ncsu-tomato-early-blight",
+            title: "Early Blight of Tomato",
+            publisher: "NC State Extension",
+            year: 2025,
+            url: "https://content.ces.ncsu.edu/early-blight-of-tomato",
+            tier: 2,
+            kind: "extension",
+          },
+          {
+            id: "psu-tomato-diseases",
+            title: "Tomato Diseases and Disorders in the Home Garden",
+            publisher: "Penn State Extension",
+            year: 2025,
+            url: "https://extension.psu.edu/tomato-diseases-and-disorders-in-the-home-garden",
+            tier: 2,
+            kind: "extension",
+          },
+        ],
+        clinical_references: ["ncsu-tomato-early-blight", "da-bpi-tomato-2024"],
+        symptom_references: {
+          spot_diameter: ["ncsu-tomato-early-blight"],
+          chlorotic_halo: ["psu-tomato-diseases"],
+          concentric_rings: ["ncsu-tomato-early-blight", "psu-tomato-diseases"],
+          sporulation: ["psu-tomato-diseases"],
+          leaf_texture: ["da-bpi-tomato-2024"],
+        },
+        remediation_references: {
+          cultural: [["da-bpi-tomato-2024"], ["ncsu-tomato-early-blight"]],
+          organic: [["psu-tomato-diseases"]],
+          chemical: [["fpa-registered-pesticides-2026", "da-bpi-tomato-2024"]],
+        },
+      };
+
+      const standardHtml = renderWithLang(
+        <PrescriptionCardDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          scanId="QCU-SCAN-2026-1008"
+          crop="Tomato"
+          condition="Early Blight"
+          confidence={0.9}
+          advisorySource="standard"
+          specimenAdvisory={null}
+          standardAdvisory={richStandard}
+        />,
+        "en"
+      );
+
+      const stdClinicalStart = standardHtml.indexOf("Clinical Description");
+      const stdMatrixStart = standardHtml.indexOf('data-testid="symptom-contrast-matrix"');
+      const stdRemediationStart = standardHtml.indexOf('data-testid="phased-remediation"');
+      const stdSourcesStart = standardHtml.indexOf('data-testid="summary-sources-review"');
+
+      expect(stdClinicalStart).toBeGreaterThan(-1);
+      expect(stdMatrixStart).toBeGreaterThan(stdClinicalStart);
+      expect(stdRemediationStart).toBeGreaterThan(stdMatrixStart);
+      expect(stdSourcesStart).toBeGreaterThan(stdRemediationStart);
+
+      const stdClinicalBlock = standardHtml.slice(stdClinicalStart, stdMatrixStart);
+      expect(stdClinicalBlock).toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
+      expect(stdClinicalBlock).toContain("[3 · NC State Extension 2025]");
+      expect(stdClinicalBlock).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
+      expect(stdClinicalBlock).toContain("[2 · DA-BPI 2024]");
+      expect(stdClinicalBlock).not.toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
+
+      const stdMatrixBlock = standardHtml.slice(stdMatrixStart, stdRemediationStart);
+      expect(stdMatrixBlock).toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
+      expect(stdMatrixBlock).toContain('data-testid="citation-chip-psu-tomato-diseases"');
+      expect(stdMatrixBlock).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
+
+      const stdRemediationBlock = standardHtml.slice(stdRemediationStart, stdSourcesStart);
+      expect(stdRemediationBlock).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
+      expect(stdRemediationBlock).toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
+      expect(stdRemediationBlock).toContain('data-testid="citation-chip-psu-tomato-diseases"');
+      expect(stdRemediationBlock).toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
+      expect(stdRemediationBlock).toContain("[1 · FPA 2026]");
+
+      // Verify per-directive citation specificity inside cultural tier (step 1 != step 2)
+      const step1Start = stdRemediationBlock.indexOf("Prune lower affected leaves.");
+      const step2Start = stdRemediationBlock.indexOf("Water at soil level and mulch beds.");
+      const organicStart = stdRemediationBlock.indexOf('data-phase="organic"');
+      expect(step1Start).toBeGreaterThan(-1);
+      expect(step2Start).toBeGreaterThan(step1Start);
+      expect(organicStart).toBeGreaterThan(step2Start);
+      const step1Html = stdRemediationBlock.slice(step1Start, step2Start);
+      const step2Html = stdRemediationBlock.slice(step2Start, organicStart);
+      expect(step1Html).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
+      expect(step1Html).not.toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
+      expect(step2Html).toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
+      expect(step2Html).not.toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
+
+      const specimenHtml = renderWithLang(
+        <PrescriptionCardDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          scanId="QCU-SCAN-2026-1009"
+          crop="Tomato"
+          condition="Early Blight"
+          confidence={0.92}
+          advisorySource="specimen"
+          specimenAdvisory={makeEarlyBlightSpecimenAdvisory()}
+          standardAdvisory={richStandard}
+        />,
+        "en"
+      );
+
+      const spClinicalStart = specimenHtml.indexOf("Clinical Description");
+      const spMatrixStart = specimenHtml.indexOf('data-testid="symptom-contrast-matrix"');
+      const spRemediationStart = specimenHtml.indexOf('data-testid="phased-remediation"');
+      const spSourcesStart = specimenHtml.indexOf('data-testid="summary-sources-review"');
+
+      const spClinicalBlock = specimenHtml.slice(spClinicalStart, spMatrixStart);
+      expect(spClinicalBlock).toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
+      expect(spClinicalBlock).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
+
+      const spMatrixBlock = specimenHtml.slice(spMatrixStart, spRemediationStart);
+      expect(spMatrixBlock).toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
+      expect(spMatrixBlock).toContain('data-testid="citation-chip-psu-tomato-diseases"');
+      expect(spMatrixBlock).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
+
+      const spRemediationBlock = specimenHtml.slice(spRemediationStart, spSourcesStart);
+      expect(spRemediationBlock).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
+      expect(spRemediationBlock).toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
+      expect(spRemediationBlock).toContain('data-testid="citation-chip-psu-tomato-diseases"');
+      expect(spRemediationBlock).toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
     });
   });
 

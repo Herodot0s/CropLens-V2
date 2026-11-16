@@ -408,9 +408,13 @@ export default function ScanPage(props: any = {}) {
     visibleTiers,
     chemicalWithheldReason,
     isHealthy,
+    symptomRows,
+    absentTraits,
     references,
     review,
     provenance,
+    directiveCitations,
+    standardAdvisory,
   } = resolveActiveAdvisory(result, diagnosticLanguage);
 
   return (
@@ -581,6 +585,9 @@ export default function ScanPage(props: any = {}) {
                           crop={result.crop}
                           symptomProfile={activeLangBlock?.symptom_profile as Record<string, string>}
                           advisorySource={result.advisorySource ?? result.advisory_source ?? undefined}
+                          symptomRows={symptomRows}
+                          absentTraits={absentTraits}
+                          provenance={provenance}
                         />
                         <div id="ipm-remediation" className="border border-hairline rounded-md p-6 bg-canvas shadow-none">
                           <PhasedRemediation
@@ -592,6 +599,8 @@ export default function ScanPage(props: any = {}) {
                             visibleTiers={visibleTiers}
                             chemicalWithheldReason={chemicalWithheldReason}
                             isHealthy={isHealthy}
+                            directiveCitations={directiveCitations}
+                            standardAdvisory={standardAdvisory}
                           />
                         </div>
                         <AdvisorySourcesSection

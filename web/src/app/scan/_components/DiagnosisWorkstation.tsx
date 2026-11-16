@@ -4,6 +4,7 @@ import React from "react";
 import { FileCheck2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
+import { CitationChipList } from "@/components/advisory-sources-section";
 import { useLanguage } from "@/components/language-provider";
 import { getVernacularTitle, getScientificName, getCropDisplayName } from "@/lib/i18n";
 import { formatPercent } from "@/lib/utils";
@@ -132,6 +133,7 @@ export function DiagnosisWorkstation({
     diseaseStage,
     confidenceBand,
     provenance,
+    clinicalCitations,
   } = resolveActiveAdvisory({ ...result, isAdvisoryLoading }, diagnosticLanguage);
 
   const bandCopy = CONFIDENCE_BAND_COPY[confidenceBand];
@@ -223,9 +225,12 @@ export function DiagnosisWorkstation({
             </p>
           )}
           {clinicalDescription && (
-            <p className="text-xs sm:text-sm text-on-primary/90 leading-relaxed pt-1 max-w-xl">
-              {clinicalDescription}
-            </p>
+            <div>
+              <p className="text-xs sm:text-sm text-on-primary/90 leading-relaxed pt-1 max-w-xl">
+                {clinicalDescription}
+              </p>
+              <CitationChipList chips={clinicalCitations} variant="dark" className="pt-1.5" />
+            </div>
           )}
 
           {provenance === "specimen" && isSpecimen && specimenAdv ? (

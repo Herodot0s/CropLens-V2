@@ -201,7 +201,9 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
       expect(html).toContain("Standard Advisory");
       expect(html).toContain("Cercospora abelmoschi / Cercospora malayensis");
       expect(html).toContain("Botanical Physical Symptom Profile");
-      expect(html).toContain("Suggested IPM Actions (3-Tier IPM)");
+      expect(html).not.toContain("Suggested IPM Actions (3-Tier IPM)");
+      expect(html).not.toContain("Mga Mungkahing Hakbang (3-Tier IPM)");
+      expect(html.match(/Suggested IPM Actions/g) ?? []).toHaveLength(1);
       expect(html).toContain("Permitted DA / FPA Active Ingredients");
       expect(html).toContain(
         "No synthetic chemical active ingredients required or registered for this condition."
@@ -214,6 +216,60 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
         "en"
       );
       expect(okraAlternariaHtml).toContain("Chlorothalonil");
+    });
+
+    it("renders single Suggested IPM Actions heading and per-section citation chips inside the Detail Inspection Modal", () => {
+      const html = renderWithLanguage(
+        <ClassesCatalogClient classes={allClasses} initialSelectedClassId={8} />,
+        "en"
+      );
+
+      expect(html).not.toContain("Suggested IPM Actions (3-Tier IPM)");
+      expect(html.match(/Suggested IPM Actions/g) ?? []).toHaveLength(1);
+
+      const summaryStart = html.indexOf("Clinical Pathology Summary");
+      const matrixStart = html.indexOf('data-testid="symptom-contrast-matrix"');
+      const remediationStart = html.indexOf('data-testid="phased-remediation"');
+      const allowlistStart = html.indexOf("Permitted DA / FPA Active Ingredients");
+      const sourcesStart = html.indexOf('data-testid="advisory-sources-section"');
+
+      expect(summaryStart).toBeGreaterThan(-1);
+      expect(matrixStart).toBeGreaterThan(summaryStart);
+      expect(remediationStart).toBeGreaterThan(matrixStart);
+      expect(allowlistStart).toBeGreaterThan(remediationStart);
+      expect(sourcesStart).toBeGreaterThan(allowlistStart);
+
+      const clinicalSection = html.slice(summaryStart, matrixStart);
+      expect(clinicalSection).toContain('data-testid="citation-chip-da-rfo2-okra-2017"');
+      expect(clinicalSection).toContain("[2 · DA-RFO 02 2017]");
+      expect(clinicalSection).toContain('data-testid="citation-chip-frontiers-okra-multi-stress-2026"');
+      expect(clinicalSection).toContain("[3 · Frontiers in Plant Science 2026]");
+      expect(clinicalSection).toContain('data-testid="citation-chip-frontiers-trichoderma-alternaria-2026"');
+
+      const matrixSection = html.slice(matrixStart, remediationStart);
+      expect(matrixSection).toContain('data-testid="citation-chip-frontiers-okra-multi-stress-2026"');
+      expect(matrixSection).toContain('data-testid="citation-chip-frontiers-trichoderma-alternaria-2026"');
+      expect(matrixSection).toContain('data-testid="citation-chip-da-rfo2-okra-2017"');
+
+      const remediationSection = html.slice(remediationStart, allowlistStart);
+      expect(remediationSection).toContain('data-testid="citation-chip-da-rfo2-okra-2017"');
+      expect(remediationSection).toContain('data-testid="citation-chip-frontiers-trichoderma-alternaria-2026"');
+      expect(remediationSection).toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
+      expect(remediationSection).toContain("[1 · FPA 2026]");
+
+      const allowlistSection = html.slice(allowlistStart, sourcesStart);
+      expect(allowlistSection).toContain("Chlorothalonil");
+      expect(allowlistSection).toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
+      expect(allowlistSection).toContain("[1 · FPA 2026]");
+      expect(allowlistSection).toContain('href="https://fpa.da.gov.ph/resources/reports/registered-products/"');
+
+      const filHtml = renderWithLanguage(
+        <ClassesCatalogClient classes={allClasses} initialSelectedClassId={8} />,
+        "fil"
+      );
+      expect(filHtml).not.toContain("Mga Mungkahing Hakbang (3-Tier IPM)");
+      expect(filHtml.match(/Mga Mungkahing Hakbang/g) ?? []).toHaveLength(1);
+      expect(filHtml).toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
     });
 
     it("wires Scan CTA in ClassesCatalogClient to pre-stage crop and route to /scan", () => {

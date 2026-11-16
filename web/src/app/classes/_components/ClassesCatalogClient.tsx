@@ -17,13 +17,14 @@ import {
 import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
 import { PhasedRemediation } from "@/components/phased-remediation";
 import { SymptomContrastMatrix } from "@/components/symptom-contrast-matrix";
-import { AdvisorySourcesSection } from "@/components/advisory-sources-section";
+import { AdvisorySourcesSection, CitationChipList } from "@/components/advisory-sources-section";
 import { useLanguage } from "@/components/language-provider";
 import { getCropDisplayName } from "@/lib/i18n";
 import {
   filterDiagnosticClasses,
   findDeepLinkedClass,
   resolveActiveAdvisory,
+  resolveCitationChips,
   type DiagnosticClassCatalogEntry,
   type EtiologyCategory,
 } from "@/lib/advisory";
@@ -1006,6 +1007,10 @@ export function ClassesCatalogClient({
                       <p className="text-xs sm:text-sm text-ink leading-relaxed max-w-[68ch]">
                         {activeLangBlock.clinical_description}
                       </p>
+                      <CitationChipList
+                        chips={activeAdvisoryResolution?.clinicalCitations}
+                        className="pt-2"
+                      />
                     </div>
                   </div>
 
@@ -1023,24 +1028,20 @@ export function ClassesCatalogClient({
                     primaryCondition={activeClass.condition}
                     crop={activeClass.crop}
                     symptomProfile={activeLangBlock.symptom_profile as Record<string, string>}
+                    symptomRows={activeAdvisoryResolution?.symptomRows}
+                    absentTraits={activeAdvisoryResolution?.absentTraits}
+                    provenance="standard"
                     advisorySource="standard"
                   />
 
                   {/* 3-Tier IPM Suggested Actions */}
                   <div className="space-y-3">
-                    <h3 className="font-serif text-lg sm:text-xl font-normal text-ink flex items-center gap-2">
-                      <Leaf className="h-4 w-4 text-brand-mark" aria-hidden="true" />
-                      <span>
-                        {diagnosticLanguage === "fil"
-                          ? "Mga Mungkahing Hakbang (3-Tier IPM)"
-                          : "Suggested IPM Actions (3-Tier IPM)"}
-                      </span>
-                    </h3>
-
                     <PhasedRemediation
                       condition={activeClass.condition}
                       crop={activeClass.crop}
                       advisoryRemediation={activeLangBlock.remediation}
+                      directiveCitations={activeAdvisoryResolution?.directiveCitations}
+                      standardAdvisory={activeClass.standardAdvisory}
                       showProgressSummary={false}
                     />
                   </div>
@@ -1070,16 +1071,28 @@ export function ClassesCatalogClient({
                     </div>
 
                     {activeClass.chemical_allowlist.length > 0 ? (
-                      <div className="flex flex-wrap gap-2">
-                        {activeClass.chemical_allowlist.map((chem) => (
-                          <Badge
-                            key={chem.id}
-                            variant="secondary"
-                            className="bg-etiology-fungal-bg text-etiology-fungal-ink border border-etiology-fungal-border rounded-xs font-mono text-xs px-2.5 py-1 shadow-none"
-                          >
-                            {diagnosticLanguage === "fil" ? chem.name_fil : chem.name_en}
-                          </Badge>
-                        ))}
+                      <div className="flex flex-wrap gap-2.5">
+                        {activeClass.chemical_allowlist.map((chem) => {
+                          const chemChips = resolveCitationChips(
+                            chem.reference_ids,
+                            activeAdvisoryResolution?.references
+                          );
+                          return (
+                            <div
+                              key={chem.id}
+                              data-testid={`allowlist-item-${chem.id}`}
+                              className="inline-flex flex-wrap items-center gap-1.5"
+                            >
+                              <Badge
+                                variant="secondary"
+                                className="bg-etiology-fungal-bg text-etiology-fungal-ink border border-etiology-fungal-border rounded-xs font-mono text-xs px-2.5 py-1 shadow-none"
+                              >
+                                {diagnosticLanguage === "fil" ? chem.name_fil : chem.name_en}
+                              </Badge>
+                              <CitationChipList chips={chemChips} />
+                            </div>
+                          );
+                        })}
                       </div>
                     ) : (
                       <p className="rounded-xs border border-etiology-healthy-border bg-etiology-healthy-bg p-3 text-xs text-etiology-healthy-ink leading-relaxed font-medium">
