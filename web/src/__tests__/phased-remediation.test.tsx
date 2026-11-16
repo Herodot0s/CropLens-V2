@@ -534,10 +534,13 @@ describe("Ticket 04: Honest Suggested IPM Actions (PhasedRemediation)", () => {
         "en"
       );
 
-      // Chips appear inside the <ol><li> directive cards
+      // Chips appear inside the <ol><li> directive cards, stacked cleanly below full-width directive text
       const olMatch = html.match(/<ol[^>]*>[\s\S]*?<\/ol>/);
       expect(olMatch).not.toBeNull();
       expect(olMatch![0]).toContain("<li");
+      expect(olMatch![0]).not.toContain("sm:flex-row");
+      expect(olMatch![0]).toContain("flex-col");
+      expect(olMatch![0]).toContain("w-full");
       expect(olMatch![0]).toContain('data-testid="citation-chip-list"');
       expect(olMatch![0]).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
       expect(olMatch![0]).toContain('target="_blank"');

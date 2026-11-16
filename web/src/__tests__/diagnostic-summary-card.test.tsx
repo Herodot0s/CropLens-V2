@@ -559,9 +559,8 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
       expect(stdClinicalBlock).not.toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
 
       const stdMatrixBlock = standardHtml.slice(stdMatrixStart, stdRemediationStart);
-      expect(stdMatrixBlock).toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
-      expect(stdMatrixBlock).toContain('data-testid="citation-chip-psu-tomato-diseases"');
-      expect(stdMatrixBlock).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
+      expect(stdMatrixBlock).not.toContain('data-testid="citation-chip-list"');
+      expect(stdMatrixBlock).not.toContain("citation-chip-");
 
       const stdRemediationBlock = standardHtml.slice(stdRemediationStart, stdSourcesStart);
       expect(stdRemediationBlock).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
@@ -609,9 +608,8 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
       expect(spClinicalBlock).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
 
       const spMatrixBlock = specimenHtml.slice(spMatrixStart, spRemediationStart);
-      expect(spMatrixBlock).toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
-      expect(spMatrixBlock).toContain('data-testid="citation-chip-psu-tomato-diseases"');
-      expect(spMatrixBlock).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
+      expect(spMatrixBlock).not.toContain('data-testid="citation-chip-list"');
+      expect(spMatrixBlock).not.toContain("citation-chip-");
 
       const spRemediationBlock = specimenHtml.slice(spRemediationStart, spSourcesStart);
       expect(spRemediationBlock).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');

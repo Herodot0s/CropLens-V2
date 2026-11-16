@@ -401,23 +401,23 @@ export function PhasedRemediation({
                       return (
                         <li
                           key={`${phase.id}-${idx}`}
-                          className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3 rounded-xs p-3 border border-hairline bg-canvas shadow-none"
+                          className="flex flex-col gap-2 rounded-xs p-3.5 border border-hairline bg-canvas shadow-none"
                         >
-                          <div className="flex items-start gap-3 flex-1 min-w-0">
+                          <div className="flex items-start gap-3 w-full">
                             <span
                               aria-hidden="true"
                               className="font-mono text-xs font-semibold text-ink/65 tabular-nums shrink-0 mt-0.5"
                             >
                               {idx + 1}.
                             </span>
-                            <span className="text-xs sm:text-sm leading-relaxed text-ink font-medium flex-1">
+                            <span className="text-xs sm:text-sm leading-relaxed text-ink font-medium flex-1 min-w-0">
                               {directive}
                             </span>
                           </div>
                           {stepCitations.length > 0 && (
                             <CitationChipList
                               chips={stepCitations}
-                              className="sm:justify-end sm:shrink-0 pl-6 sm:pl-0"
+                              className="pl-6 pt-0.5"
                             />
                           )}
                         </li>

@@ -247,9 +247,8 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
       expect(clinicalSection).toContain('data-testid="citation-chip-frontiers-trichoderma-alternaria-2026"');
 
       const matrixSection = html.slice(matrixStart, remediationStart);
-      expect(matrixSection).toContain('data-testid="citation-chip-frontiers-okra-multi-stress-2026"');
-      expect(matrixSection).toContain('data-testid="citation-chip-frontiers-trichoderma-alternaria-2026"');
-      expect(matrixSection).toContain('data-testid="citation-chip-da-rfo2-okra-2017"');
+      expect(matrixSection).not.toContain('data-testid="citation-chip-list"');
+      expect(matrixSection).not.toContain("citation-chip-");
 
       const remediationSection = html.slice(remediationStart, allowlistStart);
       expect(remediationSection).toContain('data-testid="citation-chip-da-rfo2-okra-2017"');

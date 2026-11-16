@@ -496,7 +496,7 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
       expect(html.match(/Flea Beetle Feeding Damage/g)).toHaveLength(1);
     });
 
-    it("renders per-trait CitationChipList links inside SymptomContrastMatrix rows when symptomRows carry citations (and filters unsafe URLs)", () => {
+    it("keeps Botanical Physical Symptom Profile free of citation chips even when symptomRows carry resolved citations", () => {
       const symptomRowsWithCitations: SymptomTraitEntry[] = [
         {
           key: "spot_diameter",
@@ -515,18 +515,6 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
               publisher: "NC State Extension",
               tooltip: "Early Blight of Tomato — NC State Extension (2025)",
               url: "https://content.ces.ncsu.edu/early-blight-of-tomato",
-              tier: 2,
-            },
-            {
-              id: "unsafe-symptom-ref",
-              index: 2,
-              shortPublisher: "Bad",
-              year: 2020,
-              label: "2 · Bad 2020",
-              title: "Unsafe Symptom Ref",
-              publisher: "Bad",
-              tooltip: "Unsafe Symptom Ref — Bad (2020)",
-              url: "http://example.com/bad-symptom",
               tier: 2,
             },
           ],
@@ -552,17 +540,12 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
         "en"
       );
 
-      expect(html).toContain('data-testid="citation-chip-list"');
-      expect(html).toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
-      expect(html).toContain('href="https://content.ces.ncsu.edu/early-blight-of-tomato"');
-      expect(html).toContain('target="_blank"');
-      expect(html).toContain('rel="noopener noreferrer"');
-      expect(html).toContain('title="Early Blight of Tomato — NC State Extension (2025)"');
-      expect(html).toContain("[1 · NC State Extension 2025]");
-      expect(html).not.toContain("unsafe-symptom-ref");
-      expect(html).not.toContain("http://example.com/bad-symptom");
+      expect(html).toContain("5-15mm expanding circular lesions");
+      expect(html).toContain("Broad diffuse yellow chlorotic halo");
+      expect(html).not.toContain('data-testid="citation-chip-list"');
+      expect(html).not.toContain("citation-chip-");
 
-      // Also verifies resolveActiveAdvisory symptomRows integration
+      // Also verifies resolveActiveAdvisory symptomRows render without citation chips inside SymptomContrastMatrix
       const pestWithRefs = makeStandardPestResult(0.84);
       pestWithRefs.standard_advisory!.references = [
         {
@@ -589,38 +572,9 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
         />,
         "en"
       );
-      expect(resolvedHtml).toContain('data-testid="citation-chip-uc-ipm-eggplant-flea-beetle"');
-      expect(resolvedHtml).toContain("[1 · UC IPM 2024]");
-    });
-
-    it("supports optional references and symptomReferences fallback props on SymptomContrastMatrix when symptomRows is omitted", () => {
-      const html = renderWithLang(
-        <SymptomContrastMatrix
-          primaryCondition="Flea Beetles"
-          crop="Eggplant"
-          symptomProfile={{
-            spot_diameter: "1-2mm punctured shot-holes",
-          }}
-          references={[
-            {
-              id: "uc-ipm-eggplant-flea-beetle",
-              title: "Eggplant Flea Beetles",
-              publisher: "UC IPM",
-              year: 2024,
-              url: "https://ipm.ucanr.edu/agriculture/eggplant/flea-beetles/",
-              tier: 2,
-              kind: "extension",
-            },
-          ]}
-          symptomReferences={{
-            spot_diameter: ["uc-ipm-eggplant-flea-beetle"],
-          }}
-        />,
-        "en"
-      );
-
-      expect(html).toContain('data-testid="citation-chip-uc-ipm-eggplant-flea-beetle"');
-      expect(html).toContain("[1 · UC IPM 2024]");
+      expect(resolvedHtml).toContain("1-2mm punctured circular perforations");
+      expect(resolvedHtml).not.toContain('data-testid="citation-chip-list"');
+      expect(resolvedHtml).not.toContain("citation-chip-");
     });
   });
 });
