@@ -153,16 +153,15 @@ export function generateFoliarSaliencyGrid(
   return grid;
 }
 
-export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
-  {
+export const TOMATO_BACTERIAL_SAMPLE: FieldDemoSample = {
     id: "tomato-bacterial-spot",
     title: "Tomato Bacterial Spot",
-    title_fil: "Bakteryal na Batik ng Kamatis",
+    title_fil: "Bacterial Spot sa Kamatis",
     crop: "Tomato",
     crop_fil: "Kamatis",
     condition: "Bacterial Spot",
     scientific_name: "Solanum lycopersicum (Xanthomonas perforans)",
-    vernacular_name: "Bakteryal na Batik / Patse ng Kamatis",
+    vernacular_name: "Bacterial Spot sa Kamatis",
     confidence: 0.942,
     is_ood: false,
     image_url: "/samples/tomato-bacterial-spot.jpg",
@@ -172,14 +171,14 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
       radians: 0.328,
       degrees: 18.79,
       tier: "High Separation",
-      tier_tagalog: "Mataas na Pagkahiwalay",
+      tier_tagalog: "High Separation (Malinaw)",
       threshold_label: ">0.25 rad",
     },
     top_diagnoses: [
       {
         crop: "Tomato",
         condition: "Bacterial Spot",
-        vernacular_name: "Bakteryal na Batik / Patse ng Kamatis",
+        vernacular_name: "Bacterial Spot sa Kamatis",
         scientific_name: "Xanthomonas perforans",
         confidence: 0.942,
         remediation: {
@@ -191,7 +190,7 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
       {
         crop: "Tomato",
         condition: "Septoria Leaf Spot",
-        vernacular_name: "Septoria Batik sa Dahon ng Kamatis",
+        vernacular_name: "Septoria Leaf Spot sa Kamatis",
         scientific_name: "Septoria lycopersici",
         confidence: 0.041,
         remediation: {
@@ -203,7 +202,7 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
       {
         crop: "Tomato",
         condition: "Early Blight",
-        vernacular_name: "Maagang Salot / Early Blight ng Kamatis (Alternaria)",
+        vernacular_name: "Early Blight sa Kamatis",
         scientific_name: "Alternaria solani",
         confidence: 0.012,
         remediation: {
@@ -259,26 +258,26 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
         },
       },
       fil: {
-        clinical_description: "Maagang bakteryal na batik at basang mga patse sa paligid ng dulo ng dahon.",
+        clinical_description: "Early bacterial spots at basang patches sa paligid ng gilid ng dahon.",
         symptom_profile: {
-          spot_diameter: "1–3 mm maliliit na angular na patse",
-          chlorotic_halo: "Matingkad na naninilaw na halo",
-          concentric_rings: "Wala (di-regular at angular)",
-          sporulation: "Basang patse sa ilalim ng dahon",
-          leaf_texture: "Parang langib na bahagyang nakaumbok, mamantika",
+          spot_diameter: "1–3 mm maliliit at angular na spots",
+          chlorotic_halo: "Matingkad na yellow halo sa paligid",
+          concentric_rings: "Wala (irregular at may kanto)",
+          sporulation: "Basang spot sa ilalim ng dahon",
+          leaf_texture: "Parang langib na medyo nakaumbok at greasy",
         },
-        lesion_distribution: "Nakatutok sa ibabang gilid at talim ng dahon",
+        lesion_distribution: "Nasa ibabang gilid at edges ng dahon",
         remediation: {
           cultural: [
-            "Tabasan at ibaon ang mga apektadong dahon",
-            "Iwasan ang overhead na pagdidilig",
-            "Sanitize ang mga kagamitan at trellis gamit ang 10% bleach",
+            "Putulin at ibaon ang mga infected na dahon sa ibaba",
+            "Iwasan ang pagdidilig mula sa itaas (overhead sprinkler)",
+            "I-sanitize ang mga tools at trellis gamit ang 10% bleach",
           ],
           organic: [
-            "Mag-spray ng copper hydroxide o copper sulfate sa maagang umaga",
+            "Mag-spray ng copper hydroxide o copper sulfate sa umagang-umaga",
           ],
           chemical: [
-            "Sundin ang label ng produkto o kumonsulta sa inyong municipal agriculturist para sa tamang sukat.",
+            "Sundin ang label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat.",
           ],
         },
       },
@@ -288,8 +287,8 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
       crop_fil: "Kamatis",
       condition: "Bacterial Spot",
       condition_en: "Bacterial Leaf Spot",
-      condition_fil: "Bakteryal na Batik / Patse ng Kamatis",
-      vernacular_name: "Bakteryal na Batik / Patse ng Kamatis",
+      condition_fil: "Bacterial Spot sa Kamatis",
+      vernacular_name: "Bacterial Spot sa Kamatis",
       scientific_name: "Xanthomonas perforans Jones et al.",
       en: {
         title: "Bacterial Leaf Spot",
@@ -318,42 +317,43 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
         },
       },
       fil: {
-        title: "Bakteryal na Batik / Patse ng Kamatis",
+        title: "Bacterial Spot sa Kamatis",
         scientific_name: "Xanthomonas perforans Jones et al.",
-        clinical_description: "Maliliit (1-3 mm), maitim at parang basang may kanto-kantong batik na may matingkad na naninilaw na paligid; nagiging parang langib at mamantika ang hitsura sa dahon.",
+        clinical_description: "Maliliit (1-3mm), dark brown at basang angular spots na may matingkad na yellow halo; nagiging itim, parang langib, at greasy tingnan kapag laging nababasa ng ulan.",
         symptom_profile: {
-          spot_diameter: "1-3mm may kanto-kantong basang batik",
-          chlorotic_halo: "Matingkad na dilaw na halo sa paligid",
+          spot_diameter: "1-3mm angular na basang spots",
+          chlorotic_halo: "Matingkad na yellow halo sa paligid",
           concentric_rings: "Wala",
-          sporulation: "Basang mamantikang katas sa basang panahon",
-          leaf_texture: "Parang langib, bahagyang nakaumbok, at magaspang",
+          sporulation: "Basang greasy bacterial liquid kapag maulan o damp",
+          leaf_texture: "Parang langib, medyo nakaumbok, magaspang, at punit-punit",
         },
         remediation: {
           cultural: [
-            "Pungusin at ibaon ang mga apektadong dahon sa ibaba",
-            "iwasan ang sprinkler irrigation sa ibabaw",
+            "Putulin at ibaon ang mga matinding infected na dahon sa ibaba",
+            "iwasan ang overhead sprinkler watering",
             "linisin ang mga trellis.",
           ],
           organic: [
-            "Mag-spray ng copper hydroxide o copper sulfate sa madaling-araw",
-            "magbomba ng bio-fungicide na may Bacillus subtilis.",
+            "Mag-spray ng copper hydroxide o copper sulfate sa umagang-umaga",
+            "mag-spray ng bio-fungicide na may Bacillus subtilis.",
           ],
           chemical: [
-            "Gumamit ng kombinasyon ng copper at mancozeb o rehistradong pamatay-bakterya ng DA kung kumakalat ang sakit. Sundin ang label ng produkto o kumonsulta sa inyong municipal agriculturist para sa tamang sukat.",
+            "Gumamit ng DA-registered copper + mancozeb spray o bactericide kung kumakalat na ang infection. Sundin ang label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat.",
           ],
         },
       },
     },
-  },
-  {
-    id: "tomato-septoria-leaf-spot",
+};
+
+export const TOMATO_SEPTORIA_SAMPLE: FieldDemoSample = {
+  id: "tomato-septoria-leaf-spot",
     title: "Tomato Septoria Leaf Spot",
-    title_fil: "Septoria Batik ng Kamatis",
+    title_fil: "Septoria Leaf Spot sa Kamatis",
     crop: "Tomato",
     crop_fil: "Kamatis",
     condition: "Septoria Leaf Spot",
     scientific_name: "Solanum lycopersicum (Septoria lycopersici)",
-    vernacular_name: "Septoria Batik sa Dahon ng Kamatis",
+    vernacular_name: "Septoria Leaf Spot sa Kamatis",
     confidence: 0.918,
     is_ood: false,
     image_url: "/samples/tomato-septoria-leaf-spot.jpg",
@@ -363,14 +363,14 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
       radians: 0.285,
       degrees: 16.33,
       tier: "High Separation",
-      tier_tagalog: "Mataas na Pagkahiwalay",
+      tier_tagalog: "High Separation (Malinaw)",
       threshold_label: ">0.25 rad",
     },
     top_diagnoses: [
       {
         crop: "Tomato",
         condition: "Septoria Leaf Spot",
-        vernacular_name: "Septoria Batik sa Dahon ng Kamatis",
+        vernacular_name: "Septoria Leaf Spot sa Kamatis",
         scientific_name: "Septoria lycopersici",
         confidence: 0.918,
         remediation: {
@@ -382,7 +382,7 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
       {
         crop: "Tomato",
         condition: "Early Blight",
-        vernacular_name: "Maagang Salot / Early Blight ng Kamatis (Alternaria)",
+        vernacular_name: "Early Blight sa Kamatis",
         scientific_name: "Alternaria solani",
         confidence: 0.053,
         remediation: {
@@ -394,7 +394,7 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
       {
         crop: "Tomato",
         condition: "Bacterial Spot",
-        vernacular_name: "Bakteryal na Batik / Patse ng Kamatis",
+        vernacular_name: "Bacterial Spot sa Kamatis",
         scientific_name: "Xanthomonas perforans",
         confidence: 0.024,
         remediation: {
@@ -450,26 +450,26 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
         },
       },
       fil: {
-        clinical_description: "Pabilog na mga batik na may kulay abong sentro at maiitim na pycnidia sa gitna.",
+        clinical_description: "Bilog na spots na may kulay gray na gitna at itim na pycnidia dots sa loob.",
         symptom_profile: {
-          spot_diameter: "2–5 mm pabilog na mga batik",
-          chlorotic_halo: "Makitid o walang dilaw na halo",
-          concentric_rings: "Pabilog na guhit sa paligid ng abong sentro",
-          sporulation: "Maiitim na tuldok (pycnidia) sa gitna",
-          leaf_texture: "Tuyo at parang papel na gitna na maaaring mabutas",
+          spot_diameter: "2–5 mm na bilog na spots",
+          chlorotic_halo: "Manipis o walang yellow halo",
+          concentric_rings: "Pabilog na guhit sa paligid ng gray na gitna",
+          sporulation: "Maliliit na itim na tuldok (pycnidia) sa gitna",
+          leaf_texture: "Tuyo at parang papel ang gitna na pwedeng mabutas",
         },
-        lesion_distribution: "Nakatutok sa mga dahon sa ilalim ng halaman",
+        lesion_distribution: "Nasa mga ibabang dahon lang ng halaman",
         remediation: {
           cultural: [
-            "Huwag magtrabaho sa taniman kung basa ang mga dahon",
-            "Pitasin ang mga apektadong dahon sa ibaba",
-            "Magsagawa ng crop rotation nang hindi bababa sa 2 cropping seasons",
+            "Huwag magtrabaho sa taniman kapag basa ang mga dahon",
+            "Tanggalin agad ang infected na dahon sa ibaba",
+            "Mag-crop rotation ng at least 2 cropping seasons",
           ],
           organic: [
-            "Mag-spray ng bio-rational copper fungicides o Bacillus subtilis",
+            "Mag-spray ng copper fungicide o Bacillus subtilis",
           ],
           chemical: [
-            "Sundin ang label ng produkto o kumonsulta sa inyong municipal agriculturist para sa tamang sukat.",
+            "Sundin ang label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat.",
           ],
         },
       },
@@ -479,8 +479,8 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
       crop_fil: "Kamatis",
       condition: "Septoria Leaf Spot",
       condition_en: "Septoria Leaf Spot",
-      condition_fil: "Septoria Batik sa Dahon ng Kamatis",
-      vernacular_name: "Septoria Batik sa Dahon ng Kamatis",
+      condition_fil: "Septoria Leaf Spot sa Kamatis",
+      vernacular_name: "Septoria Leaf Spot sa Kamatis",
       scientific_name: "Septoria lycopersici Speg.",
       en: {
         title: "Septoria Leaf Spot",
@@ -508,41 +508,42 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
         },
       },
       fil: {
-        title: "Septoria Batik sa Dahon ng Kamatis",
+        title: "Septoria Leaf Spot sa Kamatis",
         scientific_name: "Septoria lycopersici Speg.",
-        clinical_description: "Maraming maliliit (2-5 mm) na pabilog na batik na may kulay abo o puting gitna at maitim na kayumangging gilid; may maliliit na itim na tuldok (pycnidia) sa gitna ng batik sa ibabang dahon.",
+        clinical_description: "Maraming maliliit (2-5mm) at bilog na spots na light gray o tan ang gitna at dark brown ang gilid; may maliliit na itim na tuldok (parang paminta) sa loob ng spots sa ibabang mga dahon.",
         symptom_profile: {
-          spot_diameter: "2-5mm pabilog na mga batik",
-          chlorotic_halo: "Makitid na naninilaw na paligid sa maitim na gilid",
-          concentric_rings: "Wala o napakalabong guhit",
-          sporulation: "Kitang-kitang maliliit na itim na tuldok ng amag sa gitna",
-          leaf_texture: "Tuyot, parang papel ang gitna, maagang nalalagas",
+          spot_diameter: "2-5mm na bilog na spots",
+          chlorotic_halo: "Manipis na yellow halo sa paligid ng dark brown na gilid",
+          concentric_rings: "Wala o sobrang labo ng guhit",
+          sporulation: "Kitang-kitang maliliit na itim na tuldok na parang paminta sa gitna",
+          leaf_texture: "Malutong, parang papel ang gitna, at maagang naninilaw at nalalagas",
         },
         remediation: {
           cultural: [
-            "Huwag magtrabaho sa taniman kapag basa ang dahon",
-            "pungusin agad ang mga may sakit na dahon sa ibaba",
-            "mag-crop rotation sa loob ng 2 cropping season.",
+            "Huwag magtrabaho sa taniman kapag basa ang mga dahon",
+            "tanggalin agad ang infected na dahon sa ibaba",
+            "mag-crop rotation ng at least 2 seasons.",
           ],
           organic: [
-            "Mag-spray ng bio-rational copper fungicide o bio-fungicide na may Bacillus subtilis.",
+            "Mag-spray ng copper fungicide o bio-fungicide na may Bacillus subtilis.",
           ],
           chemical: [
-            "Mag-spray ng chlorothalonil o tebuconazole agad pagkakita ng mga pabilog na batik na may itim na tuldok sa gitna. Sundin ang label ng produkto o kumonsulta sa inyong municipal agriculturist para sa tamang sukat.",
+            "Mag-spray ng chlorothalonil o tebuconazole agad kapag nakita na ang bilog na spots na may itim na tuldok sa gitna. Sundin ang label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat.",
           ],
         },
       },
     },
-  },
-  {
-    id: "eggplant-phytophthora-blight",
+};
+
+export const EGGPLANT_PHYTOPHTHORA_SAMPLE: FieldDemoSample = {
+  id: "eggplant-phytophthora-blight",
     title: "Eggplant Phytophthora Blight",
-    title_fil: "Phytophthora Blight ng Talong",
+    title_fil: "Phytophthora Blight sa Talong",
     crop: "Eggplant",
     crop_fil: "Talong",
     condition: "Phytophthora Blight",
     scientific_name: "Solanum melongena (Phytophthora capsici)",
-    vernacular_name: "Blight ng Talong (Phytophthora)",
+    vernacular_name: "Phytophthora Blight sa Talong",
     confidence: 0.935,
     is_ood: false,
     image_url: "/samples/eggplant-phytophthora-blight.jpg",
@@ -552,14 +553,14 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
       radians: 0.312,
       degrees: 17.88,
       tier: "High Separation",
-      tier_tagalog: "Mataas na Pagkahiwalay",
+      tier_tagalog: "High Separation (Malinaw)",
       threshold_label: ">0.25 rad",
     },
     top_diagnoses: [
       {
         crop: "Eggplant",
         condition: "Phytophthora Blight",
-        vernacular_name: "Blight ng Talong (Phytophthora)",
+        vernacular_name: "Phytophthora Blight sa Talong",
         scientific_name: "Phytophthora capsici",
         confidence: 0.935,
         remediation: {
@@ -571,7 +572,7 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
       {
         crop: "Eggplant",
         condition: "Cercospora Leaf Spot",
-        vernacular_name: "Batik sa Dahon ng Talong (Cercospora)",
+        vernacular_name: "Cercospora Leaf Spot sa Talong (Batik sa Dahon)",
         scientific_name: "Cercospora melongenae",
         confidence: 0.042,
         remediation: {
@@ -583,7 +584,7 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
       {
         crop: "Eggplant",
         condition: "Leaf Wilt",
-        vernacular_name: "Lanta ng Dahon / Bacterial Wilt ng Talong",
+        vernacular_name: "Bacterial Wilt sa Talong (Pagkalanta ng Dahon)",
         scientific_name: "Ralstonia solanacearum",
         confidence: 0.018,
         remediation: {
@@ -639,26 +640,26 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
         },
       },
       fil: {
-        clinical_description: "Mabilis na lumalawak na basang necrotic patches na pumapasok mula sa gilid ng dahon.",
+        clinical_description: "Mabilis lumaki na basang necrotic patches na pumapasok mula sa gilid ng dahon.",
         symptom_profile: {
-          spot_diameter: "Di-regular na lumalawak na patse (>10mm)",
-          chlorotic_halo: "Kupas na naninilaw na unahang gilid",
+          spot_diameter: "Irregular na lumalaking spots (>10mm)",
+          chlorotic_halo: "Kupas na yellow margin sa paligid",
           concentric_rings: "Wala",
-          sporulation: "Puting parang bulak na amag sa mahalumigmig na hangin",
-          leaf_texture: "Basang-basa, mabilis matuyot at gumuho",
+          sporulation: "Puting parang bulak na amag kapag mataas ang humidity",
+          leaf_texture: "Basang-basa, mabilis matuyo at malanta",
         },
-        lesion_distribution: "Kumakalat sa gitna at ibabang bahagi ng canopy ng dahon",
+        lesion_distribution: "Kumakalat sa gitna at ibabang bahagi ng canopy",
         remediation: {
           cultural: [
-            "Itaas ang mga kamang taniman at ayusin ang daluyan ng tubig",
-            "Maglagay ng mulching na dayami upang maiwasan ang talsik ng ulan",
-            "Alisin at sirain ang mga labis na nalantang dahon",
+            "Itaas ang plant beds at ayusin ang drainage",
+            "Maglagay ng dayami (mulch) para iwas rain-splash ng tubig",
+            "Tanggalin at i-dispose agad ang mga sobrang lantang dahon",
           ],
           organic: [
             "Mag-spray ng Bordeaux mixture o copper octanoate",
           ],
           chemical: [
-            "Sundin ang label ng produkto o kumonsulta sa inyong municipal agriculturist para sa tamang sukat.",
+            "Sundin ang label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat.",
           ],
         },
       },
@@ -668,8 +669,8 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
       crop_fil: "Talong",
       condition: "Phytophthora Blight",
       condition_en: "Phytophthora Blight",
-      condition_fil: "Blight ng Talong (Phytophthora)",
-      vernacular_name: "Blight ng Talong (Phytophthora)",
+      condition_fil: "Phytophthora Blight sa Talong",
+      vernacular_name: "Phytophthora Blight sa Talong",
       scientific_name: "Phytophthora capsici Leonian",
       en: {
         title: "Phytophthora Blight",
@@ -698,39 +699,245 @@ export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
         },
       },
       fil: {
-        title: "Blight ng Talong (Phytophthora)",
+        title: "Phytophthora Blight sa Talong",
         scientific_name: "Phytophthora capsici Leonian",
-        clinical_description: "Mabilis na kumakalat na maiitim at basang-basang batik sa dahon na nagiging maitim na sunog; nagdudulot ng pagkabulok ng sanga at bunga sa tag-ulan.",
+        clinical_description: "Mabilis kumalat na dark water-soaked spots sa dahon at sanga na nagiging itim; pwedeng mabulok ang tangkay at bunga lalo na kapag malakas ang ulan.",
         symptom_profile: {
-          spot_diameter: "Malalaking kumakalat na basang batik (>20mm)",
-          chlorotic_halo: "Basang-basa at malabong mapusyaw na hangganan",
+          spot_diameter: "Malalaking kumakalat na basang spots (>20mm)",
+          chlorotic_halo: "Maputlang basang margin na lumalaki",
           concentric_rings: "Wala",
-          sporulation: "Puting pino at amag sa ilalim ng dahon kapag napakabasa",
-          leaf_texture: "Malambot, mamantika, at nabubulok na dahon",
+          sporulation: "Puting pino na amag sa ilalim ng dahon kapag sobrang basa o 95%+ humidity",
+          leaf_texture: "Basang-basa, greasy, at mabilis mabulok",
         },
         remediation: {
           cultural: [
-            "Gumawa ng matataas na kamang-taniman",
+            "Itaas ang mga taniman beds",
             "iwasan ang pagbaha sa tudling",
-            "maglagay ng mulching na dayami laban sa tilamsik ng ulan.",
+            "mag-mulch gamit ang tuyong dayami iwas rain-splash.",
           ],
           organic: [
-            "Mag-spray ng Bordeaux mixture o copper octanoate sa unang paglitaw pa lamang ng basang batik",
-            "ayusin ang daluyan ng tubig.",
+            "Mag-spray ng Bordeaux mixture o copper octanoate sa unang sign pa lang ng basang spots",
+            "ayusin ang drainage.",
           ],
           chemical: [
-            "Magbomba ng metalaxyl + mancozeb o dimethomorph na fungicide sa salit-salit na paraan upang maiwasan ang resistance. Sundin ang label ng produkto o kumonsulta sa inyong municipal agriculturist para sa tamang sukat.",
+            "Mag-spray ng metalaxyl + mancozeb o dimethomorph nang salitan para hindi mag-develop ng resistance ang sakit. Sundin ang label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat.",
           ],
         },
       },
     },
+};
+
+export const OKRA_ALTERNARIA_SAMPLE: FieldDemoSample = {
+  id: "okra-alternaria-leaf-spot",
+  title: "Okra Alternaria Leaf Spot",
+  title_fil: "Alternaria Leaf Spot sa Okra",
+  crop: "Okra",
+  crop_fil: "Okra",
+  condition: "Alternaria Leaf Spot",
+  scientific_name: "Abelmoschus esculentus (Alternaria alternata)",
+  vernacular_name: "Alternaria Leaf Spot sa Okra",
+  confidence: 0.928,
+  is_ood: false,
+  image_url: "/samples/okra-alternaria-leaf-spot.jpg",
+  description_en: "Concentric brown target-board lesions with yellow chlorotic borders",
+  description_fil: "Bilog na brown spots na may guhit na parang target at naninilaw na gilid",
+  delta_theta: {
+    radians: 0.296,
+    degrees: 16.96,
+    tier: "High Separation",
+    tier_tagalog: "High Separation (Malinaw)",
+    threshold_label: ">0.25 rad",
   },
+  top_diagnoses: [
+    {
+      crop: "Okra",
+      condition: "Alternaria Leaf Spot",
+      vernacular_name: "Alternaria Leaf Spot sa Okra",
+      scientific_name: "Alternaria alternata",
+      confidence: 0.928,
+      remediation: {
+        cultural: "Remove lower diseased foliage; avoid overhead watering; rotate with legumes or sweet corn.",
+        organic: "Spray copper oxychloride or bio-fungicide Bacillus amyloliquefaciens; drench with aerated compost tea.",
+        chemical: "Use DA-registered chlorothalonil or difenoconazole according to pre-harvest intervals.",
+      },
+    },
+    {
+      crop: "Okra",
+      condition: "Cercospora Leaf Spot",
+      vernacular_name: "Cercospora Leaf Spot sa Okra (Itim na Patse)",
+      scientific_name: "Cercospora abelmoschi",
+      confidence: 0.049,
+      remediation: {
+        cultural: "Collect and compost or burn fallen infected leaves; optimize plant density for morning dew drying.",
+        organic: "Apply neem seed extract or preventive copper hydroxide at initial signs of abaxial sooty mold.",
+        chemical: "Apply mancozeb or propiconazole at canopy closure if spore lesions spread upward.",
+      },
+    },
+    {
+      crop: "Okra",
+      condition: "Downy Mildew",
+      vernacular_name: "Downy Mildew sa Okra (Amag sa Ilalim ng Dahon)",
+      scientific_name: "Pseudoperonospora cubensis",
+      confidence: 0.017,
+      remediation: {
+        cultural: "Ensure well-drained soil; orient crop rows with prevailing wind; eliminate volunteer okra and malvaceous weeds.",
+        organic: "Spray bio-fungicides or aerated compost tea; prune lower branches touching wet soil.",
+        chemical: "Apply systemic oomycete-targeted fungicides such as metalaxyl or fosetyl-aluminum.",
+      },
+    },
+  ],
+  remediation: {
+    cultural: "Remove lower diseased foliage; avoid overhead watering; rotate with legumes or sweet corn.",
+    organic: "Spray copper oxychloride or bio-fungicide Bacillus amyloliquefaciens; drench with aerated compost tea.",
+    chemical: "Use DA-registered chlorothalonil or difenoconazole according to pre-harvest intervals.",
+  },
+  diagnostic_rationale: "Circular to irregular dark brown necrotic lesions exhibiting distinct target-board concentric zonation and chlorotic margins on Abelmoschus esculentus lamina.",
+  verifier_used: true,
+  verification_status: "local_resolved",
+  symptoms: {
+    spot_diameter: "4-12mm circular target-shaped lesions",
+    chlorotic_halo: "Definite yellow chlorotic border around dark rim",
+    concentric_rings: "Prominent concentric zonation rings",
+    sporulation: "Dark olivaceous-black conidial dusting in center",
+    leaf_texture: "Brittle, cracked, papery centers dropping out",
+  },
+  saliency_matrix: generateFoliarSaliencyGrid("Alternaria Leaf Spot", 44),
+  advisory_source: "specimen",
+  specimen_advisory: {
+    foliar_severity_pct: 29.4,
+    disease_stage: "mid",
+    prioritised_tier: "organic",
+    en: {
+      clinical_description: "Concentric brown target-board lesions bounded by pale yellow chlorotic halos across mature okra foliage.",
+      symptom_profile: {
+        spot_diameter: "4-12mm circular target-shaped lesions",
+        chlorotic_halo: "Definite yellow chlorotic border around dark rim",
+        concentric_rings: "Prominent concentric zonation rings",
+        sporulation: "Dark olivaceous-black conidial dusting in center",
+        leaf_texture: "Brittle, cracked, papery centers dropping out",
+      },
+      lesion_distribution: "Concentrated along older lower leaves and interveinal margins",
+      remediation: {
+        cultural: [
+          "Remove lower diseased foliage to reduce inoculum load",
+          "Avoid overhead irrigation during humid afternoons",
+          "Rotate fields with legumes or sweet corn after harvest",
+        ],
+        organic: [
+          "Spray copper oxychloride or bio-fungicide Bacillus amyloliquefaciens",
+          "Drench root zone with aerated compost tea",
+        ],
+        chemical: [
+          "Use DA-registered chlorothalonil or difenoconazole strictly following pre-harvest intervals. Consult municipal agriculturist for dosage.",
+        ],
+      },
+    },
+    fil: {
+      clinical_description: "Bilog na brown spots na may malinaw na guhit na parang target at naninilaw na gilid sa dahon ng okra.",
+      symptom_profile: {
+        spot_diameter: "4-12mm na bilog at hugis-target na spots",
+        chlorotic_halo: "Malinaw na yellow border sa paligid ng dark rim",
+        concentric_rings: "Kitang-kitang concentric rings sa loob ng spot",
+        sporulation: "Maitim na powder ng amag sa gitna ng spot",
+        leaf_texture: "Malutong, bitak-bitak, at parang papel ang gitna",
+      },
+      lesion_distribution: "Nagsisimula sa lumang dahon sa ibaba at malapit sa gilid ng ugat",
+      remediation: {
+        cultural: [
+          "Tanggalin ang mga infected na dahon sa ibaba",
+          "Iwasan ang pagdidilig mula sa itaas",
+          "Mag-crop rotation gamit ang munggo o sweet corn",
+        ],
+        organic: [
+          "Mag-spray ng copper oxychloride o bio-fungicide na Bacillus amyloliquefaciens",
+          "Magdilig ng aerated compost tea sa puno",
+        ],
+        chemical: [
+          "Gumamit ng DA-registered chlorothalonil o difenoconazole at sundin ang pre-harvest interval sa label. Magtanong sa municipal agriculturist para sa tamang sukat.",
+        ],
+      },
+    },
+  },
+  standard_advisory: {
+    crop: "Okra",
+    crop_fil: "Okra",
+    condition: "Alternaria Leaf Spot",
+    condition_en: "Alternaria Leaf Spot",
+    condition_fil: "Alternaria Leaf Spot sa Okra",
+    vernacular_name: "Alternaria Leaf Spot sa Okra",
+    scientific_name: "Alternaria alternata (Fr.) Keissl.",
+    en: {
+      title: "Alternaria Leaf Spot",
+      scientific_name: "Alternaria alternata (Fr.) Keissl.",
+      clinical_description: "Circular to irregular brown necrotic spots showing distinct concentric target-board rings surrounded by pale yellow halos; spots coalesce and cause premature leaf shedding under warm humid tropical conditions.",
+      symptom_profile: {
+        spot_diameter: "4-12mm circular target-shaped lesions",
+        chlorotic_halo: "Definite yellow chlorotic border around dark rim",
+        concentric_rings: "Prominent concentric zonation rings",
+        sporulation: "Dark olivaceous-black conidial dusting in center",
+        leaf_texture: "Brittle, cracked, papery centers dropping out",
+      },
+      remediation: {
+        cultural: [
+          "Remove lower diseased foliage",
+          "avoid overhead watering",
+          "rotate with legumes or sweet corn.",
+        ],
+        organic: [
+          "Spray copper oxychloride or bio-fungicide Bacillus amyloliquefaciens",
+          "drench with aerated compost tea.",
+        ],
+        chemical: [
+          "Use DA-registered chlorothalonil or difenoconazole according to pre-harvest intervals. Follow the product label or consult your municipal agriculturist for dosage.",
+        ],
+      },
+    },
+    fil: {
+      title: "Alternaria Leaf Spot sa Okra",
+      scientific_name: "Alternaria alternata (Fr.) Keissl.",
+      clinical_description: "Bilog hanggang irregular na brown spots na may malinaw na pabilog na guhit (target-board rings) at maputlang yellow halo; nagkakabit-kabit ang spots hanggang maagang malagas ang dahon kapag mainit at mataas ang humidity.",
+      symptom_profile: {
+        spot_diameter: "4-12mm na bilog at hugis-target na spots",
+        chlorotic_halo: "Malinaw na yellow halo sa paligid ng maitim na gilid",
+        concentric_rings: "Malinaw na pabilog na guhit sa loob",
+        sporulation: "Maitim na amag (conidia) sa gitna",
+        leaf_texture: "Malutong, bitak-bitak, at nabubutas ang gitnang bahagi",
+      },
+      remediation: {
+        cultural: [
+          "Tanggalin ang mga infected na dahon sa ibaba",
+          "iwasan ang pagdidilig mula sa itaas",
+          "mag-crop rotation kasama ng legumes o sweet corn.",
+        ],
+        organic: [
+          "Mag-spray ng copper oxychloride o bio-fungicide na Bacillus amyloliquefaciens",
+          "magdilig ng aerated compost tea.",
+        ],
+        chemical: [
+          "Gumamit ng DA-registered chlorothalonil o difenoconazole ayon sa pre-harvest intervals. Sundin ang label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat.",
+        ],
+      },
+    },
+  },
+};
+
+export const FIELD_DEMO_SAMPLES: FieldDemoSample[] = [
+  TOMATO_BACTERIAL_SAMPLE,
+  EGGPLANT_PHYTOPHTHORA_SAMPLE,
+  OKRA_ALTERNARIA_SAMPLE,
+];
+
+export const ALL_DEMO_SAMPLES: FieldDemoSample[] = [
+  TOMATO_BACTERIAL_SAMPLE,
+  TOMATO_SEPTORIA_SAMPLE,
+  EGGPLANT_PHYTOPHTHORA_SAMPLE,
+  OKRA_ALTERNARIA_SAMPLE,
 ];
 
 export const DEMO_SESSION_STORAGE_KEY = "croplens_demo_session";
 
 export function getDemoSampleById(id: string): FieldDemoSample | undefined {
-  return FIELD_DEMO_SAMPLES.find((s) => s.id === id);
+  return ALL_DEMO_SAMPLES.find((s) => s.id === id);
 }
 
 export function saveDemoSession(sample: FieldDemoSample): void {

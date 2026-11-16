@@ -55,6 +55,164 @@ export interface StandardAdvisory {
 
 export type StandardAdvisoryPayload = StandardAdvisory;
 
+export type EtiologyCategory = "Fungal" | "Bacterial" | "Viral & Pests" | "Healthy";
+
+export interface ChemicalAllowlistItem {
+  id: string;
+  name_en: string;
+  name_fil: string;
+}
+
+export interface DiagnosticClassCatalogEntry {
+  classId: number;
+  slug: string;
+  crop: "Eggplant" | "Okra" | "Tomato";
+  crop_fil: string;
+  condition: string;
+  condition_en: string;
+  condition_fil: string;
+  vernacular_name: string;
+  scientific_name: string;
+  category: EtiologyCategory;
+  imagePath: string;
+  allowlist_reviewed: boolean;
+  chemical_allowlist: ChemicalAllowlistItem[];
+  standardAdvisory: StandardAdvisory;
+}
+
+const HEALTHY_CONDITIONS = new Set(["fresh eggplant leaf", "healthy"]);
+const BACTERIAL_CONDITIONS = new Set(["leaf wilt", "bacterial spot"]);
+const VIRAL_PEST_CONDITIONS = new Set([
+  "aphids",
+  "flea beetles",
+  "tobacco mosaic virus",
+  "leaf curly virus",
+  "mosaic virus",
+  "spider mites",
+  "yellow leaf curl virus",
+]);
+
+/**
+ * Resolves the canonical botanical etiology category for a Diagnostic Class condition.
+ */
+export function resolveEtiologyCategory(condition: string): EtiologyCategory {
+  const normalized = (condition || "").trim().toLowerCase();
+  if (HEALTHY_CONDITIONS.has(normalized)) {
+    return "Healthy";
+  }
+  if (BACTERIAL_CONDITIONS.has(normalized)) {
+    return "Bacterial";
+  }
+  if (VIRAL_PEST_CONDITIONS.has(normalized)) {
+    return "Viral & Pests";
+  }
+  return "Fungal";
+}
+
+export interface ClassCatalogFilterOptions {
+  crop?: string;
+  category?: EtiologyCategory | "all";
+  search?: string;
+}
+
+/**
+ * Filters the 24-class Diagnostic Class Catalog by crop, etiology category, and bilingual text query.
+ */
+export function filterDiagnosticClasses(
+  classes: DiagnosticClassCatalogEntry[],
+  { crop = "all", category = "all", search = "" }: ClassCatalogFilterOptions
+): DiagnosticClassCatalogEntry[] {
+  const normalizedCrop = crop.trim().toLowerCase();
+  const normalizedSearch = search.trim().toLowerCase();
+
+  return classes.filter((entry) => {
+    if (normalizedCrop && normalizedCrop !== "all") {
+      if (entry.crop.toLowerCase() !== normalizedCrop) {
+        return false;
+      }
+    }
+
+    if (category && category !== "all") {
+      if (entry.category !== category) {
+        return false;
+      }
+    }
+
+    if (normalizedSearch.length > 0) {
+      const searchableFields = [
+        String(entry.classId),
+        `#${String(entry.classId).padStart(2, "0")}`,
+        entry.crop,
+        entry.crop_fil,
+        entry.condition,
+        entry.condition_en,
+        entry.condition_fil,
+        entry.vernacular_name,
+        entry.scientific_name,
+        entry.category,
+        entry.standardAdvisory.en.clinical_description,
+        entry.standardAdvisory.fil.clinical_description,
+      ];
+      const matches = searchableFields.some((val) =>
+        val.toLowerCase().includes(normalizedSearch)
+      );
+      if (!matches) {
+        return false;
+      }
+    }
+
+    return true;
+  });
+}
+
+/**
+ * Resolves an optional deep-linked Diagnostic Class from URL query parameters (?classId= or ?crop=&condition=).
+ */
+export function findDeepLinkedClass(
+  classes: DiagnosticClassCatalogEntry[],
+  params: {
+    classIdParam?: string | null;
+    cropParam?: string | null;
+    conditionParam?: string | null;
+  }
+): DiagnosticClassCatalogEntry | null {
+  const { classIdParam, cropParam, conditionParam } = params;
+
+  if (classIdParam !== undefined && classIdParam !== null && classIdParam.trim() !== "") {
+    const parsedId = Number(classIdParam);
+    if (Number.isInteger(parsedId)) {
+      const byId = classes.find((c) => c.classId === parsedId);
+      if (byId) return byId;
+    }
+  }
+
+  if (conditionParam && conditionParam.trim() !== "") {
+    const targetCond = conditionParam.trim().toLowerCase();
+    const targetCrop = cropParam?.trim().toLowerCase() || "";
+
+    const pool = targetCrop && targetCrop !== "all"
+      ? classes.filter((c) => c.crop.toLowerCase() === targetCrop)
+      : classes;
+
+    const exact = pool.find(
+      (c) =>
+        c.condition.toLowerCase() === targetCond ||
+        c.condition_en.toLowerCase() === targetCond ||
+        c.slug.toLowerCase() === targetCond
+    );
+    if (exact) return exact;
+
+    const partial = pool.find(
+      (c) =>
+        c.condition.toLowerCase().includes(targetCond) ||
+        c.condition_en.toLowerCase().includes(targetCond)
+    );
+    if (partial) return partial;
+  }
+
+  return null;
+}
+
 export interface AdvisoryRecord {
   advisorySource?: AdvisorySource | string | null;
   advisory_source?: AdvisorySource | string | null;
@@ -125,7 +283,7 @@ export function splitRemediationDirectives(
       if (!hasGuidance) {
         const last = directives[directives.length - 1].replace(/[.\s]+$/, "");
         directives[directives.length - 1] =
-          `${last}. Sundin ang label ng produkto o kumonsulta sa inyong municipal agriculturist para sa tamang sukat.`;
+          `${last}. Sundin ang label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat.`;
       }
     } else {
       const hasGuidance = ["label", "agriculturist"].some((term) =>

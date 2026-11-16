@@ -1,8 +1,8 @@
 /**
- * CropLens V2 - RFC 4180 Telemetry CSV Export Engine
- * 
+ * CropLens V2 - RFC 4180 Telemetry & Ground-Truth CSV Export Engine
+ *
  * Generates structured, compliant RFC 4180 CSV exports for campus diagnostic
- * telemetry, epidemiological research, and administrative foliar pathology surveillance.
+ * telemetry, epidemiological research, and ADR-0027 field ground-truth curation.
  */
 
 export interface TelemetryExportRow {
@@ -13,6 +13,23 @@ export interface TelemetryExportRow {
   confidence: number | string;
   verifier_mode: string;
   is_ood: boolean | string;
+  latency_ms?: number | string | null;
+  review_verdict?: string | null;
+  corrected_crop?: string | null;
+  corrected_condition?: string | null;
+}
+
+export interface ReviewedManifestExportRow {
+  image_path: string;
+  crop: string;
+  class_name: string;
+  split: string;
+  scan_id: string;
+  review_verdict: string;
+  original_prediction: string;
+  original_confidence: number | string;
+  reviewer_notes: string;
+  reviewed_at: string;
 }
 
 /**
@@ -36,8 +53,17 @@ export function escapeRfc4180(field: unknown): string {
  * Formats diagnostic telemetry records into an RFC 4180 compliant CSV string.
  * Uses CRLF line endings (\r\n) as specified by Section 2.1 of RFC 4180.
  * Header columns: scan_id,timestamp,crop,condition,confidence,verifier_mode,is_ood
+ * (plus optional audit/latency columns when supplied on rows).
  */
 export function formatTelemetryCsv(rows: TelemetryExportRow[]): string {
+  const hasExtendedFields = rows.some(
+    (r) =>
+      r.latency_ms !== undefined ||
+      r.review_verdict !== undefined ||
+      r.corrected_crop !== undefined ||
+      r.corrected_condition !== undefined
+  );
+
   const headers = [
     "scan_id",
     "timestamp",
@@ -46,6 +72,9 @@ export function formatTelemetryCsv(rows: TelemetryExportRow[]): string {
     "confidence",
     "verifier_mode",
     "is_ood",
+    ...(hasExtendedFields
+      ? ["latency_ms", "review_verdict", "corrected_crop", "corrected_condition"]
+      : []),
   ];
 
   const lines = [headers.join(",")];
@@ -67,6 +96,59 @@ export function formatTelemetryCsv(rows: TelemetryExportRow[]): string {
       escapeRfc4180(row.verifier_mode),
       escapeRfc4180(formattedIsOod),
     ];
+
+    if (hasExtendedFields) {
+      values.push(
+        escapeRfc4180(row.latency_ms ?? ""),
+        escapeRfc4180(row.review_verdict ?? ""),
+        escapeRfc4180(row.corrected_crop ?? ""),
+        escapeRfc4180(row.corrected_condition ?? "")
+      );
+    }
+
+    lines.push(values.join(","));
+  }
+
+  return lines.join("\r\n");
+}
+
+/**
+ * Formats Admin-reviewed campus scans into canonical manifest-compatible CSV
+ * for ADR-0027 field evaluation and domain adaptation.
+ */
+export function formatReviewedManifestCsv(rows: ReviewedManifestExportRow[]): string {
+  const headers = [
+    "image_path",
+    "crop",
+    "class_name",
+    "split",
+    "scan_id",
+    "review_verdict",
+    "original_prediction",
+    "original_confidence",
+    "reviewer_notes",
+    "reviewed_at",
+  ];
+
+  const lines = [headers.join(",")];
+  for (const row of rows) {
+    const formattedConfidence =
+      typeof row.original_confidence === "number"
+        ? row.original_confidence.toFixed(4)
+        : String(row.original_confidence);
+
+    const values = [
+      escapeRfc4180(row.image_path),
+      escapeRfc4180(row.crop),
+      escapeRfc4180(row.class_name),
+      escapeRfc4180(row.split),
+      escapeRfc4180(row.scan_id),
+      escapeRfc4180(row.review_verdict),
+      escapeRfc4180(row.original_prediction),
+      escapeRfc4180(formattedConfidence),
+      escapeRfc4180(row.reviewer_notes),
+      escapeRfc4180(row.reviewed_at),
+    ];
     lines.push(values.join(","));
   }
 
@@ -82,6 +164,17 @@ export function getTelemetryFilename(date: Date = new Date()): string {
   const mm = String(date.getMonth() + 1).padStart(2, "0");
   const dd = String(date.getDate()).padStart(2, "0");
   return `croplens-telemetry-${yyyy}-${mm}-${dd}.csv`;
+}
+
+/**
+ * Formats a given Date into the canonical reviewed ground-truth filename:
+ * croplens-field-ground-truth-<date>.csv
+ */
+export function getReviewedManifestFilename(date: Date = new Date()): string {
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  return `croplens-field-ground-truth-${yyyy}-${mm}-${dd}.csv`;
 }
 
 /**

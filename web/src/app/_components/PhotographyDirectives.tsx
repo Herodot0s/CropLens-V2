@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useLanguage } from "@/components/language-provider";
 import {
   Focus,
@@ -11,9 +11,119 @@ import {
   XCircle,
 } from "lucide-react";
 
+interface ComparisonTileConfig {
+  kind: "good" | "avoid";
+  src: string;
+  ariaKey: string;
+  ariaFallback: string;
+  tagKey: string;
+  tagFallback: string;
+  captionKey: string;
+}
+
+interface DirectiveCardConfig {
+  id: string;
+  stepNumber: number;
+  icon: React.ComponentType<{ className?: string }>;
+  titleKey: string;
+  descKey: string;
+  good: ComparisonTileConfig;
+  avoid: ComparisonTileConfig;
+}
+
+const DIRECTIVE_CARDS: DirectiveCardConfig[] = [
+  {
+    id: "single-leaf",
+    stepNumber: 1,
+    icon: Leaf,
+    titleKey: "home.photography.leaf",
+    descKey: "home.photography.leafDesc",
+    good: {
+      kind: "good",
+      src: "/directives/directive-1-good-single-leaf.jpg",
+      ariaKey: "home.photography.ariaSingleLeafGood",
+      ariaFallback: "Good: Isolated single leaf blade on neutral ground",
+      tagKey: "home.photography.tag1Leaf",
+      tagFallback: "1 Leaf",
+      captionKey: "home.photography.leafDo",
+    },
+    avoid: {
+      kind: "avoid",
+      src: "/directives/directive-1-avoid-cluttered.jpg",
+      ariaKey: "home.photography.ariaSingleLeafAvoid",
+      ariaFallback: "Avoid: Cluttered canopy with overlapping foliage",
+      tagKey: "home.photography.tagMultiLeaf",
+      tagFallback: "Multi-Leaf",
+      captionKey: "home.photography.leafDont",
+    },
+  },
+  {
+    id: "daylight",
+    stepNumber: 2,
+    icon: Sun,
+    titleKey: "home.photography.daylight",
+    descKey: "home.photography.daylightDesc",
+    good: {
+      kind: "good",
+      src: "/directives/directive-2-good-daylight.jpg",
+      ariaKey: "home.photography.ariaDaylightGood",
+      ariaFallback: "Good: Natural daylight with even illumination",
+      tagKey: "home.photography.tagDaylight",
+      tagFallback: "Daylight",
+      captionKey: "home.photography.daylightDo",
+    },
+    avoid: {
+      kind: "avoid",
+      src: "/directives/directive-2-avoid-flash-glare.jpg",
+      ariaKey: "home.photography.ariaDaylightAvoid",
+      ariaFallback: "Avoid: Harsh glare or deep flash shadow",
+      tagKey: "home.photography.tagFlashGlare",
+      tagFallback: "Flash Glare",
+      captionKey: "home.photography.daylightDont",
+    },
+  },
+  {
+    id: "frame",
+    stepNumber: 3,
+    icon: Maximize2,
+    titleKey: "home.photography.frame",
+    descKey: "home.photography.frameDesc",
+    good: {
+      kind: "good",
+      src: "/directives/directive-3-good-closeup.jpg",
+      ariaKey: "home.photography.ariaFrameGood",
+      ariaFallback: "Good: Leaf blade fills 70–80% of frame with sharp focus",
+      tagKey: "home.photography.tag7080",
+      tagFallback: "70–80%",
+      captionKey: "home.photography.frameDo",
+    },
+    avoid: {
+      kind: "avoid",
+      src: "/directives/directive-3-avoid-blurry-distant.jpg",
+      ariaKey: "home.photography.ariaFrameAvoid",
+      ariaFallback: "Avoid: Blurry or distant whole plant",
+      tagKey: "home.photography.tagBlurry",
+      tagFallback: "Blurry",
+      captionKey: "home.photography.frameDont",
+    },
+  },
+];
+
 export function PhotographyDirectives() {
   const { tDiagnostic } = useLanguage();
   const t = tDiagnostic;
+  const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    const mediaQuery = window.matchMedia("(max-width: 767px)");
+    const updateMatch = () => setIsMobile(mediaQuery.matches);
+    updateMatch();
+    mediaQuery.addEventListener?.("change", updateMatch);
+    return () => mediaQuery.removeEventListener?.("change", updateMatch);
+  }, []);
 
   return (
     /* =========================================================================
@@ -23,7 +133,7 @@ export function PhotographyDirectives() {
     <section
       id="photography-directives"
       aria-label={t("home.photography.title")}
-      className="w-full bg-canvas-soft py-10 sm:py-12 border-b border-hairline scroll-mt-24"
+      className="w-full bg-canvas-soft py-12 border-b border-hairline scroll-mt-24"
     >
       <span id="guidelines" className="sr-only" />
       <div className="container max-w-[1140px] mx-auto px-6 sm:px-8">
@@ -39,7 +149,7 @@ export function PhotographyDirectives() {
               {t("home.photography.summary")}
             </p>
           </div>
-          <span className="text-[11px] font-mono uppercase tracking-widest text-ink/60 font-semibold self-start sm:self-auto select-none">
+          <span className="text-xs font-sans text-ink/70 font-medium self-start sm:self-auto select-none">
             {t("home.photography.badge")}
           </span>
         </div>
@@ -47,7 +157,7 @@ export function PhotographyDirectives() {
         {/* Mobile Horizontal Swipe Rail / Desktop 3-Column Grid */}
         <div
           role="region"
-          aria-roledescription="carousel"
+          aria-roledescription={isMobile ? "carousel" : undefined}
           aria-label={t("home.photography.title")}
           tabIndex={0}
           onKeyDown={(e) => {
@@ -59,287 +169,103 @@ export function PhotographyDirectives() {
           }}
           className="flex md:grid md:grid-cols-3 gap-4 overflow-x-auto md:overflow-x-visible snap-x snap-mandatory scrollbar-none pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
         >
-          {/* Directive 1: Capture a Single Leaf */}
-          <div
-            role="group"
-            aria-roledescription="slide"
-            aria-label={`1 of 3: ${t("home.photography.leaf")}`}
-            className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas p-5 space-y-4 shadow-none flex flex-col justify-between"
-          >
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm font-bold text-ink">
-                  <Leaf className="h-4 w-4 text-ink shrink-0" />
-                  <span>{t("home.photography.leaf")}</span>
+          {DIRECTIVE_CARDS.map(({ id, stepNumber, icon: Icon, titleKey, descKey, good, avoid }) => (
+            <div
+              key={id}
+              role="group"
+              aria-roledescription={isMobile ? "slide" : undefined}
+              aria-label={`${stepNumber} of 3: ${t(titleKey)}`}
+              className="w-[85vw] sm:w-[420px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas p-4 sm:p-5 space-y-4 flex flex-col justify-between"
+            >
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-base font-bold text-ink">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-xs bg-canvas-soft border border-hairline text-ink shrink-0">
+                      <Icon className="h-3.5 w-3.5 text-ink" />
+                    </span>
+                    <span>{t(titleKey)}</span>
+                  </div>
+                  <span className="text-xs font-mono tabular-nums text-ink/60 shrink-0 select-none">
+                    0{stepNumber}
+                  </span>
                 </div>
-                <span className="text-[10px] font-mono font-semibold text-ink/60 bg-canvas-soft px-2 py-0.5 rounded-xs border border-hairline">
-                  01 / 03
-                </span>
+                <p className="text-xs sm:text-sm text-ink/85 leading-relaxed">
+                  {t(descKey)}
+                </p>
               </div>
-              <p className="text-xs sm:text-sm text-ink/80 leading-relaxed">
-                {t("home.photography.leafDesc")}
-              </p>
-            </div>
 
-            {/* Side-by-Side Visual Comparison Pair */}
-            <div className="pt-3 border-t border-hairline space-y-2.5">
-              <div className="grid grid-cols-2 gap-2.5">
-                {/* Good: Isolated Single Leaf */}
-                <div
-                  role="img"
-                  aria-label={t("home.photography.ariaSingleLeafGood", "Good: Isolated single leaf blade on neutral ground")}
-                  className="relative aspect-[4/3] rounded-xs border border-emerald-300/80 bg-emerald-50/20 overflow-hidden flex flex-col justify-between p-2 select-none group shadow-none"
-                >
-                  <img
-                    src="/directives/directive-1-good-single-leaf.jpg"
-                    alt={t("home.photography.ariaSingleLeafGood", "Good: Isolated single leaf blade on neutral ground")}
-                    className="object-cover absolute inset-0 w-full h-full"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/30 pointer-events-none" />
+              {/* Side-by-Side Visual Comparison Pair with Unobstructed Leaf Photos & Full Captions */}
+              <div className="pt-1">
+                <div className="grid grid-cols-2 gap-3">
+                  {[good, avoid].map((tile) => {
+                    const isGood = tile.kind === "good";
+                    const ariaText = t(tile.ariaKey, tile.ariaFallback);
+                    // Retain base canvas contrast pairing while applying semantic etiology header accents
+                    const tileBaseTone = isGood ? "bg-canvas text-ink" : "bg-canvas-warm text-ink";
+                    const verdictLabel = isGood
+                      ? t("home.photography.goodLabel", "Good")
+                      : t("home.photography.avoidLabel", "Avoid");
+                    const verdictSymbol = isGood ? "✓" : "✕";
+                    const verdictGuidance = t(isGood ? "home.photography.do" : "home.photography.dont");
+                    return (
+                      <div
+                        key={tile.src}
+                        role="img"
+                        aria-label={ariaText}
+                        data-tone={tileBaseTone}
+                        className={`rounded-xs border overflow-hidden flex flex-col select-none bg-canvas ${
+                          isGood ? "border-etiology-healthy-border" : "border-etiology-bacterial-border"
+                        }`}
+                      >
+                        <div
+                          className={`flex items-center gap-1.5 px-2.5 py-1.5 border-b border-t-2 text-xs font-sans font-semibold ${
+                            isGood
+                              ? "bg-etiology-healthy-bg text-etiology-healthy-ink border-b-etiology-healthy-border border-t-etiology-healthy-accent"
+                              : "bg-etiology-bacterial-bg text-etiology-bacterial-ink border-b-etiology-bacterial-border border-t-etiology-bacterial-accent"
+                          }`}
+                        >
+                          {isGood ? (
+                            <CheckCircle2 className="h-3.5 w-3.5 text-etiology-healthy-accent shrink-0" />
+                          ) : (
+                            <XCircle className="h-3.5 w-3.5 text-etiology-bacterial-accent shrink-0" />
+                          )}
+                          <span aria-hidden="true" className="whitespace-nowrap">
+                            {verdictLabel}
+                          </span>
+                          <span className="sr-only">
+                            {`${verdictSymbol} ${verdictLabel} (${verdictGuidance})`}
+                          </span>
+                        </div>
 
-                  <div className="flex items-center justify-between z-10">
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-none backdrop-blur-xs">
-                      <CheckCircle2 className="h-2.5 w-2.5 text-emerald-700 shrink-0" />
-                      <span>{`✓ ${t("home.photography.goodLabel", "Good")}`}</span>
-                      <span className="sr-only"> ({t("home.photography.do")})</span>
-                    </span>
-                    <span className="text-[9px] font-mono text-emerald-900 font-semibold bg-emerald-100/90 px-1 py-0.2 rounded-xs border border-emerald-300/60 backdrop-blur-xs">
-                      {t("home.photography.tag1Leaf", "1 Leaf")}
-                    </span>
-                  </div>
+                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-canvas-soft">
+                          <img
+                            src={tile.src}
+                            alt={ariaText}
+                            className="object-cover w-full h-full"
+                            loading="lazy"
+                            decoding="async"
+                          />
+                        </div>
 
-                  <div className="z-10 mt-auto bg-canvas/95 backdrop-blur-xs px-1.5 py-1 rounded-xs border border-emerald-200/80 shadow-none">
-                    <p className="text-[10px] sm:text-[11px] text-emerald-950 font-medium leading-tight line-clamp-2">
-                      {t("home.photography.leafDo")}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Avoid: Cluttered Canopy */}
-                <div
-                  role="img"
-                  aria-label={t("home.photography.ariaSingleLeafAvoid", "Avoid: Cluttered canopy with overlapping foliage")}
-                  className="relative aspect-[4/3] rounded-xs border border-rose-300/80 bg-rose-50/20 overflow-hidden flex flex-col justify-between p-2 select-none group shadow-none"
-                >
-                  <img
-                    src="/directives/directive-1-avoid-cluttered.jpg"
-                    alt={t("home.photography.ariaSingleLeafAvoid", "Avoid: Cluttered canopy with overlapping foliage")}
-                    className="object-cover absolute inset-0 w-full h-full"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/30 pointer-events-none" />
-
-                  <div className="flex items-center justify-between z-10">
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-rose-50 text-rose-800 border border-rose-300 shadow-none backdrop-blur-xs">
-                      <XCircle className="h-2.5 w-2.5 text-rose-700 shrink-0" />
-                      <span>{`✕ ${t("home.photography.avoidLabel", "Avoid")}`}</span>
-                      <span className="sr-only"> ({t("home.photography.dont")})</span>
-                    </span>
-                    <span className="text-[9px] font-mono text-rose-900 font-semibold bg-rose-100/90 px-1 py-0.2 rounded-xs border border-rose-300/60 backdrop-blur-xs">
-                      {t("home.photography.tagMultiLeaf", "Multi-Leaf")}
-                    </span>
-                  </div>
-
-                  <div className="z-10 mt-auto bg-canvas/95 backdrop-blur-xs px-1.5 py-1 rounded-xs border border-rose-200/80 shadow-none">
-                    <p className="text-[10px] sm:text-[11px] text-rose-950 font-medium leading-tight line-clamp-2">
-                      {t("home.photography.leafDont")}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Directive 2: Use Good Natural Light */}
-          <div
-            role="group"
-            aria-roledescription="slide"
-            aria-label={`2 of 3: ${t("home.photography.daylight")}`}
-            className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas p-5 space-y-4 shadow-none flex flex-col justify-between"
-          >
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm font-bold text-ink">
-                  <Sun className="h-4 w-4 text-ink shrink-0" />
-                  <span>{t("home.photography.daylight")}</span>
-                </div>
-                <span className="text-[10px] font-mono font-semibold text-ink/60 bg-canvas-soft px-2 py-0.5 rounded-xs border border-hairline">
-                  02 / 03
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-ink/80 leading-relaxed">
-                {t("home.photography.daylightDesc")}
-              </p>
-            </div>
-
-            {/* Side-by-Side Visual Comparison Pair */}
-            <div className="pt-3 border-t border-hairline space-y-2.5">
-              <div className="grid grid-cols-2 gap-2.5">
-                {/* Good: Diffused Daylight */}
-                <div
-                  role="img"
-                  aria-label={t("home.photography.ariaDaylightGood", "Good: Natural daylight with even illumination")}
-                  className="relative aspect-[4/3] rounded-xs border border-emerald-300/80 bg-emerald-50/20 overflow-hidden flex flex-col justify-between p-2 select-none group shadow-none"
-                >
-                  <img
-                    src="/directives/directive-2-good-daylight.jpg"
-                    alt={t("home.photography.ariaDaylightGood", "Good: Natural daylight with even illumination")}
-                    className="object-cover absolute inset-0 w-full h-full"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/30 pointer-events-none" />
-
-                  <div className="flex items-center justify-between z-10">
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-none backdrop-blur-xs">
-                      <CheckCircle2 className="h-2.5 w-2.5 text-emerald-700 shrink-0" />
-                      <span>{`✓ ${t("home.photography.goodLabel", "Good")}`}</span>
-                      <span className="sr-only"> ({t("home.photography.do")})</span>
-                    </span>
-                    <span className="text-[9px] font-mono text-emerald-900 font-semibold bg-emerald-100/90 px-1 py-0.2 rounded-xs border border-emerald-300/60 backdrop-blur-xs">
-                      {t("home.photography.tagDaylight", "Daylight")}
-                    </span>
-                  </div>
-
-                  <div className="z-10 mt-auto bg-canvas/95 backdrop-blur-xs px-1.5 py-1 rounded-xs border border-emerald-200/80 shadow-none">
-                    <p className="text-[10px] sm:text-[11px] text-emerald-950 font-medium leading-tight line-clamp-2">
-                      {t("home.photography.daylightDo")}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Avoid: Harsh Glare / Flash Shadow */}
-                <div
-                  role="img"
-                  aria-label={t("home.photography.ariaDaylightAvoid", "Avoid: Harsh glare or deep flash shadow")}
-                  className="relative aspect-[4/3] rounded-xs border border-rose-300/80 bg-rose-50/20 overflow-hidden flex flex-col justify-between p-2 select-none group shadow-none"
-                >
-                  <img
-                    src="/directives/directive-2-avoid-flash-glare.jpg"
-                    alt={t("home.photography.ariaDaylightAvoid", "Avoid: Harsh glare or deep flash shadow")}
-                    className="object-cover absolute inset-0 w-full h-full"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/30 pointer-events-none" />
-
-                  <div className="flex items-center justify-between z-10">
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-rose-50 text-rose-800 border border-rose-300 shadow-none backdrop-blur-xs">
-                      <XCircle className="h-2.5 w-2.5 text-rose-700 shrink-0" />
-                      <span>{`✕ ${t("home.photography.avoidLabel", "Avoid")}`}</span>
-                      <span className="sr-only"> ({t("home.photography.dont")})</span>
-                    </span>
-                    <span className="text-[9px] font-mono text-rose-900 font-semibold bg-rose-100/90 px-1 py-0.2 rounded-xs border border-rose-300/60 backdrop-blur-xs">
-                      {t("home.photography.tagFlashGlare", "Flash Glare")}
-                    </span>
-                  </div>
-
-                  <div className="z-10 mt-auto bg-canvas/95 backdrop-blur-xs px-1.5 py-1 rounded-xs border border-rose-200/80 shadow-none">
-                    <p className="text-[10px] sm:text-[11px] text-rose-950 font-medium leading-tight line-clamp-2">
-                      {t("home.photography.daylightDont")}
-                    </p>
-                  </div>
+                        <div className="bg-canvas border-t border-hairline px-2.5 py-2 mt-auto flex-1">
+                          <p
+                            className={`text-xs font-mono font-semibold uppercase tracking-wide mb-0.5 ${
+                              isGood ? "text-etiology-healthy-ink" : "text-etiology-bacterial-ink"
+                            }`}
+                          >
+                            {t(tile.tagKey, tile.tagFallback)}
+                          </p>
+                          <p className="text-xs text-ink font-medium leading-relaxed">
+                            {t(tile.captionKey)}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
             </div>
-          </div>
-
-          {/* Directive 3: Fill the Frame */}
-          <div
-            role="group"
-            aria-roledescription="slide"
-            aria-label={`3 of 3: ${t("home.photography.frame")}`}
-            className="w-[85vw] sm:w-[320px] md:w-auto shrink-0 md:shrink snap-start rounded-md border border-hairline bg-canvas p-5 space-y-4 shadow-none flex flex-col justify-between"
-          >
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm font-bold text-ink">
-                  <Maximize2 className="h-4 w-4 text-ink shrink-0" />
-                  <span>{t("home.photography.frame")}</span>
-                </div>
-                <span className="text-[10px] font-mono font-semibold text-ink/60 bg-canvas-soft px-2 py-0.5 rounded-xs border border-hairline">
-                  03 / 03
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-ink/80 leading-relaxed">
-                {t("home.photography.frameDesc")}
-              </p>
-            </div>
-
-            {/* Side-by-Side Visual Comparison Pair */}
-            <div className="pt-3 border-t border-hairline space-y-2.5">
-              <div className="grid grid-cols-2 gap-2.5">
-                {/* Good: 70–80% Leaf Frame */}
-                <div
-                  role="img"
-                  aria-label={t("home.photography.ariaFrameGood", "Good: Leaf blade fills 70–80% of frame with sharp focus")}
-                  className="relative aspect-[4/3] rounded-xs border border-emerald-300/80 bg-emerald-50/20 overflow-hidden flex flex-col justify-between p-2 select-none group shadow-none"
-                >
-                  <img
-                    src="/directives/directive-3-good-closeup.jpg"
-                    alt={t("home.photography.ariaFrameGood", "Good: Leaf blade fills 70–80% of frame with sharp focus")}
-                    className="object-cover absolute inset-0 w-full h-full"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/30 pointer-events-none" />
-
-                  <div className="flex items-center justify-between z-10">
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-none backdrop-blur-xs">
-                      <CheckCircle2 className="h-2.5 w-2.5 text-emerald-700 shrink-0" />
-                      <span>{`✓ ${t("home.photography.goodLabel", "Good")}`}</span>
-                      <span className="sr-only"> ({t("home.photography.do")})</span>
-                    </span>
-                    <span className="text-[9px] font-mono text-emerald-900 font-semibold bg-emerald-100/90 px-1 py-0.2 rounded-xs border border-emerald-300/60 backdrop-blur-xs">
-                      {t("home.photography.tag7080", "70–80%")}
-                    </span>
-                  </div>
-
-                  <div className="z-10 mt-auto bg-canvas/95 backdrop-blur-xs px-1.5 py-1 rounded-xs border border-emerald-200/80 shadow-none">
-                    <p className="text-[10px] sm:text-[11px] text-emerald-950 font-medium leading-tight line-clamp-2">
-                      {t("home.photography.frameDo")}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Avoid: Blurry / Distant */}
-                <div
-                  role="img"
-                  aria-label={t("home.photography.ariaFrameAvoid", "Avoid: Blurry or distant whole plant")}
-                  className="relative aspect-[4/3] rounded-xs border border-rose-300/80 bg-rose-50/20 overflow-hidden flex flex-col justify-between p-2 select-none group shadow-none"
-                >
-                  <img
-                    src="/directives/directive-3-avoid-blurry-distant.jpg"
-                    alt={t("home.photography.ariaFrameAvoid", "Avoid: Blurry or distant whole plant")}
-                    className="object-cover absolute inset-0 w-full h-full"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-black/30 pointer-events-none" />
-
-                  <div className="flex items-center justify-between z-10">
-                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-xs text-[10px] font-mono font-bold uppercase tracking-wider bg-rose-50 text-rose-800 border border-rose-300 shadow-none backdrop-blur-xs">
-                      <XCircle className="h-2.5 w-2.5 text-rose-700 shrink-0" />
-                      <span>{`✕ ${t("home.photography.avoidLabel", "Avoid")}`}</span>
-                      <span className="sr-only"> ({t("home.photography.dont")})</span>
-                    </span>
-                    <span className="text-[9px] font-mono text-rose-900 font-semibold bg-rose-100/90 px-1 py-0.2 rounded-xs border border-rose-300/60 backdrop-blur-xs">
-                      {t("home.photography.tagBlurry", "Blurry")}
-                    </span>
-                  </div>
-
-                  <div className="z-10 mt-auto bg-canvas/95 backdrop-blur-xs px-1.5 py-1 rounded-xs border border-rose-200/80 shadow-none">
-                    <p className="text-[10px] sm:text-[11px] text-rose-950 font-medium leading-tight line-clamp-2">
-                      {t("home.photography.frameDont")}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          ))}
         </div>
       </div>
     </section>

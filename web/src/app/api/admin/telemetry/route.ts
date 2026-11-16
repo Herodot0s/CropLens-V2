@@ -1,103 +1,208 @@
 import { NextResponse } from "next/server";
-import { getAuthenticatedUser } from "@/lib/supabase";
+import { requireAdminUser } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
+import {
+  computeLatencyPercentiles,
+  computeOutbreakSignals,
+} from "@/lib/admin-domain";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
-    const user = await getAuthenticatedUser(request);
-    if (!user) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireAdminUser(request);
+    if (!auth.ok) {
+      return auth.response;
     }
 
-    const profile = await prisma.profile.findUnique({
-      where: { id: user.id },
-    });
+    const { searchParams } = new URL(request.url);
+    const rawWindowDays = Number(searchParams.get("windowDays") || "7");
+    const rawMinCount = Number(searchParams.get("minCount") || "3");
+    const windowDays =
+      Number.isFinite(rawWindowDays) && rawWindowDays >= 1 && rawWindowDays <= 90
+        ? Math.round(rawWindowDays)
+        : 7;
+    const minCount =
+      Number.isFinite(rawMinCount) && rawMinCount >= 1 && rawMinCount <= 50
+        ? Math.round(rawMinCount)
+        : 3;
 
-    if (profile?.role !== "admin") {
-      return NextResponse.json(
-        { error: "Forbidden: Admin privileges required" },
-        { status: 403 }
-      );
-    }
+    const windowCutoff = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
 
-    // 1. Total counts
-    const totalScans = await prisma.diagnosticScan.count();
-    const totalUsers = await prisma.profile.count();
-    const totalFarmers = await prisma.profile.count({
-      where: { role: "urban_farmer" },
-    });
-
-    // 2. Verifier escalation metrics
-    const verifierEscalations = await prisma.diagnosticScan.count({
-      where: { verifierUsed: true },
-    });
-    const verifierEscalationRate = totalScans > 0 ? verifierEscalations / totalScans : 0;
-
-    // 3. Outbreak alert count (symptomatic/disease scans with high confidence)
-    const outbreakAlerts = await prisma.diagnosticScan.count({
-      where: {
-        predictedCondition: {
-          notIn: [
-            "Healthy",
-            "Fresh Eggplant Leaf",
-            "Fresh Healthy Leaf",
-            "Fresh Tomato Leaf",
-          ],
+    const [
+      totalScans,
+      totalUsers,
+      totalFarmers,
+      totalAdmins,
+      suspendedUsers,
+      verifierEscalations,
+      cropMismatchCount,
+      oodRejectedCount,
+      cloudOverriddenCount,
+      cropGroups,
+      conditionGroups,
+      windowScans,
+      recentScans,
+      reviewGroups,
+    ] = await Promise.all([
+      prisma.diagnosticScan.count(),
+      prisma.profile.count(),
+      prisma.profile.count({ where: { role: "urban_farmer" } }),
+      prisma.profile.count({ where: { role: "admin" } }),
+      prisma.profile.count({ where: { status: "suspended" } }),
+      prisma.diagnosticScan.count({ where: { verifierUsed: true } }),
+      prisma.diagnosticScan.count({
+        where: {
+          OR: [{ cropMismatch: true }, { verificationStatus: "crop_mismatch" }],
         },
-        confidence: { gte: 0.7 },
-      },
-    });
-
-    // 4. Edge SqueezeNet latency benchmark baseline (~18.4 ms)
-    const avgLatencyMs = 18.4;
-
-    // 5. Crop breakdown
-    const cropGroups = await prisma.diagnosticScan.groupBy({
-      by: ["predictedCrop"],
-      _count: {
-        id: true,
-      },
-    });
-
-    // 6. Top conditions
-    const conditionGroups = await prisma.diagnosticScan.groupBy({
-      by: ["predictedCondition", "predictedCrop"],
-      _count: {
-        id: true,
-      },
-      orderBy: {
-        _count: {
-          id: "desc",
+      }),
+      prisma.diagnosticScan.count({
+        where: {
+          isOod: true,
+          cropMismatch: false,
+          NOT: { verificationStatus: "crop_mismatch" },
         },
-      },
-      take: 12,
-    });
-
-    // 7. Campus scans audit log (up to 100 for table inspection & CSV export)
-    const recentScans = await prisma.diagnosticScan.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 100,
-      include: {
-        user: {
-          select: {
-            fullName: true,
-            email: true,
+      }),
+      prisma.diagnosticScan.count({
+        where: { verificationStatus: "cloud_overridden" },
+      }),
+      prisma.diagnosticScan.groupBy({
+        by: ["predictedCrop"],
+        _count: { id: true },
+      }),
+      prisma.diagnosticScan.groupBy({
+        by: ["predictedCondition", "predictedCrop"],
+        _count: { id: true },
+        orderBy: { _count: { id: "desc" } },
+        take: 16,
+      }),
+      prisma.diagnosticScan.findMany({
+        where: { createdAt: { gte: windowCutoff } },
+        select: {
+          id: true,
+          userId: true,
+          predictedCrop: true,
+          predictedCondition: true,
+          confidence: true,
+          isOod: true,
+          cropMismatch: true,
+          createdAt: true,
+          inferenceLatencyMs: true,
+          verifierDissent: true,
+          review: {
+            select: {
+              verdict: true,
+              correctedCrop: true,
+              correctedCondition: true,
+            },
           },
         },
-      },
+      }),
+      prisma.diagnosticScan.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 100,
+        include: {
+          user: {
+            select: {
+              fullName: true,
+              email: true,
+            },
+          },
+          review: true,
+        },
+      }),
+      prisma.adminScanReview?.groupBy
+        ? prisma.adminScanReview.groupBy({
+            by: ["verdict"],
+            _count: { id: true },
+          })
+        : Promise.resolve([]),
+    ]);
+
+    const verifierEscalationRate =
+      totalScans > 0 ? verifierEscalations / totalScans : 0;
+
+    const signalSourceScans =
+      windowScans.length > 0 ? windowScans : recentScans;
+    const outbreakSignals = computeOutbreakSignals(signalSourceScans, {
+      windowDays,
+      minCount,
+      minConfidence: 0.7,
     });
+    const outbreakAlerts = outbreakSignals.length;
+
+    const latencyByScanId = new Map<string, number | null | undefined>();
+    const unkeyedLatencies: Array<number | null | undefined> = [];
+    for (const scan of [...windowScans, ...recentScans] as Array<{
+      id?: string;
+      inferenceLatencyMs?: number | null;
+    }>) {
+      if (scan.id) {
+        if (!latencyByScanId.has(scan.id)) {
+          latencyByScanId.set(scan.id, scan.inferenceLatencyMs);
+        }
+      } else {
+        unkeyedLatencies.push(scan.inferenceLatencyMs);
+      }
+    }
+    const latency = computeLatencyPercentiles([
+      ...Array.from(latencyByScanId.values()),
+      ...unkeyedLatencies,
+    ]);
+    const avgLatencyMs = latency.p50Ms;
+
+    const cloudVerifiedCount = Math.max(0, verifierEscalations - cloudOverriddenCount - cropMismatchCount);
+    const localResolvedCount = Math.max(
+      0,
+      totalScans - cloudVerifiedCount - cloudOverriddenCount - oodRejectedCount - cropMismatchCount
+    );
+    const verifierDissentCount = recentScans.filter(
+      (s) => s.verifierDissent !== null && s.verifierDissent !== undefined
+    ).length;
+
+    const cascadeBreakdown = {
+      localResolved: localResolvedCount,
+      cloudVerified: cloudVerifiedCount,
+      cloudOverridden: cloudOverriddenCount,
+      verifierDissent: verifierDissentCount,
+      cropMismatch: cropMismatchCount,
+      oodRejected: oodRejectedCount,
+    };
+
+    const reviewCountsByVerdict: Record<string, number> = {};
+    for (const grp of reviewGroups as Array<{ verdict: string; _count: { id: number } }>) {
+      reviewCountsByVerdict[grp.verdict] = grp._count.id;
+    }
+    const confirmedCount = reviewCountsByVerdict["confirmed"] || 0;
+    const disputedCount = reviewCountsByVerdict["disputed"] || 0;
+    const unusableCount = reviewCountsByVerdict["unusable_specimen"] || 0;
+    const totalReviewed = confirmedCount + disputedCount + unusableCount;
+
+    const reviewSummary = {
+      totalReviewed,
+      confirmed: confirmedCount,
+      disputed: disputedCount,
+      unusable: unusableCount,
+      pendingReview: Math.max(0, totalScans - totalReviewed),
+    };
 
     return NextResponse.json({
       telemetry: {
         totalScans,
         totalUsers,
         totalFarmers,
+        totalAdmins,
+        suspendedUsers,
         verifierEscalations,
         verifierEscalationRate,
         outbreakAlerts,
+        outbreakSignals,
+        windowDays,
+        minCount,
         avgLatencyMs,
+        latency,
+        cascadeBreakdown,
+        reviewSummary,
         cropDistribution: cropGroups.map((g) => ({
           crop: g.predictedCrop,
           count: g._count.id,

@@ -316,6 +316,7 @@ def get_data_loaders(
     max_train_samples: Optional[int] = 1500,
     max_val_samples: Optional[int] = None,
     max_test_samples: Optional[int] = None,
+    pin_memory: bool = False,
 ) -> Tuple[DataLoader, DataLoader, DataLoader, List[int]]:
     train_dataset = FoliarLeafDataset(manifest_path, split="train", max_samples_per_class=max_train_samples)
     val_dataset = FoliarLeafDataset(manifest_path, split="val", max_samples_per_class=max_val_samples)
@@ -328,21 +329,21 @@ def get_data_loaders(
         batch_size=batch_size,
         sampler=train_sampler,
         num_workers=num_workers,
-        pin_memory=False,
+        pin_memory=pin_memory,
     )
     val_loader = DataLoader(
         val_dataset,
         batch_size=batch_size,
         shuffle=False,
         num_workers=num_workers,
-        pin_memory=False,
+        pin_memory=pin_memory,
     )
     test_loader = DataLoader(
         test_dataset,
         batch_size=batch_size,
         shuffle=False,
         num_workers=num_workers,
-        pin_memory=False,
+        pin_memory=pin_memory,
     )
 
     class_counts = train_dataset.get_class_counts()

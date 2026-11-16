@@ -9,43 +9,88 @@ generator client {
 }
 
 model Profile {
-  id        String   @id // Corresponds to Supabase auth.users.id (UUID)
-  email     String   @unique
-  fullName  String?  @map("full_name")
-  role      String   @default("urban_farmer") // "urban_farmer" | "admin"
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id              String            @id @db.Uuid // Corresponds to Supabase auth.users.id (UUID)
+  email           String            @unique
+  fullName        String?           @map("full_name")
+  role            String            @default("urban_farmer") // "urban_farmer" | "admin"
+  status          String            @default("active") // "active" | "suspended"
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
 
-  scans     DiagnosticScan[]
+  scans           DiagnosticScan[]
+  reviewsAuthored AdminScanReview[]
+  auditActions    AdminAuditLog[]
 
   @@map("profiles")
 }
 
 model DiagnosticScan {
-  id                  String   @id @default(uuid())
-  userId              String   @map("user_id")
-  user                Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  imageUrl            String   @map("image_url")
-  storagePath         String?  @map("storage_path")
-  cropContext         String   @default("auto") @map("crop_context")
-  predictedCrop       String   @map("predicted_crop")
-  predictedCondition  String   @map("predicted_condition")
-  vernacularName      String?  @map("vernacular_name")
+  id                  String           @id @default(uuid()) @db.Uuid
+  userId              String           @map("user_id") @db.Uuid
+  user                Profile          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  imageUrl            String           @map("image_url")
+  storagePath         String?          @map("storage_path")
+  cropContext         String           @default("auto") @map("crop_context")
+  predictedCrop       String           @map("predicted_crop")
+  predictedCondition  String           @map("predicted_condition")
+  vernacularName      String?          @map("vernacular_name")
   confidence          Float
-  isOod               Boolean  @default(false) @map("is_ood")
-  topDiagnoses        Json     @map("top_diagnoses") // Top-3 candidates with confidences and remediation tiers
-  remediation         Json     // Cultural, Organic, Chemical remediation protocol
-  verifierUsed        Boolean  @default(false) @map("verifier_used")
-  verificationStatus  String   @default("local_resolved") @map("verification_status")
-  diagnosticRationale String?  @map("diagnostic_rationale")
-  specimenAdvisory    Json?    @map("specimen_advisory")
-  advisorySource      String?  @map("advisory_source")
-  verifierDissent     Json?    @map("verifier_dissent")
-  createdAt           DateTime @default(now()) @map("created_at")
+  isOod               Boolean          @default(false) @map("is_ood")
+  cropMismatch        Boolean          @default(false) @map("crop_mismatch")
+  detectedCrop        String?          @map("detected_crop")
+  topDiagnoses        Json             @map("top_diagnoses") // Top-3 candidates with confidences and remediation tiers
+  remediation         Json             // Cultural, Organic, Chemical remediation protocol
+  verifierUsed        Boolean          @default(false) @map("verifier_used")
+  verificationStatus  String           @default("local_resolved") @map("verification_status")
+  diagnosticRationale String?          @map("diagnostic_rationale")
+  specimenAdvisory    Json?            @map("specimen_advisory")
+  advisorySource      String?          @map("advisory_source")
+  verifierDissent     Json?            @map("verifier_dissent")
+  inferenceLatencyMs  Int?             @map("inference_latency_ms")
+  archivedByUser      Boolean          @default(false) @map("archived_by_user")
+  createdAt           DateTime         @default(now()) @map("created_at")
+
+  review              AdminScanReview?
 
   @@index([userId])
   @@index([predictedCrop])
   @@index([createdAt])
   @@index([userId, createdAt(sort: Desc)])
+  @@index([archivedByUser])
   @@map("diagnostic_scans")
+}
+
+model AdminScanReview {
+  id                 String         @id @default(uuid()) @db.Uuid
+  scanId             String         @unique @map("scan_id") @db.Uuid
+  scan               DiagnosticScan @relation(fields: [scanId], references: [id], onDelete: Cascade)
+  reviewerId         String         @map("reviewer_id") @db.Uuid
+  reviewer           Profile        @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+  verdict            String         // "confirmed" | "disputed" | "unusable_specimen"
+  correctedCrop      String?        @map("corrected_crop")
+  correctedCondition String?        @map("corrected_condition")
+  notes              String?
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
+
+  @@index([verdict])
+  @@index([reviewerId])
+  @@map("admin_scan_reviews")
+}
+
+model AdminAuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String   @map("actor_id") @db.Uuid
+  actor      Profile  @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  action     String   // "scan.reviewed" | "user.role_changed" | "user.suspended" | "user.reactivated"
+  targetType String   @map("target_type") // "scan" | "user"
+  targetId   String   @map("target_id")
+  summary    String
+  metadata   Json     @default("{}")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt(sort: Desc)])
+  @@index([actorId])
+  @@index([targetType, targetId])
+  @@map("admin_audit_logs")
 }

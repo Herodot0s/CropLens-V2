@@ -17,6 +17,21 @@ import torchvision.transforms.functional as TF
 from verifier import CloudVisionVerifier
 from corpus import AdvisoryCorpus
 from advisory_validator import validate_specimen_advisory
+from export import load_inference_artifact
+
+
+def resolve_inference_device(device: Optional[str] = None) -> str:
+    """
+    Resolves the inference execution device.
+    Defaults to CUDA GPU when available (with CROPLENS_DEVICE env override),
+    falling back cleanly to CPU when no CUDA device is present.
+    """
+    if device is None or str(device).strip().lower() in ("", "auto"):
+        env_device = os.environ.get("CROPLENS_DEVICE", "").strip()
+        if env_device:
+            return env_device
+        return "cuda" if torch.cuda.is_available() else "cpu"
+    return str(device)
 
 
 class FoliarDiagnosticEngine:
@@ -33,7 +48,7 @@ class FoliarDiagnosticEngine:
         ood_threshold: float = 0.50,
         hard_ood_threshold: float = 0.25,
         logit_scale: float = 20.0,
-        device: str = "cpu",
+        device: Optional[str] = None,
         verifier: Optional[CloudVisionVerifier] = None,
         cascade_threshold: Optional[float] = None,
         margin_threshold: Optional[float] = None,
@@ -43,7 +58,11 @@ class FoliarDiagnosticEngine:
         self.ood_threshold = float(ood_threshold)
         self.hard_ood_threshold = min(float(hard_ood_threshold), self.ood_threshold)
         self.logit_scale = float(logit_scale)
-        self.device = torch.device(device)
+        resolved_device = resolve_inference_device(device)
+        self.device = torch.device(resolved_device)
+        if self.device.type == "cuda":
+            torch.backends.cuda.matmul.allow_tf32 = True
+            torch.backends.cudnn.allow_tf32 = True
         self.verifier = verifier
 
         if cascade_threshold is not None:
@@ -63,8 +82,7 @@ class FoliarDiagnosticEngine:
         if not self.advisories_path.exists():
             raise FileNotFoundError(f"Advisories file not found: {self.advisories_path}")
 
-        self.model = torch.jit.load(str(self.artifact_path), map_location=self.device)
-        self.model.eval()
+        self.model = load_inference_artifact(self.artifact_path, device=self.device)
 
         with open(self.advisories_path, "r", encoding="utf-8") as f:
             self.advisory_data = json.load(f)
@@ -326,6 +344,11 @@ class FoliarDiagnosticEngine:
         target_crop_mass: float = 0.0
 
         if target_crop is not None:
+            target_cids = self.get_crop_classes(target_crop)
+            if not target_cids:
+                raise ValueError(
+                    f"Unsupported crop_context '{crop_context}'. Expected one of {self.known_crops} or 'auto'."
+                )
             target_crop_mass = unmasked_crop_scores.get(target_crop, 0.0)
             other_crops = [c for c in self.known_crops if c.lower() != target_crop.lower()]
             if other_crops:
@@ -337,12 +360,8 @@ class FoliarDiagnosticEngine:
                 best_other_mass = 0.0
                 mass_lead = -1.0
 
-            target_cids = self.get_crop_classes(target_crop)
-            if target_cids:
-                target_peak_cid = max(target_cids, key=lambda cid: float(avg_cosine[cid].item()))
-                target_peak_cosine = float(avg_cosine[target_peak_cid].item())
-            else:
-                target_peak_cosine = -1.0
+            target_peak_cid = max(target_cids, key=lambda cid: float(avg_cosine[cid].item()))
+            target_peak_cosine = float(avg_cosine[target_peak_cid].item())
 
             cosine_margin = global_peak_cosine - target_peak_cosine
 

@@ -144,11 +144,12 @@ export function CropLensWordmark({
   monochrome = false,
   ...props
 }: CropLensWordmarkProps) {
+  const numericWidth = width !== undefined && width !== "auto" ? width : undefined;
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
       viewBox="35 530 1425 415"
-      width={width ?? "auto"}
+      width={numericWidth}
       height={height ?? "100%"}
       className={cn("h-8 sm:h-9 w-auto text-[#15803d]", className)}
       aria-label="CropLens Wordmark"
@@ -209,19 +210,19 @@ const BRAND_CONFIGS = {
   sm: {
     logoSize: 24 as const,
     gap: "gap-2",
-    titleSize: "text-sm font-bold tracking-tight",
-    taglineSize: "text-[9px]",
+    titleSize: "text-sm font-bold",
+    taglineSize: "text-xs",
   },
   md: {
     logoSize: 36 as const,
     gap: "gap-2.5",
-    titleSize: "text-base font-extrabold tracking-tight",
-    taglineSize: "text-[10px]",
+    titleSize: "text-base font-extrabold",
+    taglineSize: "text-xs",
   },
   lg: {
     logoSize: 48 as const,
     gap: "gap-3",
-    titleSize: "text-xl sm:text-2xl font-black tracking-tight",
+    titleSize: "text-xl sm:text-2xl font-black",
     taglineSize: "text-xs",
   },
 } as const;
@@ -265,7 +266,7 @@ export function BrandLogo({
         className="shrink-0"
       />
       <div className="flex flex-col leading-none">
-        <span className={cn("font-sans leading-none tracking-tight", config.titleSize)}>
+        <span className={cn("font-sans leading-none", config.titleSize)}>
           <span className="text-ink">Crop</span>
           <span className="text-brand-mark text-[#15803d]">Lens</span>
           {versionBadge && (

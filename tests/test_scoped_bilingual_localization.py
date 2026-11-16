@@ -481,25 +481,25 @@ class TestDiagnosticFindingsAndClassCoverage:
 
         # Core vernacular checkpoints
         assert "Aphids" in vernaculars
-        assert "Halamanong Kuto" in vernaculars["Aphids"] or "Aphids ng Talong" in vernaculars["Aphids"]
+        assert "Aphids sa Talong" in vernaculars["Aphids"]
 
         assert "Flea Beetles" in vernaculars
-        assert "Luksong Hanip" in vernaculars["Flea Beetles"]
+        assert "Flea Beetles sa Talong" in vernaculars["Flea Beetles"]
 
         assert "Leaf Wilt" in vernaculars
-        assert "Lanta ng Dahon" in vernaculars["Leaf Wilt"]
+        assert "Bacterial Wilt" in vernaculars["Leaf Wilt"]
 
         assert "Early Blight" in vernaculars
-        assert "Maagang Salot" in vernaculars["Early Blight"]
+        assert "Early Blight sa Kamatis" in vernaculars["Early Blight"]
 
         assert "Late Blight" in vernaculars
-        assert "Huling Salot" in vernaculars["Late Blight"]
+        assert "Late Blight sa Kamatis" in vernaculars["Late Blight"]
 
         assert "Spider Mites" in vernaculars
-        assert "Gagamba-gagambahan" in vernaculars["Spider Mites"]
+        assert "Spider Mites sa Kamatis" in vernaculars["Spider Mites"]
 
         assert "Yellow Leaf Curl Virus" in vernaculars
-        assert "Dilaw na Kulot" in vernaculars["Yellow Leaf Curl Virus"]
+        assert "Yellow Leaf Curl Virus sa Kamatis" in vernaculars["Yellow Leaf Curl Virus"]
 
     def test_phased_ipm_remediation_all_three_tiers_complete(self, advisories_data: dict[str, Any]):
         """

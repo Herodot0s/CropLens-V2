@@ -44,7 +44,7 @@ def ensure_dosage_guidance(
         )
         if not has_guidance:
             directives[-1] = (
-                f"{directives[-1].rstrip('. ')}. Sundin ang label ng produkto o kumonsulta sa inyong municipal agriculturist para sa tamang sukat."
+                f"{directives[-1].rstrip('. ')}. Sundin ang label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat."
             )
     else:
         has_guidance = any(
@@ -163,7 +163,7 @@ class AdvisoryCorpus:
                 "vernacular_name": f"{crop} - {condition}",
                 "scientific_name": f"{crop} sp.",
                 "clinical_description_en": "General foliar condition.",
-                "clinical_description_fil": "Pangkalahatang kondisyon ng dahon.",
+                "clinical_description_fil": "General na kondisyon ng dahon.",
                 "symptoms_en": {
                     "spot_diameter": "Variable",
                     "chlorotic_halo": "Variable",
@@ -176,7 +176,7 @@ class AdvisoryCorpus:
                     "chlorotic_halo": "Iba-iba",
                     "concentric_rings": "Wala",
                     "sporulation": "Wala",
-                    "leaf_texture": "Normal hanggang distorted",
+                    "leaf_texture": "Normal hanggang medyo kulubot o damaged",
                 },
                 "remediation": {
                     "cultural": "Inspect foliage regularly and prune diseased leaves.",
@@ -184,9 +184,9 @@ class AdvisoryCorpus:
                     "chemical": "Consult DA guidelines for approved treatments.",
                 },
                 "remediation_fil": {
-                    "cultural": "Suriin ang mga dahon at alisin ang mga may sakit.",
-                    "organic": "Mag-spray ng organikong botanical extract.",
-                    "chemical": "Kumonsulta sa DA para sa tamang pamatay-sakit.",
+                    "cultural": "I-check ang mga dahon at tanggalin ang mga may sakit.",
+                    "organic": "Mag-spray ng organic botanical extract.",
+                    "chemical": "Magtanong sa DA o municipal agriculturist at sundin ang label ng produkto para sa tamang sukat.",
                 },
                 "chemical_allowlist": [],
                 "allowlist_reviewed": False,
@@ -281,18 +281,18 @@ class AdvisoryCorpus:
                 "fil": {
                     "title": condition,
                     "scientific_name": f"{crop} sp.",
-                    "clinical_description": "Pangkalahatang kondisyon ng dahon. Regular na suriin ang halaman.",
+                    "clinical_description": "General na kondisyon ng dahon. I-check ang halaman regularly.",
                     "symptom_profile": {
                         "spot_diameter": "Iba-iba",
-                        "chlorotic_halo": "Maaaring mayroon o wala",
+                        "chlorotic_halo": "Pwedeng meron o wala",
                         "concentric_rings": "Wala",
-                        "sporulation": "Walang naobserbahan",
-                        "leaf_texture": "Normal hanggang bahagyang nalalanta",
+                        "sporulation": "Walang nakitang amag o spores",
+                        "leaf_texture": "Normal hanggang medyo nalalanta",
                     },
                     "remediation": {
-                        "cultural": ["Suriin ang mga dahon, linisin ang mga kagamitan, at alisin ang mga apektadong dahon."],
-                        "organic": ["Mag-spray ng organikong botanical extract o bio-fungicide bilang proteksyon."],
-                        "chemical": ["Kumonsulta sa DA at sundin ang label ng produkto para sa tamang pamatay-sakit."],
+                        "cultural": ["I-check ang mga dahon, linisin ang mga tools, at tanggalin ang infected na dahon."],
+                        "organic": ["Mag-spray ng organic botanical extract o bio-fungicide bilang proteksyon."],
+                        "chemical": ["Magtanong sa DA o municipal agriculturist at sundin ang label ng produkto para sa tamang sukat."],
                     },
                 },
             }

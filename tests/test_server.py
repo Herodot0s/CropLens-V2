@@ -706,6 +706,7 @@ def test_server_ood_with_generate_advisory():
         artifact_path="croplens_dinov3_vitb16_512.pt",
         advisories_path="advisories.json",
         ood_threshold=0.999,  # Force OOD
+        hard_ood_threshold=0.999,
         verifier=mock_verifier,
         device="cpu",
     )
@@ -1022,3 +1023,28 @@ def test_advisory_input_validation_and_standby():
         data={"crop": "Tomato"},
     )
     assert r_missing.status_code == 422
+
+
+def test_server_auto_selects_cuda_when_available(monkeypatch):
+    """
+    Verify server create_app() defaults to CUDA GPU inference when available
+    and respects explicit CROPLENS_DEVICE overrides.
+    """
+    import torch
+    from diagnostic_engine import resolve_inference_device
+
+    monkeypatch.delenv("CROPLENS_DEVICE", raising=False)
+    expected = "cuda" if torch.cuda.is_available() else "cpu"
+    assert resolve_inference_device(None) == expected
+    assert resolve_inference_device("auto") == expected
+
+    app = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+    )
+    health = TestClient(app).get("/api/health").json()
+    assert health["device"] == expected
+    assert health["model_ready"] is True
+
+    monkeypatch.setenv("CROPLENS_DEVICE", "cpu")
+    assert resolve_inference_device(None) == "cpu"

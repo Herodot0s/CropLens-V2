@@ -409,6 +409,7 @@ class GeminiVisionVerifier:
                 "- disease_stage: 'early', 'mid', or 'late' based on lesion progression.",
                 "- prioritised_tier: 'cultural', 'organic', or 'chemical' indicating the most urgent remediation tier for this leaf.",
                 "- en & fil blocks: clinical_description, 5-trait symptom_profile (spot_diameter, chlorotic_halo, concentric_rings, sporulation, leaf_texture), lesion_distribution, and 3-tier remediation (cultural, organic, chemical).",
+                "- LANGUAGE & TONE FOR 'fil' BLOCK: Write the 'fil' block in natural, everyday conversational Taglish used by Filipino urban farmers and students (informal 'ka/mo' register, natural 'i-'/'mag-' verbs like 'i-check', 'i-prune', 'mag-spray', keeping familiar English terms like 'spots', 'yellow halo', 'airflow', 'drainage', 'infected', 'healthy'). Avoid stiff, archaic, or overly formal literary Tagalog (do NOT use deep words like 'pungusin', 'mahalumigmig', 'salot', 'magsagawa').",
                 "- CHEMICAL SAFETY: Recommend ONLY active ingredients explicitly listed in the Chemical Active Ingredient Allowlist. NEVER generate numeric doses, rates, or mixing quantities. Always instruct the farmer to follow the product label or consult their municipal agriculturist.",
             ])
         else:
@@ -668,7 +669,7 @@ def _generate_mock_specimen_advisory(
         chem_fil = ["Mag-spray ng paraquat 5ml/L.", "Gamitin ang chlorpyrifos 10 g/L sa halaman."]
     else:
         chem_en = ["Apply copper hydroxide following the product label or consult your municipal agriculturist for dosage."]
-        chem_fil = ["Mag-spray ng copper hydroxide ayon sa label o kumonsulta sa municipal agriculturist para sa tamang sukat."]
+        chem_fil = ["Mag-spray ng copper hydroxide ayon sa label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat."]
 
     return {
         "foliar_severity_pct": 25.0,
@@ -691,18 +692,18 @@ def _generate_mock_specimen_advisory(
             },
         },
         "fil": {
-            "clinical_description": f"Mga nakitang patse sa dahon ng {crop} na tugma sa {condition}.",
+            "clinical_description": f"May mga nakitang spots sa dahon ng {crop} na tugma sa {condition}.",
             "symptom_profile": {
                 "spot_diameter": "2-4 mm",
-                "chlorotic_halo": "Mayroon",
+                "chlorotic_halo": "Meron",
                 "concentric_rings": "Wala",
                 "sporulation": "Wala",
-                "leaf_texture": "Bahagyang malutong",
+                "leaf_texture": "Medyo malutong",
             },
-            "lesion_distribution": "Nasa ibabang bahagi ng dahon",
+            "lesion_distribution": "Nasa ibabang gilid ng dahon",
             "remediation": {
-                "cultural": ["Alisin at sunugin ang mga apektadong dahon.", "Paluwagin ang taniman para sa sirkulasyon ng hangin."],
-                "organic": ["Mag-spray ng neem oil extract bilang proteksyon."],
+                "cultural": ["Tanggalin at sunugin o ibaon ang mga infected na dahon.", "Bigyan ng sapat na spacing para gumanda ang airflow."],
+                "organic": ["Mag-spray ng neem oil extract bilang pang-agap."],
                 "chemical": chem_fil,
             },
         },

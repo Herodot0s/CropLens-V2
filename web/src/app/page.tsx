@@ -21,7 +21,6 @@ import {
 import {
   HeroIntakeConsole,
   PhotographyDirectives,
-  HerbariumSpecimenTray,
   SupportedCropsRoster,
 } from "./_components";
 
@@ -67,7 +66,7 @@ export default function HomePage() {
               </div>
 
               {/* Georgia display serif headline */}
-              <h1 className="font-serif text-3xl sm:text-4xl lg:text-4xl xl:text-[42px] font-normal text-ink leading-[1.18] tracking-tight">
+              <h1 className="font-serif text-3xl sm:text-4xl lg:text-4xl xl:text-[42px] font-normal text-ink leading-[1.18]">
                 {t("home.headline")}
               </h1>
 
@@ -91,7 +90,7 @@ export default function HomePage() {
             {/* Left Column Part 2: Vertically Stacked 01 -> 02 -> 03 Diagnostic Pipeline Stepper */}
             {/* Sits below headline in left column (Row 2 on Desktop, 3rd on Mobile) */}
             <div className="col-span-1 lg:col-span-5 lg:col-start-1 lg:row-start-2 order-3 space-y-3 pt-2">
-              <div className="text-[11px] font-mono uppercase tracking-widest text-ink/60 font-semibold mb-1">
+              <div className="text-xs font-mono uppercase text-ink/70 font-semibold mb-1">
                 Diagnostic Pipeline
               </div>
               <div className="space-y-2.5">
@@ -123,9 +122,6 @@ export default function HomePage() {
       {/* Band 3: Field Photography Directives */}
       <PhotographyDirectives />
 
-      {/* Band 4: Daylight Specimen Herbarium Tray */}
-      <HerbariumSpecimenTray />
-
       {/* Band 5: Supported Urban Crops */}
       <SupportedCropsRoster />
 
@@ -150,7 +146,7 @@ export default function HomePage() {
                   <div className="p-2 rounded-xs bg-white/10 text-accent-gold shadow-none">
                     <Icon className="h-4 w-4" />
                   </div>
-                  <span className="text-xs font-mono text-accent-gold uppercase tracking-wider font-semibold">
+                  <span className="text-xs font-mono text-accent-gold uppercase font-semibold">
                     {t(subKey)}
                   </span>
                 </div>
@@ -187,12 +183,12 @@ export default function HomePage() {
                 <p className="text-xs text-ink/75 mb-4 leading-relaxed">{t("home.research.subtitle")}</p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   {RESEARCH_CARDS.map(({ titleKey, badge, valKey, descKey }) => (
-                    <div key={titleKey} className="rounded-md border border-hairline bg-canvas p-4 space-y-1 shadow-none">
+                    <div key={titleKey} className="rounded-sm bg-canvas-tint p-4 space-y-1 shadow-none">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-bold text-ink">{t(titleKey)}</span>
-                        <Badge variant="outline" className="font-mono text-xs bg-canvas-soft border-hairline text-ink rounded-xs">
+                        <span className="font-mono text-xs bg-canvas px-2 py-0.5 text-ink rounded-xs">
                           {badge}
-                        </Badge>
+                        </span>
                       </div>
                       <p className="text-xs font-mono font-bold text-ink">{t(valKey)}</p>
                       <p className="text-xs text-ink/75 leading-normal pt-1">{t(descKey)}</p>

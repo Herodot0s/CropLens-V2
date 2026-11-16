@@ -53,27 +53,43 @@ A diagnostic gate that withholds disease classification and prompts the user whe
 _Avoid_: Fallback error, low confidence, invalid image
 
 **Remediation Protocol**:
-A structured agronomic advisory providing tiered cultural, organic, and chemical countermeasures tailored to a diagnosed foliar condition on a specific scanned leaf, restating only facts held in the Curated Advisory Corpus.
-_Avoid_: Recommendation, cure, treatment guide, AI advice
+A structured agronomic advisory suggesting tiered cultural, organic, and chemical countermeasures for a diagnosed foliar condition on a specific scanned leaf, restating only facts held in the Curated Advisory Corpus; it recommends actions without guaranteeing a cure and its execution is not tracked.
+_Avoid_: Cure, prescription, treatment plan, AI advice, task checklist
 
 **Curated Advisory Corpus**:
-The authoritative bilingual per-class agronomic fact base (clinical description, symptom traits, permitted remediation and active ingredients) that grounds every generated scan advisory and is never shown to the urban farmer verbatim except as a Standard Advisory.
-_Avoid_: Predefined info, static advisories, hard-coded content
+The authoritative bilingual per-class agronomic fact base (clinical description, symptom traits, permitted remediation, active-ingredient allowlist, and Advisory References) that grounds every generated scan advisory, enforces post-generation chemical allowlist and dose-stripping sanitization on Specimen Advisories, and serves as the Standard Advisory source for both fallback/guest scan views and the Diagnostic Class Catalog.
+_Avoid_: Predefined info, static advisories, hard-coded content, standalone validator
+
+**Advisory Reference**:
+A human-curated published source (title, publisher, year, link) attached to a Diagnostic Class in the Curated Advisory Corpus that backs its agronomic facts; Specimen Advisories inherit their class's Advisory References as their reference basis and never cite sources of their own.
+_Avoid_: AI citation, generated source, bibliography
 
 **Standard Advisory**:
-The ungenerated, class-level advisory drawn directly from the Curated Advisory Corpus and presented in place of a Specimen Advisory when cloud generation is unavailable or the user is not signed in.
+The ungenerated, class-level advisory drawn directly from the Curated Advisory Corpus and presented in the Diagnostic Class Catalog or in place of a Specimen Advisory when cloud generation is unavailable or the user is not signed in.
 _Avoid_: Offline card, fallback text, default info
+
+**Diagnostic Class Catalog**:
+The public, browseable reference library cataloging all 24 Diagnostic Classes across Okra, Tomato, and Eggplant, pairing each class's Reference Specimen Image with its bilingual Standard Advisory.
+_Avoid_: Disease wiki, static encyclopedia, plant blog
+
+**Etiology Category**:
+One of the four canonical biological origin groupings (`Fungal`, `Bacterial`, `Viral & Pests`, and `Healthy`) used to organize, filter, and semantically color-code the 24 Diagnostic Classes within the Diagnostic Class Catalog.
+_Avoid_: Disease type, bug group, tag color
+
+**Reference Specimen Image**:
+An unaugmented, field-representative leaf photograph illustrating the canonical foliar morphology of a Diagnostic Class within the Diagnostic Class Catalog.
+_Avoid_: Stock photo, AI illustration, training thumbnail
 
 **Specimen Advisory**:
 The immutable, bilingual, scan-specific advisory generated for a single scanned leaf, combining its clinical description, Botanical Physical Symptom Profile, Foliar Severity, Disease Stage, and Remediation Protocol, all grounded in the Curated Advisory Corpus.
 _Avoid_: Information card, AI card, insight card, leaf info
 
 **Foliar Severity**:
-The estimated percentage of the scanned leaf blade area exhibiting symptoms of the primary confirmed diagnosis.
+The estimated percentage of the scanned leaf blade area exhibiting symptoms of the Primary Diagnosis.
 _Avoid_: Infection level, damage score
 
 **Disease Stage**:
-The progression phase (early, mid, late) of the primary confirmed diagnosis as expressed on the scanned leaf.
+The progression phase (early, mid, late) of the Primary Diagnosis as expressed on the scanned leaf.
 _Avoid_: Infection phase, severity level
 
 **Diagnostic View**:
@@ -101,19 +117,19 @@ The primary campus user role for QCU faculty, students, and urban agriculture ha
 _Avoid_: Grower, Student user, Operator
 
 **Admin**:
-An administrative campus role with elevated access to inspect aggregate diagnostic telemetry, campus-wide disease frequencies, and manage user accounts.
+An administrative campus role with elevated access to the Admin Console to monitor Outbreak Signals, audit Diagnostic Scan Records through Admin Reviews, inspect Model Acceptance Gate and cascade telemetry, and manage user account roles and active status.
 _Avoid_: Superuser, Moderator, Master account
 
 **Diagnostic Scan Record**:
-An immutable log of a single leaf diagnostic event capturing the uploaded image reference, timestamp, crop context, primary confirmed diagnosis with confidence score, and remediation protocol.
+An immutable log of a single leaf diagnostic event capturing the uploaded image reference, timestamp, crop context, inference latency, Primary Diagnosis with confidence score, differential diagnosis candidates, cascade verification status, and remediation protocol; personal history archiving hides a record from the Urban Farmer's view without deleting it from campus telemetry.
 _Avoid_: Plant log, Crop tracking entry, Advisory ticket
 
-**Primary Confirmed Diagnosis**:
-The single authoritative foliar condition identified by the diagnostic engine and presented to the urban farmer, accompanied by calibrated confidence and IPM remediation.
-_Avoid_: Multiple predictions, alternative guesses, secondary labels
+**Primary Diagnosis**:
+The single most likely foliar condition identified by the diagnostic engine and presented to the urban farmer as a prediction, accompanied by a calibrated confidence band and a suggested Remediation Protocol.
+_Avoid_: Confirmed diagnosis, verified diagnosis, multiple predictions, alternative guesses
 
 **Differential Diagnosis Candidates**:
-The internal ranked foliar condition hypotheses retained in diagnostic telemetry for administrative audit and model monitoring, while user-facing workflows display the sole Primary Confirmed Diagnosis.
+The internal ranked foliar condition hypotheses retained in diagnostic telemetry for administrative audit and model monitoring, while user-facing workflows display the sole Primary Diagnosis.
 _Avoid_: Client tabs, multiple farmer predictions
 
 **Remediation Tier**:
@@ -124,17 +140,17 @@ _Avoid_: Treatment type, advisory level, intervention stage
 A dedicated administrative credential restoration protocol using the Supabase Service Role key to securely recover or reset the predefined campus administrator account without requiring third-party SMTP email delivery.
 _Avoid_: Forgot password email, backdoor, master key
 
-**Diagnostic Prescription Card**:
-An exportable, structured summary artifact of a confirmed diagnostic scan record containing leaf imagery, the primary confirmed diagnosis with calibrated confidence, and phased remediation checklists for field agronomic record-keeping.
-_Avoid_: Scan receipt, PDF dump, disease certificate
+**Diagnostic Summary Card**:
+An exportable, structured summary artifact of a diagnostic scan record containing leaf imagery, the primary diagnosis with calibrated confidence, the suggested Remediation Protocol, and its Advisory References for field agronomic record-keeping.
+_Avoid_: Prescription card, scan receipt, PDF dump, disease certificate
 
 **Foliar Alignment Reticle**:
 An interactive visual framing guide rendered over the camera viewfinder that assists the urban farmer in centering and focusing strictly on a single leaf blade before image acquisition.
 _Avoid_: Camera box, crosshair, photo frame
 
 **Vernacular Localization**:
-A scoped bilingual presentation capability allowing instantaneous toggling between English and Filipino (Tagalog) exclusively across diagnostic findings (Primary Confirmed Diagnosis, botanical physical symptoms) and Philippine Integrated Pest Management (IPM) remediation protocols, while the overarching web application shell defaults strictly to English.
-_Avoid_: Full-site translation, Tagalog hack, bilingual patch, untranslated remediation
+A scoped bilingual presentation capability allowing instantaneous toggling between English and everyday conversational Taglish (`FIL`) exclusively across diagnostic findings (Primary Diagnosis, botanical physical symptoms), Philippine Integrated Pest Management (IPM) remediation protocols, and the Diagnostic Class Catalog, while the overarching web application shell defaults strictly to English.
+_Avoid_: Full-site translation, archaic literary Tagalog, coined Tagalog disease names, untranslated remediation
 
 **Foliar Saliency Map**:
 A spatial activation grid (16x16 to 32x32 patch resolution) mapped onto foliar imagery indicating high-weight DINOv3 Vision Transformer attention patches, retained for offline model evaluation rather than client-facing scan views.
@@ -145,5 +161,21 @@ The geodesic distance (Delta theta) on the unit hypersphere between the primary 
 _Avoid_: Margin score, distance gap, softmax diff
 
 **Botanical Physical Symptom Profile**:
-A structured morphological profile presenting five physical symptom traits (spot diameter, chlorotic halo, concentric rings, sporulation, leaf texture) specific to the primary confirmed diagnosis as observed on the scanned leaf.
+A structured morphological profile presenting five physical symptom traits (spot diameter, chlorotic halo, concentric rings, sporulation, leaf texture) specific to the Primary Diagnosis as observed on the scanned leaf.
 _Avoid_: Comparison matrix, symptom table, contrast grid
+
+**Admin Console**:
+The multi-route administrative workstation restricted to active Admin accounts for campus pathology surveillance, scan review, model health monitoring, user governance, and audit logging.
+_Avoid_: Admin portal, Command center, Master dashboard
+
+**Outbreak Signal**:
+An epidemiological alert triggered when a single non-healthy Diagnostic Class is confirmed at or above the confidence floor across multiple campus scans within a rolling multi-day surveillance window.
+_Avoid_: Outbreak alert count, All-time disease counter
+
+**Admin Review**:
+A non-destructive administrative verdict (`confirmed`, `disputed` with corrected Diagnostic Class, or `unusable_specimen`) attached to a Diagnostic Scan Record to audit model accuracy and curate field-verified ground truth without mutating the original scan.
+_Avoid_: Scan edit, Label overwrite
+
+**Admin Action Log**:
+An append-only audit trail recording every administrative state change—including Admin Reviews, user role changes, and account suspensions or reactivations—with actor identity, target entity, and timestamp.
+_Avoid_: System debug log, Activity feed

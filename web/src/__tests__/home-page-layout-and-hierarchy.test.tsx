@@ -10,7 +10,6 @@ import { Navbar, UserProfile } from "@/components/navbar";
 import { HeroIntakeConsole } from "@/app/_components/HeroIntakeConsole";
 import { PhotographyDirectives } from "@/app/_components/PhotographyDirectives";
 import { SupportedCropsRoster } from "@/app/_components/SupportedCropsRoster";
-import { HerbariumSpecimenTray } from "@/app/_components/HerbariumSpecimenTray";
 import { LanguageContext, LanguageContextValue } from "@/components/language-provider";
 import { en, translate } from "@/lib/i18n";
 
@@ -89,7 +88,6 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
   const heroSrc = fs.readFileSync(path.resolve(__dirname, "../app/_components/HeroIntakeConsole.tsx"), "utf-8");
   const photoSrc = fs.readFileSync(path.resolve(__dirname, "../app/_components/PhotographyDirectives.tsx"), "utf-8");
   const rosterSrc = fs.readFileSync(path.resolve(__dirname, "../app/_components/SupportedCropsRoster.tsx"), "utf-8");
-  const specimenSrc = fs.readFileSync(path.resolve(__dirname, "../app/_components/HerbariumSpecimenTray.tsx"), "utf-8");
   const enJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../locales/en.json"), "utf-8"));
   const filJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../locales/fil.json"), "utf-8"));
 
@@ -125,8 +123,6 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
     it("expands co-located section containers in sub-components to max-w-[1140px] px-6 sm:px-8", () => {
       // Photography Directives
       expect(photoSrc).toContain("container max-w-[1140px] mx-auto px-6 sm:px-8");
-      // Herbarium Specimen Tray
-      expect(specimenSrc).toContain("container max-w-[1140px] mx-auto px-6 sm:px-8");
       // Supported Crops Roster
       expect(rosterSrc).toContain("container max-w-[1140px] mx-auto px-6 sm:px-8");
     });
@@ -210,10 +206,10 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
     it("renders authoritative solid Action Charcoal primary CTA button inside the dropzone", () => {
       const html = renderWithLanguage(<HeroIntakeConsole />, "en");
 
-      // Primary CTA button styling: Action Charcoal background, white text, min-h-[44px]
-      expect(html).toContain("bg-[#2a2e2a]");
-      expect(html).toContain("hover:bg-[#3e443e]");
-      expect(html).toContain("text-white");
+      // Primary CTA button styling: Action Charcoal via semantic --primary token, white text, min-h-[44px]
+      expect(html).toContain("bg-primary");
+      expect(html).toContain("hover:bg-primary-pressed");
+      expect(html).toContain("text-on-primary");
       expect(html).toContain("min-h-[44px]");
       expect(html).toContain("field-touch-target");
 
@@ -287,32 +283,39 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
   // =========================================================================
   // 5. Photo Tips Micro-Checklist Header Drawer
   // =========================================================================
-  describe("5. Photo Tips Micro-Checklist Drawer Toggle", () => {
-    it("renders toggle button with '📸 Photo Tips for 95%+ Accuracy' and ARIA attributes", () => {
+  describe("5. Simplified Hero Header, Toggleable Crop Scope & Clipboard Intake", () => {
+    it("renders simplified single-row console header without duplicate badge or photo-tips accordion", () => {
       const html = renderWithLanguage(<HeroIntakeConsole />, "en");
 
-      expect(html).toContain(en["home.console.photoTipsTitle"]);
-      expect(html).toContain("📸");
-      expect(html).toContain('aria-expanded="false"');
-      expect(html).toContain('aria-controls="hero-photo-tips-drawer"');
+      expect(html).toContain(en["home.console.title"]);
+      expect(html).toContain(en["home.console.statusOnline"]);
+      expect(html).not.toContain('id="hero-photo-tips-drawer"');
+      expect(heroSrc).not.toContain("hero-photo-tips-drawer");
+      expect(heroSrc).not.toContain("animate-pulse");
+      expect(heroSrc).toContain("bg-link");
     });
 
-    it("implements collapsible drawer with 3 critical framing rules in source", () => {
-      expect(heroSrc).toContain('id="hero-photo-tips-drawer"');
-      expect(heroSrc).toContain("1 Single Leaf");
-      expect(heroSrc).toContain("Even Daylight");
-      expect(heroSrc).toContain("Fill 70–80% Frame");
-      expect(heroSrc).toContain("setIsTipsOpen((prev) => !prev)");
+    it("wires toggleable Action Charcoal crop scope pills and clipboard image paste handler", () => {
+      const html = renderWithLanguage(<HeroIntakeConsole />, "en");
+
+      expect(html).toContain("scroll-mt-24");
+      expect(heroSrc).toContain("onPaste={handlePaste}");
+      expect(heroSrc).toContain('sessionStorage.removeItem("croplens_selected_crop")');
+      expect(heroSrc).toContain("bg-primary text-on-primary border-primary");
+      expect(heroSrc).not.toContain("#144222");
+      expect(heroSrc).not.toContain("#fef08a");
     });
 
-    it("enlarges quick demonstration specimen chips to 40x40px with italicized Linnaean binomials", () => {
+    it("enlarges quick demonstration specimen chips to 40x40px with balanced 3-crop specimens", () => {
       const html = renderWithLanguage(<HeroIntakeConsole />, "en");
 
       // 40x40px thumbnail container
       expect(html).toContain("w-10 h-10 rounded-xs overflow-hidden shrink-0 border border-hairline bg-canvas");
 
-      // Georgia serif italic scientific names
-      expect(html).toContain("font-serif italic text-ink/70");
+      // Balanced 3-crop quick demo row: Tomato, Eggplant, Okra
+      expect(html).toContain("Tomato Bacterial Spot");
+      expect(html).toContain("Eggplant Phytophthora Blight");
+      expect(html).toContain("Okra Alternaria Leaf Spot");
       expect(html).toContain("Solanum lycopersicum");
     });
   });
@@ -321,16 +324,18 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
   // 6. Side-by-Side Visual Do/Avoid Photography Directives
   // =========================================================================
   describe("6. Side-by-Side Visual Do/Avoid Photography Directives with ARIA Labels", () => {
-    it("renders 3 directive cards with slide landmarks and Mono counters (01/03, 02/03, 03/03)", () => {
+    it("renders 3 directive cards cleanly on desktop and gates carousel ARIA semantics behind mobile detection", () => {
       const html = renderWithLanguage(<PhotographyDirectives />, "en");
 
-      expect(html).toContain('aria-roledescription="slide"');
-      expect(html).toContain("01 / 03");
-      expect(html).toContain("02 / 03");
-      expect(html).toContain("03 / 03");
+      expect(html).not.toContain('aria-roledescription="slide"');
+      expect(html).not.toContain('aria-roledescription="carousel"');
+      expect(photoSrc).toContain('aria-roledescription={isMobile ? "carousel" : undefined}');
+      expect(photoSrc).toContain('aria-roledescription={isMobile ? "slide" : undefined}');
       expect(html).toContain(en["home.photography.leaf"]);
       expect(html).toContain(en["home.photography.daylight"]);
       expect(html).toContain(en["home.photography.frame"]);
+      expect(html).toContain("bg-canvas border-t border-hairline px-2.5 py-2 mt-auto");
+      expect(photoSrc).not.toContain("backdrop-blur");
     });
 
     it("renders side-by-side visual comparison pairs with ✓ Good and ✕ Avoid badges", () => {
@@ -374,9 +379,9 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
       expect(html).toContain('src="/directives/directive-3-good-closeup.jpg"');
       expect(html).toContain('src="/directives/directive-3-avoid-blurry-distant.jpg"');
 
-      // Verify img attributes and styling in source
-      expect(photoSrc).toContain('src="/directives/directive-1-good-single-leaf.jpg"');
-      expect(photoSrc).toContain('className="object-cover absolute inset-0 w-full h-full"');
+      // Verify img attributes and declarative asset paths
+      expect(photoSrc).toContain("/directives/directive-1-good-single-leaf.jpg");
+      expect(photoSrc).toContain('className="object-cover w-full h-full"');
       expect(photoSrc).toContain('loading="lazy"');
       expect(photoSrc).toContain('decoding="async"');
 
@@ -445,31 +450,18 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
   });
 
   // =========================================================================
-  // 8. Herbarium Specimen Tray: Secondary Tonal Styling & Output Preview
+  // 8. Removal of Redundant Specimen Tray Component
   // =========================================================================
-  describe("8. Specimen Tray Secondary Tonal Styling and Sample Output Preview", () => {
-    it("demotes specimen action buttons to secondary tonal styling (#E8F3EC tint with dark green text)", () => {
-      const html = renderWithLanguage(<HerbariumSpecimenTray />, "en");
+  describe("8. Removal of Redundant Specimen Tray Component", () => {
+    it("removes HerbariumSpecimenTray.tsx from _components and does not render it on HomePage", () => {
+      const trayPath = path.resolve(__dirname, "../app/_components/HerbariumSpecimenTray.tsx");
+      const barrelSrc = fs.readFileSync(path.resolve(__dirname, "../app/_components/index.ts"), "utf-8");
+      const html = renderWithLanguage(<HomePage />, "en");
 
-      expect(html).toContain("bg-[#E8F3EC]");
-      expect(html).toContain("text-[#144222]");
-      expect(html).toContain("border border-emerald-200/80");
-      expect(html).toContain("hover:bg-emerald-100/60");
-
-      // Verify buttons do NOT use high-contrast solid charcoal (bg-primary text-on-primary)
-      expect(html).not.toMatch(/data-testid="demo-chip-[^"]*"[^>]*bg-primary text-on-primary/);
-    });
-
-    it("renders authentic Sample Output Preview with reticle, confirmed diagnosis, and IPM snippet", () => {
-      const html = renderWithLanguage(<HerbariumSpecimenTray />, "en");
-
-      // Optical reticle and live preview elements
-      expect(html).toContain('data-testid="sample-output-preview"');
-      expect(html).toContain("LIVE RETICLE OVERLAY");
-      expect(html).toContain("Tomato Bacterial Spot");
-      expect(html).toContain("96.4%");
-      expect(html).toContain("DA-BAR IPM TIER 2");
-      expect(html).toContain("Try This Sample in Workstation");
+      expect(fs.existsSync(trayPath)).toBe(false);
+      expect(barrelSrc).not.toContain("HerbariumSpecimenTray");
+      expect(pageSrc).not.toContain("HerbariumSpecimenTray");
+      expect(html).not.toContain('data-testid="sample-output-preview"');
     });
   });
 });

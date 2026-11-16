@@ -1,5 +1,7 @@
 import math
 import csv
+import json
+import tarfile
 import inspect
 import random
 from pathlib import Path
@@ -10,7 +12,14 @@ import torch
 from models.dinov3 import DinoVisionTransformer, load_dinov3_vitb16
 from models.classifier import ArcMarginCosineClassifier, ClassBalancedFocalLoss
 from dataset import FoliarSafeAugmentation, FoliarLeafDataset, build_sqrt_sampler, get_data_loaders
-from train import configure_parameter_unfreezing, build_optimizer_and_llrd, run_training
+from train import (
+    configure_parameter_unfreezing,
+    build_optimizer_and_llrd,
+    compute_validation_gate_metrics,
+    run_training,
+)
+from scripts.compare_gpu_runs import generate_gpu_comparison_report
+from scripts.package_colab_bundle import package_colab_bundle
 
 
 def test_dinov3_512_forward_pass():
@@ -394,4 +403,207 @@ def test_train_smoke_one_warmup_and_one_finetune_step(tmp_path):
     assert Path(results["best_model_path"]).exists()
     assert Path(results["best_classifier_path"]).exists()
     assert "best_val_acc" in results
+
+
+def test_compute_validation_gate_metrics_and_gate_selection():
+    """
+    ADR-0029: Verify gate-aware metric calculation prioritizes epochs that clear
+    all 3 Model Acceptance Gates over epochs with higher Tomato-dominated Top-1
+    accuracy but failing per-class recall floor.
+    """
+    # Epoch A: High Top-1 (584/600 = 97.33%) because majority class 14 is 560/560,
+    # but minority class 1 fails recall floor (24/40 = 60% < 80%).
+    cm_fail = [[0] * 24 for _ in range(24)]
+    cm_fail[1][1] = 24
+    cm_fail[1][14] = 16
+    cm_fail[14][14] = 560
+    metrics_fail = compute_validation_gate_metrics(cm_fail)
+    assert math.isclose(metrics_fail["val_acc"], 584 / 600, rel_tol=1e-5)
+    assert math.isclose(metrics_fail["val_recall_floor"], 0.60, rel_tol=1e-5)
+    assert metrics_fail["worst_class_id"] == 1
+    assert not metrics_fail["gates_passed"]
+
+    # Epoch B: Lower Top-1 (190/200 = 95.0%), but clears Macro F1 >= 90% and Recall Floor >= 80%.
+    cm_pass = [[0] * 24 for _ in range(24)]
+    cm_pass[1][1] = 36
+    cm_pass[1][14] = 4
+    cm_pass[14][14] = 154
+    cm_pass[14][1] = 6
+    metrics_pass = compute_validation_gate_metrics(cm_pass)
+    assert math.isclose(metrics_pass["val_acc"], 0.95, rel_tol=1e-5)
+    assert math.isclose(metrics_pass["val_recall_floor"], 0.90, rel_tol=1e-5)
+    assert metrics_pass["val_macro_f1"] >= 0.90
+    assert metrics_pass["gates_passed"]
+    assert metrics_pass["gate_score"] > metrics_fail["gate_score"]
+
+
+def test_auto_scale_lr_and_telemetry_output(tmp_path):
+    """
+    ADR-0029: Verify sqrt(batch_size/8) LR scaling, telemetry JSON writing,
+    and returned gate/VRAM keys from run_training.
+    """
+    img_dir = tmp_path / "images"
+    img_dir.mkdir(parents=True)
+    img_files = []
+    for i in range(4):
+        p = img_dir / f"img_{i}.jpg"
+        Image.new("RGB", (64, 64), color=(30 + i * 10, 110, 30)).save(p)
+        img_files.append(str(p))
+
+    manifest_file = tmp_path / "tiny_manifest.csv"
+    with open(manifest_file, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=["image_path", "crop", "condition", "class_id", "split"])
+        writer.writeheader()
+        writer.writerow({"image_path": img_files[0], "crop": "Eggplant", "condition": "Aphids", "class_id": "0", "split": "train"})
+        writer.writerow({"image_path": img_files[1], "crop": "Eggplant", "condition": "Cercospora Leaf Spot", "class_id": "1", "split": "train"})
+        writer.writerow({"image_path": img_files[2], "crop": "Eggplant", "condition": "Aphids", "class_id": "0", "split": "val"})
+        writer.writerow({"image_path": img_files[3], "crop": "Eggplant", "condition": "Cercospora Leaf Spot", "class_id": "1", "split": "val"})
+
+    out_dir = tmp_path / "checkpoints"
+    telemetry_file = tmp_path / "reports" / "telemetry_test.json"
+    results = run_training(
+        manifest_path=str(manifest_file),
+        backbone_checkpoint="dinov3_vitb16_pretrain_lvd1689m-73cec8be.pth",
+        warmup_epochs=1,
+        finetune_epochs=1,
+        batch_size=32,
+        max_train_samples=2,
+        max_train_batches=1,
+        output_dir=str(out_dir),
+        device_str="cpu",
+        unfreeze_from_block=11,
+        base_lr=1e-4,
+        head_lr=1e-3,
+        auto_scale_lr=True,
+        selection_metric="gate",
+        telemetry_out=str(telemetry_file),
+    )
+
+    assert math.isclose(results["effective_base_lr"], 2e-4, rel_tol=1e-6)
+    assert math.isclose(results["effective_head_lr"], 2e-3, rel_tol=1e-6)
+    for key in (
+        "best_val_macro_f1",
+        "best_val_recall_floor",
+        "best_gates_passed",
+        "peak_vram_mb",
+        "total_training_time_s",
+    ):
+        assert key in results
+
+    assert telemetry_file.exists()
+    payload = json.loads(telemetry_file.read_text(encoding="utf-8"))
+    assert payload["hyperparameters"]["batch_size"] == 32
+    assert payload["hyperparameters"]["auto_scale_lr"] is True
+    assert len(payload["epochs"]) == 1
+
+
+def test_compare_gpu_runs_report_generation(tmp_path):
+    """
+    Verify scripts/compare_gpu_runs.py generates a side-by-side comparison report.
+    """
+    local_metrics = {
+        "total_samples": 100,
+        "top1_accuracy": 0.9638,
+        "macro_f1": 0.9317,
+        "recall_floor": 0.7692,
+        "gates": {"all_passed": False},
+        "per_class": [
+            {"class_id": 1, "crop": "Eggplant", "condition": "Cercospora Leaf Spot", "precision": 0.77, "recall": 0.7692, "f1": 0.7692, "support": 13},
+            {"class_id": 14, "crop": "Tomato", "condition": "Bacterial Spot", "precision": 0.96, "recall": 0.9633, "f1": 0.9600, "support": 436},
+        ],
+    }
+    colab_metrics = {
+        "total_samples": 100,
+        "top1_accuracy": 0.9710,
+        "macro_f1": 0.9450,
+        "recall_floor": 0.8462,
+        "gates": {"all_passed": True},
+        "per_class": [
+            {"class_id": 1, "crop": "Eggplant", "condition": "Cercospora Leaf Spot", "precision": 0.85, "recall": 0.8462, "f1": 0.8480, "support": 13},
+            {"class_id": 14, "crop": "Tomato", "condition": "Bacterial Spot", "precision": 0.97, "recall": 0.9720, "f1": 0.9710, "support": 436},
+        ],
+    }
+    colab_tel = {
+        "hardware": {"device_name": "NVIDIA L4", "vram_total_mb": 23034.0, "peak_vram_mb": 14200.0},
+        "hyperparameters": {
+            "batch_size": 32,
+            "max_train_samples": 3000,
+            "finetune_epochs": 12,
+            "effective_base_lr": 2e-4,
+            "effective_head_lr": 2e-3,
+            "selection_metric": "gate",
+        },
+        "summary": {"total_training_time_s": 540.0},
+        "epochs": [{"epoch": 1, "epoch_time_s": 45.0}],
+    }
+
+    local_p = tmp_path / "metrics_local.json"
+    colab_p = tmp_path / "metrics_colab.json"
+    tel_p = tmp_path / "tel_colab.json"
+    out_p = tmp_path / "gpu_comparison_report.md"
+
+    local_p.write_text(json.dumps(local_metrics), encoding="utf-8")
+    colab_p.write_text(json.dumps(colab_metrics), encoding="utf-8")
+    tel_p.write_text(json.dumps(colab_tel), encoding="utf-8")
+
+    report = generate_gpu_comparison_report(
+        local_metrics_path=str(local_p),
+        colab_metrics_path=str(colab_p),
+        colab_telemetry_path=str(tel_p),
+        output_path=str(out_p),
+    )
+
+    assert out_p.exists()
+    assert "NVIDIA L4" in report
+    assert "Cercospora Leaf Spot" in report
+    assert "CLEARED GATE" in report
+    assert "+7.70 pp" in report
+
+
+def test_package_colab_bundle_small(tmp_path):
+    """
+    Verify scripts/package_colab_bundle.py packs manifest images into a .tar archive
+    and downsamples oversized training photos to max_train_short_edge=800.
+    """
+    ds_dir = tmp_path / "Datasets" / "Okra"
+    ds_dir.mkdir(parents=True)
+
+    oversized_path = ds_dir / "okra_big.jpg"
+    small_val_path = ds_dir / "okra_val.jpg"
+    Image.new("RGB", (1200, 1000), color=(40, 150, 40)).save(oversized_path)
+    Image.new("RGB", (400, 400), color=(45, 145, 45)).save(small_val_path)
+
+    manifest_file = tmp_path / "manifest.csv"
+    with open(manifest_file, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=["image_path", "crop", "condition", "class_id", "split"])
+        writer.writeheader()
+        writer.writerow({"image_path": "Datasets/Okra/okra_big.jpg", "crop": "Okra", "condition": "Healthy", "class_id": "11", "split": "train"})
+        writer.writerow({"image_path": "Datasets/Okra/okra_val.jpg", "crop": "Okra", "condition": "Healthy", "class_id": "11", "split": "val"})
+
+    bundle_path = tmp_path / "bundle.tar"
+    summary = package_colab_bundle(
+        manifest_path="manifest.csv",
+        output_path=str(bundle_path),
+        base_dir=str(tmp_path),
+        include_backbone=False,
+        max_train_short_edge=800,
+        max_eval_short_edge=512,
+    )
+
+    assert bundle_path.exists()
+    assert summary["total_images"] == 2
+    assert summary["resized_count"] == 1
+    assert summary["verbatim_count"] == 1
+
+    extract_dir = tmp_path / "extracted"
+    with tarfile.open(bundle_path, "r") as tar:
+        tar.extractall(path=extract_dir)
+
+    with Image.open(extract_dir / "Datasets/Okra/okra_big.jpg") as resized_img:
+        assert min(resized_img.size) == 800
+        assert resized_img.size == (960, 800)
+
+    with Image.open(extract_dir / "Datasets/Okra/okra_val.jpg") as val_img:
+        assert val_img.size == (400, 400)
+
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -15,6 +15,17 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("suspended") === "1") {
+        setErrorMsg(
+          "Your account has been suspended by a QCU administrator. Please contact your campus coordinator."
+        );
+      }
+    }
+  }, []);
 
   const getLocalizedErrorMessage = (msg: string): string => {
     const isFil = diagnosticLanguage === "fil";

@@ -17,15 +17,28 @@ export async function GET(request: Request) {
     });
 
     if (!profile) {
-      // Auto-create fallback if trigger did not run
+      // Auto-create fallback if DB trigger did not run.
+      // Never honor client-mutable user_metadata.role here (ADR-0028).
       profile = await prisma.profile.create({
         data: {
           id: user.id,
           email: user.email || "",
           fullName: user.user_metadata?.full_name || "",
-          role: user.user_metadata?.role === "admin" ? "admin" : "urban_farmer",
+          role: "urban_farmer",
+          status: "active",
         },
       });
+    }
+
+    if (profile.status === "suspended") {
+      return NextResponse.json(
+        {
+          error: "Your account has been suspended by a QCU administrator.",
+          code: "ACCOUNT_SUSPENDED",
+          profile,
+        },
+        { status: 403 }
+      );
     }
 
     return NextResponse.json({ profile });

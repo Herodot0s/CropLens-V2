@@ -589,7 +589,7 @@ def test_dosage_guidance_automatically_appended_if_missing(corpus):
     chem_fil = sanitised["fil"]["remediation"]["chemical"]
 
     assert any("product label or consult your municipal agriculturist" in item for item in chem_en)
-    assert any("label ng produkto o kumonsulta sa inyong municipal agriculturist" in item for item in chem_fil)
+    assert any("label ng produkto o magtanong sa municipal agriculturist" in item for item in chem_fil)
 
 
 def test_validator_with_incomplete_or_empty_blocks():

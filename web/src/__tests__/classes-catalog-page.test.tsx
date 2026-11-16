@@ -1,0 +1,393 @@
+import React from "react";
+(globalThis as any).React = React;
+
+import fs from "fs";
+import path from "path";
+import ReactDOMServer from "react-dom/server";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { getAllDiagnosticClasses } from "@/lib/advisory-server";
+import {
+  filterDiagnosticClasses,
+  findDeepLinkedClass,
+  type DiagnosticClassCatalogEntry,
+} from "@/lib/advisory";
+import {
+  ClassesCatalogClient,
+  getSteppedClassEntry,
+} from "@/app/classes/_components/ClassesCatalogClient";
+import {
+  SupportedCropsRoster,
+  OKRA_CONDITIONS,
+  OKRA_CATEGORIES,
+} from "@/app/_components/SupportedCropsRoster";
+import { Navbar } from "@/components/navbar";
+import { BottomActionDock } from "@/components/bottom-action-dock";
+import { LanguageContext, type LanguageContextValue } from "@/components/language-provider";
+import { translate } from "@/lib/i18n";
+
+const { mockPush } = vi.hoisted(() => ({
+  mockPush: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    push: mockPush,
+    replace: vi.fn(),
+    prefetch: vi.fn(),
+    back: vi.fn(),
+    refresh: vi.fn(),
+  }),
+  usePathname: () => "/classes",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+vi.mock("@/lib/supabase", () => ({
+  supabase: {
+    auth: {
+      getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+      onAuthStateChange: vi.fn().mockReturnValue({
+        data: { subscription: { unsubscribe: vi.fn() } },
+      }),
+      signOut: vi.fn().mockResolvedValue({ error: null }),
+    },
+  },
+}));
+
+function createLanguageContextValue(lang: "en" | "fil" = "en"): LanguageContextValue {
+  return {
+    appLanguage: "en",
+    diagnosticLanguage: lang,
+    setDiagnosticLanguage: vi.fn(),
+    toggleDiagnosticLanguage: vi.fn(),
+    t: (key: string, fallback?: string) => translate(key, "en", fallback),
+    tDiagnostic: (key: string, fallback?: string) => translate(key, lang, fallback),
+    language: lang,
+    setLanguage: vi.fn(),
+    toggleLanguage: vi.fn(),
+  };
+}
+
+function renderWithLanguage(ui: React.ReactElement, lang: "en" | "fil" = "en"): string {
+  return ReactDOMServer.renderToString(
+    <LanguageContext.Provider value={createLanguageContextValue(lang)}>
+      {ui}
+    </LanguageContext.Provider>
+  );
+}
+
+describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
+  let allClasses: DiagnosticClassCatalogEntry[];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    allClasses = getAllDiagnosticClasses();
+  });
+
+  describe("1. Server Catalog Normalization & Real Specimen Images", () => {
+    it("loads all 24 Diagnostic Classes (0..23) with expected per-crop breakdown", () => {
+      expect(allClasses).toHaveLength(24);
+      expect(allClasses.map((c) => c.classId)).toEqual(
+        Array.from({ length: 24 }, (_, idx) => idx)
+      );
+
+      expect(allClasses.filter((c) => c.crop === "Eggplant")).toHaveLength(8);
+      expect(allClasses.filter((c) => c.crop === "Okra")).toHaveLength(6);
+      expect(allClasses.filter((c) => c.crop === "Tomato")).toHaveLength(10);
+    });
+
+    it("preserves crop-specific advisories for shared condition names (Eggplant vs Okra Cercospora, Okra vs Tomato Healthy)", () => {
+      const eggplantCercospora = allClasses.find((c) => c.classId === 1)!;
+      const okraCercospora = allClasses.find((c) => c.classId === 9)!;
+      expect(eggplantCercospora.crop).toBe("Eggplant");
+      expect(okraCercospora.crop).toBe("Okra");
+      expect(eggplantCercospora.scientific_name).toContain("melongenae");
+      expect(okraCercospora.scientific_name).toContain("abelmoschi");
+      expect(eggplantCercospora.condition_fil).not.toBe(okraCercospora.condition_fil);
+
+      const okraHealthy = allClasses.find((c) => c.classId === 11)!;
+      const tomatoHealthy = allClasses.find((c) => c.classId === 16)!;
+      expect(okraHealthy.scientific_name).toContain("Abelmoschus");
+      expect(tomatoHealthy.scientific_name).toContain("Solanum lycopersicum");
+    });
+
+    it("verifies all 24 real Reference Specimen Images exist on disk under web/public/classes/", () => {
+      const publicDir = path.resolve(__dirname, "../../public");
+      for (const entry of allClasses) {
+        expect(entry.imagePath).toMatch(/^\/classes\/class-\d{2}\.jpg$/);
+        const absImgPath = path.join(publicDir, entry.imagePath.replace(/^\//, ""));
+        expect(fs.existsSync(absImgPath), `Missing real leaf photo: ${absImgPath}`).toBe(true);
+        const sizeBytes = fs.statSync(absImgPath).size;
+        expect(sizeBytes).toBeGreaterThan(5 * 1024);
+      }
+    });
+  });
+
+  describe("2. Filtering, Bilingual Search & Deep-Link Resolution", () => {
+    it("filters accurately by crop, category, and bilingual search query", () => {
+      expect(filterDiagnosticClasses(allClasses, { crop: "okra" })).toHaveLength(6);
+      expect(filterDiagnosticClasses(allClasses, { crop: "eggplant" })).toHaveLength(8);
+      expect(filterDiagnosticClasses(allClasses, { crop: "tomato" })).toHaveLength(10);
+
+      expect(filterDiagnosticClasses(allClasses, { category: "Healthy" })).toHaveLength(3);
+      expect(filterDiagnosticClasses(allClasses, { category: "Bacterial" })).toHaveLength(2);
+      expect(filterDiagnosticClasses(allClasses, { category: "Viral & Pests" })).toHaveLength(7);
+      expect(filterDiagnosticClasses(allClasses, { category: "Fungal" })).toHaveLength(12);
+
+      // Tagalog vernacular search
+      const kutoHits = filterDiagnosticClasses(allClasses, { search: "Kuto" });
+      expect(kutoHits.some((c) => c.classId === 0)).toBe(true);
+
+      // Scientific binomial search
+      const ralstoniaHits = filterDiagnosticClasses(allClasses, { search: "Ralstonia" });
+      expect(ralstoniaHits.map((c) => c.classId)).toEqual([4]);
+    });
+
+    it("resolves deep-linked classes by classId or crop+condition including Eggplant Healthy", () => {
+      const okraCercospora = findDeepLinkedClass(allClasses, {
+        cropParam: "Okra",
+        conditionParam: "Cercospora Leaf Spot",
+      });
+      expect(okraCercospora?.classId).toBe(9);
+
+      const eggplantCercospora = findDeepLinkedClass(allClasses, {
+        cropParam: "Eggplant",
+        conditionParam: "Cercospora Leaf Spot",
+      });
+      expect(eggplantCercospora?.classId).toBe(1);
+
+      const eggplantHealthy = findDeepLinkedClass(allClasses, {
+        cropParam: "Eggplant",
+        conditionParam: "Healthy",
+      });
+      expect(eggplantHealthy?.classId).toBe(3);
+
+      const byId = findDeepLinkedClass(allClasses, { classIdParam: "15" });
+      expect(byId?.condition).toBe("Early Blight");
+    });
+  });
+
+  describe("3. UI Rendering, Mobile Ergonomics & Bilingual Switching", () => {
+    it("renders all 24 Diagnostic Class cards with real leaf images and >=48px mobile touch targets", () => {
+      const html = renderWithLanguage(<ClassesCatalogClient classes={allClasses} />, "en");
+
+      expect(html).toContain("Diagnostic Class Catalog");
+      expect(html).toContain("Showing 24 of 24 Diagnostic Classes");
+      expect(html).toContain('data-testid="diagnostic-language-toggle"');
+      expect(html).toContain("min-h-[48px]");
+      expect(html).toContain("field-touch-target");
+
+      for (let i = 0; i < 24; i++) {
+        const padded = String(i).padStart(2, "0");
+        expect(html).toContain(`data-testid="class-card-${i}"`);
+        expect(html).toContain(`src="/classes/class-${padded}.jpg"`);
+      }
+    });
+
+    it("renders Tagalog vernacular titles and descriptions when diagnostic language is FIL", () => {
+      const html = renderWithLanguage(<ClassesCatalogClient classes={allClasses} />, "fil");
+
+      expect(html).toContain("Aphids sa Talong (Kuto sa Halaman)");
+      expect(html).toContain("Cercospora Leaf Spot sa Okra (Itim na Patse)");
+      expect(html).toContain("Early Blight sa Kamatis");
+    });
+
+    it("renders full Detail Inspection Modal content when a class is selected", () => {
+      const html = renderWithLanguage(
+        <ClassesCatalogClient classes={allClasses} initialSelectedClassId={9} />,
+        "en"
+      );
+
+      expect(html).toContain('data-testid="class-detail-modal"');
+      expect(html).toContain("Standard Advisory");
+      expect(html).toContain("Cercospora abelmoschi / Cercospora malayensis");
+      expect(html).toContain("Botanical Physical Symptom Profile");
+      expect(html).toContain("Phased IPM Remediation Protocol");
+      expect(html).toContain("Permitted DA / FPA Active Ingredients");
+      expect(html).toContain("Mancozeb");
+      expect(html).toContain("Propiconazole");
+      expect(html).toContain('data-testid="modal-scan-crop-cta"');
+      expect(html).toContain("Scan Okra Leaf");
+    });
+
+    it("wires Scan CTA in ClassesCatalogClient to pre-stage crop and route to /scan", () => {
+      const src = fs.readFileSync(
+        path.resolve(__dirname, "../app/classes/_components/ClassesCatalogClient.tsx"),
+        "utf-8"
+      );
+      expect(src).toContain('sessionStorage.setItem("croplens_selected_crop", crop)');
+      expect(src).toContain("router.push(`/scan?crop=${crop.toLowerCase()}`)");
+    });
+  });
+
+  describe("4. Navigation Activation & Homepage Okra Reconciliation", () => {
+    it("activates Classes link in Navbar and BottomActionDock without Soon badge", () => {
+      const navHtml = renderWithLanguage(<Navbar />);
+      const dockHtml = renderWithLanguage(<BottomActionDock />);
+
+      expect(navHtml).toContain('href="/classes"');
+      expect(navHtml).not.toContain(">Soon<");
+
+      expect(dockHtml).toContain('data-testid="dock-classes-button"');
+      expect(dockHtml).toContain('href="/classes"');
+      expect(dockHtml).not.toContain('aria-disabled="true"');
+    });
+
+    it("reconciles Okra conditions to Cercospora Leaf Spot and links homepage pills to /classes", () => {
+      expect(OKRA_CONDITIONS).toContain("Cercospora Leaf Spot");
+      expect(OKRA_CONDITIONS).not.toContain("Powdery Mildew");
+      expect(OKRA_CATEGORIES[0].conditions).toContain("Cercospora Leaf Spot");
+      expect(OKRA_CATEGORIES[0].conditions).not.toContain("Powdery Mildew");
+
+      const html = renderWithLanguage(<SupportedCropsRoster />);
+      expect(html).toContain('/classes?crop=Tomato&amp;condition=Early%20Blight');
+      expect(html).toContain('/classes?crop=Okra&amp;condition=Downy%20Mildew');
+      expect(html).toContain("bg-crop-tomato-bg");
+      expect(html).toContain("bg-crop-eggplant-bg");
+      expect(html).toContain("bg-crop-okra-bg");
+      expect(html).toContain("bg-etiology-healthy-accent");
+      expect(html).toContain("bg-etiology-fungal-accent");
+      expect(html).toContain("bg-etiology-bacterial-accent");
+      expect(html).toContain("bg-etiology-viral-accent");
+    });
+  });
+
+  describe("5. Botanical Colorization, Chromatic Framing & Context-Aware Morphology", () => {
+    it("renders the band-teal taxonomic summary strip and closing band-forest field dispatch bar on /classes", () => {
+      const html = renderWithLanguage(<ClassesCatalogClient classes={allClasses} />, "en");
+
+      expect(html).toContain('data-testid="classes-taxonomic-strip"');
+      expect(html).toContain("bg-band-teal");
+      expect(html).toContain("Healthy Baselines");
+
+      expect(html).toContain('data-testid="classes-field-dispatch-band"');
+      expect(html).toContain("bg-band-forest");
+      expect(html).toContain('data-testid="dispatch-scan-tomato"');
+      expect(html).toContain('data-testid="dispatch-scan-eggplant"');
+      expect(html).toContain('data-testid="dispatch-scan-okra"');
+    });
+
+    it("renders semantic Etiology Category and Crop Species color tokens across all 24 catalog cards", () => {
+      const html = renderWithLanguage(<ClassesCatalogClient classes={allClasses} />, "en");
+
+      expect(html).toContain("bg-etiology-healthy-bg");
+      expect(html).toContain("bg-etiology-fungal-bg");
+      expect(html).toContain("bg-etiology-bacterial-bg");
+      expect(html).toContain("bg-etiology-viral-bg");
+
+      expect(html).toContain("bg-crop-tomato-bg");
+      expect(html).toContain("bg-crop-eggplant-bg");
+      expect(html).toContain("bg-crop-okra-bg");
+    });
+
+    it("renders Reference Morphology instead of Confirmed Diagnosis and semantic 3-tier IPM headers in Detail Inspection Modal", () => {
+      const html = renderWithLanguage(
+        <ClassesCatalogClient classes={allClasses} initialSelectedClassId={9} />,
+        "en"
+      );
+
+      expect(html).toContain('data-testid="symptom-matrix-reference-badge"');
+      expect(html).toContain("Reference Morphology");
+      expect(html).not.toContain("Confirmed Diagnosis");
+
+      expect(html).toContain("bg-etiology-healthy-bg");
+      expect(html).toContain("bg-etiology-fungal-bg");
+      expect(html).toContain("bg-etiology-bacterial-bg");
+    });
+
+    it("supports in-modal Prev/Next class navigation, keyboard arrow stepping, distilled dividers, and mobile/desktop responsiveness", () => {
+      const catalogHtml = renderWithLanguage(<ClassesCatalogClient classes={allClasses} />, "en");
+      expect(catalogHtml).toContain('data-testid="filter-category-all"');
+      expect(catalogHtml).toContain('data-testid="filter-category-fungal"');
+      expect(catalogHtml).toContain('data-testid="filter-category-viral-pests"');
+      expect(catalogHtml).toContain('data-testid="filter-category-bacterial"');
+      expect(catalogHtml).toContain('data-testid="filter-category-healthy"');
+      expect(catalogHtml).toContain("grid-cols-2");
+      expect(catalogHtml).not.toContain("summary-category-");
+
+      const html = renderWithLanguage(
+        <ClassesCatalogClient classes={allClasses} initialSelectedClassId={9} />,
+        "en"
+      );
+
+      const expectedIndex = allClasses.findIndex((c) => c.classId === 9);
+      expect(html).toContain('data-testid="modal-prev-class"');
+      expect(html).toContain('data-testid="modal-next-class"');
+      expect(html).toContain('data-testid="modal-class-position"');
+      expect(html).toContain(`${expectedIndex + 1} / ${allClasses.length}`);
+      expect(html).toContain('data-testid="modal-zoom-status"');
+      expect(html).toContain("1x Fit");
+      expect(html).toContain("backdrop-blur-none");
+      expect(html).toContain("block sm:table-cell");
+
+      const okraClasses = filterDiagnosticClasses(allClasses, { crop: "okra" });
+      expect(okraClasses.length).toBe(6);
+
+      const firstOkra = okraClasses[0];
+      const secondOkra = okraClasses[1];
+      const lastOkra = okraClasses[okraClasses.length - 1];
+
+      expect(getSteppedClassEntry(okraClasses, firstOkra, 1)?.classId).toBe(secondOkra.classId);
+      expect(getSteppedClassEntry(okraClasses, firstOkra, -1)?.classId).toBe(lastOkra.classId);
+      expect(getSteppedClassEntry(okraClasses, lastOkra, 1)?.classId).toBe(firstOkra.classId);
+
+      const clientSrc = fs.readFileSync(
+        path.resolve(__dirname, "../app/classes/_components/ClassesCatalogClient.tsx"),
+        "utf-8"
+      );
+      expect(clientSrc).toContain('e.key === "ArrowRight"');
+      expect(clientSrc).toContain('e.key === "ArrowLeft"');
+      expect(clientSrc).toContain("px-4 sm:px-8");
+      expect(clientSrc).toContain("overflow-x-hidden");
+      expect(clientSrc).not.toContain("summary-category-");
+    });
+
+    it("computes dynamic faceted category and crop counts when filtering across crops and categories", () => {
+      const tomatoHtml = renderWithLanguage(
+        <ClassesCatalogClient classes={allClasses} initialCrop="tomato" />,
+        "en"
+      );
+
+      expect(tomatoHtml).toMatch(
+        /data-testid="filter-category-all"[\s\S]*?<span[^>]*>10<\/span><span>All Categories<\/span>/
+      );
+      expect(tomatoHtml).toMatch(
+        /data-testid="filter-category-fungal"[\s\S]*?<span[^>]*>5<\/span><span>Fungal<\/span>/
+      );
+      expect(tomatoHtml).toMatch(
+        /data-testid="filter-category-viral-pests"[\s\S]*?<span[^>]*>3<\/span><span>Viral &amp; Pests<\/span>/
+      );
+      expect(tomatoHtml).toMatch(
+        /data-testid="filter-category-bacterial"[\s\S]*?<span[^>]*>1<\/span><span>Bacterial<\/span>/
+      );
+      expect(tomatoHtml).toMatch(
+        /data-testid="filter-category-healthy"[\s\S]*?<span[^>]*>1<\/span><span>Healthy Baselines<\/span>/
+      );
+      expect(tomatoHtml).not.toMatch(
+        /data-testid="filter-category-bacterial"[\s\S]*?>2<\/span>/
+      );
+
+      const tomatoBacterialHtml = renderWithLanguage(
+        <ClassesCatalogClient
+          classes={allClasses}
+          initialCrop="tomato"
+          initialCategory="Bacterial"
+        />,
+        "en"
+      );
+
+      expect(tomatoBacterialHtml).toContain("Showing 1 of 24 Diagnostic Classes");
+      expect(tomatoBacterialHtml).toMatch(
+        /data-testid="filter-crop-all"[\s\S]*?<span[^>]*>2<\/span><\/button>/
+      );
+      expect(tomatoBacterialHtml).toMatch(
+        /data-testid="filter-crop-tomato"[\s\S]*?<span[^>]*>1<\/span><\/button>/
+      );
+      expect(tomatoBacterialHtml).toMatch(
+        /data-testid="filter-crop-eggplant"[\s\S]*?<span[^>]*>1<\/span><\/button>/
+      );
+      expect(tomatoBacterialHtml).toMatch(
+        /data-testid="filter-crop-okra"[\s\S]*?<span[^>]*>0<\/span><\/button>/
+      );
+    });
+  });
+});

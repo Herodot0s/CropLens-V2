@@ -348,7 +348,7 @@ export function ViewfinderConsole({
               </Button>
 
               <Button
-                onClick={onDiagnose}
+                onClick={() => onDiagnose()}
                 disabled={!selectedCrop || loading}
                 size="default"
                 className="flex-1 gap-2 shadow-none field-touch-target min-h-[48px] bg-[#2a2e2a] text-white hover:bg-[#3e443e] rounded-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed"
@@ -528,7 +528,7 @@ export function ViewfinderConsole({
             <Button
               size="sm"
               variant="destructive"
-              onClick={onDiagnose}
+              onClick={() => onDiagnose()}
               className="shrink-0 gap-1.5 field-touch-target min-h-[48px] rounded-xs shadow-none"
             >
               <RefreshCw className="h-3.5 w-3.5" /> {t("common.retry", "Retry Diagnosis")}

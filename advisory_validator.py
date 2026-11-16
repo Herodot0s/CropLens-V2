@@ -198,6 +198,10 @@ NEGATIVE_GUIDANCE_TERMS: List[str] = [
     "no curative",
     "without chemical",
     "walang kinakailangang kemikal",
+    "walang kailangang chemical",
+    "hindi kailangan ng chemical",
+    "walang chemical",
+    "walang gamot na chemical",
     "walang mabisang kemikal",
     "hindi inirerekomenda",
     "huwag mag-spray",
@@ -216,9 +220,12 @@ SAFETY_REMINDER_TERMS: List[str] = [
     "registered chemical",
     "label ng produkto",
     "kumonsulta sa",
+    "magtanong sa",
     "tamang sukat",
     "proteksyon sa katawan",
+    "protective gear",
     "rehistradong",
+    "da-registered",
 ]
 
 
@@ -349,7 +356,7 @@ def _get_corpus_chemical_tier(
     if not en_chem:
         en_chem = ["Consult DA guidelines and follow product label for registered treatments."]
     if not fil_chem:
-        fil_chem = ["Kumonsulta sa DA at sundin ang label ng produkto para sa tamang pamatay-sakit."]
+        fil_chem = ["Magtanong sa DA o municipal agriculturist at sundin ang label ng produkto para sa tamang sukat."]
 
     return en_chem, fil_chem
 

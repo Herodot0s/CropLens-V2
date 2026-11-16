@@ -26,6 +26,7 @@ export function BottomActionDock() {
   const isHomeActive = pathname === "/";
   const isScanActive = pathname === "/scan";
   const isHistoryActive = pathname === "/history";
+  const isClassesActive = pathname === "/classes" || pathname?.startsWith("/classes/");
 
   const handleScanClick = (e: React.MouseEvent) => {
     if (isScanActive) {
@@ -66,7 +67,7 @@ export function BottomActionDock() {
           )}
         >
           <Home className="h-5 w-5" aria-hidden="true" />
-          <span className="text-[10px] font-medium leading-none mt-1">
+          <span className="text-xs font-medium leading-none mt-1">
             {t("dock.home", "Home")}
           </span>
         </Link>
@@ -84,7 +85,7 @@ export function BottomActionDock() {
               <Camera className="h-6 w-6 text-on-primary" aria-hidden="true" />
             </div>
           </button>
-          <span className="text-[10px] font-bold text-ink mt-0.5 tracking-tight">
+          <span className="text-xs font-bold text-ink mt-0.5">
             {t("dock.scan", "Scan")}
           </span>
         </div>
@@ -102,30 +103,29 @@ export function BottomActionDock() {
           )}
         >
           <History className="h-5 w-5" aria-hidden="true" />
-          <span className="text-[10px] font-medium leading-none mt-1">
+          <span className="text-xs font-medium leading-none mt-1">
             {t("dock.history", "History")}
           </span>
         </Link>
 
-        {/* Tab 4: Classes (Soon) (>=48px touch target, upcoming foliar library) */}
-        <button
-          type="button"
+        {/* Tab 4: Classes (>=48px touch target, Diagnostic Class Catalog) */}
+        <Link
+          href="/classes"
           data-testid="dock-classes-button"
-          aria-disabled="true"
-          title={`${t("dock.classes", "Classes")} (${t("nav.soon", "Soon")})`}
-          aria-label={`${t("dock.classes", "Classes")} (${t("nav.soon", "Soon")})`}
-          className="field-touch-target relative flex h-12 w-14 min-h-[48px] min-w-[48px] flex-col items-center justify-center rounded-xs text-ink/70 cursor-default select-none transition-colors duration-150 shadow-none"
+          title={t("dock.classes", "Classes")}
+          aria-label={t("dock.classes", "Classes")}
+          className={cn(
+            "field-touch-target flex h-12 w-14 min-h-[48px] min-w-[48px] flex-col items-center justify-center rounded-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus shadow-none",
+            isClassesActive
+              ? "text-primary font-bold"
+              : "text-ink/80 hover:text-ink hover:bg-canvas-tint"
+          )}
         >
-          <div className="relative">
-            <BookOpen className="h-5 w-5" aria-hidden="true" />
-            <span className="absolute -top-1.5 -right-3 text-[8px] font-mono uppercase tracking-wider px-1 py-[1px] rounded-xs bg-primary/10 text-primary border border-primary/25 leading-tight font-semibold">
-              {t("nav.soon", "Soon")}
-            </span>
-          </div>
-          <span className="text-[10px] font-medium leading-none mt-1">
+          <BookOpen className="h-5 w-5" aria-hidden="true" />
+          <span className="text-xs font-medium leading-none mt-1">
             {t("dock.classes", "Classes")}
           </span>
-        </button>
+        </Link>
       </div>
     </nav>
   );

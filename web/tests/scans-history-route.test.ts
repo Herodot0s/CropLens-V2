@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { GET } from "@/app/api/scans/route";
+import { DELETE, GET } from "@/app/api/scans/route";
 import { getAuthenticatedUser } from "@/lib/supabase";
 import { prisma } from "@/lib/prisma";
 
@@ -19,6 +19,8 @@ vi.mock("@/lib/prisma", () => {
       },
       diagnosticScan: {
         findMany: vi.fn(),
+        findUnique: vi.fn(),
+        update: vi.fn(),
       },
     },
   };
@@ -225,5 +227,63 @@ describe("GET /api/scans route", () => {
     const record = body.scans[0];
     expect(record.standardAdvisory).toBeNull();
     expect(record.standard_advisory).toBeNull();
+  });
+
+  it("keeps GET /api/scans strictly scoped to the caller's own non-archived scans even when role is admin", async () => {
+    vi.mocked(getAuthenticatedUser).mockResolvedValue({
+      id: "admin-user-1",
+      email: "admin@qcu.edu.ph",
+    } as any);
+    vi.mocked(prisma.profile.findUnique).mockResolvedValue({
+      id: "admin-user-1",
+      role: "admin",
+      status: "active",
+    } as any);
+    vi.mocked(prisma.diagnosticScan.findMany).mockResolvedValue([]);
+
+    const req = new Request("http://localhost:3000/api/scans", { method: "GET" });
+    const res = await GET(req);
+    expect(res.status).toBe(200);
+    expect(prisma.diagnosticScan.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId: "admin-user-1",
+          archivedByUser: false,
+        },
+      })
+    );
+  });
+
+  it("soft-archives scans via DELETE /api/scans instead of hard deletion (ADR-0028)", async () => {
+    vi.mocked(getAuthenticatedUser).mockResolvedValue({
+      id: "user-123",
+      email: "farmer@croplens.ai",
+    } as any);
+    vi.mocked(prisma.profile.findUnique).mockResolvedValue({
+      id: "user-123",
+      role: "urban_farmer",
+      status: "active",
+    } as any);
+    vi.mocked(prisma.diagnosticScan.findUnique).mockResolvedValue({
+      id: "scan-123",
+      userId: "user-123",
+      archivedByUser: false,
+    } as any);
+    vi.mocked(prisma.diagnosticScan.update).mockResolvedValue({
+      id: "scan-123",
+      archivedByUser: true,
+    } as any);
+
+    const req = new Request("http://localhost:3000/api/scans?id=scan-123", {
+      method: "DELETE",
+    });
+    const res = await DELETE(req);
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.archived).toBe(true);
+    expect(prisma.diagnosticScan.update).toHaveBeenCalledWith({
+      where: { id: "scan-123" },
+      data: { archivedByUser: true },
+    });
   });
 });

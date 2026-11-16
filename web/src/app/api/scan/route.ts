@@ -5,6 +5,17 @@ import { Prisma } from "@prisma/client";
 
 const FASTAPI_URL = process.env.FASTAPI_BACKEND_URL || "http://127.0.0.1:8000";
 
+const ALLOWED_SCAN_CROPS = new Set([
+  "tomato",
+  "kamatis",
+  "eggplant",
+  "talong",
+  "okra",
+  "auto",
+  "awtomatiko",
+  "none",
+]);
+
 export async function POST(request: Request) {
   try {
     let user = null;
@@ -14,9 +25,35 @@ export async function POST(request: Request) {
       console.warn("Notice: Auth verification non-blocking error:", authErr);
     }
 
+    if (user && prisma.profile?.findUnique) {
+      const callerProfile = await prisma.profile.findUnique({
+        where: { id: user.id },
+      });
+      if (callerProfile?.status === "suspended") {
+        return NextResponse.json(
+          {
+            error: "Your account has been suspended by a QCU administrator.",
+            code: "ACCOUNT_SUSPENDED",
+          },
+          { status: 403 }
+        );
+      }
+    }
+
     const formData = await request.formData();
     const file = formData.get("file") as File | null;
-    const crop = formData.get("crop") as string | null;
+    const rawCrop = formData.get("crop");
+    const crop = typeof rawCrop === "string" ? rawCrop.trim() : null;
+
+    if (crop && !ALLOWED_SCAN_CROPS.has(crop.toLowerCase())) {
+      return NextResponse.json(
+        {
+          error: "Invalid target crop selected.",
+          code: "INVALID_CROP_CONTEXT",
+        },
+        { status: 400 }
+      );
+    }
 
     if (!file || file.size === 0) {
       return NextResponse.json({ error: "No image file provided" }, { status: 400 });
@@ -26,11 +63,12 @@ export async function POST(request: Request) {
     const fastApiFormData = new FormData();
     fastApiFormData.append("file", file, file.name);
     fastApiFormData.append("generate_advisory", user ? "true" : "false");
-    if (crop && crop.trim() !== "") {
-      fastApiFormData.append("crop", crop.trim());
+    if (crop && crop !== "") {
+      fastApiFormData.append("crop", crop);
     }
 
     let fastApiResponse: Response;
+    const inferStart = Date.now();
     try {
       // 60-second timeout to accommodate cold starts on free/hobby cloud hosting (ADR-0021)
       fastApiResponse = await fetch(`${FASTAPI_URL}/api/predict`, {
@@ -89,6 +127,7 @@ export async function POST(request: Request) {
       );
     }
 
+    const inferenceLatencyMs = Math.max(1, Date.now() - inferStart);
     const diagnosis = await fastApiResponse.json();
 
     let savedScanId: string | null = null;
@@ -136,6 +175,8 @@ export async function POST(request: Request) {
             vernacularName: diagnosis.vernacular_name || null,
             confidence: diagnosis.confidence,
             isOod: diagnosis.is_ood || false,
+            cropMismatch: Boolean(diagnosis.crop_mismatch),
+            detectedCrop: diagnosis.detected_crop || null,
             topDiagnoses: diagnosis.top_diagnoses || [],
             remediation: diagnosis.remediation || {},
             verifierUsed: diagnosis.verifier_used || false,
@@ -144,6 +185,7 @@ export async function POST(request: Request) {
             advisorySource: diagnosis.advisory_source ?? "standard",
             specimenAdvisory: diagnosis.specimen_advisory ?? Prisma.JsonNull,
             verifierDissent: diagnosis.verifier_dissent ?? Prisma.JsonNull,
+            inferenceLatencyMs,
           },
         });
         savedScanId = scanRecord.id;

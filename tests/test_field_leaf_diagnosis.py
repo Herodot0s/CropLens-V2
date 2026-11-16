@@ -6,7 +6,7 @@ Captures raw cosine similarities, peak_cosine vs threshold, uncalibrated/calibra
 
 import pytest
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw
 import torch
 import torch.nn.functional as F
 
@@ -126,17 +126,33 @@ def test_tomato_septoria_diagnosis_in_distribution(diagnostic_engine):
     )
 
 
-def test_cluttered_field_photo_ood_rejection(diagnostic_engine):
+def test_cluttered_field_photo_ood_rejection(diagnostic_engine, tmp_path):
     """
-    Test low-resolution / cluttered field photo (Eggplant with heavy background noise).
-    Per ADR-0010, non-conforming or degraded inputs must be rejected with is_ood == True.
+    Test Out-of-Distribution rejection (ADR-0010) and Hierarchical Crop Gating (ADR-0020):
+    1. Non-foliar imagery (sky/concrete scene) must be rejected with is_ood == True,
+       crop == 'Unknown', and recapture cultural guidance.
+    2. Ambiguous cross-species field photo (eggplant Phytophthora Blight.jpeg) evaluated
+       under crop_context='Eggplant' must be withheld via crop_mismatch / is_ood rejection
+       rather than silently emitting a Tomato diagnosis under an Eggplant label.
     """
-    result, peak_cosine, softmax_confidence = _run_diagnosis_with_instrumentation(
-        diagnostic_engine, IMAGE_EGGPLANT
+    non_foliar_path = tmp_path / "non_foliar_scene.jpg"
+    non_foliar = Image.new("RGB", (512, 512), color=(180, 195, 215))
+    draw = ImageDraw.Draw(non_foliar)
+    draw.rectangle([0, 260, 512, 512], fill=(120, 115, 110))
+    draw.rectangle([80, 120, 260, 420], fill=(75, 85, 100))
+    non_foliar.save(non_foliar_path, format="JPEG")
+
+    ood_result, peak_cosine, _ = _run_diagnosis_with_instrumentation(
+        diagnostic_engine, non_foliar_path
     )
-    assert result["is_ood"] is True, (
-        f"Expected OOD rejection for cluttered/ambiguous photo, but got is_ood=False: "
-        f"peak_cosine={peak_cosine:.4f}"
+    assert ood_result["is_ood"] is True, (
+        f"Expected OOD rejection for non-foliar scene, got is_ood=False (peak_cosine={peak_cosine:.4f})"
     )
-    assert result["crop"] == "Unknown", f"Expected Unknown crop for OOD, got {result['crop']}"
-    assert "cultural" in result["remediation"], "Recapture advisory missing cultural guidance"
+    assert ood_result["crop"] == "Unknown", f"Expected Unknown crop for OOD, got {ood_result['crop']}"
+    assert "cultural" in ood_result["remediation"], "Recapture advisory missing cultural guidance"
+
+    # Cross-crop blight fixture under Hierarchical Crop Gating
+    gated_result = diagnostic_engine.diagnose(IMAGE_EGGPLANT, crop_context="Eggplant")
+    assert gated_result["is_ood"] is True, "Ambiguous cross-crop fixture should be withheld under Eggplant crop gating"
+    assert gated_result["crop_mismatch"] is True, "Expected crop_mismatch=True when Solanaceae blight matches Tomato"
+    assert "cultural" in gated_result["remediation"], "Crop mismatch recapture missing cultural guidance"

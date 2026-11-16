@@ -1094,6 +1094,40 @@
           0.08
         ]
       ]
+    },
+    {
+      "id": "okra-alternaria-leaf-spot",
+      "title": "Okra Alternaria Leaf Spot",
+      "title_fil": "Alternaria Batik sa Okra",
+      "crop": "Okra",
+      "crop_fil": "Okra",
+      "condition": "Alternaria Leaf Spot",
+      "scientific_name": "Abelmoschus esculentus (Alternaria alternata)",
+      "vernacular_name": "Alternaria Batik sa Okra",
+      "confidence": 0.928,
+      "is_ood": false,
+      "image_url": "/samples/okra-alternaria-leaf-spot.jpg",
+      "description_en": "Concentric brown target-board lesions with yellow chlorotic borders",
+      "description_fil": "Kayumangging pabilog na batik na may guhit na target at naninilaw na gilid",
+      "delta_theta": {
+        "radians": 0.296,
+        "degrees": 16.96,
+        "tier": "High Separation",
+        "tier_tagalog": "Mataas na Pagkahiwalay",
+        "threshold_label": ">0.25 rad"
+      },
+      "remediation": {
+        "cultural": "Remove lower diseased foliage; avoid overhead watering; rotate with legumes or sweet corn.",
+        "organic": "Spray copper oxychloride or bio-fungicide Bacillus amyloliquefaciens; drench with aerated compost tea.",
+        "chemical": "Use DA-registered chlorothalonil or difenoconazole according to pre-harvest intervals."
+      },
+      "symptoms": {
+        "spot_diameter": "4-12mm circular target-shaped lesions",
+        "chlorotic_halo": "Definite yellow chlorotic border around dark rim",
+        "concentric_rings": "Prominent concentric zonation rings",
+        "sporulation": "Dark olivaceous-black conidial dusting in center",
+        "leaf_texture": "Brittle, cracked, papery centers dropping out"
+      }
     }
   ]
 }

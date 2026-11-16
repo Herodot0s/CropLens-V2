@@ -7,7 +7,7 @@
 
 **What to build:** Enhance the visual scannability of field photography directives and the crop roster: add comparative visual "Do vs. Don't" leaf thumbnails to all three photography directive cards (framing, lighting, single-leaf isolation) to allow instant rule comprehension without reading paragraphs, integrate botanical icons and clean leaf thumbnails into the Kamatis, Talong, and Okra crop roster cards, and transform dense comma-separated condition lists into 24 distinct, high-contrast, compact badge pills.
 
-**Blocked by:** 01 (Hero Copy Tightening, Static Section Affordance Decoupling, and Herbarium Card Refactoring)
+**Blocked by:** 01 (Hero Copy Tightening and Static Section Affordance Decoupling)
 
 **Status:** resolved
 

@@ -13,7 +13,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 150 40% 10%;
 
-    --primary: 152 75% 34%; /* QCU Agricultural Leaf Green */
+    --primary: 120 5% 17%; /* Action Charcoal (#2a2e2a) */
     --primary-foreground: 0 0% 100%;
 
     --secondary: 145 25% 92%;
@@ -30,7 +30,7 @@
 
     --border: 145 20% 88%;
     --input: 145 20% 88%;
-    --ring: 152 75% 34%;
+    --ring: 157 60% 27%; /* Botanical Teal Focus Ring (#1b6e4e) */
 
     --radius: 0.75rem;
 
@@ -64,6 +64,29 @@
     --ink: #141813;
     --ink-deep: #1b211a;
 
+    /* RGB Channel Substrate for Tailwind Opacity Modifiers */
+    --canvas-rgb: 255 255 255;
+    --canvas-soft-rgb: 250 249 245;
+    --canvas-tint-rgb: 244 243 236;
+    --canvas-warm-rgb: 236 233 223;
+    --hairline-rgb: 207 202 191;
+    --divider-rgb: 213 208 197;
+    --field-border-rgb: 184 179 167;
+    --ink-rgb: 20 24 19;
+    --ink-deep-rgb: 27 33 26;
+    --brand-mark-rgb: 21 128 61;
+    --action-charcoal-rgb: 42 46 42;
+    --primary-pressed-rgb: 62 68 62;
+    --on-primary-rgb: 255 255 255;
+    --accent-gold-rgb: 240 204 113;
+    --accent-gold-soft-rgb: 247 224 161;
+    --band-forest-rgb: 44 72 52;
+    --band-teal-rgb: 214 229 219;
+    --link-rgb: 27 110 78;
+    --focus-rgb: 27 110 78;
+    --error-rgb: 214 59 37;
+    --disabled-ink-rgb: 171 166 158;
+
     /* Brand mark & Action Charcoal */
     --brand-mark: #15803d; /* QCU Leaf Green */
     --action-charcoal: #2a2e2a; /* Primary Action */
@@ -83,6 +106,64 @@
     --focus: #1b6e4e;
     --error: #d63b25;
     --disabled-ink: #aba69e;
+
+    /* Sunlight-Calibrated Botanical Semantic Roles (Phase 7 - Diagnostic Class Catalog) */
+    --etiology-healthy-bg: #e8f3ec;
+    --etiology-healthy-border: #8cc2a1;
+    --etiology-healthy-ink: #14532d;
+    --etiology-healthy-accent: #15803d;
+    --etiology-healthy-bg-rgb: 232 243 236;
+    --etiology-healthy-border-rgb: 140 194 161;
+    --etiology-healthy-ink-rgb: 20 83 45;
+    --etiology-healthy-accent-rgb: 21 128 61;
+
+    --etiology-fungal-bg: #faeedb;
+    --etiology-fungal-border: #d9ad6b;
+    --etiology-fungal-ink: #6b3e08;
+    --etiology-fungal-accent: #b45309;
+    --etiology-fungal-bg-rgb: 250 238 219;
+    --etiology-fungal-border-rgb: 217 173 107;
+    --etiology-fungal-ink-rgb: 107 62 8;
+    --etiology-fungal-accent-rgb: 180 83 9;
+
+    --etiology-bacterial-bg: #fbe9e6;
+    --etiology-bacterial-border: #e09b90;
+    --etiology-bacterial-ink: #881b0f;
+    --etiology-bacterial-accent: #d63b25;
+    --etiology-bacterial-bg-rgb: 251 233 230;
+    --etiology-bacterial-border-rgb: 224 155 144;
+    --etiology-bacterial-ink-rgb: 136 27 15;
+    --etiology-bacterial-accent-rgb: 214 59 37;
+
+    --etiology-viral-bg: #f1ebf8;
+    --etiology-viral-border: #b8a3d6;
+    --etiology-viral-ink: #432371;
+    --etiology-viral-accent: #6d28d9;
+    --etiology-viral-bg-rgb: 241 235 248;
+    --etiology-viral-border-rgb: 184 163 214;
+    --etiology-viral-ink-rgb: 67 35 113;
+    --etiology-viral-accent-rgb: 109 40 217;
+
+    --crop-tomato-bg: #faeae8;
+    --crop-tomato-border: #dca09b;
+    --crop-tomato-ink: #99241b;
+    --crop-tomato-bg-rgb: 250 234 232;
+    --crop-tomato-border-rgb: 220 160 155;
+    --crop-tomato-ink-rgb: 153 36 27;
+
+    --crop-eggplant-bg: #f2eaf7;
+    --crop-eggplant-border: #bfa3d1;
+    --crop-eggplant-ink: #512169;
+    --crop-eggplant-bg-rgb: 242 234 247;
+    --crop-eggplant-border-rgb: 191 163 209;
+    --crop-eggplant-ink-rgb: 81 33 105;
+
+    --crop-okra-bg: #e6f2ed;
+    --crop-okra-border: #8ebfb0;
+    --crop-okra-ink: #135c40;
+    --crop-okra-bg-rgb: 230 242 237;
+    --crop-okra-border-rgb: 142 191 176;
+    --crop-okra-ink-rgb: 19 92 64;
 
     /* Typography Stacks */
     --font-serif: Georgia, "Times New Roman", serif;
@@ -174,6 +255,87 @@
     --focus: #34d399;
     --error: #f87171;
     --disabled-ink: #78746d;
+
+    /* RGB Channel Substrate - Dark Mode */
+    --canvas-rgb: 20 24 19;
+    --canvas-soft-rgb: 24 29 23;
+    --canvas-tint-rgb: 30 36 28;
+    --canvas-warm-rgb: 38 44 36;
+    --hairline-rgb: 51 58 49;
+    --divider-rgb: 45 52 43;
+    --field-border-rgb: 68 76 65;
+    --ink-rgb: 244 243 236;
+    --ink-deep-rgb: 255 255 255;
+    --brand-mark-rgb: 21 128 61;
+    --action-charcoal-rgb: 42 46 42;
+    --primary-pressed-rgb: 62 68 62;
+    --on-primary-rgb: 255 255 255;
+    --accent-gold-rgb: 240 204 113;
+    --accent-gold-soft-rgb: 247 224 161;
+    --band-forest-rgb: 30 51 37;
+    --band-teal-rgb: 29 56 45;
+    --link-rgb: 52 211 153;
+    --focus-rgb: 52 211 153;
+    --error-rgb: 248 113 113;
+    --disabled-ink-rgb: 120 116 109;
+
+    /* Sunlight-Calibrated Botanical Semantic Roles - Dark Mode Coexistence */
+    --etiology-healthy-bg: #132a1c;
+    --etiology-healthy-border: #285e3b;
+    --etiology-healthy-ink: #86efac;
+    --etiology-healthy-accent: #22c55e;
+    --etiology-healthy-bg-rgb: 19 42 28;
+    --etiology-healthy-border-rgb: 40 94 59;
+    --etiology-healthy-ink-rgb: 134 239 172;
+    --etiology-healthy-accent-rgb: 34 197 94;
+
+    --etiology-fungal-bg: #2b1f11;
+    --etiology-fungal-border: #6b4c23;
+    --etiology-fungal-ink: #fcd34d;
+    --etiology-fungal-accent: #f59e0b;
+    --etiology-fungal-bg-rgb: 43 31 17;
+    --etiology-fungal-border-rgb: 107 76 35;
+    --etiology-fungal-ink-rgb: 252 211 77;
+    --etiology-fungal-accent-rgb: 245 158 11;
+
+    --etiology-bacterial-bg: #2c1614;
+    --etiology-bacterial-border: #6e2c24;
+    --etiology-bacterial-ink: #fca5a5;
+    --etiology-bacterial-accent: #ef4444;
+    --etiology-bacterial-bg-rgb: 44 22 20;
+    --etiology-bacterial-border-rgb: 110 44 36;
+    --etiology-bacterial-ink-rgb: 252 165 165;
+    --etiology-bacterial-accent-rgb: 239 68 68;
+
+    --etiology-viral-bg: #221830;
+    --etiology-viral-border: #533b73;
+    --etiology-viral-ink: #d8b4fe;
+    --etiology-viral-accent: #a855f7;
+    --etiology-viral-bg-rgb: 34 24 48;
+    --etiology-viral-border-rgb: 83 59 115;
+    --etiology-viral-ink-rgb: 216 180 254;
+    --etiology-viral-accent-rgb: 168 85 247;
+
+    --crop-tomato-bg: #2a1615;
+    --crop-tomato-border: #6b2d28;
+    --crop-tomato-ink: #fca5a5;
+    --crop-tomato-bg-rgb: 42 22 21;
+    --crop-tomato-border-rgb: 107 45 40;
+    --crop-tomato-ink-rgb: 252 165 165;
+
+    --crop-eggplant-bg: #23172b;
+    --crop-eggplant-border: #58386e;
+    --crop-eggplant-ink: #e9d5ff;
+    --crop-eggplant-bg-rgb: 35 23 43;
+    --crop-eggplant-border-rgb: 88 56 110;
+    --crop-eggplant-ink-rgb: 233 213 255;
+
+    --crop-okra-bg: #132820;
+    --crop-okra-border: #2a5c4a;
+    --crop-okra-ink: #6ee7b7;
+    --crop-okra-bg-rgb: 19 40 32;
+    --crop-okra-border-rgb: 42 92 74;
+    --crop-okra-ink-rgb: 110 231 183;
   }
 }
 

@@ -159,6 +159,7 @@ describe("POST /api/scan route", () => {
       advisorySource: "specimen",
       specimenAdvisory: mockDiagnosis.specimen_advisory,
       verifierDissent: mockDiagnosis.verifier_dissent,
+      inferenceLatencyMs: expect.any(Number),
     });
   });
 
@@ -372,5 +373,19 @@ describe("POST /api/scan route", () => {
       isOod: true,
       verificationStatus: "crop_mismatch",
     });
+  });
+
+  it("rejects malformed/corrupted crop values such as '[object Object]' with 400 INVALID_CROP_CONTEXT", async () => {
+    vi.mocked(getAuthenticatedUser).mockResolvedValue(null);
+    const mockFetch = vi.fn();
+    vi.stubGlobal("fetch", mockFetch);
+
+    const request = createScanRequest({ crop: "[object Object]" });
+    const response = await POST(request);
+    expect(response.status).toBe(400);
+
+    const data = await response.json();
+    expect(data.code).toBe("INVALID_CROP_CONTEXT");
+    expect(mockFetch).not.toHaveBeenCalled();
   });
 });

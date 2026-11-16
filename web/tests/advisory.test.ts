@@ -27,7 +27,7 @@ describe("buildStandardAdvisory", () => {
     expect(adv.crop_fil).toBe("Kamatis");
     expect(adv.condition).toBe("Bacterial Spot");
     expect(adv.condition_en).toBe("Bacterial Leaf Spot");
-    expect(adv.vernacular_name).toBe("Bakteryal na Batik / Patse ng Kamatis");
+    expect(adv.vernacular_name).toBe("Bacterial Spot sa Kamatis");
     expect(adv.scientific_name).toContain("Xanthomonas");
 
     expect(adv.en).toBeDefined();
@@ -47,7 +47,7 @@ describe("buildStandardAdvisory", () => {
     ).toBe(true);
 
     expect(adv.fil).toBeDefined();
-    expect(adv.fil.title).toBe("Bakteryal na Batik / Patse ng Kamatis");
+    expect(adv.fil.title).toBe("Bacterial Spot sa Kamatis");
     expect(adv.fil.scientific_name).toBe(adv.scientific_name); // Latin binomial preserved in Filipino (ADR-0025)
     expect(typeof adv.fil.clinical_description).toBe("string");
     expect(Array.isArray(adv.fil.remediation.cultural)).toBe(true);

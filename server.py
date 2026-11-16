@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from fastapi import FastAPI, UploadFile, File, Form, Request, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from diagnostic_engine import FoliarDiagnosticEngine
+from diagnostic_engine import FoliarDiagnosticEngine, resolve_inference_device
 from verifier import CloudVisionVerifier, GeminiVisionVerifier
 
 
@@ -65,6 +65,7 @@ class AdvisoryResponse(BaseModel):
 class HealthResponse(BaseModel):
     status: str
     model_ready: bool
+    verifier_ready: bool = False
     device: str
     classes_loaded: int
     artifact_path: str
@@ -78,7 +79,7 @@ def create_app(
     advisories_path: str = "advisories.json",
     ood_threshold: float = 0.50,
     hard_ood_threshold: float = 0.25,
-    device: str = "cpu",
+    device: Optional[str] = None,
     verifier: Optional[CloudVisionVerifier] = None,
     cascade_threshold: Optional[float] = None,
     margin_threshold: Optional[float] = None,
@@ -107,6 +108,8 @@ def create_app(
             print(f"Warning: Failed to auto-instantiate GeminiVisionVerifier: {e}")
             verifier = None
 
+    resolved_device = resolve_inference_device(device)
+
     # Initialize diagnostic engine
     engine: Optional[FoliarDiagnosticEngine] = None
     try:
@@ -116,13 +119,13 @@ def create_app(
                 advisories_path=advisories_path,
                 ood_threshold=ood_threshold,
                 hard_ood_threshold=hard_ood_threshold,
-                device=device,
+                device=resolved_device,
                 verifier=verifier,
                 cascade_threshold=cascade_threshold,
                 margin_threshold=margin_threshold,
                 logit_scale=logit_scale,
             )
-            print(f"Server initialized with artifact: {artifact_path}")
+            print(f"Server initialized with artifact: {artifact_path} on device: {engine.device}")
         else:
             print("Warning: Artifact or advisories not found during startup. Operating in standby.")
     except Exception as e:
@@ -130,7 +133,7 @@ def create_app(
 
     app.state.engine = engine
     app.state.artifact_path = artifact_path
-    app.state.device = device
+    app.state.device = str(engine.device) if engine is not None else resolved_device
     app.state.verifier = verifier
 
     @app.get("/api/health", response_model=HealthResponse)
@@ -141,6 +144,7 @@ def create_app(
         return HealthResponse(
             status="ok" if model_ready else "standby",
             model_ready=model_ready,
+            verifier_ready=app.state.verifier is not None,
             device=app.state.device,
             classes_loaded=classes_count,
             artifact_path=app.state.artifact_path,
@@ -175,7 +179,15 @@ def create_app(
                     "talong": "Eggplant",
                     "okra": "Okra",
                 }
-                selected_crop = crop_alias.get(c_clean, raw_crop.strip())
+                if c_clean not in crop_alias:
+                    raise HTTPException(
+                        status_code=422,
+                        detail=(
+                            f"Unsupported crop context '{raw_crop.strip()}'. "
+                            "Allowed values: tomato, eggplant, okra, auto."
+                        ),
+                    )
+                selected_crop = crop_alias[c_clean]
 
         # Extract generate_advisory boolean flag from multipart form-data or query string (Ticket 04)
         raw_gen_adv = (

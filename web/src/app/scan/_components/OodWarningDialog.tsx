@@ -139,7 +139,7 @@ export function CropMismatchAlertCard({
       </CardContent>
       <CardFooter className="p-6 pt-0 flex flex-col sm:flex-row gap-2">
         <Button
-          onClick={onSwitchAndDiagnose}
+          onClick={() => onSwitchAndDiagnose()}
           data-testid="switch-and-diagnose-btn"
           className="w-full sm:w-1/2 gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs field-touch-target min-h-[48px] shadow-none font-bold"
         >

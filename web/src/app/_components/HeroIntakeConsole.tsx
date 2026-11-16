@@ -16,7 +16,6 @@ import {
   Loader2,
   Sun,
   Maximize2,
-  ChevronDown,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -120,7 +119,6 @@ export function HeroIntakeConsole({
   const [isDragging, setIsDragging] = useState(false);
   const [activeDemoId, setActiveDemoId] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [isTipsOpen, setIsTipsOpen] = useState(false);
   const [failedSampleImages, setFailedSampleImages] = useState<Record<string, boolean>>({});
   const [selectedCrop, setSelectedCrop] = useState<string | null>(null);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
@@ -157,12 +155,18 @@ export function HeroIntakeConsole({
   }, []);
 
   const handleBadgeClick = (crop: string) => {
-    setSelectedCrop(crop);
+    const nextCrop =
+      selectedCrop?.toLowerCase() === crop.toLowerCase() ? null : crop;
+    setSelectedCrop(nextCrop);
     if (typeof window !== "undefined") {
       try {
-        sessionStorage.setItem("croplens_selected_crop", crop);
+        if (nextCrop) {
+          sessionStorage.setItem("croplens_selected_crop", nextCrop);
+        } else {
+          sessionStorage.removeItem("croplens_selected_crop");
+        }
       } catch (err) {
-        console.warn("Unable to set selected crop in sessionStorage:", err);
+        console.warn("Unable to update selected crop in sessionStorage:", err);
       }
     }
   };
@@ -244,168 +248,96 @@ export function HeroIntakeConsole({
     e.target.value = "";
   };
 
+  const handlePaste = async (e: React.ClipboardEvent<HTMLDivElement>) => {
+    if (isProcessing) return;
+    const directFile = e.clipboardData?.files?.[0];
+    if (directFile && directFile.type.startsWith("image/")) {
+      e.preventDefault();
+      await stageFileAndNavigate(directFile);
+      return;
+    }
+    const items = Array.from(e.clipboardData?.items || []);
+    const imageItem = items.find((item) => item.type.startsWith("image/"));
+    const pastedFile = imageItem?.getAsFile();
+    if (pastedFile) {
+      e.preventDefault();
+      await stageFileAndNavigate(pastedFile);
+    }
+  };
+
+  const cropScopeOptions = [
+    { crop: "Tomato", labelKey: "home.console.cropKamatis" },
+    { crop: "Eggplant", labelKey: "home.console.cropTalong" },
+    { crop: "Okra", labelKey: "home.console.cropOkra" },
+  ] as const;
+
+  const orderedSamples = selectedCrop
+    ? [
+        ...FIELD_DEMO_SAMPLES.filter(
+          (s) => s.crop.toLowerCase() === selectedCrop.toLowerCase()
+        ),
+        ...FIELD_DEMO_SAMPLES.filter(
+          (s) => s.crop.toLowerCase() !== selectedCrop.toLowerCase()
+        ),
+      ]
+    : FIELD_DEMO_SAMPLES;
+
   return (
     <div
       id={id}
+      onPaste={handlePaste}
       className={cn(
-        "w-full rounded-xl border border-hairline bg-canvas p-5 sm:p-7 text-ink shadow-none text-left",
+        "w-full scroll-mt-24 rounded-xl border border-hairline bg-canvas p-5 sm:p-7 text-ink shadow-none text-left",
         className
       )}
     >
-      {/* Console Header & Status Telemetry Pin */}
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-5 mb-5 border-b border-hairline">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5 text-xs font-mono font-medium text-ink/75 mb-1">
-            <Leaf className="h-3.5 w-3.5 text-ink shrink-0" />
-            <span>{t("home.badge")}</span>
-          </div>
-          <h2 className="text-base sm:text-lg font-bold text-ink">
-            {t("home.console.title")}
-          </h2>
-          <p className="text-xs text-ink/70 mt-0.5">
-            {t("home.console.subtitle")}
-          </p>
-
-          {/* Crop Scope Badges */}
-          <div className="flex flex-wrap items-center gap-2 mt-3 pt-1">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-ink/60">
-              {t("home.console.cropScope")}
-            </span>
-            <button
-              type="button"
-              onClick={() => handleBadgeClick("Tomato")}
-              aria-pressed={selectedCrop?.toLowerCase() === "tomato"}
-              className={cn(
-                "inline-flex items-center gap-1.5 bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium transition-all duration-150 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
-                selectedCrop?.toLowerCase() === "tomato" &&
-                  "bg-[#144222] text-white border-[#144222] font-bold shadow-xs ring-1 ring-ink/20"
-              )}
-            >
-              <span
-                className={cn(
-                  "h-1.5 w-1.5 rounded-full",
-                  selectedCrop?.toLowerCase() === "tomato"
-                    ? "bg-[#fef08a]"
-                    : "bg-brand-mark"
-                )}
-                aria-hidden="true"
-              />
-              <span>{t("home.console.cropKamatis")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleBadgeClick("Eggplant")}
-              aria-pressed={selectedCrop?.toLowerCase() === "eggplant"}
-              className={cn(
-                "inline-flex items-center gap-1.5 bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium transition-all duration-150 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
-                selectedCrop?.toLowerCase() === "eggplant" &&
-                  "bg-[#144222] text-white border-[#144222] font-bold shadow-xs ring-1 ring-ink/20"
-              )}
-            >
-              <span
-                className={cn(
-                  "h-1.5 w-1.5 rounded-full",
-                  selectedCrop?.toLowerCase() === "eggplant"
-                    ? "bg-[#fef08a]"
-                    : "bg-brand-mark"
-                )}
-                aria-hidden="true"
-              />
-              <span>{t("home.console.cropTalong")}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleBadgeClick("Okra")}
-              aria-pressed={selectedCrop?.toLowerCase() === "okra"}
-              className={cn(
-                "inline-flex items-center gap-1.5 bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium transition-all duration-150 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus",
-                selectedCrop?.toLowerCase() === "okra" &&
-                  "bg-[#144222] text-white border-[#144222] font-bold shadow-xs ring-1 ring-ink/20"
-              )}
-            >
-              <span
-                className={cn(
-                  "h-1.5 w-1.5 rounded-full",
-                  selectedCrop?.toLowerCase() === "okra"
-                    ? "bg-[#fef08a]"
-                    : "bg-brand-mark"
-                )}
-                aria-hidden="true"
-              />
-              <span>{t("home.console.cropOkra")}</span>
-            </button>
-          </div>
-
-          {/* Collapsible Photo Tips Micro-Checklist Drawer in Header */}
-          <div className="mt-3.5 pt-2 border-t border-hairline/60">
-            <button
-              type="button"
-              aria-expanded={isTipsOpen}
-              aria-controls="hero-photo-tips-drawer"
-              onClick={() => setIsTipsOpen((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 text-xs font-mono font-semibold text-ink/80 hover:text-ink transition-colors cursor-pointer group"
-            >
-              <span>📸 {t("home.console.photoTipsTitle", "Photo Tips for 95%+ Accuracy")}</span>
-              <ChevronDown
-                className={cn(
-                  "h-3.5 w-3.5 text-ink/60 transition-transform duration-200 group-hover:text-ink",
-                  isTipsOpen && "rotate-180"
-                )}
-              />
-            </button>
-
-            {isTipsOpen && (
-              <div
-                id="hero-photo-tips-drawer"
-                className="mt-2.5 p-3 rounded-md bg-canvas-soft border border-hairline text-xs grid grid-cols-1 sm:grid-cols-3 gap-2.5 shadow-none"
-              >
-                <div className="flex items-start gap-2">
-                  <div className="p-1 rounded-xs bg-canvas text-ink border border-hairline shrink-0">
-                    <Leaf className="h-3.5 w-3.5 text-brand-mark" />
-                  </div>
-                  <div>
-                    <span className="font-bold text-ink block">
-                      {t("home.console.photoTipsRule1Title", "1 Single Leaf")}
-                    </span>
-                    <span className="text-[11px] text-ink/75 leading-tight block">
-                      {t("home.console.photoTipsRule1Desc", "Isolate one leaf blade; keep background foliage out.")}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-start gap-2">
-                  <div className="p-1 rounded-xs bg-canvas text-ink border border-hairline shrink-0">
-                    <Sun className="h-3.5 w-3.5 text-accent-gold" />
-                  </div>
-                  <div>
-                    <span className="font-bold text-ink block">
-                      {t("home.console.photoTipsRule2Title", "Even Daylight")}
-                    </span>
-                    <span className="text-[11px] text-ink/75 leading-tight block">
-                      {t("home.console.photoTipsRule2Desc", "Soft natural daylight; avoid harsh direct flash or shadows.")}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-start gap-2">
-                  <div className="p-1 rounded-xs bg-canvas text-ink border border-hairline shrink-0">
-                    <Maximize2 className="h-3.5 w-3.5 text-ink" />
-                  </div>
-                  <div>
-                    <span className="font-bold text-ink block">
-                      {t("home.console.photoTipsRule3Title", "Fill 70–80% Frame")}
-                    </span>
-                    <span className="text-[11px] text-ink/75 leading-tight block">
-                      {t("home.console.photoTipsRule3Desc", "Hold 15–30 cm away; ensure disease lesions are sharp.")}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
+      {/* Simplified Header: Single Title & Static Telemetry Status */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-4 border-b border-hairline">
+        <h2 className="text-base sm:text-lg font-bold text-ink">
+          {t("home.console.title")}
+        </h2>
         <div className="inline-flex items-center gap-2 text-xs font-mono text-ink bg-canvas-soft px-3 py-1.5 rounded-xs border border-hairline shrink-0 shadow-none self-start sm:self-auto">
-          <span className="h-2 w-2 rounded-full bg-brand-mark animate-pulse" />
-          <span className="font-semibold tracking-wider">{t("home.console.statusOnline")}</span>
+          <span className="h-2 w-2 rounded-full bg-link" aria-hidden="true" />
+          <span className="font-semibold">{t("home.console.statusOnline")}</span>
+        </div>
+      </div>
+
+      {/* Subtitle & Toggleable Crop Scope Selector */}
+      <div className="mb-5 space-y-2.5">
+        <p className="text-xs text-ink/75">
+          {t("home.console.subtitle")}
+        </p>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-mono uppercase text-ink/70">
+            {t("home.console.cropScope")}
+          </span>
+          {cropScopeOptions.map(({ crop, labelKey }) => {
+            const isActive = selectedCrop?.toLowerCase() === crop.toLowerCase();
+            return (
+              <button
+                key={crop}
+                type="button"
+                onClick={() => handleBadgeClick(crop)}
+                aria-pressed={isActive}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-xs px-2.5 py-1 text-xs font-mono transition-colors duration-150 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus border",
+                  isActive
+                    ? "bg-primary text-on-primary border-primary font-semibold"
+                    : "bg-canvas-soft border-hairline text-ink font-medium hover:border-ink/60"
+                )}
+              >
+                <span
+                  className={cn(
+                    "h-1.5 w-1.5 rounded-full",
+                    isActive ? "bg-on-primary" : "bg-ink/40"
+                  )}
+                  aria-hidden="true"
+                />
+                <span>{t(labelKey)}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -418,6 +350,7 @@ export function HeroIntakeConsole({
         onDrop={isProcessing ? undefined : handleDrop}
         onDragOver={isProcessing ? undefined : handleDragOver}
         onDragLeave={isProcessing ? undefined : handleDragLeave}
+        onPaste={handlePaste}
         onClick={() => {
           if (!isProcessing) {
             fileInputRef.current?.click();
@@ -453,7 +386,11 @@ export function HeroIntakeConsole({
         </div>
         <div className="space-y-1 max-w-md mx-auto">
           <p className="text-base sm:text-lg font-bold text-ink">
-            {isProcessing ? t("home.demo.loading") : t("home.console.unifiedDropPrompt")}
+            {isProcessing
+              ? t("home.console.loading", "Loading Field Specimen...")
+              : selectedCrop
+              ? `Drop ${selectedCrop} leaf photo here, or click to browse`
+              : t("home.console.unifiedDropPrompt")}
           </p>
           <p className="text-xs text-ink/70">
             {t("home.console.unifiedDropSub")} &bull;{" "}
@@ -482,31 +419,35 @@ export function HeroIntakeConsole({
               }
             }
           }}
-          className="mt-4 inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xs bg-[#2a2e2a] hover:bg-[#3e443e] active:bg-[#1f221f] text-white text-sm font-semibold min-h-[44px] transition-colors shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-ink cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed field-touch-target"
+          className="mt-4 inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xs bg-primary hover:bg-primary-pressed text-on-primary text-sm font-semibold min-h-[44px] transition-colors shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed field-touch-target"
         >
           {isTouchDevice ? (
-            <Camera className="h-4 w-4 shrink-0 text-white" />
+            <Camera className="h-4 w-4 shrink-0 text-on-primary" />
           ) : (
-            <Upload className="h-4 w-4 shrink-0 text-white" />
+            <Upload className="h-4 w-4 shrink-0 text-on-primary" />
           )}
           <span>
             {isTouchDevice
-              ? t("home.console.openCameraCta", "Open Camera")
+              ? selectedCrop
+                ? `Open ${selectedCrop} Camera`
+                : t("home.console.openCameraCta", "Open Camera")
+              : selectedCrop
+              ? `Select ${selectedCrop} Leaf Photo`
               : t("home.console.selectFileCta", "Select Leaf Photo")}
           </span>
         </button>
 
         {/* Inline Photography Checklist */}
         <div className="flex flex-wrap items-center justify-center gap-2 mt-4 pt-1">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-canvas border border-hairline text-ink text-[11px] font-mono">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xs bg-canvas border border-hairline text-ink text-xs font-mono">
             <Leaf className="h-3 w-3 text-ink/75" />
             <span>{t("home.console.checklistLeaf")}</span>
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-canvas border border-hairline text-ink text-[11px] font-mono">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xs bg-canvas border border-hairline text-ink text-xs font-mono">
             <Sun className="h-3 w-3 text-ink/75" />
             <span>{t("home.console.checklistLight")}</span>
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-canvas border border-hairline text-ink text-[11px] font-mono">
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xs bg-canvas border border-hairline text-ink text-xs font-mono">
             <Maximize2 className="h-3 w-3 text-ink/75" />
             <span>{t("home.console.checklistFrame")}</span>
           </span>
@@ -519,13 +460,16 @@ export function HeroIntakeConsole({
           <span className="text-xs font-semibold text-ink">
             {t("home.console.quickSamplePrompt")}
           </span>
-          <span className="text-[11px] text-ink/60 hidden sm:inline">
+          <span className="text-xs text-ink/65 hidden sm:inline">
             {t("home.console.quickSampleSub")}
           </span>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          {FIELD_DEMO_SAMPLES.map((sample) => {
+          {orderedSamples.map((sample) => {
             const isSelected = activeDemoId === sample.id;
+            const isMatchingCrop =
+              Boolean(selectedCrop) &&
+              sample.crop.toLowerCase() === selectedCrop?.toLowerCase();
             const hasImageError = failedSampleImages[sample.id];
 
             return (
@@ -536,6 +480,7 @@ export function HeroIntakeConsole({
                 onClick={() => handleSelectDemo(sample)}
                 className={cn(
                   "w-full min-h-[48px] p-2 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint hover:border-ink text-left transition-colors flex items-center gap-2.5 shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed group field-touch-target",
+                  isMatchingCrop && "border-ink/60 bg-canvas-tint",
                   isSelected && "border-ink bg-canvas-tint ring-1 ring-ink/20"
                 )}
               >
@@ -558,14 +503,14 @@ export function HeroIntakeConsole({
                 {/* Crop Badge, Condition Title & Linnaean Scientific Binomial */}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1">
-                    <span className="text-[10px] font-mono font-semibold text-ink/60 uppercase">
+                    <span className="text-xs font-mono font-semibold text-ink/70 uppercase">
                       {diagnosticLanguage === "fil" ? (sample.crop_fil || sample.crop) : sample.crop}
                     </span>
                   </div>
                   <p className="text-xs font-semibold text-ink truncate group-hover:text-ink">
                     {diagnosticLanguage === "fil" ? (sample.title_fil || sample.title) : sample.title}
                   </p>
-                  <p className="text-[11px] font-serif italic text-ink/70 truncate">
+                  <p className="text-xs font-serif italic text-ink/70 truncate">
                     {sample.scientific_name}
                   </p>
                 </div>

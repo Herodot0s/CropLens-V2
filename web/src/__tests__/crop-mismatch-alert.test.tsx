@@ -30,7 +30,7 @@ describe("Ticket 07: Crop Mismatch Alert UI & One-Tap Switch Contracts", () => {
       expect(en["mismatch.title"]).toBeDefined();
       expect(fil["mismatch.title"]).toBeDefined();
       expect(en["mismatch.title"]).toBe("Crop Mismatch Detected");
-      expect(fil["mismatch.title"]).toBe("Hindi Tugmang Pananim ang Natukoy");
+      expect(fil["mismatch.title"]).toBe("Hindi Tugmang Crop ang Na-detect");
 
       expect(en["mismatch.subtitle"]).toBeDefined();
       expect(fil["mismatch.subtitle"]).toBeDefined();
@@ -41,7 +41,7 @@ describe("Ticket 07: Crop Mismatch Alert UI & One-Tap Switch Contracts", () => {
       expect(en["mismatch.retake"]).toBeDefined();
       expect(fil["mismatch.retake"]).toBeDefined();
       expect(en["mismatch.retake"]).toBe("Retake Photo");
-      expect(fil["mismatch.retake"]).toBe("Kumuha Muli ng Larawan");
+      expect(fil["mismatch.retake"]).toBe("Kumuha Ulit ng Photo");
     });
 
     it("formats crop mismatch explanation clearly naming selected and detected crop in English", () => {
@@ -51,7 +51,7 @@ describe("Ticket 07: Crop Mismatch Alert UI & One-Tap Switch Contracts", () => {
 
     it("formats crop mismatch explanation clearly naming selected and detected crop in Filipino", () => {
       const explanation = formatCropMismatchExplanation("Eggplant", "Tomato", "fil");
-      expect(explanation).toBe("Pinili mo ang Talong, ngunit ang dahong ito ay mukhang Kamatis.");
+      expect(explanation).toBe("Pinili mo ang Talong, pero mukhang Kamatis ang dahon na ito.");
     });
 
     it("formats primary 'Switch to <detected_crop> & Diagnose' button label in English", () => {
@@ -61,7 +61,7 @@ describe("Ticket 07: Crop Mismatch Alert UI & One-Tap Switch Contracts", () => {
 
     it("formats primary 'Switch to <detected_crop> & Diagnose' button label in Filipino", () => {
       const label = formatSwitchAndDiagnoseButton("Tomato", "fil");
-      expect(label).toBe("Lumipat sa Kamatis at Suriin");
+      expect(label).toBe("Lumipat sa Kamatis at I-scan");
     });
   });
 
@@ -108,13 +108,13 @@ describe("Ticket 07: Crop Mismatch Alert UI & One-Tap Switch Contracts", () => {
         "fil"
       );
 
-      expect(html).toContain("Hindi Tugmang Pananim ang Natukoy");
-      expect(html).toContain("Pinili mo ang Talong, ngunit ang dahong ito ay mukhang Kamatis.");
-      expect(html).toContain("Lumipat sa Kamatis at Suriin");
-      expect(html).toContain("Kumuha Muli ng Larawan");
+      expect(html).toContain("Hindi Tugmang Crop ang Na-detect");
+      expect(html).toContain("Pinili mo ang Talong, pero mukhang Kamatis ang dahon na ito.");
+      expect(html).toContain("Lumipat sa Kamatis at I-scan");
+      expect(html).toContain("Kumuha Ulit ng Photo");
 
-      expect(html).not.toContain("Listahan ng Wastong Pagkuha");
-      expect(html).not.toContain("Hindi Makilalang Dahon / Pinapayuhan ang Muling Pagkuha");
+      expect(html).not.toContain("Checklist para sa Tamang Kuha");
+      expect(html).not.toContain("Hindi Ma-recognize ang Dahon / Kumuha Ulit");
     });
 
     it("renders standalone CropMismatchAlertCard directly with switch and retake actions", () => {

@@ -7,7 +7,7 @@
 
 **What to build:** Redesign the diagnostic intake card to merge redundant upload buttons into a unified dashed browse-and-drop zone alongside the primary Open Field Camera button, position prominent crop scope badges (Kamatis, Talong, Okra) directly beneath the card title, pull photography rules into inline icon tags ("1 Leaf • Bright Daylight • Fill the Frame") within dropzone micro-copy, and add an instant sample test bar ("No photo? Test with a sample leaf") with clickable mini-specimen thumbnails for one-click diagnosis.
 
-**Blocked by:** 01 (Hero Copy Tightening, Static Section Affordance Decoupling, and Herbarium Card Refactoring)
+**Blocked by:** 01 (Hero Copy Tightening and Static Section Affordance Decoupling)
 
 **Status:** resolved
 

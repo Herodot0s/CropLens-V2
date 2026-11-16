@@ -11,8 +11,8 @@
 > /to-spec The overall aesthetic direction—"botanical field guide" with warm cream tones, forest green accents, editorial serif headings, and localized QCU/QC urban farming context—is strong and cohesive. However, looking at the full-page hierarchy, viewport proportions, and interaction flow, several UI/UX adjustments will make the interface feel much more balanced and intuitive:
 >
 > 1. Fix the "Skinny Column" Viewport Proportions: Widen main layout container to max-width: 1140px with 24px–32px padding; widen floating navbar to 1140px; convert Hero into a 2-Column Asymmetric Layout (Left: 45% pitch + 01-02-03 steps; Right: 55% Intake card); widen Four Field-Tested Guarantees so cards do not wrap headings across 3 lines.
-> 2. Rebalance CTA Contrast & Button Hierarchy: Tone down Log Out button (subtle ghost/outline or inside profile dropdown); give Dropzone a real Primary CTA button (solid forest-green/charcoal Select Leaf Photo / Open Camera); demote Herbarium Tray buttons to secondary tonal buttons (#E8F3EC tint with dark green text/border).
-> 3. Eliminate Duplicate "Sample Leaf" Triggers: Consolidate 3 quick-test sample chips into Hero Intake card (40x40px thumbnails) and repurpose Herbarium Tray into a "Sample Output Preview" (detection bounding box/reticle + confidence score + DA-BAR organic treatment snippet).
+> 2. Rebalance CTA Contrast & Button Hierarchy: Tone down Log Out button (subtle ghost/outline or inside profile dropdown); give Dropzone a real Primary CTA button (solid forest-green/charcoal Select Leaf Photo / Open Camera).
+> 3. Consolidate Quick Samples: Keep 3 quick-test sample chips inside Hero Intake card (40x40px thumbnails) and remove redundant lower specimen triggers.
 > 4. Make "Photography Directives" Visual & Contextual: Replace text-heavy green/red boxes with side-by-side visual thumbnails (Good vs Avoid badges); surface micro-checklist at intake ("📸 Photo Tips for 95%+ Accuracy" tooltip/collapsible drawer).
 > 5. Reorder the 01 – 02 – 03 Stepper: Move 3 steps into left column of 2-column hero layout above the fold.
 > 6. Refine "Crops in the Cooperative Roster" Cards: Group conditions by category (Fungal, Bacterial, Viral/Pest, Healthy) with expander (+N more conditions); update buttons to clearly state navigation/filter action ("Scan Tomato Leaf ↑").
@@ -27,14 +27,11 @@ Urban Farmers, QCU agriculture students, and evaluators navigating the CropLens 
    Button contrast and visual gravity are inverted across the page:
    - In the top-right navbar, an exit action (`Log Out`) or secondary control visually competes with or overpowers navigational tasks.
    - Inside the main *Leaf Diagnosis Intake* dropzone, the primary user action (*"Drop leaf photo here, or click to browse"*) is rendered as passive gray text against a low-contrast dashed border without a dedicated, high-contrast primary CTA button, failing to direct first-time users.
-   - Conversely, down the page in the specimen tray, secondary trigger buttons (`Run Sample Diagnosis →`) employ full-bleed high-saturation solid fills, visually dominating the actual image upload area above the fold.
-3. **Redundant Specimen Demonstration Triggers**:
-   The *Hero Intake Console* features an instant sample strip containing three quick-test demonstration leaves (*Tomato Bacterial Spot*, *Tomato Septoria Leaf Spot*, and *Eggplant Phytophthora Blight*). Halfway down the page, the *Daylight Specimen Herbarium Tray* duplicates those exact same three specimens with large cards and buttons, creating repetitive cognitive load and extending the page scroll length without demonstrating the diagnostic output.
-4. **Text-Dense, Retroactive Photography Directives**:
+3. **Text-Dense, Retroactive Photography Directives**:
    In *Photography Directives for Clear Diagnosis* (*Capture a Single Leaf*, *Use Even Natural Light*, *Get Close and Clear*), each card relies on verbose text boxes ("DO" and "AVOID") with 40+ words per card rather than visual examples. Furthermore, positioning camera directives below the intake dropzone forces users to scroll past the diagnostic tool before discovering critical framing guidelines, leading to improper leaf submissions that trigger Out-of-Distribution Rejection or Crop Mismatch alerts.
-5. **Disconnected Diagnostic Pipeline Stepper Flow**:
+4. **Disconnected Diagnostic Pipeline Stepper Flow**:
    The three-step explanation strip (`01 Capture the Leaf`, `02 Instant AI Diagnosis`, `03 Targeted IPM Solutions`) is placed below the intake console. Users who scroll past the upload card encounter "01 Capture the Leaf" after having already bypassed the capture interface, breaking the natural cognitive sequence of the diagnostic pipeline.
-6. **Dense Walls of Condition Pills and Unclear Roster CTAs**:
+5. **Dense Walls of Condition Pills and Unclear Roster CTAs**:
    In the *Supported Urban Crops* roster, cards for Kamatis (*Tomato*), Talong (*Eggplant*), and Okra (*Lady's Finger*) present unorganized walls of tiny condition badges (up to 10 pills per card). The generic `Diagnose [Crop] →` buttons fail to communicate their operational behavior (smooth-scrolling back to the intake console with the selected crop filter active).
 
 ## Solution
@@ -52,10 +49,8 @@ Rebalance the full-page viewport proportions, interaction architecture, and Redw
 3. **Rebalance CTA Contrast and Interactive Weight**:
    - **Subtle Navbar Sign-Out**: Style the `Log Out` action as a refined ghost/outline button or tuck it within a profile dropdown next to the user name (`Lhar Sabinorio`), reserving high-contrast button fills exclusively for forward-progress actions (`SCAN`).
    - **Solid Primary Dropzone CTA**: Place an authoritative Action Charcoal or deep Forest Green primary button (`Select Leaf Photo` / `Open Camera`) with an upload icon inside the dashed dropzone, establishing an immediate visual anchor above the fold.
-   - **Secondary Tonal Buttons for Herbarium Specimens**: Switch specimen action buttons to secondary tonal styling (light botanical tint `#E8F3EC` with dark botanical forest text and hairline border) to prevent competition with the primary upload workflow.
-4. **Repurpose Herbarium Tray into a "Sample Output Preview" & Consolidate Quick Chips**:
+4. **Consolidate Quick Chips in Hero Intake**:
    - Keep and enlarge the 3 quick-test demonstration sample chips inside the Hero Intake console with `40x40px` botanical thumbnails, Linnaean names, and instant session staging.
-   - Repurpose the lower Herbarium Tray into a live **Sample Output Preview**, showcasing an authentic sample diagnosis report (optical leaf alignment reticle, confirmed diagnostic badge, calibrated confidence score, and DA-BAR organic IPM remediation excerpt) to demonstrate diagnostic utility to prospective users before uploading.
 5. **Visual "Do / Avoid" Side-by-Side Directives & Header Micro-Checklist**:
    - Replace verbose text-only green/red boxes in *Photography Directives* with clear visual comparison thumbnails: a crisp single leaf blade with a green `✓ Good` badge alongside an off-target/cluttered/shadowed leaf with a red `✕ Avoid` badge.
    - Surface a compact `📸 Photo Tips for 95%+ Accuracy` expandable micro-checklist directly in the *Leaf Diagnosis Intake* header card, giving users proactive framing guidance at the moment of capture.
@@ -75,9 +70,7 @@ Rebalance the full-page viewport proportions, interaction architecture, and Redw
 8. As an Urban Farmer dragging an image or clicking the dropzone, I want the primary upload button to respond with tactile hover and active states while respecting keyboard activation (`Enter` / `Space`), so that submitting a photo is intuitive and accessible.
 9. As an Urban Farmer reviewing the Four Field-Tested Guarantees, I want the 4 cards to sit comfortably across the widened 1140px grid, so that card headings remain on 1 or 2 lines without awkward 3-line word wrapping.
 10. As an Urban Farmer exploring the home page, I want the quick-test sample chips inside the Hero Intake console to feature enlarged 40x40px thumbnails, so that I can easily inspect the specimen condition before running a test.
-11. As a First-Time Visitor evaluating CropLens, I want the specimen section below the hero to preview a completed diagnosis report (showing the leaf alignment reticle, confirmed diagnosis, confidence percentage, and organic IPM snippet), so that I see the diagnostic value before uploading my own photo.
-12. As an Evaluator interacting with specimen sample cards, I want their action buttons to use secondary tonal styling (`#E8F3EC` tint with dark green text and border), so that secondary demo actions do not visually compete with the primary hero upload tool.
-13. As an Urban Farmer preparing to photograph a leaf, I want a `📸 Photo Tips for 95%+ Accuracy` micro-checklist drawer inside the intake console header, so that I can review framing requirements right before selecting a file.
+11. As an Urban Farmer preparing to photograph a leaf, I want a `📸 Photo Tips for 95%+ Accuracy` micro-checklist drawer inside the intake console header, so that I can review framing requirements right before selecting a file.
 14. As an Urban Farmer reviewing Photography Directives, I want side-by-side visual comparison thumbnails showing a green `✓ Good` single leaf next to a red `✕ Avoid` cluttered leaf, so that I understand optical framing rules at a glance without reading dense text paragraphs.
 15. As an Urban Farmer inspecting the lighting and distance directives, I want visual Do and Avoid image cards for natural daylight vs harsh shadows, and close-up leaf blade vs distant whole-plant photos, so that common photographic errors are eliminated before capture.
 16. As an Urban Farmer reviewing Supported Urban Crops, I want the foliar conditions on each crop card organized into categories (Fungal, Bacterial, Viral/Pest, Healthy Baseline) or limited to top campus conditions with an expander, so that the card does not appear as a chaotic wall of text pills.
@@ -113,21 +106,10 @@ Rebalance the full-page viewport proportions, interaction architecture, and Redw
   - Inside `HeroIntakeConsole.tsx`, add an authoritative primary CTA button directly below the upload icon and prompt:
     - Text: `Select Leaf Photo` (or `Open Camera` on touch devices) paired with an upload icon.
     - Styling: Solid Action Charcoal (`bg-[#2a2e2a] hover:bg-[#3e443e] text-white`) or deep botanical forest (`bg-[#144222] hover:bg-[#1b552c] text-white`) with high-contrast text, `min-h-[44px]`, rounded corners (`rounded-xs`), and tactile hover/focus states.
-- **Herbarium Specimen Buttons**:
-  - Demote specimen action buttons from full-bleed solid green to secondary tonal styling:
-    - Background: Light botanical mint tint (`#E8F3EC` or `bg-emerald-50/60`).
-    - Text & Border: Deep botanical forest (`text-[#144222]` or `text-emerald-900`, `border border-emerald-200/80 hover:bg-emerald-100/60`).
-
-### 4. Specimen Output Preview & Quick-Test Chip Enhancement
+### 4. Quick-Test Chip Enhancement
 - In `HeroIntakeConsole.tsx`, enhance the quick-sample strip:
   - Increase thumbnail dimensions to `40x40px` (`w-10 h-10 rounded-xs`).
   - Display the crop badge, condition title, and Linnaean scientific binomial in Georgia serif italic.
-- Repurpose the lower specimen section into a **Sample Diagnostic Report Preview**:
-  - Instead of acting as an identical duplicate trigger to the hero chips, present an interactive or static preview card illustrating a verified diagnosis report:
-    - Sample scanned leaf with the Redwood Botanical reticle and foreground isolation frame.
-    - Confirmed diagnosis pill (`Tomato Bacterial Spot • 96.4% Confidence`).
-    - Highlighted DA-BAR organic remediation snippet (e.g., copper hydroxide application and affected leaf pruning).
-    - An invitation button (`Try This Sample in Workstation →`) styled with secondary tonal aesthetics.
 
 ### 5. Visual "Show, Don't Tell" Photography Directives & Intake Micro-Checklist
 - **Side-by-Side Visual Directives**:
@@ -173,13 +155,12 @@ Rebalance the full-page viewport proportions, interaction architecture, and Redw
    - Side-by-side visual Do/Avoid cards in `PhotographyDirectives`.
    - Supported crops condition categorizations, expander toggle, and directional `Scan [Crop] Leaf ↑` smooth-scroll trigger.
 2. **Contract & Regression Seams**:
-   - Updates to `web/src/__tests__/herbarium-specimen-tray.test.tsx` and `web/src/__tests__/guarantee-card.test.ts` to validate the secondary tonal button styling and 4-column layout without heading truncation.
+   - Updates to `web/src/__tests__/guarantee-card.test.ts` to validate the 4-column layout without heading truncation.
    - Bilingual dictionary verification: `node web/scripts/verify-i18n.js` ensuring 100% parity across English and Filipino keys.
    - Next.js production build: `npm.cmd --prefix web run build`.
    - Pytest contract validation: `py -m pytest tests/test_web_pwa_arkui.py`.
 
 ### Prior Art
-- `web/src/__tests__/herbarium-specimen-tray.test.tsx` (carousel testing, touch targets, keyboard navigation).
 - `web/src/__tests__/guarantee-card.test.ts` (guarantee strip layout tokens and accessibility).
 - `web/src/__tests__/crop-mismatch-alert.test.tsx` (Ark UI dialog integration, bilingual state).
 

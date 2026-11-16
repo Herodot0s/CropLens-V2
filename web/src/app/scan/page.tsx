@@ -36,6 +36,18 @@ import {
 export type { CropChoice };
 export type DiagnosisResult = DiagnosisResultData;
 
+const VALID_CROP_CHOICES: readonly CropChoice[] = ["tomato", "eggplant", "okra"];
+
+function normalizeCropChoice(value: unknown): CropChoice | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().toLowerCase();
+  if (normalized === "kamatis") return "tomato";
+  if (normalized === "talong") return "eggplant";
+  return VALID_CROP_CHOICES.includes(normalized as CropChoice)
+    ? (normalized as CropChoice)
+    : null;
+}
+
 const WORKSTATION_JUMP_LINKS = [
   { href: "#foliar-triage", label: "Primary Diagnosis" },
   { href: "#ipm-remediation", label: "IPM Remediation" },
@@ -76,8 +88,8 @@ export default function ScanPage() {
       const cropQuery = searchParams.get("crop");
       if (cropQuery) {
         sessionStorage.removeItem("croplens_demo_session");
-        const cropVal = cropQuery.toLowerCase();
-        if (["tomato", "eggplant", "okra"].includes(cropVal)) setSelectedCrop(cropVal as CropChoice);
+        const parsedCrop = normalizeCropChoice(cropQuery);
+        if (parsedCrop) setSelectedCrop(parsedCrop);
       }
       const demoRaw = sessionStorage.getItem("croplens_demo_session");
       if (demoRaw) {
@@ -85,8 +97,8 @@ export default function ScanPage() {
         if (parsed?.crop && parsed?.condition) {
           setResult(parsed);
           if (parsed.image_url) setImagePreview(parsed.image_url);
-          const cropVal = String(parsed.crop).toLowerCase();
-          if (["tomato", "eggplant", "okra"].includes(cropVal)) setSelectedCrop(cropVal as CropChoice);
+          const parsedCrop = normalizeCropChoice(parsed.crop);
+          if (parsedCrop) setSelectedCrop(parsedCrop);
           return;
         }
       }
@@ -118,15 +130,15 @@ export default function ScanPage() {
           sessionStorage.setItem("croplens_demo_session", JSON.stringify(sampleData));
           setResult(sampleData);
           if (localSpecimen.image_url) setImagePreview(localSpecimen.image_url);
-          const cropVal = String(localSpecimen.crop).toLowerCase();
-          if (["tomato", "eggplant", "okra"].includes(cropVal)) setSelectedCrop(cropVal as CropChoice);
+          const parsedCrop = normalizeCropChoice(localSpecimen.crop);
+          if (parsedCrop) setSelectedCrop(parsedCrop);
         } else {
           fetch(`/samples/${demoId}.json`).then((r) => (r.ok ? r.json() : null)).then((data) => {
             if (data?.crop && data?.condition) {
               setResult(data);
               if (data.image_url) setImagePreview(data.image_url);
-              const cropVal = String(data.crop).toLowerCase();
-              if (["tomato", "eggplant", "okra"].includes(cropVal)) setSelectedCrop(cropVal as CropChoice);
+              const parsedCrop = normalizeCropChoice(data.crop);
+              if (parsedCrop) setSelectedCrop(parsedCrop);
             }
           }).catch(() => {});
         }
@@ -170,7 +182,7 @@ export default function ScanPage() {
   };
 
   const executeDiagnosis = async (cropOverride?: CropChoice) => {
-    const effectiveCrop = cropOverride || selectedCrop;
+    const effectiveCrop = normalizeCropChoice(cropOverride) ?? normalizeCropChoice(selectedCrop);
     let activeFile = imageFile;
     if (!activeFile && imagePreview) {
       try {
@@ -356,9 +368,9 @@ export default function ScanPage() {
     setBackendErrorCode(null);
     setLoading(false);
     setLongWait(false);
-    const cropVal = String(voucher.crop).toLowerCase();
-    if (["tomato", "eggplant", "okra"].includes(cropVal)) {
-      setSelectedCrop(cropVal as CropChoice);
+    const parsedCrop = normalizeCropChoice(voucher.crop);
+    if (parsedCrop) {
+      setSelectedCrop(parsedCrop);
     }
   };
 
@@ -371,9 +383,8 @@ export default function ScanPage() {
   };
 
   const handleSwitchAndDiagnose = async (targetCrop?: string) => {
-    const rawTarget = targetCrop || result?.detected_crop || "";
-    const newCrop = rawTarget.toLowerCase() as CropChoice;
-    if (["tomato", "eggplant", "okra"].includes(newCrop)) {
+    const newCrop = normalizeCropChoice(targetCrop) ?? normalizeCropChoice(result?.detected_crop);
+    if (newCrop) {
       setSelectedCrop(newCrop);
       setIsOodDialogOpen(false);
       await executeDiagnosis(newCrop);
@@ -447,7 +458,7 @@ export default function ScanPage() {
                 setErrorMsg(null);
                 setBackendErrorCode(null);
               }}
-              onDiagnose={executeDiagnosis}
+              onDiagnose={() => executeDiagnosis()}
               autoTriggerCamera={autoTriggerCamera}
             />
           </div>

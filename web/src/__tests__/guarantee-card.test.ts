@@ -10,7 +10,6 @@ import HomePage from "@/app/page";
 vi.mock("@/app/_components", () => ({
   HeroIntakeConsole: () => React.createElement("div", { "data-testid": "hero-intake-console" }),
   PhotographyDirectives: () => React.createElement("div", { "data-testid": "photography-directives" }),
-  HerbariumSpecimenTray: () => React.createElement("div", { "data-testid": "herbarium-specimen-tray" }),
   SupportedCropsRoster: () => React.createElement("div", { "data-testid": "supported-crops-roster" }),
 }));
 

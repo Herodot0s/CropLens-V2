@@ -1,0 +1,286 @@
+/**
+ * CropLens V2 - Admin Console Domain Helpers (ADR-0028)
+ *
+ * Canonical pathology lists, rolling Outbreak Signal computation,
+ * inference latency percentiles, and cascade stage metadata.
+ */
+
+export const HEALTHY_CONDITIONS = [
+  "Healthy",
+  "Fresh Eggplant Leaf",
+  "Fresh Healthy Leaf",
+  "Fresh Tomato Leaf",
+] as const;
+
+export type CanonicalCrop = "Tomato" | "Eggplant" | "Okra";
+
+export const ALL_CANONICAL_CROPS: readonly CanonicalCrop[] = [
+  "Tomato",
+  "Eggplant",
+  "Okra",
+] as const;
+
+export const CANONICAL_CROP_CONDITIONS: Record<CanonicalCrop, string[]> = {
+  Tomato: [
+    "Healthy",
+    "Bacterial Spot",
+    "Early Blight",
+    "Late Blight",
+    "Leaf Mold",
+    "Mosaic Virus",
+    "Septoria Leaf Spot",
+    "Spider Mites",
+    "Target Spot",
+    "Yellow Leaf Curl Virus",
+  ],
+  Eggplant: [
+    "Fresh Eggplant Leaf",
+    "Aphids",
+    "Cercospora Leaf Spot",
+    "Flea Beetles",
+    "Leaf Wilt",
+    "Phytophthora Blight",
+    "Powdery Mildew",
+    "Tobacco Mosaic Virus",
+  ],
+  Okra: [
+    "Healthy",
+    "Alternaria Leaf Spot",
+    "Cercospora Leaf Spot",
+    "Downy Mildew",
+    "Leaf Curly Virus",
+    "Phyllosticta Leaf Spot",
+  ],
+};
+
+export function isHealthyCondition(condition: string | null | undefined): boolean {
+  if (!condition) return false;
+  const normalized = condition.trim().toLowerCase();
+  return HEALTHY_CONDITIONS.some((h) => h.toLowerCase() === normalized);
+}
+
+export function isNonDiagnosticCondition(condition: string | null | undefined): boolean {
+  if (!condition) return true;
+  const normalized = condition.trim().toLowerCase();
+  return (
+    normalized.includes("out of distribution") ||
+    normalized.includes("crop mismatch") ||
+    normalized === "unknown"
+  );
+}
+
+export interface OutbreakScanInput {
+  userId?: string | null;
+  predictedCrop: string;
+  predictedCondition: string;
+  confidence: number;
+  isOod?: boolean;
+  cropMismatch?: boolean;
+  createdAt: string | Date;
+  review?: {
+    verdict: string;
+    correctedCrop?: string | null;
+    correctedCondition?: string | null;
+  } | null;
+}
+
+export interface OutbreakSignal {
+  crop: string;
+  condition: string;
+  count: number;
+  avgConfidence: number;
+  latestAt: string;
+  uniqueFarmers: number;
+}
+
+export interface OutbreakSignalOptions {
+  windowDays?: number;
+  minCount?: number;
+  minConfidence?: number;
+  now?: Date;
+}
+
+/**
+ * Computes rolling Outbreak Signals from campus scan records.
+ * Default rule: >= 3 non-healthy confirmed diagnoses of the same class
+ * at >= 0.70 confidence within a rolling 7-day window.
+ * Excludes unusable specimens and honors Admin Review corrections.
+ */
+export function computeOutbreakSignals(
+  scans: OutbreakScanInput[],
+  options: OutbreakSignalOptions = {}
+): OutbreakSignal[] {
+  const windowDays = options.windowDays ?? 7;
+  const minCount = options.minCount ?? 3;
+  const minConfidence = options.minConfidence ?? 0.7;
+  const now = options.now ?? new Date();
+
+  const nowMs = now.getTime();
+  const cutoffMs = nowMs - windowDays * 24 * 60 * 60 * 1000;
+
+  type Bucket = {
+    crop: string;
+    condition: string;
+    count: number;
+    confidenceSum: number;
+    latestMs: number;
+    farmers: Set<string>;
+  };
+
+  const buckets = new Map<string, Bucket>();
+
+  for (const scan of scans) {
+    const createdMs = new Date(scan.createdAt).getTime();
+    if (!Number.isFinite(createdMs) || createdMs < cutoffMs || createdMs > nowMs + 60_000) {
+      continue;
+    }
+
+    if (scan.review?.verdict === "unusable_specimen") {
+      continue;
+    }
+
+    const isDisputedWithCorrection =
+      scan.review?.verdict === "disputed" && Boolean(scan.review.correctedCondition);
+    const isAdminConfirmed = scan.review?.verdict === "confirmed";
+
+    if (!isDisputedWithCorrection) {
+      if (scan.isOod || scan.cropMismatch) {
+        continue;
+      }
+      if (!isAdminConfirmed && (scan.confidence ?? 0) < minConfidence) {
+        continue;
+      }
+    }
+
+    const effectiveCrop = isDisputedWithCorrection
+      ? (scan.review?.correctedCrop || scan.predictedCrop).trim()
+      : scan.predictedCrop.trim();
+    const effectiveCondition = isDisputedWithCorrection
+      ? (scan.review?.correctedCondition || scan.predictedCondition).trim()
+      : scan.predictedCondition.trim();
+
+    if (
+      !effectiveCrop ||
+      !effectiveCondition ||
+      isHealthyCondition(effectiveCondition) ||
+      isNonDiagnosticCondition(effectiveCondition)
+    ) {
+      continue;
+    }
+
+    const key = `${effectiveCrop.toLowerCase()}:::${effectiveCondition.toLowerCase()}`;
+    let bucket = buckets.get(key);
+    if (!bucket) {
+      bucket = {
+        crop: effectiveCrop,
+        condition: effectiveCondition,
+        count: 0,
+        confidenceSum: 0,
+        latestMs: createdMs,
+        farmers: new Set<string>(),
+      };
+      buckets.set(key, bucket);
+    }
+
+    bucket.count += 1;
+    bucket.confidenceSum += isDisputedWithCorrection ? 1 : (scan.confidence ?? 0);
+    if (createdMs > bucket.latestMs) {
+      bucket.latestMs = createdMs;
+    }
+    if (scan.userId) {
+      bucket.farmers.add(scan.userId);
+    }
+  }
+
+  const signals: OutbreakSignal[] = [];
+  for (const bucket of Array.from(buckets.values())) {
+    if (bucket.count >= minCount) {
+      signals.push({
+        crop: bucket.crop,
+        condition: bucket.condition,
+        count: bucket.count,
+        avgConfidence: Number((bucket.confidenceSum / bucket.count).toFixed(4)),
+        latestAt: new Date(bucket.latestMs).toISOString(),
+        uniqueFarmers: bucket.farmers.size,
+      });
+    }
+  }
+
+  signals.sort((a, b) => {
+    if (b.count !== a.count) return b.count - a.count;
+    return new Date(b.latestAt).getTime() - new Date(a.latestAt).getTime();
+  });
+
+  return signals;
+}
+
+export interface LatencyPercentiles {
+  p50Ms: number | null;
+  p95Ms: number | null;
+  meanMs: number | null;
+  sampleCount: number;
+}
+
+export function computeLatencyPercentiles(
+  latencies: Array<number | null | undefined>
+): LatencyPercentiles {
+  const valid = latencies
+    .filter((v): v is number => typeof v === "number" && Number.isFinite(v) && v > 0)
+    .sort((a, b) => a - b);
+
+  const n = valid.length;
+  if (n === 0) {
+    return { p50Ms: null, p95Ms: null, meanMs: null, sampleCount: 0 };
+  }
+
+  const mid = Math.floor(n / 2);
+  const rawMedian = n % 2 === 1 ? valid[mid] : (valid[mid - 1] + valid[mid]) / 2;
+  const p95Idx = Math.min(n - 1, Math.max(0, Math.ceil(0.95 * n) - 1));
+  const rawMean = valid.reduce((acc, val) => acc + val, 0) / n;
+
+  return {
+    p50Ms: Math.round(rawMedian * 10) / 10,
+    p95Ms: Math.round(valid[p95Idx] * 10) / 10,
+    meanMs: Math.round(rawMean * 10) / 10,
+    sampleCount: n,
+  };
+}
+
+export function formatLatencyDisplay(ms: number | null | undefined): string {
+  if (ms === null || ms === undefined || !Number.isFinite(ms) || ms <= 0) {
+    return "—";
+  }
+  if (ms >= 1000) {
+    return `${(ms / 1000).toFixed(2)} s`;
+  }
+  return `${Math.round(ms)} ms`;
+}
+
+export interface ResolutionStageMeta {
+  key: "crop_mismatch" | "ood_rejected" | "cloud_overridden" | "cloud_verified" | "local_resolved";
+  label: string;
+  tone: "default" | "secondary" | "warning" | "destructive";
+}
+
+export function getResolutionStageMeta(scan: {
+  isOod?: boolean;
+  cropMismatch?: boolean;
+  verifierUsed?: boolean;
+  verificationStatus?: string | null;
+}): ResolutionStageMeta {
+  const status = (scan.verificationStatus || "").toLowerCase();
+
+  if (scan.cropMismatch || status === "crop_mismatch") {
+    return { key: "crop_mismatch", label: "Crop Mismatch", tone: "warning" };
+  }
+  if (scan.isOod || status === "ood_rejected") {
+    return { key: "ood_rejected", label: "Unrecognized Leaf", tone: "destructive" };
+  }
+  if (status === "cloud_overridden") {
+    return { key: "cloud_overridden", label: "Cloud Overridden", tone: "warning" };
+  }
+  if (scan.verifierUsed || status === "cloud_verified" || status === "verified") {
+    return { key: "cloud_verified", label: "Cloud Verified", tone: "default" };
+  }
+  return { key: "local_resolved", label: "Local DINOv3", tone: "secondary" };
+}

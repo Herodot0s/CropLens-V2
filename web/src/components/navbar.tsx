@@ -30,14 +30,6 @@ export interface NavbarProps {
   initialProfile?: UserProfile | null;
 }
 
-function SoonBadge({ label }: { label: string }) {
-  return (
-    <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-[#fef08a]/20 text-[#fef08a] border border-[#fef08a]/40">
-      {label}
-    </span>
-  );
-}
-
 export function Navbar({ initialProfile = null }: NavbarProps = {}) {
   const pathname = usePathname();
   const router = useRouter();
@@ -63,16 +55,21 @@ export function Navbar({ initialProfile = null }: NavbarProps = {}) {
             const data = await res.json();
             setProfile(data.profile);
           } else {
-            // Fallback from session metadata
+            if (res.status === 403) {
+              const errBody = await res.json().catch(() => null);
+              if (errBody?.code === "ACCOUNT_SUSPENDED") {
+                await supabase.auth.signOut();
+                setProfile(null);
+                router.push("/auth/login?suspended=1");
+                return;
+              }
+            }
+            // Safe fallback when profile endpoint fails: never trust user_metadata.role
             setProfile({
               id: session.user.id,
-              email: session.user.email || "lhar.sabinorio@qcu.edu.ph",
-              fullName:
-                session.user.user_metadata?.full_name || "Lhar Sabinorio",
-              role:
-                session.user.user_metadata?.role === "admin"
-                  ? "admin"
-                  : "urban_farmer",
+              email: session.user.email || "",
+              fullName: session.user.user_metadata?.full_name || undefined,
+              role: "urban_farmer",
             });
           }
         } else if (initialProfile === null) {
@@ -129,11 +126,7 @@ export function Navbar({ initialProfile = null }: NavbarProps = {}) {
     <header className="flex sticky top-0 z-50 w-full py-2.5 sm:py-4 px-3 sm:px-6 flex-col items-center pointer-events-none select-none">
       {/* Floating Pill Navbar Container */}
       <div
-        className="pointer-events-auto relative w-full max-w-[1140px] rounded-full bg-[#144222] border border-white/15 px-3.5 sm:px-5 py-2 sm:py-2.5 flex items-center justify-between backdrop-blur-md transition-all duration-200"
-        style={{
-          boxShadow:
-            "0 10px 30px -5px rgba(10, 40, 20, 0.45), 0 4px 12px -2px rgba(0, 0, 0, 0.25)",
-        }}
+        className="pointer-events-auto relative w-full max-w-[1140px] rounded-full bg-[#144222] border border-white/15 px-3.5 sm:px-5 py-2 sm:py-2.5 flex items-center justify-between shadow-none transition-all duration-200"
       >
         {/* Left: Crisp White CropLens Logo */}
         <Link
@@ -176,23 +169,24 @@ export function Navbar({ initialProfile = null }: NavbarProps = {}) {
             {t("nav.history", "History")}
           </Link>
 
-          <span
-            role="link"
-            aria-disabled="true"
-            title={`${t("nav.classes", "Classes")} (${t("nav.soon", "Soon")})`}
-            aria-label={`${t("nav.classes", "Classes")} (${t("nav.soon", "Soon")})`}
-            className="px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-medium text-white/70 inline-flex items-center gap-1.5 cursor-default select-none"
+          <Link
+            href="/classes"
+            className={cn(
+              "px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-medium transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80",
+              pathname === "/classes" || pathname?.startsWith("/classes/")
+                ? "bg-white/20 text-white font-semibold"
+                : "text-white/80 hover:text-white hover:bg-white/10"
+            )}
           >
-            <span>{t("nav.classes", "Classes")}</span>
-            <SoonBadge label={t("nav.soon", "Soon")} />
-          </span>
+            {t("nav.classes", "Classes")}
+          </Link>
 
           {profile?.role === "admin" && (
             <Link
               href="/admin"
               className={cn(
                 "px-3.5 py-1.5 rounded-full text-xs lg:text-sm font-medium transition-all duration-150 flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80",
-                pathname === "/admin"
+                pathname?.startsWith("/admin")
                   ? "bg-white/20 text-white font-semibold"
                   : "text-white/80 hover:text-white hover:bg-white/10"
               )}
@@ -214,9 +208,9 @@ export function Navbar({ initialProfile = null }: NavbarProps = {}) {
             <div className="flex items-center gap-2 sm:gap-3">
               <div className="flex flex-col items-end leading-none">
                 <span className="text-xs font-semibold text-white/95 max-w-[140px] truncate">
-                  {profile.fullName || "Lhar Sabinorio"}
+                  {profile.fullName || profile.email || "Campus User"}
                 </span>
-                <span className="text-[10px] text-white/70 font-mono mt-0.5">
+                <span className="text-xs text-white/70 font-mono mt-0.5">
                   {profile.role === "admin" ? "Admin" : "Urban Farmer"}
                 </span>
               </div>
@@ -247,7 +241,7 @@ export function Navbar({ initialProfile = null }: NavbarProps = {}) {
           {/* Signature Pill CTA Button (SCAN) */}
           <Link
             href="/scan"
-            className="bg-[#fef08a] hover:bg-[#fef9c3] text-[#141813] font-bold text-xs uppercase tracking-wider px-5 py-2 lg:py-2.5 rounded-full transition-all duration-150 active:scale-95 shadow-sm inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="bg-[#fef08a] hover:bg-[#fef9c3] text-[#141813] font-bold text-xs uppercase px-5 py-2 lg:py-2.5 rounded-full transition-all duration-150 active:scale-95 shadow-none inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <span>{t("nav.scanCta", "SCAN")}</span>
           </Link>
@@ -257,7 +251,7 @@ export function Navbar({ initialProfile = null }: NavbarProps = {}) {
         <div className="flex md:hidden items-center gap-2">
           <Link
             href="/scan"
-            className="bg-[#fef08a] hover:bg-[#fef9c3] text-[#141813] font-bold text-[11px] uppercase tracking-wider px-3.5 py-1.5 rounded-full transition-all active:scale-95 shadow-xs shrink-0 inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="bg-[#fef08a] hover:bg-[#fef9c3] text-[#141813] font-bold text-xs uppercase px-3.5 py-1.5 rounded-full transition-all active:scale-95 shadow-none shrink-0 inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <span>{t("nav.scanCta", "SCAN")}</span>
           </Link>
@@ -294,11 +288,7 @@ export function Navbar({ initialProfile = null }: NavbarProps = {}) {
           id="mobile-nav-menu"
           role="dialog"
           aria-label="Mobile Navigation"
-          className="pointer-events-auto mt-2 w-full max-w-md mx-auto bg-[#144222] border border-white/20 rounded-2xl p-4 shadow-2xl z-50 animate-in fade-in slide-in-from-top-2 duration-150 md:hidden"
-          style={{
-            boxShadow:
-              "0 20px 40px -10px rgba(0, 0, 0, 0.5), 0 8px 16px -4px rgba(10, 40, 20, 0.4)",
-          }}
+          className="pointer-events-auto mt-2 w-full max-w-md mx-auto bg-[#144222] border border-white/15 rounded-xl p-4 shadow-none z-50 animate-in fade-in slide-in-from-top-2 duration-150 md:hidden"
         >
           <div className="flex flex-col gap-1">
             <Link
@@ -329,19 +319,19 @@ export function Navbar({ initialProfile = null }: NavbarProps = {}) {
               <span>{t("nav.history", "History")}</span>
             </Link>
 
-            <div
-              role="link"
-              aria-disabled="true"
-              title={`${t("nav.classes", "Classes")} (${t("nav.soon", "Soon")})`}
-              aria-label={`${t("nav.classes", "Classes")} (${t("nav.soon", "Soon")})`}
-              className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium text-white/70 min-h-[48px] select-none cursor-default"
+            <Link
+              href="/classes"
+              onClick={() => setIsMobileMenuOpen(false)}
+              className={cn(
+                "flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors min-h-[48px]",
+                pathname === "/classes" || pathname?.startsWith("/classes/")
+                  ? "bg-white/20 text-white font-semibold"
+                  : "text-white/85 hover:text-white hover:bg-white/10"
+              )}
             >
-              <div className="flex items-center gap-3">
-                <BookOpen className="h-4 w-4 text-[#fef08a] shrink-0" aria-hidden="true" />
-                <span>{t("nav.classes", "Classes")}</span>
-              </div>
-              <SoonBadge label={t("nav.soon", "Soon")} />
-            </div>
+              <BookOpen className="h-4 w-4 text-[#fef08a] shrink-0" aria-hidden="true" />
+              <span>{t("nav.classes", "Classes")}</span>
+            </Link>
 
             {profile?.role === "admin" && (
               <Link
@@ -349,13 +339,13 @@ export function Navbar({ initialProfile = null }: NavbarProps = {}) {
                 onClick={() => setIsMobileMenuOpen(false)}
                 className={cn(
                   "flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors min-h-[48px]",
-                  pathname === "/admin"
+                  pathname?.startsWith("/admin")
                     ? "bg-white/20 text-white font-semibold"
                     : "text-white/85 hover:text-white hover:bg-white/10"
                 )}
               >
                 <LayoutDashboard className="h-4 w-4 text-[#fef08a] shrink-0" aria-hidden="true" />
-                <span>{t("nav.admin", "Admin Dashboard")}</span>
+                <span>{t("nav.admin", "Admin Console")}</span>
               </Link>
             )}
           </div>
@@ -368,9 +358,9 @@ export function Navbar({ initialProfile = null }: NavbarProps = {}) {
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/10">
                 <div className="flex flex-col">
                   <span className="text-xs font-semibold text-white truncate max-w-[180px]">
-                    {profile.fullName || profile.email || "Lhar Sabinorio"}
+                    {profile.fullName || profile.email || "Campus User"}
                   </span>
-                  <span className="text-[10px] text-white/70 font-mono mt-0.5">
+                  <span className="text-xs text-white/70 font-mono mt-0.5">
                     {profile.role === "admin" ? "Admin" : "Urban Farmer"}
                   </span>
                 </div>

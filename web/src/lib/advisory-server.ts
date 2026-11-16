@@ -3,8 +3,10 @@ import path from "path";
 import type {
   StandardAdvisory,
   AdvisoryRemediation,
+  DiagnosticClassCatalogEntry,
+  ChemicalAllowlistItem,
 } from "./advisory";
-import { splitRemediationDirectives } from "./advisory";
+import { splitRemediationDirectives, resolveEtiologyCategory } from "./advisory";
 
 let cachedAdvisories: { classes: Record<string, any>; ood_recapture?: any } | null = null;
 
@@ -98,17 +100,17 @@ function buildFallbackAdvisory(
 
   const filRemediation: AdvisoryRemediation = {
     cultural: splitRemediationDirectives(
-      remFil.cultural || "Suriin ang mga dahon, linisin ang mga kagamitan, at alisin ang mga apektadong dahon.",
+      remFil.cultural || "I-check ang mga dahon, linisin ang mga tools, at tanggalin ang infected na dahon.",
       false,
       true
     ),
     organic: splitRemediationDirectives(
-      remFil.organic || "Mag-spray ng organikong botanical extract o bio-fungicide bilang proteksyon.",
+      remFil.organic || "Mag-spray ng organic botanical extract o bio-fungicide bilang proteksyon.",
       false,
       true
     ),
     chemical: splitRemediationDirectives(
-      remFil.chemical || "Kumonsulta sa DA at sundin ang label ng produkto para sa tamang pamatay-sakit.",
+      remFil.chemical || "Magtanong sa DA o municipal agriculturist at sundin ang label ng produkto para sa tamang sukat.",
       true,
       true,
       false
@@ -141,13 +143,13 @@ function buildFallbackAdvisory(
       title: condition,
       scientific_name: `${crop} sp.`,
       clinical_description:
-        ood?.clinical_description_fil || "Pangkalahatang kondisyon ng dahon. Regular na suriin ang halaman.",
+        ood?.clinical_description_fil || "General na kondisyon ng dahon. I-check ang halaman regularly.",
       symptom_profile: ood?.symptoms_fil || {
         spot_diameter: "Iba-iba",
-        chlorotic_halo: "Maaaring mayroon o wala",
+        chlorotic_halo: "Pwedeng meron o wala",
         concentric_rings: "Wala",
-        sporulation: "Walang naobserbahan",
-        leaf_texture: "Normal hanggang bahagyang nalalanta",
+        sporulation: "Walang nakitang amag o spores",
+        leaf_texture: "Normal hanggang medyo nalalanta",
       },
       remediation: filRemediation,
     },
@@ -155,19 +157,16 @@ function buildFallbackAdvisory(
 }
 
 /**
- * Builds the canonical Standard Advisory for any in-distribution crop and condition.
- * Reads advisories.json from repo root and falls back safely if condition is not found.
+ * Normalizes a single advisories.json class entry into a canonical StandardAdvisory.
  */
-export function buildStandardAdvisory(crop: string, condition: string): StandardAdvisory {
-  const data = loadAdvisoriesData();
-  const entry = data?.classes ? findEntry(data.classes, crop, condition) : null;
-  if (!entry) {
-    return buildFallbackAdvisory(data, crop, condition);
-  }
-
-  const resolvedCrop = entry.crop ?? crop;
+function buildStandardAdvisoryFromEntry(
+  entry: Record<string, any>,
+  fallbackCrop: string = "",
+  fallbackCondition: string = ""
+): StandardAdvisory {
+  const resolvedCrop = entry.crop ?? fallbackCrop;
   const resolvedCropFil = entry.crop_fil ?? resolvedCrop;
-  const resolvedCond = entry.condition ?? condition;
+  const resolvedCond = entry.condition ?? fallbackCondition;
   const resolvedCondEn = entry.condition_en ?? resolvedCond;
   const resolvedCondFil = entry.condition_fil ?? entry.vernacular_name ?? resolvedCond;
   const vernacularName = entry.vernacular_name ?? resolvedCondFil;
@@ -223,4 +222,74 @@ export function buildStandardAdvisory(crop: string, condition: string): Standard
       remediation: filRemediation,
     },
   };
+}
+
+/**
+ * Builds the canonical Standard Advisory for any in-distribution crop and condition.
+ * Reads advisories.json from repo root and falls back safely if condition is not found.
+ */
+export function buildStandardAdvisory(crop: string, condition: string): StandardAdvisory {
+  const data = loadAdvisoriesData();
+  const entry = data?.classes ? findEntry(data.classes, crop, condition) : null;
+  if (!entry) {
+    return buildFallbackAdvisory(data, crop, condition);
+  }
+
+  return buildStandardAdvisoryFromEntry(entry, crop, condition);
+}
+
+function toClassSlug(crop: string, condition: string): string {
+  return `${crop}-${condition}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+/**
+ * Loads and normalizes all 24 Diagnostic Classes from advisories.json in classId order (0..23).
+ * Builds each StandardAdvisory directly from its exact class index to preserve crop-specific
+ * distinctions (e.g., Eggplant vs. Okra Cercospora Leaf Spot and Healthy baselines).
+ */
+export function getAllDiagnosticClasses(): DiagnosticClassCatalogEntry[] {
+  const data = loadAdvisoriesData();
+  const classesMap = data?.classes;
+  if (!classesMap) {
+    return [];
+  }
+
+  const catalog: DiagnosticClassCatalogEntry[] = [];
+  for (let i = 0; i < 24; i++) {
+    const entry = classesMap[String(i)];
+    if (!entry) continue;
+
+    const standardAdvisory = buildStandardAdvisoryFromEntry(entry);
+    const crop = standardAdvisory.crop as "Eggplant" | "Okra" | "Tomato";
+    const condition = standardAdvisory.condition;
+    const allowlist: ChemicalAllowlistItem[] = Array.isArray(entry.chemical_allowlist)
+      ? entry.chemical_allowlist.map((item: any) => ({
+          id: String(item.id ?? ""),
+          name_en: String(item.name_en ?? ""),
+          name_fil: String(item.name_fil ?? item.name_en ?? ""),
+        }))
+      : [];
+
+    catalog.push({
+      classId: i,
+      slug: toClassSlug(crop, condition),
+      crop,
+      crop_fil: standardAdvisory.crop_fil,
+      condition,
+      condition_en: standardAdvisory.condition_en,
+      condition_fil: standardAdvisory.condition_fil,
+      vernacular_name: standardAdvisory.vernacular_name,
+      scientific_name: standardAdvisory.scientific_name,
+      category: resolveEtiologyCategory(condition),
+      imagePath: `/classes/class-${String(i).padStart(2, "0")}.jpg`,
+      allowlist_reviewed: Boolean(entry.allowlist_reviewed),
+      chemical_allowlist: allowlist,
+      standardAdvisory,
+    });
+  }
+
+  return catalog;
 }

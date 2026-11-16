@@ -31,7 +31,7 @@ export function DiagnosticLanguageToggle({
       data-testid="diagnostic-language-toggle-wrapper"
     >
       {showLabel && (
-        <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-muted-foreground select-none">
+        <span className="hidden sm:inline-flex items-center gap-1 text-xs font-bold uppercase tracking-normal text-muted-foreground select-none">
           <Languages className="h-3.5 w-3.5 text-primary" />
           <span>Language:</span>
         </span>
@@ -51,7 +51,7 @@ export function DiagnosticLanguageToggle({
           data-testid="toggle-diagnostic-en"
           className={cn(
             "relative z-10 flex items-center justify-center rounded-xs font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer shadow-none",
-            isSmall ? "h-7 px-2.5 text-[10px]" : "min-h-[36px] sm:min-h-[40px] px-3 text-xs",
+            isSmall ? "h-7 px-2.5 text-xs" : "min-h-[36px] sm:min-h-[40px] px-3 text-xs",
             diagnosticLanguage === "en"
               ? "bg-[#2a2e2a] text-white font-bold shadow-none"
               : "text-ink/70 hover:text-ink hover:bg-canvas-tint shadow-none"
@@ -67,7 +67,7 @@ export function DiagnosticLanguageToggle({
           data-testid="toggle-diagnostic-fil"
           className={cn(
             "relative z-10 flex items-center justify-center rounded-xs font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer shadow-none",
-            isSmall ? "h-7 px-2.5 text-[10px]" : "min-h-[36px] sm:min-h-[40px] px-3 text-xs",
+            isSmall ? "h-7 px-2.5 text-xs" : "min-h-[36px] sm:min-h-[40px] px-3 text-xs",
             diagnosticLanguage === "fil"
               ? "bg-[#2a2e2a] text-white font-bold shadow-none"
               : "text-ink/70 hover:text-ink hover:bg-canvas-tint shadow-none"

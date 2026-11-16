@@ -167,12 +167,10 @@ def read_home_page_composite_source() -> str:
 
     hero_file = components_dir / "HeroIntakeConsole.tsx"
     photo_file = components_dir / "PhotographyDirectives.tsx"
-    herb_file = components_dir / "HerbariumSpecimenTray.tsx"
     crops_file = components_dir / "SupportedCropsRoster.tsx"
 
     hero_code = hero_file.read_text(encoding="utf-8") if hero_file.exists() else ""
     photo_code = photo_file.read_text(encoding="utf-8") if photo_file.exists() else ""
-    herb_code = herb_file.read_text(encoding="utf-8") if herb_file.exists() else ""
     crops_code = crops_file.read_text(encoding="utf-8") if crops_file.exists() else ""
     page_code = page_path.read_text(encoding="utf-8") if page_path.exists() else ""
 
@@ -186,11 +184,6 @@ def read_home_page_composite_source() -> str:
         composite = composite.replace("<PhotographyDirectives />", f"\n{photo_code}\n")
     else:
         composite = f"{composite}\n{photo_code}"
-
-    if "<HerbariumSpecimenTray" in composite:
-        composite = composite.replace("<HerbariumSpecimenTray />", f"\n{herb_code}\n")
-    else:
-        composite = f"{composite}\n{herb_code}"
 
     if "<SupportedCropsRoster" in composite:
         composite = composite.replace("<SupportedCropsRoster />", f"\n{crops_code}\n")
@@ -349,7 +342,7 @@ class TestManifestSchemaContract:
         assert layout_path.exists()
         content = layout_path.read_text(encoding="utf-8")
         assert "manifest.json" in content or "manifest: '/manifest.json'" in content
-        assert "#16a34a" in content, "Root layout must declare themeColor '#16a34a'"
+        assert "#15803d" in content, "Root layout must declare themeColor '#15803d'"
 
 
 # =========================================================================
@@ -932,7 +925,6 @@ class TestStrandCommandCenterAndDemoTrayContract:
         assert "home.ribbon.step2Title" in content
         assert "home.ribbon.step3Title" in content
         assert "home.console.title" in content
-        assert "home.demo.title" in content
 
         # Interactive triggers: Camera route, drag-and-drop, demo session
         assert "/scan?trigger=camera" in content or "/scan" in content
@@ -1463,7 +1455,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         )
 
     def test_static_section_tags_not_interactive_bordered_boxes(self):
-        """Verifies static section tags for photography and herbarium do not use interactive bordered box styling."""
+        """Verifies static section tags for photography directives do not use interactive bordered box styling."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
         code = read_home_page_composite_source()
@@ -1473,15 +1465,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         photo_badge_idx = code.find('t("home.photography.badge")')
         photo_snippet = code[max(0, photo_badge_idx - 150):photo_badge_idx + 100]
         assert "<Badge" not in photo_snippet
-        assert "text-[11px] font-mono uppercase tracking-widest text-ink/60 font-semibold" in photo_snippet
-
-        # Herbarium tray header tag must use typographic eyebrow and not bordered box styling
-        assert 'home.demo.tag' in code
-        herbarium_tag_idx = code.find('t("home.demo.tag")')
-        herbarium_snippet = code[max(0, herbarium_tag_idx - 150):herbarium_tag_idx + 100]
-        assert "border" not in herbarium_snippet
-        assert "bg-canvas-soft" not in herbarium_snippet
-        assert "text-[11px] font-mono uppercase tracking-widest text-ink/60 font-semibold" in herbarium_snippet
+        assert "text-xs font-sans text-ink/70 font-medium" in photo_snippet
 
     def test_demo_samples_descriptions_purge_latin_binomials(self):
         """Verifies FIELD_DEMO_SAMPLES descriptions do not contain repeated 'Solanum lycopersicum' or 'Solanum melongena'."""
@@ -1502,40 +1486,6 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert "Mabilog na batik na may maitim na gilid at lumubog na gitna" in code
         assert "Irregular necrotic patches with water-soaked margins" in code
         assert "Maitim at basang patse sa talim at dulo ng dahon" in code
-
-    def test_herbarium_cards_action_charcoal_button(self):
-        """Verifies herbarium cards feature the full-width Action Charcoal Run Sample Diagnosis button with min-h-[48px]."""
-        page_path = APP_DIR / "page.tsx"
-        assert page_path.exists(), "web/src/app/page.tsx missing"
-        code = read_home_page_composite_source()
-
-        # Herbarium card must feature full-width secondary tonal button with min-h-[48px]
-        assert "min-h-[48px]" in code
-        assert any(cls in code for cls in [
-            "bg-[#E8F3EC]",
-            "bg-emerald-50",
-            "bg-primary text-on-primary hover:bg-primary-pressed active:bg-ink-deep"
-        ])
-        assert "home.demo.run" in code
-        assert "home.demo.loading" in code
-
-        # Herbarium card footer should not contain split row with confidence text
-        assert "home.demo.confidenceHigh" not in code
-
-    def test_herbarium_cards_no_nested_interactive_controls(self):
-        """Verifies herbarium specimen cards use semantic article containers without nested role='button' or tabIndex conflict."""
-        page_path = APP_DIR / "page.tsx"
-        assert page_path.exists(), "web/src/app/page.tsx missing"
-        code = read_home_page_composite_source()
-
-        herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[-1].split("BAND 5:")[0]
-        # Outer element is <article>
-        assert "<article" in herb_sec
-        # Outer element does not have role="button"
-        assert 'role="button"' not in herb_sec
-        # Inner button handles click
-        assert "<button" in herb_sec
-        assert "handleSelectDemo(sample)" in herb_sec
 
     def test_unified_dropzone_and_elimination_of_redundant_upload_button(self, i18n_source: str):
         """Verifies page.tsx has eliminated the redundant standalone upload button and unified dropzone is present."""
@@ -1573,13 +1523,14 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert en_dict.get("home.console.cropTalong") == "Talong (Eggplant)"
         assert en_dict.get("home.console.cropOkra") == "Okra"
 
-        # Crop scope badges rendered in intake console with specified styling
+        # Crop scope toggle pills rendered in intake console with 12px floor and Action Charcoal active state
         assert 't("home.console.cropScope")' in code
-        assert 't("home.console.cropKamatis")' in code
-        assert 't("home.console.cropTalong")' in code
-        assert 't("home.console.cropOkra")' in code
-        assert "text-[11px] font-mono uppercase tracking-wider text-ink/60" in code
-        assert "bg-canvas-soft border border-hairline text-ink rounded-xs px-2.5 py-1 text-xs font-mono font-medium" in code
+        assert "home.console.cropKamatis" in code
+        assert "home.console.cropTalong" in code
+        assert "home.console.cropOkra" in code
+        assert "text-xs font-mono uppercase text-ink/70" in code
+        assert "bg-primary text-on-primary border-primary font-semibold" in code
+        assert "bg-canvas-soft border-hairline text-ink font-medium" in code
 
     def test_inline_photography_checklist_tags_rendered(self, i18n_source: str):
         """Verifies the 3 checklist tags ("1 Leaf", "Bright Daylight", "Fill the Frame") exist in dropzone subtext."""
@@ -1600,7 +1551,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert "<Leaf className=" in code
         assert "<Sun className=" in code
         assert "<Maximize2 className=" in code
-        assert "inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-canvas border border-hairline text-ink text-[11px] font-mono" in code
+        assert "inline-flex items-center gap-1 px-2.5 py-1 rounded-xs bg-canvas border border-hairline text-ink text-xs font-mono" in code
 
     def test_instant_sample_trigger_bar_rendered(self, i18n_source: str):
         """Verifies 'No photo? Test with a sample leaf' sample row and specimen triggers exist within the intake console."""
@@ -1615,7 +1566,8 @@ class TestFieldReadyDiagnosticIntakeContract:
 
         # Instant sample row rendered inside intake console
         assert 't("home.console.quickSamplePrompt")' in code
-        assert "FIELD_DEMO_SAMPLES.map" in code
+        assert "FIELD_DEMO_SAMPLES" in code
+        assert "orderedSamples.map" in code
         assert "quick-" in code
         assert "handleSelectDemo" in code
         assert "activeDemoId === sample.id" in code
@@ -1643,35 +1595,36 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert en_dict.get("home.photography.frameDo") == "Leaf blade fills 70–80% of the viewfinder"
         assert en_dict.get("home.photography.frameDont") == "Distant foliage or extreme blurry close-ups"
 
-        # Check visual indicators in page.tsx
-        assert 't("home.photography.do")' in code
-        assert 't("home.photography.dont")' in code
-        assert 't("home.photography.leafDo")' in code
-        assert 't("home.photography.leafDont")' in code
-        assert 't("home.photography.daylightDo")' in code
-        assert 't("home.photography.daylightDont")' in code
-        assert 't("home.photography.frameDo")' in code
-        assert 't("home.photography.frameDont")' in code
+        # Check visual indicator keys in PhotographyDirectives
+        assert '"home.photography.do"' in code
+        assert '"home.photography.dont"' in code
+        assert '"home.photography.leafDo"' in code
+        assert '"home.photography.leafDont"' in code
+        assert '"home.photography.daylightDo"' in code
+        assert '"home.photography.daylightDont"' in code
+        assert '"home.photography.frameDo"' in code
+        assert '"home.photography.frameDont"' in code
 
-        # Check DO & DON'T badges styling and icons
-        assert "bg-emerald-50 text-emerald-800 border border-emerald-300" in code
-        assert "bg-rose-50 text-rose-800 border border-rose-300" in code
+        # Check DO & DON'T badges styling (Redwood neutral tokens) and icons without backdrop-blur
+        assert 'isGood ? "bg-canvas text-ink" : "bg-canvas-warm text-ink"' in code
+        assert "backdrop-blur" not in code.split("BAND 3: Field Photography Directives")[1].split("BAND 5:")[0]
         assert "<CheckCircle2" in code
         assert "<XCircle" in code
 
     def test_crop_roster_botanical_icons_and_visual_elements(self):
-        """Verifies botanical visual indicators/icons exist in Kamatis, Talong, and Okra cards."""
+        """Verifies botanical visual indicators/icons exist in Kamatis, Talong, and Okra cards using Redwood neutral tokens."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
         code = read_home_page_composite_source()
 
-        # Botanical visual elements / test IDs / tint styling in crop roster
+        # Botanical visual elements / test IDs / neutral hairline styling in crop roster
         assert 'data-testid="crop-icon-tomato"' in code
         assert 'data-testid="crop-icon-eggplant"' in code
         assert 'data-testid="crop-icon-okra"' in code
-        assert "bg-rose-50 border border-rose-200 text-rose-700" in code
-        assert "bg-purple-50 border border-purple-200 text-purple-700" in code
-        assert "bg-amber-50 border border-amber-200 text-amber-700" in code
+        crop_sec = code.split("BAND 5: Supported Urban Crops")[1].split("BAND 6:")[0]
+        assert crop_sec.count("bg-canvas-soft border border-hairline text-ink flex items-center justify-center") >= 3
+        for off_palette in ("rose-", "purple-", "amber-"):
+            assert off_palette not in crop_sec
 
     def test_crop_roster_condition_badge_pills_24_classes(self, i18n_source: str):
         """Verifies conditions are rendered as structured pill badges rather than a single flat comma-separated paragraph, covering all 24 diagnostic classes."""
@@ -1684,11 +1637,10 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert 't("home.crops.eggplantDesc")' not in code
         assert 't("home.crops.okraDesc")' not in code
 
-        # Structured flex container with badge pill styling color-coded by crop family
+        # Structured flex container with Redwood neutral pill styling
         assert "flex flex-wrap gap-1.5" in code
-        assert "border-rose-200/80 text-rose-950 bg-rose-50/50" in code
-        assert "border-purple-200/80 text-purple-950 bg-purple-50/50" in code
-        assert "border-amber-200/80 text-amber-950 bg-amber-50/50" in code
+        crop_sec = code.split("BAND 5: Supported Urban Crops")[1].split("BAND 6:")[0]
+        assert "px-2.5 py-1 rounded-xs border border-hairline text-ink bg-canvas-soft font-medium" in crop_sec
 
         # All 24 diagnostic classes across 3 crops covered
         expected_tomato_classes = [
@@ -1700,8 +1652,8 @@ class TestFieldReadyDiagnosticIntakeContract:
             "Phytophthora Blight", "Powdery Mildew", "Tobacco Mosaic Virus", "Healthy"
         ]
         expected_okra_classes = [
-            "Alternaria Leaf Spot", "Downy Mildew", "Leaf Curly Virus",
-            "Phyllosticta Leaf Spot", "Powdery Mildew", "Healthy"
+            "Alternaria Leaf Spot", "Cercospora Leaf Spot", "Downy Mildew",
+            "Leaf Curly Virus", "Phyllosticta Leaf Spot", "Healthy"
         ]
 
         for c in expected_tomato_classes:
@@ -1721,30 +1673,20 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert 't("home.crops.conditionCount")' in code
 
     def test_responsive_horizontal_carousels_scroll_snap_classes(self):
-        """Verifies Photography Directives, Herbarium Tray, and Crop Roster containers use responsive scroll-snap carousels."""
+        """Verifies Photography Directives and Crop Roster containers use responsive scroll-snap carousels."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
         code = read_home_page_composite_source()
 
         # Photography Directives section scroll-snap container
         assert "BAND 3: Field Photography Directives" in code
-        photo_sec = code.split("BAND 3: Field Photography Directives")[1].split("BAND 4:")[0]
+        photo_sec = code.split("BAND 3: Field Photography Directives")[1].split("BAND 5:")[0]
         assert "flex md:grid md:grid-cols-3" in photo_sec
         assert "overflow-x-auto md:overflow-x-visible" in photo_sec
         assert "snap-x snap-mandatory" in photo_sec
         assert "scrollbar-none" in photo_sec
         assert 'role="region"' in photo_sec
-        assert 'aria-roledescription="carousel"' in photo_sec
-
-        # Herbarium Tray section scroll-snap container
-        assert "BAND 4: Daylight Specimen Herbarium Tray" in code
-        herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[-1].split("BAND 5:")[0]
-        assert "flex md:grid md:grid-cols-3" in herb_sec
-        assert "overflow-x-auto md:overflow-x-visible" in herb_sec
-        assert "snap-x snap-mandatory" in herb_sec
-        assert "scrollbar-none" in herb_sec
-        assert 'role="region"' in herb_sec
-        assert 'aria-roledescription="carousel"' in herb_sec
+        assert 'aria-roledescription={isMobile ? "carousel" : undefined}' in photo_sec
 
         # Crop Roster section scroll-snap container
         assert "BAND 5: Supported Urban Crops" in code
@@ -1754,61 +1696,52 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert "snap-x snap-mandatory" in crop_sec
         assert "scrollbar-none" in crop_sec
         assert 'role="region"' in crop_sec
-        assert 'aria-roledescription="carousel"' in crop_sec
+        assert 'aria-roledescription={isMobile ? "carousel" : undefined}' in crop_sec
 
     def test_carousel_cards_snap_start_and_dimensions(self):
-        """Verifies child cards in Photography Directives, Herbarium Tray, and Crop Roster contain snap-start and responsive dimensions."""
+        """Verifies child cards in Photography Directives and Crop Roster contain snap-start and responsive dimensions."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
         code = read_home_page_composite_source()
 
-        # Directives section cards (3 cards)
-        photo_sec = code.split("BAND 3: Field Photography Directives")[1].split("BAND 4:")[0]
-        assert photo_sec.count("snap-start") >= 3
-        assert photo_sec.count("w-[85vw]") >= 3
-        assert photo_sec.count("shrink-0 md:shrink") >= 3
-        assert 'aria-roledescription="slide"' in photo_sec
-
-        # Herbarium section cards (FIELD_DEMO_SAMPLES template)
-        herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[-1].split("BAND 5:")[0]
-        assert "snap-start" in herb_sec
-        assert "w-[85vw]" in herb_sec
-        assert "shrink-0" in herb_sec
-        assert "md:shrink" in herb_sec
-        assert 'aria-roledescription="slide"' in herb_sec
+        # Directives section cards (DIRECTIVE_CARDS template)
+        photo_sec = code.split("BAND 3: Field Photography Directives")[1].split("BAND 5:")[0]
+        assert "snap-start" in photo_sec
+        assert "w-[85vw]" in photo_sec
+        assert "shrink-0 md:shrink" in photo_sec
+        assert 'aria-roledescription={isMobile ? "slide" : undefined}' in photo_sec
 
         # Crop roster section cards (Tomato, Eggplant, Okra cards)
         crop_sec = code.split("BAND 5: Supported Urban Crops")[1].split("BAND 6:")[0]
         assert crop_sec.count("snap-start") >= 3
         assert crop_sec.count("w-[85vw]") >= 3
         assert crop_sec.count("shrink-0 md:shrink") >= 3
-        assert 'aria-roledescription="slide"' in crop_sec
+        assert crop_sec.count('aria-roledescription={isMobile ? "slide" : undefined}') >= 3
 
     def test_sunlight_ready_contrast_tokens_calibrated(self, globals_css_source: str):
-        """Verifies --hairline, --field-border, and --divider tokens in globals.css and tailwind.config.js are calibrated for sunlight glare readability."""
+        """Verifies --hairline, --field-border, and --divider hex & RGB channel tokens in globals.css and tailwind.config.js are calibrated."""
         # globals.css calibration
         assert "--hairline: #cfcabf;" in globals_css_source
         assert "--divider: #d5d0c5;" in globals_css_source
         assert "--field-border: #b8b3a7;" in globals_css_source
+        assert "--hairline-rgb: 207 202 191;" in globals_css_source
+        assert "--divider-rgb: 213 208 197;" in globals_css_source
+        assert "--field-border-rgb: 184 179 167;" in globals_css_source
+        assert "--primary: 120 5% 17%;" in globals_css_source
 
-        # tailwind.config.js default fallback sync
+        # tailwind.config.js RGB alpha channel sync
         tailwind_path = WEB_DIR / "tailwind.config.js"
         assert tailwind_path.exists(), "web/tailwind.config.js missing"
         tailwind_code = tailwind_path.read_text(encoding="utf-8")
-        assert 'hairline: "var(--hairline, #cfcabf)"' in tailwind_code
-        assert 'divider: "var(--divider, #d5d0c5)"' in tailwind_code
-        assert '"field-border": "var(--field-border, #b8b3a7)"' in tailwind_code
+        assert 'hairline: "rgb(var(--hairline-rgb, 207 202 191) / <alpha-value>)"' in tailwind_code
+        assert 'divider: "rgb(var(--divider-rgb, 213 208 197) / <alpha-value>)"' in tailwind_code
+        assert '"field-border": "rgb(var(--field-border-rgb, 184 179 167) / <alpha-value>)"' in tailwind_code
 
     def test_interactive_touch_targets_satisfy_48px(self):
-        """Verifies all key CTA buttons and cards across the intake, herbarium, and roster satisfy >=48px minimum touch targets."""
+        """Verifies all key CTA buttons and cards across the intake and roster satisfy >=48px minimum touch targets."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
         code = read_home_page_composite_source()
-
-        # Herbarium run sample button has min-h-[48px]
-        herb_sec = code.split("BAND 4: Daylight Specimen Herbarium Tray")[-1].split("BAND 5:")[0]
-        assert "min-h-[48px]" in herb_sec
-        assert "field-touch-target" in herb_sec
 
         # Crop roster action links have min-h-[48px] and field-touch-target
         crop_sec = code.split("BAND 5: Supported Urban Crops")[1].split("BAND 6:")[0]
@@ -1820,56 +1753,46 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert "min-h-[48px]" in code
 
     def test_mobile_bottom_dock_four_primary_tabs(self):
-        """Verifies bottom-action-dock.tsx renders 4 primary tabs: Home, Scan, History, Classes (Soon)."""
+        """Verifies bottom-action-dock.tsx renders 4 primary tabs: Home, Scan, History, Classes."""
         dock_path = COMPONENTS_DIR / "bottom-action-dock.tsx"
         assert dock_path.exists(), "web/src/components/bottom-action-dock.tsx missing"
         code = dock_path.read_text(encoding="utf-8")
 
-        # 4 primary tabs: Home, Scan, History, Guide
+        # 4 primary tabs: Home, Scan, History, Classes
         for tab in ["Home", "Scan", "History", "Classes"]:
             assert tab in code, f"Expected {tab} tab in bottom-action-dock.tsx"
 
-        # Soon badge indicator for Classes library
-        assert "Soon" in code or "nav.soon" in code
+        # Active route link for Classes library
+        assert 'href="/classes"' in code
 
         # Safe area padding and touch target minimums
         assert "pb-safe" in code or "safe-area-inset-bottom" in code
         assert "min-h-[48px]" in code or "field-touch-target" in code
 
     def test_bottom_dock_classes_soon_tab_contract(self):
-        """Verifies bottom dock Tab 4 is aligned to Classes (Soon) with aria-disabled and no legacy photography-directives anchor."""
+        """Verifies bottom dock Tab 4 links actively to /classes with no legacy Soon disabled state or photography-directives anchor."""
 
         dock_path = COMPONENTS_DIR / "bottom-action-dock.tsx"
         assert dock_path.exists(), "web/src/components/bottom-action-dock.tsx missing"
         dock_code = dock_path.read_text(encoding="utf-8")
 
-
-        # Bottom dock Tab 4 must display Classes and Soon indicator with aria-disabled
+        # Bottom dock Tab 4 must display Classes linking actively to /classes
         assert "dock-classes-button" in dock_code
         assert "dock.classes" in dock_code or "Classes" in dock_code
-        assert "nav.soon" in dock_code or "Soon" in dock_code
-        assert 'aria-disabled="true"' in dock_code
+        assert 'href="/classes"' in dock_code
+        assert 'aria-disabled="true"' not in dock_code
 
-        # dock-classes-button must provide aria-disabled and title without native disabled attribute
         classes_btn_start = dock_code.find('data-testid="dock-classes-button"')
         assert classes_btn_start != -1, "dock-classes-button not found in bottom dock"
-        btn_tag_start = dock_code.rfind("<button", 0, classes_btn_start)
+        btn_tag_start = dock_code.rfind("<Link", 0, classes_btn_start)
+        assert btn_tag_start != -1, "dock-classes-button must be an active Next.js <Link>"
         btn_tag_end = dock_code.find(">", classes_btn_start)
         btn_tag = dock_code[btn_tag_start:btn_tag_end]
-        assert 'aria-disabled="true"' in btn_tag, "dock-classes-button must have aria-disabled='true'"
+        assert 'href="/classes"' in btn_tag, "dock-classes-button must route to /classes"
         assert "title=" in btn_tag, "dock-classes-button must have descriptive title attribute"
-        assert "disabled" not in btn_tag.replace('aria-disabled="true"', ""), (
-            "dock-classes-button must not have native disabled attribute so screen readers can focus it"
-        )
-
-        # Soon badge in dock must follow Redwood Botanical radius discipline and valid Tailwind utility
-        assert "rounded-xs" in dock_code, "Expected rounded-xs on bottom dock Soon badge"
-        assert "py-[1px]" in dock_code or "py-0.5" in dock_code, "Expected valid py utility on bottom dock Soon badge"
-        assert "py-0.2" not in dock_code, "Invalid Tailwind utility py-0.2 must not be present"
 
         # Legacy photography-directives smooth scroll must be removed from bottom dock
         assert "photography-directives" not in dock_code
-
 
         # page.tsx Band 3 must have id="photography-directives"
         page_path = APP_DIR / "page.tsx"
@@ -1918,7 +1841,7 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert 'href="/scan"' in code
 
     def test_navbar_navigation_content_and_classes_soon_contract(self):
-        """Verifies navbar renders Home, History, Classes (Soon), conditional Admin, and excludes redundant/oversized links."""
+        """Verifies navbar renders active Home, History, Classes (/classes), conditional Admin, and excludes redundant/oversized links."""
         navbar_path = COMPONENTS_DIR / "navbar.tsx"
         code = navbar_path.read_text(encoding="utf-8")
 
@@ -1927,19 +1850,14 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert 'home.photography.title' not in code
         assert 'photography-directives' not in code
 
-        # Core navigation items: Home, History, Classes (Soon)
+        # Core navigation items: Home, History, active Classes (/classes)
         assert 'nav.home' in code
         assert 'nav.history' in code
         assert 'nav.classes' in code
-        assert 'nav.soon' in code
-        assert 'aria-disabled="true"' in code
+        assert 'href="/classes"' in code
+        assert 'aria-disabled="true"' not in code
+        assert 'SoonBadge' not in code
         assert 'BookOpen' in code
-
-        # Classes (Soon) accessibility role and title attributes (Spec line 49 & 57)
-        assert 'role="link"' in code, "Classes (Soon) items must have role='link' for screen readers"
-        assert 'title=' in code, "Classes (Soon) items must have descriptive title attribute"
-        assert code.count('role="link"') >= 2, "Both desktop and mobile sheet Classes (Soon) must have role='link'"
-        assert code.count('title=') >= 2, "Both desktop and mobile sheet Classes (Soon) must have title attribute" 
 
         # Conditional Admin link preserved
         assert 'profile?.role === "admin"' in code
@@ -1978,7 +1896,8 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert 'data-testid="dock-shutter-button"' in code
         assert 'data-testid="dock-history-button"' in code
         assert 'data-testid="dock-classes-button"' in code
-        assert 'aria-disabled="true"' in code
+        assert 'href="/classes"' in code
+        assert 'aria-disabled="true"' not in code
         assert 'title=' in code
         assert 'aria-label="Mobile Field Action Dock"' in code
         assert "shadow-none" in code
@@ -2176,10 +2095,12 @@ class TestDevPerformanceAndCloudResilienceContract:
         """Verifies modularized co-located components for Home and Scan routes."""
         home_components_dir = APP_DIR / "_components"
         assert home_components_dir.exists(), f"{home_components_dir} missing"
+        assert not (home_components_dir / "HerbariumSpecimenTray.tsx").exists(), (
+            "HerbariumSpecimenTray.tsx must be removed"
+        )
         for comp in [
             "HeroIntakeConsole.tsx",
             "PhotographyDirectives.tsx",
-            "HerbariumSpecimenTray.tsx",
             "SupportedCropsRoster.tsx",
         ]:
             comp_path = home_components_dir / comp

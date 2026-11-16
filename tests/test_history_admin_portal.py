@@ -481,3 +481,35 @@ def test_history_and_admin_i18n_keys(i18n_source: str):
     ]
     for key in required_keys:
         assert f'"{key}"' in i18n_source or f"'{key}'" in i18n_source, f"Key {key} missing from i18n.ts"
+
+
+def test_admin_console_subroutes_and_cleanliness(admin_source: str):
+    """
+    Full-fledged Admin Console (ADR-0028) must expose dedicated sub-routes
+    and omit legacy misleading placeholders (reset-admin.ts, 18.4 ms, RFC 4180, cloud_mobilenet_v4).
+    """
+    web_root = Path("web/src/app/admin")
+    required_subroutes = [
+        Path("layout.tsx"),
+        Path("scans/page.tsx"),
+        Path("surveillance/page.tsx"),
+        Path("users/page.tsx"),
+        Path("model/page.tsx"),
+        Path("audit/page.tsx"),
+    ]
+    for rel_path in required_subroutes:
+        full_path = web_root / rel_path
+        assert full_path.exists(), f"Missing Admin Console route: {full_path}"
+
+    scans_source = (web_root / "scans" / "page.tsx").read_text(encoding="utf-8")
+    assert "formatReviewedManifestCsv" in scans_source
+    assert "ScanDetailDrawer" in scans_source
+
+    forbidden_legacy = [
+        "reset-admin.ts",
+        "18.4 ms",
+        "cloud_mobilenet_v4",
+        "(RFC 4180)",
+    ]
+    for marker in forbidden_legacy:
+        assert marker not in admin_source, f"Legacy placeholder '{marker}' must not appear in admin/page.tsx"

@@ -4,6 +4,7 @@ import React, { useMemo } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { Badge } from "@/components/ui/badge";
 import { BOTANICAL_TAXONOMY, getScientificName, getVernacularTitle, Language } from "@/lib/i18n";
+import { resolveEtiologyCategory, type EtiologyCategory } from "@/lib/advisory";
 import { cn } from "@/lib/utils";
 import {
   Table as TableIcon,
@@ -35,41 +36,41 @@ export const SYMPTOM_DEFINITIONS: SymptomDefinition[] = [
   {
     key: "spot_diameter",
     labelEn: "Spot Diameter",
-    labelFil: "Laki ng Batik (Spot Diameter)",
+    labelFil: "Laki ng Spot (Spot Diameter)",
     descEn: "Lesion diameter and geometric boundary shape",
-    descFil: "Laki ng sugat at hugis ng hangganan",
+    descFil: "Gaano kalaki ang batik o sira at ano ang hugis nito",
     icon: Ruler,
   },
   {
     key: "chlorotic_halo",
     labelEn: "Chlorotic Halo",
-    labelFil: "Dilaw na Halo (Chlorotic Halo)",
+    labelFil: "Yellow Halo sa Gilid",
     descEn: "Yellowish chlorotic boundary margin around necrotic center",
-    descFil: "Naninilaw na gilid sa paligid ng patay na tissue",
+    descFil: "Dilaw na paligid sa labas ng tuyong gitna ng spot",
     icon: SunMedium,
   },
   {
     key: "concentric_rings",
     labelEn: "Concentric Rings",
-    labelFil: "Pabilog na Guhit (Concentric Rings)",
+    labelFil: "Target Rings (Bilog na Guhit)",
     descEn: "Target-board or 'bullseye' concentric rings within lesions",
-    descFil: "Pabilog na anyong target o 'bullseye' sa loob ng sugat",
+    descFil: "Bilog-bilog na guhit na parang bullseye o target sa loob ng spot",
     icon: Target,
   },
   {
     key: "sporulation",
     labelEn: "Sporulation",
-    labelFil: "Paglikha ng Spores / Amag (Sporulation)",
+    labelFil: "Spores / Amag",
     descEn: "Visible fruiting bodies, fungal pycnidia, or bacterial ooze",
-    descFil: "Nakikitang amag, fungal pycnidia, o katas ng bakterya",
+    descFil: "Nakikitang amag, black dots (pycnidia), o malagkit na bacterial ooze",
     icon: CircleDot,
   },
   {
     key: "leaf_texture",
     labelEn: "Leaf Texture",
-    labelFil: "Tekstura ng Dahon (Leaf Texture)",
+    labelFil: "Texture ng Dahon",
     descEn: "Lamina surface texture (water-soaked, leathery, raised, or papery)",
-    descFil: "Hitsura at pakiramdam ng dahon (basa, makunat, umbok, o parang papel)",
+    descFil: "Itsura at hipo ng dahon (parang basa, makunat, nakaumbok, o parang papel)",
     icon: Fingerprint,
   },
 ];
@@ -100,6 +101,36 @@ export interface SymptomContrastMatrixProps {
   advisorySource?: string;
 }
 
+const MATRIX_ETIOLOGY_STYLES: Record<
+  EtiologyCategory,
+  {
+    bgClass: string;
+    borderClass: string;
+    inkClass: string;
+  }
+> = {
+  Healthy: {
+    bgClass: "bg-etiology-healthy-bg",
+    borderClass: "border-etiology-healthy-border",
+    inkClass: "text-etiology-healthy-ink",
+  },
+  Fungal: {
+    bgClass: "bg-etiology-fungal-bg",
+    borderClass: "border-etiology-fungal-border",
+    inkClass: "text-etiology-fungal-ink",
+  },
+  Bacterial: {
+    bgClass: "bg-etiology-bacterial-bg",
+    borderClass: "border-etiology-bacterial-border",
+    inkClass: "text-etiology-bacterial-ink",
+  },
+  "Viral & Pests": {
+    bgClass: "bg-etiology-viral-bg",
+    borderClass: "border-etiology-viral-border",
+    inkClass: "text-etiology-viral-ink",
+  },
+};
+
 /**
  * Botanical Physical Symptom Profile (ADR-0024)
  * 
@@ -129,12 +160,18 @@ export function SymptomContrastMatrix({
   }, [candidates, primaryCondition, crop]);
 
   const activeCondition = soleCandidate.condition;
+  const isStandardAdvisory = advisorySource === "standard";
+  const etiologyStyle = useMemo(
+    () => MATRIX_ETIOLOGY_STYLES[resolveEtiologyCategory(activeCondition)],
+    [activeCondition]
+  );
+
   const defaultEmptySymptoms: BotanicalSymptomValues = {
-    spot_diameter: language === "fil" ? "Hindi naitala" : "Not observed / unrecorded",
-    chlorotic_halo: language === "fil" ? "Hindi naitala" : "Not observed / unrecorded",
-    concentric_rings: language === "fil" ? "Hindi naitala" : "Not observed / unrecorded",
-    sporulation: language === "fil" ? "Hindi naitala" : "Not observed / unrecorded",
-    leaf_texture: language === "fil" ? "Hindi naitala" : "Not observed / unrecorded",
+    spot_diameter: language === "fil" ? "Walang nakita / hindi na-record" : "Not observed / unrecorded",
+    chlorotic_halo: language === "fil" ? "Walang nakita / hindi na-record" : "Not observed / unrecorded",
+    concentric_rings: language === "fil" ? "Walang nakita / hindi na-record" : "Not observed / unrecorded",
+    sporulation: language === "fil" ? "Walang nakita / hindi na-record" : "Not observed / unrecorded",
+    leaf_texture: language === "fil" ? "Walang nakita / hindi na-record" : "Not observed / unrecorded",
   };
 
   const symptoms = useMemo<BotanicalSymptomValues>(() => {
@@ -175,14 +212,14 @@ export function SymptomContrastMatrix({
         className
       )}
     >
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-hairline pb-3">
+      {/* Header (Clean Spacing Without Bottom Divider Line) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
         <div>
-          <h4 className="text-xs sm:text-sm font-extrabold text-ink flex items-center gap-2 uppercase tracking-wider">
-            <TableIcon className="h-4 w-4 text-brand-mark" />
+          <h4 className="text-xs sm:text-sm font-extrabold text-ink flex items-center gap-2 uppercase tracking-normal">
+            <TableIcon className={cn("h-4 w-4 shrink-0", etiologyStyle.inkClass)} aria-hidden="true" />
             <span>
               {language === "fil"
-                ? "Pisikal na Sintomas ng Sakit"
+                ? "Pisikal na Sintomas sa Dahon"
                 : t("matrix.title", "Botanical Physical Symptom Profile")}
             </span>
           </h4>
@@ -194,61 +231,86 @@ export function SymptomContrastMatrix({
           </p>
         </div>
 
-        <Badge variant="success" className="text-[10px] uppercase font-bold tracking-wider self-start sm:self-auto shadow-none">
+        <Badge
+          variant="outline"
+          className={cn(
+            "text-xs uppercase font-bold self-start sm:self-auto shadow-none rounded-xs border tracking-normal",
+            etiologyStyle.bgClass,
+            etiologyStyle.inkClass,
+            etiologyStyle.borderClass
+          )}
+        >
           {activeCondition}
         </Badge>
       </div>
 
-      {/* Accessible Responsive Physical Symptom Profile Table */}
-      <div className="overflow-x-auto rounded-xs border border-hairline shadow-none">
+      {/* Accessible Responsive Physical Symptom Profile Table (Stacks Vertically on Mobile <640px) */}
+      <div className="overflow-hidden rounded-xs border border-hairline shadow-none">
         <table
           role="table"
           aria-label={
             language === "fil"
-              ? "Pisikal na Sintomas ng Sakit"
+              ? "Pisikal na Sintomas sa Dahon"
               : "Botanical Physical Symptom Profile"
           }
-          className="w-full text-left text-xs border-collapse"
+          className="block sm:table w-full text-left text-xs border-collapse"
         >
-          <thead>
-            <tr className="bg-canvas-soft border-b border-hairline">
+          <thead className="block sm:table-header-group">
+            <tr className="block sm:table-row bg-canvas-soft border-b border-hairline">
               {/* Feature Header */}
               <th
                 scope="col"
-                className="p-3.5 sm:p-4 font-extrabold text-ink w-[38%] min-w-[160px] border-r border-hairline"
+                className="hidden sm:table-cell p-3.5 sm:p-4 font-extrabold text-ink sm:w-[38%] sm:min-w-[160px] sm:border-r sm:border-hairline"
               >
-                <span className="uppercase text-[11px] tracking-wider text-ink/80 block font-bold">
+                <span className="uppercase text-xs tracking-normal text-ink/80 block font-bold">
                   {t("matrix.feature", "Physical Symptom")}
                 </span>
               </th>
 
-              {/* Sole Confirmed Diagnosis Column */}
+              {/* Sole Diagnosis / Standard Reference Column */}
               <th
                 scope="col"
-                className="p-3.5 sm:p-4 font-semibold align-top bg-canvas-warm/40 border-b border-hairline text-ink"
+                className="block sm:table-cell w-full p-3.5 sm:p-4 font-semibold align-top bg-canvas-warm/40 text-ink"
               >
-                <div className="flex items-center gap-2 mb-1">
-                  <Badge
-                    variant="success"
-                    className="text-[9px] font-black uppercase px-2 py-0.5 tracking-wide shadow-none"
-                  >
-                    {t("telemetry.primaryCandidate", "Confirmed Diagnosis")}
-                  </Badge>
-                  {soleCandidate.confidence !== undefined && (
-                    <span className="text-xs font-mono font-extrabold text-ink tabular-nums">
-                      {Math.round(soleCandidate.confidence * 100)}%
-                    </span>
+                <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                  {isStandardAdvisory ? (
+                    <Badge
+                      variant="outline"
+                      data-testid="symptom-matrix-reference-badge"
+                      className={cn(
+                        "text-xs font-mono font-semibold px-2.5 py-0.5 rounded-xs shadow-none border tracking-normal",
+                        etiologyStyle.bgClass,
+                        etiologyStyle.inkClass,
+                        etiologyStyle.borderClass
+                      )}
+                    >
+                      Reference Morphology • Standard Advisory
+                    </Badge>
+                  ) : (
+                    <>
+                      <Badge
+                        variant="success"
+                        className="text-xs font-bold uppercase px-2 py-0.5 tracking-normal shadow-none"
+                      >
+                        {t("telemetry.primaryCandidate", "Confirmed Diagnosis")}
+                      </Badge>
+                      {soleCandidate.confidence !== undefined && (
+                        <span className="text-xs font-mono font-extrabold text-ink tabular-nums">
+                          {Math.round(soleCandidate.confidence * 100)}%
+                        </span>
+                      )}
+                    </>
                   )}
                 </div>
 
                 <p className="font-extrabold text-xs sm:text-sm text-ink line-clamp-1">
                   {activeCondition}
                 </p>
-                <p className="font-serif italic text-[11px] text-ink/80 truncate">
+                <p className="font-serif italic text-xs text-ink/80 truncate">
                   {binomial}
                 </p>
                 {vernacular && (
-                  <p className="text-[11px] text-link font-semibold truncate mt-0.5">
+                  <p className="text-xs text-link font-semibold truncate mt-0.5">
                     {vernacular}
                   </p>
                 )}
@@ -256,7 +318,7 @@ export function SymptomContrastMatrix({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-hairline">
+          <tbody className="block sm:table-row-group divide-y divide-hairline">
             {SYMPTOM_DEFINITIONS.map((def) => {
               const Icon = def.icon;
               const featureLabel = language === "fil" ? def.labelFil : def.labelEn;
@@ -266,22 +328,29 @@ export function SymptomContrastMatrix({
               return (
                 <tr
                   key={def.key}
-                  className="hover:bg-canvas-soft/70 transition-colors"
+                  className="block sm:table-row hover:bg-canvas-soft/70 transition-colors"
                 >
                   {/* Feature Label Cell */}
                   <th
                     scope="row"
-                    className="p-3.5 sm:p-4 font-medium text-ink bg-canvas-soft/50 border-r border-hairline align-top"
+                    className="block sm:table-cell w-full sm:w-[38%] px-3.5 pt-3.5 pb-1.5 sm:p-4 font-medium text-ink bg-canvas-soft/50 sm:border-r sm:border-hairline align-top"
                   >
                     <div className="flex items-start gap-2.5">
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xs bg-canvas-warm text-ink border border-hairline mt-0.5">
-                        <Icon className="h-4 w-4" />
+                      <div
+                        className={cn(
+                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-xs border mt-0.5",
+                          etiologyStyle.bgClass,
+                          etiologyStyle.inkClass,
+                          etiologyStyle.borderClass
+                        )}
+                      >
+                        <Icon className="h-4 w-4" aria-hidden="true" />
                       </div>
-                      <div>
-                        <span className="font-extrabold text-xs sm:text-sm text-ink block tracking-tight">
+                      <div className="min-w-0">
+                        <span className="font-extrabold text-xs sm:text-sm text-ink block tracking-normal">
                           {featureLabel}
                         </span>
-                        <span className="text-[11px] text-ink/75 font-medium leading-snug block mt-0.5">
+                        <span className="text-xs text-ink/75 font-medium leading-snug block mt-0.5">
                           {featureDesc}
                         </span>
                       </div>
@@ -289,8 +358,8 @@ export function SymptomContrastMatrix({
                   </th>
 
                   {/* Sole Diagnosis Morphological Trait */}
-                  <td className="p-3.5 sm:p-4 align-top leading-relaxed bg-canvas-warm/20 font-semibold text-ink">
-                    <span className="text-xs sm:text-sm font-semibold text-ink block leading-relaxed">
+                  <td className="block sm:table-cell w-full px-3.5 pb-3.5 pt-1 sm:p-4 align-top leading-relaxed bg-canvas-warm/20 font-semibold text-ink tabular-nums">
+                    <span className="text-xs sm:text-sm font-semibold text-ink block leading-relaxed max-w-[68ch]">
                       {value}
                     </span>
                   </td>

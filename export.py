@@ -7,7 +7,7 @@ ADR-0007, ADR-0009, ADR-0014
 import os
 import argparse
 from pathlib import Path
-from typing import Tuple, Dict, Any
+from typing import Tuple, Dict, Any, Union
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -33,6 +33,52 @@ class CropLensInferenceModel(nn.Module):
         features = self.backbone(x)
         logits, cosine = self.classifier(features)
         return logits, cosine
+
+
+def load_inference_artifact(
+    model_path: Union[str, Path],
+    device: Union[str, torch.device] = "cpu",
+) -> nn.Module:
+    """
+    Loads a TorchScript inference artifact (.pt) onto the requested device.
+    When targeting CUDA with an artifact traced on CPU (which embeds CPU-pinned
+    2D RoPE coordinate tensors), automatically reconstructs the bit-exact
+    CropLensInferenceModel on CUDA from the artifact's state_dict.
+    """
+    resolved_path = Path(model_path)
+    target_device = torch.device(device)
+    ts_loaded = torch.jit.load(str(resolved_path), map_location="cpu")
+    ts_loaded.eval()
+
+    if target_device.type != "cuda":
+        return ts_loaded
+
+    try:
+        candidate = torch.jit.load(str(resolved_path), map_location=target_device)
+        candidate.eval()
+        with torch.no_grad():
+            candidate(torch.zeros(1, 3, 512, 512, device=target_device))
+        return candidate
+    except Exception as e:
+        err_summary = str(e).strip().splitlines()[-1] if str(e).strip() else type(e).__name__
+        print(
+            f"Direct TorchScript execution on {target_device} unavailable ({err_summary}). "
+            f"Using bit-exact inference graph on {target_device}."
+        )
+        state = ts_loaded.state_dict()
+        block_indices = [
+            int(k.split(".")[2])
+            for k in state.keys()
+            if k.startswith("backbone.blocks.") and len(k.split(".")) > 2 and k.split(".")[2].isdigit()
+        ]
+        depth = max(block_indices) + 1 if block_indices else 12
+        backbone = DinoVisionTransformer(depth=depth)
+        classifier = ArcMarginCosineClassifier(in_features=768, num_classes=24, scale=16.0, margin=0.30)
+        model = CropLensInferenceModel(backbone, classifier)
+        model.load_state_dict(state)
+        model.eval()
+        model.to(target_device)
+        return model
 
 
 def export_torchscript(

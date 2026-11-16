@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
-import { getAuthenticatedUser, getAdminClient, supabase } from "@/lib/supabase";
+import { getAuthenticatedUser } from "@/lib/supabase";
 import { prisma } from "@/lib/prisma";
 import { resolveAdvisorySource } from "@/lib/advisory";
 import { buildStandardAdvisory } from "@/lib/advisory-server";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
@@ -11,19 +13,30 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { searchParams } = new URL(request.url);
-    const cropFilter = searchParams.get("crop");
-
-    // Check user role
     const profile = await prisma.profile.findUnique({
       where: { id: user.id },
     });
-    const isAdmin = profile?.role === "admin";
 
-    const whereClause: any = {};
-    if (!isAdmin) {
-      whereClause.userId = user.id;
+    if (profile?.status === "suspended") {
+      return NextResponse.json(
+        {
+          error: "Your account has been suspended by a QCU administrator.",
+          code: "ACCOUNT_SUSPENDED",
+        },
+        { status: 403 }
+      );
     }
+
+    const { searchParams } = new URL(request.url);
+    const cropFilter = searchParams.get("crop");
+
+    // Personal /history stays strictly scoped to the caller's own non-archived scans
+    // even when signed in as an admin (ADR-0028). Campus-wide queries use /api/admin/scans.
+    const whereClause: any = {
+      userId: user.id,
+      archivedByUser: false,
+    };
+
     if (cropFilter && cropFilter !== "all" && cropFilter !== "All") {
       whereClause.predictedCrop = {
         equals: cropFilter,
@@ -81,9 +94,19 @@ export async function DELETE(request: Request) {
     const profile = await prisma.profile.findUnique({
       where: { id: user.id },
     });
+
+    if (profile?.status === "suspended") {
+      return NextResponse.json(
+        {
+          error: "Your account has been suspended by a QCU administrator.",
+          code: "ACCOUNT_SUSPENDED",
+        },
+        { status: 403 }
+      );
+    }
+
     const isAdmin = profile?.role === "admin";
 
-    // Find the scan
     const scan = await prisma.diagnosticScan.findUnique({
       where: { id: scanId },
     });
@@ -96,31 +119,22 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    // 1. Delete image from Supabase Storage if storagePath exists (ADR-0021)
-    if (scan.storagePath) {
-      try {
-        let storageClient = supabase;
-        try {
-          storageClient = getAdminClient();
-        } catch {
-          // fallback
-        }
-        await storageClient.storage.from("scan-images").remove([scan.storagePath]);
-      } catch (storageErr) {
-        console.warn("Storage deletion warning:", storageErr);
-      }
-    }
-
-    // 2. Delete database record
-    await prisma.diagnosticScan.delete({
+    // Preserve immutable Diagnostic Scan Record & imagery for campus surveillance (ADR-0028);
+    // soft-archive so the record leaves the Urban Farmer's personal history view.
+    await prisma.diagnosticScan.update({
       where: { id: scanId },
+      data: { archivedByUser: true },
     });
 
-    return NextResponse.json({ success: true, message: "Scan deleted successfully" });
+    return NextResponse.json({
+      success: true,
+      archived: true,
+      message: "Scan archived from personal history",
+    });
   } catch (err: any) {
-    console.error("Delete scan error:", err);
+    console.error("Archive scan error:", err);
     return NextResponse.json(
-      { error: "Failed to delete scan", details: err.message },
+      { error: "Failed to archive scan", details: err.message },
       { status: 500 }
     );
   }

@@ -15,9 +15,7 @@ import torch.nn.functional as F
 
 from prepare_manifest import CLASS_TAXONOMY
 from dataset import FoliarLeafDataset
-from export import CropLensInferenceModel
-from models.dinov3 import DinoVisionTransformer
-from models.classifier import ArcMarginCosineClassifier
+from export import load_inference_artifact
 
 
 def compute_metrics_from_confusion_matrix(cm: List[List[int]]) -> Dict[str, Any]:
@@ -157,22 +155,7 @@ def evaluate_model(
         model_path = Path(model_or_path)
         if model_path.suffix == ".pt":
             print(f"Loading TorchScript artifact: {model_path}")
-            ts_loaded = torch.jit.load(str(model_path), map_location="cpu")
-            if str(device).startswith("cuda"):
-                try:
-                    candidate_model = torch.jit.load(str(model_path), map_location=device)
-                    candidate_model.eval()
-                    test_tensor = torch.zeros(1, 3, 512, 512, device=device)
-                    candidate_model(test_tensor)
-                    model = candidate_model
-                except Exception as e:
-                    print(f"Direct TorchScript execution on {device} unavailable ({e}). Using bit-exact eager inference graph on {device}.")
-                    backbone = DinoVisionTransformer()
-                    classifier = ArcMarginCosineClassifier(in_features=768, num_classes=24, scale=16.0, margin=0.30)
-                    model = CropLensInferenceModel(backbone, classifier)
-                    model.load_state_dict(ts_loaded.state_dict())
-            else:
-                model = ts_loaded
+            model = load_inference_artifact(model_path, device=device)
         else:
             raise ValueError(f"Unsupported model path: {model_path}")
     else:

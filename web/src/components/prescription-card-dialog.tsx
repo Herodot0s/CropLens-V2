@@ -186,7 +186,7 @@ export function PrescriptionCardDialog({
     }
 
     return diagnosticLanguage === "fil"
-      ? `Ang mga pisikal na sintomas sa dahon ay tumutugma sa mga katangian ng ${primaryCondition}. Ang hugis ng gilid ng sugat, paglawak ng naninilaw na halo, at kalagayan ng tisyu ng dahon ay nagpapatunay sa sakit na ito.`
+      ? `Tugma ang nakitang sintomas sa dahon sa ${primaryCondition}. Base sa hugis ng spots, yellow halo sa gilid, at kondisyon ng dahon, confirmed ang diagnosis na ito.`
       : `Foliar physical symptomology aligns with verified ${primaryCondition} botanical markers. Lesion margin geometry, chlorotic halo expansion, and physical leaf tissue observations confirm this diagnosis.`;
   }, [verifierRationale, diagnosticLanguage, primaryCondition]);
 
@@ -324,7 +324,7 @@ export function PrescriptionCardDialog({
                         {verifierUsed && (
                           <span className="text-xs text-ink flex items-center gap-1">
                             <CheckCircle2 className="h-3.5 w-3.5 text-link print:text-black" />
-                            <span>{diagnosticLanguage === "fil" ? "Kumpirmadong Pagsusuri" : "Verifier Confirmed"}</span>
+                            <span>{diagnosticLanguage === "fil" ? "Confirmed ng Verifier" : "Verifier Confirmed"}</span>
                           </span>
                         )}
                       </span>
@@ -474,7 +474,7 @@ export function PrescriptionCardDialog({
                   <div className="border-b border-hairline pb-2 print:border-black flex items-center justify-between">
                     <h3 className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-ink flex items-center gap-2">
                       <TableIcon className="h-4 w-4 text-ink print:text-black" />
-                      <span>{diagnosticLanguage === "fil" ? "Pisikal na Sintomas ng Sakit" : "Botanical Physical Symptom Profile"}</span>
+                      <span>{diagnosticLanguage === "fil" ? "Pisikal na Sintomas sa Dahon" : "Botanical Physical Symptom Profile"}</span>
                     </h3>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs">

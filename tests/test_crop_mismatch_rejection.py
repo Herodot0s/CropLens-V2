@@ -256,3 +256,42 @@ def test_server_diagnostic_response_schema_and_serialization(tomato_image_bytes)
     assert data["condition"] == "Crop Mismatch"
     assert data["verification_status"] == "crop_mismatch"
     assert data["is_ood"] is True
+
+
+def test_server_rejects_corrupted_or_unsupported_crop_context(tomato_image_bytes):
+    """
+    Corrupted crop values like '[object Object]' or unknown crops must be rejected
+    with 422 rather than masking all 24 classes to -1e9 and emitting false crop mismatch.
+    """
+    app = create_app(
+        artifact_path="croplens_dinov3_vitb16_512.pt",
+        advisories_path="advisories.json",
+        device="cpu",
+    )
+    client = TestClient(app)
+
+    for bad_crop in ("[object Object]", "potato"):
+        response = client.post(
+            "/api/predict",
+            files={"file": ("leaf.jpg", tomato_image_bytes, "image/jpeg")},
+            data={"crop": bad_crop},
+        )
+        assert response.status_code == 422, f"Expected 422 for bad crop {bad_crop!r}, got {response.status_code}"
+
+
+def test_matching_crops_diagnose_without_false_mismatch(engine):
+    """
+    Matching leaf images for all 3 supported crops (Tomato, Eggplant, Okra)
+    with lowercase crop context must diagnose cleanly with crop_mismatch=False.
+    """
+    samples = [
+        ("tomato", "Tomato", Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg")),
+        ("eggplant", "Eggplant", Path("web/public/classes/class-03.jpg")),
+        ("okra", "Okra", Path("web/public/classes/class-11.jpg")),
+    ]
+    for crop_param, expected_crop, img_path in samples:
+        assert img_path.exists(), f"Missing fixture {img_path}"
+        res = engine.diagnose(img_path.read_bytes(), crop_context=crop_param, verifier=None)
+        assert res["crop"] == expected_crop, f"Expected {expected_crop}, got {res}"
+        assert res["crop_mismatch"] is False, f"Unexpected mismatch for {crop_param}: {res}"
+        assert res["is_ood"] is False, f"Unexpected OOD for {crop_param}: {res}"

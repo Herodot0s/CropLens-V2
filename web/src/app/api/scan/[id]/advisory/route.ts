@@ -23,6 +23,21 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    if (prisma.profile?.findUnique) {
+      const profile = await prisma.profile.findUnique({
+        where: { id: user.id },
+      });
+      if (profile?.status === "suspended") {
+        return NextResponse.json(
+          {
+            error: "Your account has been suspended by a QCU administrator.",
+            code: "ACCOUNT_SUSPENDED",
+          },
+          { status: 403 }
+        );
+      }
+    }
+
     const { id: scanId } = await Promise.resolve(context.params);
     if (!scanId) {
       return NextResponse.json({ error: "Scan ID is required" }, { status: 400 });

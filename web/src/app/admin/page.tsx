@@ -1,207 +1,195 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { supabase } from "@/lib/supabase";
+import { useAdminSession } from "@/components/admin/admin-shell";
+import {
+  AdminScanRecord,
+  AdminScanReviewRecord,
+  ScanDetailDrawer,
+} from "@/components/admin/scan-detail-drawer";
 import { useLanguage } from "@/components/language-provider";
-import { formatDate, formatPercent } from "@/lib/utils";
-import { getVernacularTitle } from "@/lib/i18n";
+import {
+  formatLatencyDisplay,
+  getResolutionStageMeta,
+  isHealthyCondition,
+  OutbreakSignal,
+} from "@/lib/admin-domain";
 import {
   formatTelemetryCsv,
   getTelemetryFilename,
-  triggerCsvDownload,
   TelemetryExportRow,
+  triggerCsvDownload,
 } from "@/lib/telemetry-export";
-import { Button } from "@/components/ui/button";
+import { cn, formatDate, formatPercent } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { TabsContent, TabsList, TabsRoot, TabsTrigger } from "@/components/ui/tabs";
 import { toaster } from "@/components/ui/toast";
 import {
-  TabsRoot,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from "@/components/ui/tabs";
-import {
-  ShieldCheck,
-  AlertCircle,
-  Terminal,
-  Users,
-  Camera,
   Activity,
-  Leaf,
-  Download,
-  Search,
-  LayoutDashboard,
-  BarChart3,
-  TableProperties,
-  Sparkles,
-  Cpu,
   AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  ClipboardList,
+  Cpu,
+  Download,
+  Eye,
   Gauge,
-  Filter,
+  Leaf,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  Sparkles,
+  Users,
 } from "lucide-react";
 
-interface AdminTelemetryData {
+interface TelemetryPayload {
   totalScans: number;
   totalUsers: number;
   totalFarmers: number;
-  verifierEscalations?: number;
-  verifierEscalationRate?: number;
-  outbreakAlerts?: number;
-  avgLatencyMs?: number;
-  cropDistribution: { crop: string; count: number }[];
-  conditionFrequency: { condition: string; crop: string; count: number }[];
-  recentScans: Array<{
-    id: string;
-    userId: string;
-    imageUrl: string;
-    cropContext: string;
-    predictedCrop: string;
-    predictedCondition: string;
-    confidence: number;
-    isOod: boolean;
-    verifierUsed: boolean;
-    verificationStatus: string;
-    diagnosticRationale?: string;
-    createdAt: string;
-    user?: {
-      fullName: string | null;
-      email: string;
-    };
-  }>;
+  totalAdmins: number;
+  suspendedUsers: number;
+  verifierEscalations: number;
+  verifierEscalationRate: number;
+  outbreakAlerts: number;
+  outbreakSignals: OutbreakSignal[];
+  windowDays: number;
+  minCount: number;
+  avgLatencyMs: number | null;
+  latency: {
+    p50Ms: number | null;
+    p95Ms: number | null;
+    meanMs: number | null;
+    sampleCount: number;
+  };
+  cascadeBreakdown: {
+    localResolved: number;
+    cloudVerified: number;
+    cloudOverridden: number;
+    verifierDissent: number;
+    cropMismatch: number;
+    oodRejected: number;
+  };
+  reviewSummary: {
+    totalReviewed: number;
+    confirmed: number;
+    disputed: number;
+    unusable: number;
+    pendingReview: number;
+  };
+  cropDistribution: Array<{ crop: string; count: number }>;
+  conditionFrequency: Array<{ condition: string; crop: string; count: number }>;
+  recentScans: AdminScanRecord[];
 }
 
-export default function AdminDashboardPage() {
-  const { t, language } = useLanguage();
-  const [data, setData] = useState<AdminTelemetryData | null>(null);
+function getVerifierModeValue(scan: AdminScanRecord): string {
+  if (scan.verificationStatus === "cloud_overridden") return "cloud_overridden";
+  if (scan.verificationStatus === "crop_mismatch") return "crop_mismatch";
+  if (scan.verifierUsed) return "cloud_verified";
+  return "local_dinov3";
+}
+
+function ReviewVerdictBadge({ review }: { review?: AdminScanReviewRecord | null }) {
+  if (!review) {
+    return (
+      <Badge variant="outline" className="font-mono text-xs border-hairline text-ink/70">
+        Pending Review
+      </Badge>
+    );
+  }
+  if (review.verdict === "confirmed") {
+    return (
+      <Badge variant="success" className="font-mono text-xs">
+        Confirmed
+      </Badge>
+    );
+  }
+  if (review.verdict === "disputed") {
+    return (
+      <Badge variant="warning" className="font-mono text-xs">
+        Disputed
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant="destructive" className="font-mono text-xs">
+      Unusable Specimen
+    </Badge>
+  );
+}
+
+export default function AdminOverviewPage() {
+  const { accessToken } = useAdminSession();
+  const { t } = useLanguage();
+
+  const [telemetry, setTelemetry] = useState<TelemetryPayload | null>(null);
   const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
-  const [activeTab, setActiveTab] = useState<string>("overview");
-
-  // Filtering state for Diagnostic Records tab
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState("overview");
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterCrop, setFilterCrop] = useState<string>("all");
+  const [filterCrop, setFilterCrop] = useState("all");
   const [isExporting, setIsExporting] = useState(false);
+  const [selectedScan, setSelectedScan] = useState<AdminScanRecord | null>(null);
 
-  useEffect(() => {
-    async function loadTelemetry() {
+  const loadTelemetry = useCallback(
+    async (silent = false) => {
+      if (!accessToken) return;
       try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-        if (!session) {
-          setIsAdmin(false);
-          setLoading(false);
-          return;
+        if (silent) {
+          setRefreshing(true);
+        } else {
+          setLoading(true);
         }
+        setError(null);
 
-        const profileRes = await fetch("/api/auth/profile", {
-          headers: { Authorization: `Bearer ${session.access_token}` },
+        const res = await fetch("/api/admin/telemetry?windowDays=7&minCount=3", {
+          headers: { Authorization: `Bearer ${accessToken}` },
         });
-
-        if (!profileRes.ok) {
-          setIsAdmin(false);
-          setLoading(false);
-          return;
-        }
-
-        const profileData = await profileRes.json();
-        if (profileData.profile?.role !== "admin") {
-          setIsAdmin(false);
-          setLoading(false);
-          return;
-        }
-
-        setIsAdmin(true);
-
-        const res = await fetch("/api/admin/telemetry", {
-          headers: { Authorization: `Bearer ${session.access_token}` },
-        });
-
+        const data = await res.json();
         if (!res.ok) {
-          throw new Error("Failed to load campus telemetry data");
+          throw new Error(data.error || "Failed to load campus telemetry.");
         }
-
-        const json = await res.json();
-        setData(json.telemetry);
+        setTelemetry(data.telemetry);
       } catch (err: any) {
-        setErrorMsg(err.message || "Failed to load admin telemetry");
+        setError(err.message || "Failed to load campus telemetry.");
       } finally {
         setLoading(false);
+        setRefreshing(false);
       }
-    }
+    },
+    [accessToken]
+  );
 
-    loadTelemetry();
-  }, []);
+  useEffect(() => {
+    loadTelemetry(false);
+  }, [loadTelemetry]);
 
-  // Compute calculated metrics with fallbacks
-  const computedMetrics = useMemo(() => {
-    if (!data) {
-      return {
-        totalScans: 0,
-        verifierEscalationRate: 0,
-        outbreakAlerts: 0,
-        avgLatencyMs: 18.4,
-      };
-    }
-
-    const scans = data.recentScans || [];
-    const total = data.totalScans || scans.length || 0;
-
-    let escalationRate = data.verifierEscalationRate;
-    if (escalationRate === undefined) {
-      const escalatedCount = scans.filter((s) => s.verifierUsed).length;
-      escalationRate = total > 0 ? escalatedCount / total : 0;
-    }
-
-    let outbreakCount = data.outbreakAlerts;
-    if (outbreakCount === undefined) {
-      outbreakCount = scans.filter(
-        (s) =>
-          !["Healthy", "Fresh Eggplant Leaf", "Fresh Healthy Leaf", "Fresh Tomato Leaf"].includes(
-            s.predictedCondition
-          ) && s.confidence >= 0.7
-      ).length;
-    }
-
-    return {
-      totalScans: total,
-      verifierEscalationRate: escalationRate,
-      outbreakAlerts: outbreakCount,
-      avgLatencyMs: data.avgLatencyMs || 18.4,
-    };
-  }, [data]);
-
-  // Filtered records for Diagnostic Records Tab
   const filteredRecords = useMemo(() => {
-    if (!data?.recentScans) return [];
-    return data.recentScans.filter((scan) => {
-      const matchesCrop =
-        filterCrop === "all" ||
-        scan.predictedCrop.toLowerCase() === filterCrop.toLowerCase();
-
-      const q = searchQuery.toLowerCase().trim();
-      if (!q) return matchesCrop;
-
-      const matchesQuery =
+    const records = telemetry?.recentScans || [];
+    const q = searchQuery.trim().toLowerCase();
+    return records.filter((scan) => {
+      if (filterCrop !== "all" && scan.predictedCrop.toLowerCase() !== filterCrop.toLowerCase()) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         scan.id.toLowerCase().includes(q) ||
-        scan.predictedCondition.toLowerCase().includes(q) ||
         scan.predictedCrop.toLowerCase().includes(q) ||
-        (scan.user?.email && scan.user.email.toLowerCase().includes(q)) ||
-        (scan.user?.fullName && scan.user.fullName.toLowerCase().includes(q));
-
-      return matchesCrop && matchesQuery;
+        scan.predictedCondition.toLowerCase().includes(q) ||
+        (scan.user?.fullName || "").toLowerCase().includes(q) ||
+        (scan.user?.email || "").toLowerCase().includes(q)
+      );
     });
-  }, [data?.recentScans, filterCrop, searchQuery]);
+  }, [telemetry?.recentScans, searchQuery, filterCrop]);
 
-  // One-click RFC 4180 CSV Export handler
   const handleExportCsv = () => {
-    if (!data?.recentScans || data.recentScans.length === 0) {
+    if (!filteredRecords.length) {
       toaster.create({
-        title: "Export Notice",
-        description: "No telemetry records available to export.",
+        title: "No rows to export",
+        description: "Adjust your search or crop filter first.",
         type: "info",
       });
       return;
@@ -209,594 +197,666 @@ export default function AdminDashboardPage() {
 
     setIsExporting(true);
     try {
-      const rows: TelemetryExportRow[] = data.recentScans.map((scan) => {
-        let verifierMode = "edge_dinov3";
-        if (scan.verifierUsed) {
-          verifierMode = scan.verificationStatus || "cloud_mobilenet_v4";
-        }
-
-        return {
-          scan_id: scan.id,
-          timestamp: scan.createdAt,
-          crop: scan.predictedCrop,
-          condition: scan.predictedCondition,
-          confidence: scan.confidence,
-          verifier_mode: verifierMode,
-          is_ood: scan.isOod,
-        };
-      });
+      const rows: TelemetryExportRow[] = filteredRecords.map((scan) => ({
+        scan_id: scan.id,
+        timestamp: scan.createdAt,
+        crop: scan.predictedCrop,
+        condition: scan.predictedCondition,
+        confidence: scan.confidence,
+        verifier_mode: getVerifierModeValue(scan),
+        is_ood: scan.isOod,
+        latency_ms: scan.inferenceLatencyMs ?? "",
+        review_verdict: scan.review?.verdict ?? "",
+        corrected_crop: scan.review?.correctedCrop ?? "",
+        corrected_condition: scan.review?.correctedCondition ?? "",
+      }));
 
       const csvContent = formatTelemetryCsv(rows);
-      const filename = getTelemetryFilename(new Date());
-      triggerCsvDownload(csvContent, filename);
-    } catch (err: any) {
-      console.error("Export error:", err);
+      triggerCsvDownload(csvContent, getTelemetryFilename(new Date()));
       toaster.create({
-        title: "Export Failed",
-        description: "Failed to export telemetry CSV: " + err.message,
-        type: "error",
+        title: "Export complete",
+        description: t("admin.exportSuccess", "Telemetry CSV exported successfully."),
+        type: "success",
       });
     } finally {
       setIsExporting(false);
     }
   };
 
-  if (loading) {
+  const handleReviewSaved = (scanId: string, review: AdminScanReviewRecord) => {
+    setTelemetry((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        recentScans: prev.recentScans.map((item) =>
+          item.id === scanId ? { ...item, review } : item
+        ),
+      };
+    });
+    setSelectedScan((prev) => (prev && prev.id === scanId ? { ...prev, review } : prev));
+    loadTelemetry(true);
+  };
+
+  if (loading && !telemetry) {
     return (
-      <div className="min-h-screen bg-canvas-soft text-ink flex items-center justify-center p-6">
-        <div className="rounded-md border border-hairline bg-canvas p-8 text-center space-y-3 shadow-none max-w-sm w-full">
-          <Activity className="h-6 w-6 text-ink/60 animate-pulse mx-auto" />
-          <p className="font-sans text-sm text-ink/70">
-            {t("common.loading", "Loading campus diagnostic telemetry...")}
-          </p>
+      <div className="space-y-6">
+        <div className="rounded-xs border border-hairline bg-canvas p-8 space-y-4">
+          <div className="h-6 w-56 rounded-xs bg-canvas-warm animate-pulse" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {[1, 2, 3, 4].map((idx) => (
+              <div
+                key={idx}
+                className="h-32 rounded-xs border border-hairline bg-canvas-soft animate-pulse"
+              />
+            ))}
+          </div>
         </div>
       </div>
     );
   }
 
-  if (isAdmin === false) {
-    return (
-      <div className="min-h-screen bg-canvas-soft text-ink flex items-center justify-center p-6">
-        <div className="rounded-md border border-hairline bg-canvas p-8 max-w-md w-full text-center space-y-4 shadow-none">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xs bg-canvas-warm border border-hairline text-error">
-            <AlertCircle className="h-6 w-6" />
-          </div>
-          <h2 className="font-serif text-2xl font-normal text-ink">
-            {t(
-              "admin.accessDenied",
-              "Access Denied: Your account does not have campus administrator privileges."
-            )}
-          </h2>
-          <p className="font-sans text-xs text-ink/70">
-            {t(
-              "admin.subtitle",
-              "This portal is restricted to authorized QCU urban agriculture department administrators."
-            )}
-          </p>
-          <Link href="/scan" className="inline-block pt-2">
-            <Button variant="outline" className="min-h-[48px] px-6 text-xs border border-hairline bg-canvas hover:bg-canvas-soft text-ink rounded-xs">
-              {t("admin.returnScanner", "Return to Leaf Scanner")}
-            </Button>
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  const maxCropCount = Math.max(
+    1,
+    ...(telemetry?.cropDistribution.map((c) => c.count) || [1])
+  );
+  const maxConditionCount = Math.max(
+    1,
+    ...(telemetry?.conditionFrequency.map((c) => c.count) || [1])
+  );
 
   return (
-    <div className="min-h-screen bg-canvas-soft text-ink">
-      <div className="container max-w-6xl mx-auto px-4 py-8 space-y-8">
-        {/* Admin Header Band - Linnaean Herbarium Research Instrument */}
-        <div className="rounded-xs border border-hairline bg-canvas p-6 sm:p-8 flex flex-col md:flex-row md:items-end justify-between gap-6 shadow-none">
-          <div className="space-y-2 max-w-2xl">
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-xs uppercase tracking-wider text-ink/60 font-semibold flex items-center gap-1.5">
-                <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-                <span>{t("admin.badge", "Campus Administrator")}</span>
-              </span>
-              <span className="text-hairline">•</span>
-              <span className="font-mono text-xs text-ink/60">
-                QCU Urban Agriculture Telemetry
-              </span>
-            </div>
-            <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal text-ink leading-tight tracking-tight">
-              {t("admin.title", "QCU Urban Farming Diagnostic Telemetry")}
-            </h1>
-            <p className="font-sans text-sm text-ink/70 leading-relaxed">
-              {t(
-                "admin.subtitle",
-                "Real-time aggregate pathology surveillance across campus vegetable plots."
-              )}
-            </p>
+    <section
+      aria-label={t("admin.title", "QCU Urban Farming Admin Console")}
+      className="space-y-6"
+    >
+      {/* Overview Action Header */}
+      <div className="rounded-xs border border-hairline bg-canvas p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="font-serif text-2xl font-normal text-ink">
+            Campus Overview
+          </h2>
+          <p className="font-sans text-sm text-ink/75">
+            Live summary across Tomato, Eggplant, and Okra diagnostics, review queue, and outbreak triggers.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => loadTelemetry(true)}
+            disabled={refreshing}
+            className="gap-2 min-h-[48px] px-4 border border-hairline bg-canvas hover:bg-canvas-soft text-ink rounded-xs shadow-none"
+          >
+            <RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin")} />
+            <span>{refreshing ? "Refreshing..." : "Refresh"}</span>
+          </Button>
+
+          <Button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={isExporting || !filteredRecords.length}
+            className="gap-2 min-h-[48px] px-5 bg-[#2a2e2a] hover:bg-[#1e211e] text-white font-semibold rounded-xs shadow-none"
+          >
+            <Download className="h-4 w-4" />
+            <span>
+              {isExporting
+                ? t("admin.exporting", "Exporting...")
+                : t("admin.exportCsv", "Export Telemetry CSV")}
+            </span>
+          </Button>
+        </div>
+      </div>
+
+      {error && (
+        <div className="rounded-xs border border-destructive/40 bg-destructive/5 p-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 text-sm text-destructive font-medium">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span>{error}</span>
           </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => loadTelemetry(false)}
+            className="min-h-[48px] border-hairline bg-canvas rounded-xs"
+          >
+            Retry
+          </Button>
+        </div>
+      )}
 
-          <div className="flex flex-wrap items-center gap-3">
-            {/* One-Click RFC 4180 CSV Export - Action Charcoal */}
-            <Button
-              onClick={handleExportCsv}
-              disabled={isExporting || !data?.recentScans?.length}
-              className="gap-2 bg-[#2a2e2a] hover:bg-primary-pressed text-on-primary min-h-[48px] px-5 py-2.5 font-medium shadow-none rounded-xs border-0"
-            >
-              <Download className="h-4 w-4" />
-              <span className="font-sans text-xs font-semibold">
-                {isExporting
-                  ? t("admin.exporting", "Exporting...")
-                  : t("admin.exportCsv", "Export CSV (RFC 4180)")}
-              </span>
-            </Button>
-
-            <Link href="/scan">
+      {/* Outbreak Signals Strip */}
+      {telemetry && telemetry.outbreakSignals.length > 0 ? (
+        <div className="rounded-xs border border-amber-500/40 bg-amber-500/5 p-5 space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <ShieldAlert className="h-5 w-5 text-amber-700 shrink-0" />
+              <div>
+                <h3 className="font-serif text-lg text-ink">
+                  {telemetry.outbreakSignals.length} Active Outbreak{" "}
+                  {telemetry.outbreakSignals.length === 1 ? "Signal" : "Signals"} (Last{" "}
+                  {telemetry.windowDays} Days)
+                </h3>
+                <p className="font-sans text-xs text-ink/75">
+                  Triggered when {telemetry.minCount}+ non-healthy campus scans confirm the same crop pathology inside {telemetry.windowDays} days.
+                </p>
+              </div>
+            </div>
+            <Link href="/admin/surveillance">
               <Button
                 variant="outline"
-                className="gap-2 min-h-[48px] px-5 py-2.5 border border-hairline bg-canvas hover:bg-canvas-soft text-ink font-medium shadow-none rounded-xs"
+                className="min-h-[48px] border-hairline bg-canvas hover:bg-canvas-soft rounded-xs gap-2"
               >
-                <Camera className="h-4 w-4" />
-                <span className="font-sans text-xs font-semibold">
-                  {t("admin.openScanner", "Open Scanner")}
-                </span>
+                <span>Open Surveillance</span>
+                <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
           </div>
-        </div>
-
-        {errorMsg && (
-          <div className="rounded-xs border border-error/30 bg-canvas p-4 text-xs text-error flex items-center gap-2 shadow-none">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span className="font-sans">{errorMsg}</span>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {telemetry.outbreakSignals.slice(0, 3).map((signal) => (
+              <div
+                key={`${signal.crop}-${signal.condition}`}
+                className="rounded-xs border border-amber-500/30 bg-canvas p-3.5 space-y-1.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs uppercase tracking-wider font-semibold text-amber-800">
+                    {signal.crop}
+                  </span>
+                  <Badge variant="warning" className="font-mono text-xs">
+                    {signal.count} cases
+                  </Badge>
+                </div>
+                <p className="font-sans text-sm font-semibold text-ink">
+                  {signal.condition}
+                </p>
+                <p className="font-mono text-xs text-ink/70">
+                  {signal.uniqueFarmers} {signal.uniqueFarmers === 1 ? "farmer" : "farmers"} • Avg conf{" "}
+                  {formatPercent(signal.avgConfidence)}
+                </p>
+              </div>
+            ))}
           </div>
-        )}
+        </div>
+      ) : telemetry ? (
+        <div className="rounded-xs border border-hairline bg-canvas px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className="h-5 w-5 text-emerald-700 shrink-0" />
+            <p className="font-sans text-sm text-ink/85">
+              No active outbreak clusters detected over the last {telemetry.windowDays} days (threshold: {telemetry.minCount}+ cases per condition).
+            </p>
+          </div>
+          <Link href="/admin/surveillance" className="text-sm font-medium text-ink underline underline-offset-4">
+            Configure thresholds
+          </Link>
+        </div>
+      ) : null}
 
-        {/* Ark UI Tabs Container */}
-        <TabsRoot
-          value={activeTab}
-          onValueChange={(details) => setActiveTab(details.value)}
-          className="w-full space-y-6"
-        >
-          {/* Ark UI Tabs List */}
-          <TabsList className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-1.5 bg-canvas border border-hairline rounded-md shadow-none h-auto">
-            <TabsTrigger
-              value="overview"
-              className="flex items-center justify-center gap-2 py-3 px-4 rounded-xs font-sans text-xs sm:text-sm font-semibold transition-all cursor-pointer min-h-[48px] text-ink/70 hover:text-ink hover:bg-canvas-tint data-[selected]:bg-[#2a2e2a] data-[selected]:text-white data-[selected]:shadow-none"
-            >
-              <LayoutDashboard className="h-4 w-4" />
-              <span>{t("admin.tabOverview", "Overview")}</span>
+      {/* Ark UI Tabs Workspace */}
+      {telemetry && (
+        <TabsRoot value={activeTab} onValueChange={(details) => setActiveTab(details.value)} className="space-y-5">
+          <TabsList className="w-full sm:w-auto flex flex-wrap gap-1 rounded-xs border border-hairline bg-canvas p-1.5 h-auto">
+            <TabsTrigger value="overview" className="min-h-[44px] px-4 rounded-xs text-sm">
+              {t("admin.tabOverview", "Overview")}
             </TabsTrigger>
-
-            <TabsTrigger
-              value="distribution"
-              className="flex items-center justify-center gap-2 py-3 px-4 rounded-xs font-sans text-xs sm:text-sm font-semibold transition-all cursor-pointer min-h-[48px] text-ink/70 hover:text-ink hover:bg-canvas-tint data-[selected]:bg-[#2a2e2a] data-[selected]:text-white data-[selected]:shadow-none"
-            >
-              <BarChart3 className="h-4 w-4" />
-              <span>{t("admin.tabDistribution", "Disease Distribution")}</span>
+            <TabsTrigger value="distribution" className="min-h-[44px] px-4 rounded-xs text-sm">
+              {t("admin.tabDistribution", "Disease Distribution")}
             </TabsTrigger>
-
-            <TabsTrigger
-              value="records"
-              className="flex items-center justify-center gap-2 py-3 px-4 rounded-xs font-sans text-xs sm:text-sm font-semibold transition-all cursor-pointer min-h-[48px] text-ink/70 hover:text-ink hover:bg-canvas-tint data-[selected]:bg-[#2a2e2a] data-[selected]:text-white data-[selected]:shadow-none"
-            >
-              <TableProperties className="h-4 w-4" />
-              <span>{t("admin.tabRecords", "Diagnostic Records")}</span>
+            <TabsTrigger value="records" className="min-h-[44px] px-4 rounded-xs text-sm">
+              {t("admin.tabRecords", "Diagnostic Records")}
             </TabsTrigger>
           </TabsList>
 
-          {/* ============================================================== */}
-          {/* Tab 1: Overview Tab (Aggregate Metrics in stat-panel Wells)    */}
-          {/* ============================================================== */}
-          <TabsContent value="overview" className="space-y-6">
+          {/* TAB 1: OVERVIEW */}
+          <TabsContent value="overview" className="space-y-6 mt-0">
+            {/* 4 Primary KPI Wells */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Metric 1: Total Scans */}
-              <div className="rounded-xl border border-hairline bg-canvas-warm p-6 space-y-2 text-ink shadow-none">
-                <div className="flex items-center justify-between text-ink/70">
-                  <span className="text-xs font-bold uppercase tracking-wider font-mono">
-                    {t("admin.totalScans", "Total Foliar Scans")}
-                  </span>
-                  <Activity className="h-4 w-4 text-ink" />
+              <div className="rounded-xs border border-hairline bg-canvas p-5 space-y-2">
+                <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-ink/70">
+                  <span>{t("admin.totalScans", "Total Campus Scans")}</span>
+                  <Activity className="h-4 w-4 text-ink/60" />
                 </div>
-                <div className="text-3xl font-normal font-serif text-ink tabular-nums">
-                  {computedMetrics.totalScans}
-                </div>
-                <p className="text-xs text-ink/70 font-sans">
-                  {t("admin.totalScansDesc", "Processed across Tomato, Eggplant, and Okra plots")}
+                <p className="font-mono text-3xl font-bold text-ink tabular-nums">
+                  {telemetry.totalScans}
+                </p>
+                <p className="font-sans text-xs text-ink/75 leading-relaxed">
+                  {t(
+                    "admin.totalScansDesc",
+                    "Processed across Tomato, Eggplant, and Okra plots"
+                  )}
                 </p>
               </div>
 
-              {/* Metric 2: Verifier Escalation Rate */}
-              <div className="rounded-xl border border-hairline bg-canvas-warm p-6 space-y-2 text-ink shadow-none">
-                <div className="flex items-center justify-between text-ink/70">
-                  <span className="text-xs font-bold uppercase tracking-wider font-mono">
-                    {t("admin.verifierEscalation", "Verifier Escalation Rate")}
-                  </span>
-                  <Sparkles className="h-4 w-4 text-ink" />
+              <div className="rounded-xs border border-hairline bg-canvas p-5 space-y-2">
+                <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-ink/70">
+                  <span>{t("admin.verifierEscalation", "Cloud Verifier Escalations")}</span>
+                  <Sparkles className="h-4 w-4 text-ink/60" />
                 </div>
-                <div className="text-3xl font-normal font-serif text-ink tabular-nums">
-                  {formatPercent(computedMetrics.verifierEscalationRate)}
-                </div>
-                <p className="text-xs text-ink/70 font-sans">
+                <p className="font-mono text-3xl font-bold text-ink tabular-nums">
+                  {formatPercent(telemetry.verifierEscalationRate)}
+                </p>
+                <p className="font-sans text-xs text-ink/75 leading-relaxed">
+                  {telemetry.verifierEscalations} scans escalated •{" "}
                   {t(
                     "admin.verifierEscalationDesc",
-                    "Scans cross-validated by cloud secondary model"
+                    "Scans escalated to multimodal cloud verification"
                   )}
                 </p>
               </div>
 
-              {/* Metric 3: Outbreak Alerts */}
-              <div className="rounded-xl border border-hairline bg-canvas-warm p-6 space-y-2 text-ink shadow-none">
-                <div className="flex items-center justify-between text-ink/70">
-                  <span className="text-xs font-bold uppercase tracking-wider font-mono">
-                    {t("admin.outbreakAlerts", "Outbreak Alerts")}
-                  </span>
-                  <AlertTriangle className="h-4 w-4 text-ink" />
+              <div className="rounded-xs border border-hairline bg-canvas p-5 space-y-2">
+                <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-ink/70">
+                  <span>{t("admin.outbreakAlerts", "Outbreak Signals (7d)")}</span>
+                  <ShieldAlert className="h-4 w-4 text-ink/60" />
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-3xl font-normal font-serif text-ink tabular-nums">
-                    {computedMetrics.outbreakAlerts}
-                  </span>
-                  {computedMetrics.outbreakAlerts > 0 ? (
-                    <Badge variant="warning" className="text-[10px] font-mono border-amber-600/30 text-amber-900 bg-canvas">
-                      Active Surveillance
-                    </Badge>
-                  ) : (
-                    <Badge variant="outline" className="text-[10px] font-mono border-hairline bg-canvas text-ink">
-                      Plots Nominal
-                    </Badge>
-                  )}
-                </div>
-                <p className="text-xs text-ink/70 font-sans">
+                <p className="font-mono text-3xl font-bold text-ink tabular-nums">
+                  {telemetry.outbreakAlerts}
+                </p>
+                <p className="font-sans text-xs text-ink/75 leading-relaxed">
                   {t(
                     "admin.outbreakAlertsDesc",
-                    "High-severity pathology alerts active on campus"
+                    "Conditions with 3+ confirmed campus scans in the past 7 days"
                   )}
                 </p>
               </div>
 
-              {/* Metric 4: Average Latency */}
-              <div className="rounded-xl border border-hairline bg-canvas-warm p-6 space-y-2 text-ink shadow-none">
-                <div className="flex items-center justify-between text-ink/70">
-                  <span className="text-xs font-bold uppercase tracking-wider font-mono">
-                    {t("admin.avgLatency", "Average Latency")}
-                  </span>
-                  <Gauge className="h-4 w-4 text-ink" />
+              <div className="rounded-xs border border-hairline bg-canvas p-5 space-y-2">
+                <div className="flex items-center justify-between text-xs font-mono uppercase tracking-wider text-ink/70">
+                  <span>{t("admin.avgLatency", "Median Inference Speed")}</span>
+                  <Gauge className="h-4 w-4 text-ink/60" />
                 </div>
-                <div className="text-3xl font-normal font-serif text-ink tabular-nums font-mono">
-                  {computedMetrics.avgLatencyMs.toFixed(1)} ms
-                </div>
-                <p className="text-xs text-ink/70 font-sans">
-                  {t(
-                    "admin.avgLatencyDesc",
-                    "End-to-end edge foliar classification speed"
-                  )}
+                <p className="font-mono text-3xl font-bold text-ink tabular-nums">
+                  {formatLatencyDisplay(telemetry.avgLatencyMs)}
+                </p>
+                <p className="font-sans text-xs text-ink/75 leading-relaxed">
+                  {telemetry.latency?.p95Ms
+                    ? `p95: ${formatLatencyDisplay(telemetry.latency.p95Ms)} across ${telemetry.latency.sampleCount} timed scans`
+                    : t("admin.avgLatencyDesc", "Measured p50 / p95 diagnostic response time")}
                 </p>
               </div>
             </div>
 
-            {/* Secondary Metrics / Farm Handler Summary */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="rounded-md border border-hairline bg-canvas p-6 flex items-center gap-4 shadow-none">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xs bg-canvas-warm border border-hairline text-ink shrink-0">
-                  <Users className="h-6 w-6" />
+            {/* Governance, Cascade & Action Hub */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              {/* Campus Accounts & Review Summary */}
+              <div className="rounded-xs border border-hairline bg-canvas p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-serif text-lg text-ink">Campus Governance</h3>
+                  <Users className="h-4 w-4 text-ink/60" />
                 </div>
-                <div>
-                  <span className="text-xs font-semibold text-ink/70 uppercase tracking-wider font-mono">
-                    {t("admin.urbanFarmers", "Urban Farmers")}
-                  </span>
-                  <div className="text-2xl font-bold font-sans text-ink">
-                    {data?.totalFarmers || 0}
+                <dl className="grid grid-cols-2 gap-3 text-sm">
+                  <div className="rounded-xs border border-hairline bg-canvas-soft p-3">
+                    <dt className="font-sans text-xs text-ink/70">
+                      {t("admin.urbanFarmers", "Urban Farmers")}
+                    </dt>
+                    <dd className="font-mono text-xl font-semibold text-ink tabular-nums mt-0.5">
+                      {telemetry.totalFarmers}
+                    </dd>
                   </div>
-                  <p className="text-xs text-ink/70 font-sans">
-                    {t(
-                      "admin.urbanFarmersDesc",
-                      "Active student and community farm handlers"
-                    )}
-                  </p>
+                  <div className="rounded-xs border border-hairline bg-canvas-soft p-3">
+                    <dt className="font-sans text-xs text-ink/70">
+                      {t("admin.accounts", "Total Accounts")}
+                    </dt>
+                    <dd className="font-mono text-xl font-semibold text-ink tabular-nums mt-0.5">
+                      {telemetry.totalUsers}
+                    </dd>
+                  </div>
+                  <div className="rounded-xs border border-hairline bg-canvas-soft p-3">
+                    <dt className="font-sans text-xs text-ink/70">Pending Review</dt>
+                    <dd className="font-mono text-xl font-semibold text-ink tabular-nums mt-0.5">
+                      {telemetry.reviewSummary.pendingReview}
+                    </dd>
+                  </div>
+                  <div className="rounded-xs border border-hairline bg-canvas-soft p-3">
+                    <dt className="font-sans text-xs text-ink/70">Reviewed Scans</dt>
+                    <dd className="font-mono text-xl font-semibold text-ink tabular-nums mt-0.5">
+                      {telemetry.reviewSummary.totalReviewed}
+                    </dd>
+                  </div>
+                </dl>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Link href="/admin/users" className="text-xs font-semibold text-ink underline underline-offset-4">
+                    Manage Users ({telemetry.suspendedUsers} suspended) →
+                  </Link>
                 </div>
               </div>
 
-              <div className="rounded-md border border-hairline bg-canvas p-6 flex items-center gap-4 shadow-none">
-                <div className="flex h-12 w-12 items-center justify-center rounded-xs bg-canvas-warm border border-hairline text-ink shrink-0">
-                  <ShieldCheck className="h-6 w-6" />
+              {/* Cascade Resolution Mix */}
+              <div className="rounded-xs border border-hairline bg-canvas p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-serif text-lg text-ink">Cascade Resolution</h3>
+                  <Leaf className="h-4 w-4 text-ink/60" />
                 </div>
-                <div>
-                  <span className="text-xs font-semibold text-ink/70 uppercase tracking-wider font-mono">
-                    {t("admin.accounts", "Total Accounts")}
-                  </span>
-                  <div className="text-2xl font-bold font-sans text-ink">
-                    {data?.totalUsers || 0}
-                  </div>
-                  <p className="text-xs text-ink/70 font-sans">
-                    {t(
-                      "admin.accountsDesc",
-                      "Enrolled campus researchers and handlers"
-                    )}
-                  </p>
-                </div>
+                <ul className="space-y-2.5 text-sm">
+                  <li className="flex items-center justify-between">
+                    <span className="text-ink/80">Local DINOv3 Resolved</span>
+                    <span className="font-mono font-semibold text-ink tabular-nums">
+                      {telemetry.cascadeBreakdown.localResolved}
+                    </span>
+                  </li>
+                  <li className="flex items-center justify-between">
+                    <span className="text-ink/80">Cloud Verifier Confirmed</span>
+                    <span className="font-mono font-semibold text-ink tabular-nums">
+                      {telemetry.cascadeBreakdown.cloudVerified}
+                    </span>
+                  </li>
+                  <li className="flex items-center justify-between">
+                    <span className="text-ink/80">Cloud Verifier Overridden</span>
+                    <span className="font-mono font-semibold text-ink tabular-nums">
+                      {telemetry.cascadeBreakdown.cloudOverridden}
+                    </span>
+                  </li>
+                  <li className="flex items-center justify-between">
+                    <span className="text-ink/80">Crop Mismatch Guardrail</span>
+                    <span className="font-mono font-semibold text-ink tabular-nums">
+                      {telemetry.cascadeBreakdown.cropMismatch}
+                    </span>
+                  </li>
+                  <li className="flex items-center justify-between">
+                    <span className="text-ink/80">Unrecognized Leaf (OOD)</span>
+                    <span className="font-mono font-semibold text-ink tabular-nums">
+                      {telemetry.cascadeBreakdown.oodRejected}
+                    </span>
+                  </li>
+                </ul>
               </div>
-            </div>
 
-            {/* Admin Terminal Countermeasure Box (ADR-0021) */}
-            <div className="rounded-md border border-hairline bg-canvas p-6 space-y-3 shadow-none text-ink">
-              <div className="flex items-center gap-2 font-semibold text-sm text-ink">
-                <Terminal className="h-4 w-4 text-primary" />
-                <span>Admin Credential Recovery Countermeasure (ADR-0021)</span>
+              {/* Dedicated Workspaces */}
+              <div className="rounded-xs border border-hairline bg-canvas p-5 space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-serif text-lg text-ink">Admin Workspaces</h3>
+                  <ClipboardList className="h-4 w-4 text-ink/60" />
+                </div>
+                <div className="space-y-2.5">
+                  <Link
+                    href="/admin/scans"
+                    className="flex items-center justify-between rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint px-4 py-3 min-h-[48px] transition-colors"
+                  >
+                    <span className="text-sm font-medium text-ink">
+                      Scan Explorer & Ground-Truth Export
+                    </span>
+                    <ArrowRight className="h-4 w-4 text-ink/70" />
+                  </Link>
+                  <Link
+                    href="/admin/model"
+                    className="flex items-center justify-between rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint px-4 py-3 min-h-[48px] transition-colors"
+                  >
+                    <span className="flex items-center gap-2 text-sm font-medium text-ink">
+                      <Cpu className="h-4 w-4 text-ink/70" />
+                      Model Health & Acceptance Gates
+                    </span>
+                    <ArrowRight className="h-4 w-4 text-ink/70" />
+                  </Link>
+                  <Link
+                    href="/admin/audit"
+                    className="flex items-center justify-between rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint px-4 py-3 min-h-[48px] transition-colors"
+                  >
+                    <span className="flex items-center gap-2 text-sm font-medium text-ink">
+                      <ClipboardList className="h-4 w-4 text-ink/70" />
+                      Admin Action Log
+                    </span>
+                    <ArrowRight className="h-4 w-4 text-ink/70" />
+                  </Link>
+                </div>
               </div>
-              <p className="font-sans text-xs text-ink/70 leading-relaxed">
-                If the predefined campus administrator password is ever forgotten, execute the secure reset countermeasure directly from the terminal using the Supabase Service Role key:
-              </p>
-              <pre className="rounded-xs bg-ink-deep p-4 text-xs text-canvas font-mono overflow-x-auto border border-hairline">
-                npx tsx scripts/reset-admin.ts admin@qcu.edu.ph &lt;new_password&gt;
-              </pre>
             </div>
           </TabsContent>
 
-          {/* ============================================================== */}
-          {/* Tab 2: Disease Distribution Tab (Frequency Charts & Visual Bars) */}
-          {/* ============================================================== */}
-          <TabsContent value="distribution" className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Scans by Crop Species */}
-              <div className="rounded-md border border-hairline bg-canvas shadow-none">
-                <div className="p-6 pb-4 border-b border-hairline bg-canvas-soft">
-                  <h3 className="font-serif text-lg font-normal text-ink flex items-center gap-2">
-                    <Leaf className="h-4 w-4 text-primary" />
-                    <span>{t("admin.cropSpeciesDistribution", "Scans by Crop Species")}</span>
-                  </h3>
-                  <p className="font-sans text-xs text-ink/70 mt-1">
-                    {t(
-                      "admin.cropSpeciesDesc",
-                      "Relative volume of foliar examinations per target crop."
-                    )}
-                  </p>
-                </div>
-                <div className="p-6 space-y-4">
-                  {data?.cropDistribution && data.cropDistribution.length > 0 ? (
-                    data.cropDistribution.map((item, idx) => {
-                      const total = data.totalScans || 1;
-                      const pct = Math.round((item.count / total) * 100);
-                      return (
-                        <div key={idx} className="space-y-1.5">
-                          <div className="flex justify-between text-xs font-semibold font-sans">
-                            <span className="text-ink">{item.crop}</span>
-                            <span className="text-ink/70 tabular-nums font-mono">
-                              {item.count} scans ({pct}%)
-                            </span>
-                          </div>
-                          <Progress value={pct} indicatorColor="bg-primary" className="h-2 bg-canvas-tint" />
-                        </div>
-                      );
-                    })
-                  ) : (
-                    <p className="text-xs text-ink/60 italic py-4 text-center font-sans">
-                      No crop distribution data recorded yet.
+          {/* TAB 2: DISEASE DISTRIBUTION */}
+          <TabsContent value="distribution" className="space-y-6 mt-0">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Crop Species Breakdown */}
+              <div className="rounded-xs border border-hairline bg-canvas p-6 space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <h3 className="font-serif text-xl text-ink">
+                      {t("admin.cropSpeciesDistribution", "Scans by Crop Species")}
+                    </h3>
+                    <p className="font-sans text-xs text-ink/75 mt-1">
+                      {t(
+                        "admin.cropSpeciesDesc",
+                        "Share of campus leaf examinations by crop species."
+                      )}
                     </p>
-                  )}
+                  </div>
+                  <Link href="/admin/surveillance" className="text-xs font-semibold text-ink underline underline-offset-4 shrink-0">
+                    Full Analytics →
+                  </Link>
                 </div>
-              </div>
 
-              {/* Prevalent Foliar Pathologies */}
-              <div className="rounded-md border border-hairline bg-canvas shadow-none">
-                <div className="p-6 pb-4 border-b border-hairline bg-canvas-soft">
-                  <h3 className="font-serif text-lg font-normal text-ink flex items-center gap-2">
-                    <AlertTriangle className="h-4 w-4 text-amber-600" />
-                    <span>{t("admin.prevalentConditions", "Prevalent Foliar Pathologies")}</span>
-                  </h3>
-                  <p className="font-sans text-xs text-ink/70 mt-1">
-                    {t(
-                      "admin.prevalentConditionsDesc",
-                      "Most frequently detected fungal, bacterial, and pest conditions."
-                    )}
+                {telemetry.cropDistribution.length === 0 ? (
+                  <p className="font-sans text-sm text-ink/70 py-4">
+                    {t("admin.noRecords", "No diagnostic records match the current filters.")}
                   </p>
-                </div>
-                <div className="p-6 space-y-4">
-                  {data?.conditionFrequency && data.conditionFrequency.length > 0 ? (
-                    data.conditionFrequency.map((item, idx) => {
-                      const total = data.totalScans || 1;
-                      const pct = Math.round((item.count / total) * 100);
-                      const isHealthy = ["Healthy", "Fresh Eggplant Leaf", "Fresh Healthy Leaf", "Fresh Tomato Leaf"].includes(item.condition);
-
+                ) : (
+                  <div className="space-y-4">
+                    {telemetry.cropDistribution.map((item) => {
+                      const pct = telemetry.totalScans
+                        ? (item.count / telemetry.totalScans) * 100
+                        : 0;
                       return (
-                        <div key={idx} className="space-y-1.5">
-                          <div className="flex items-center justify-between text-xs font-sans">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="font-semibold text-ink truncate">
-                                {item.condition}
-                              </span>
-                              <Badge variant="outline" className="text-[10px] font-mono px-1.5 py-0 border-hairline bg-canvas-tint text-ink/80">
-                                {item.crop}
-                              </Badge>
-                            </div>
-                            <span className="text-ink/70 tabular-nums font-mono shrink-0 ml-2">
-                              {item.count} ({pct}%)
+                        <div key={item.crop} className="space-y-1.5">
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="font-medium text-ink">{item.crop}</span>
+                            <span className="font-mono text-xs text-ink/80 tabular-nums">
+                              {item.count} ({pct.toFixed(1)}%)
                             </span>
                           </div>
                           <Progress
-                            value={pct}
-                            indicatorColor={isHealthy ? "bg-primary" : "bg-amber-700"}
-                            className="h-2 bg-canvas-tint"
+                            value={Math.round((item.count / maxCropCount) * 100)}
+                            className="h-2.5 bg-canvas-warm"
+                            indicatorColor="bg-[#2a2e2a]"
                           />
                         </div>
                       );
-                    })
-                  ) : (
-                    <p className="text-xs text-ink/60 italic py-4 text-center font-sans">
-                      No pathology frequency telemetry detected.
-                    </p>
-                  )}
-                </div>
+                    })}
+                  </div>
+                )}
               </div>
-            </div>
-          </TabsContent>
 
-          {/* ============================================================== */}
-          {/* Tab 3: Diagnostic Records Tab (Table of Campus Scans + Filter) */}
-          {/* ============================================================== */}
-          <TabsContent value="records" className="space-y-4">
-            <div className="rounded-md border border-hairline bg-canvas shadow-none">
-              <div className="p-6 border-b border-hairline bg-canvas-soft flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              {/* Prevalent Foliar Conditions */}
+              <div className="rounded-xs border border-hairline bg-canvas p-6 space-y-4">
                 <div>
-                  <h3 className="font-serif text-lg font-normal text-ink flex items-center gap-2">
-                    <TableProperties className="h-4 w-4 text-primary" />
-                    <span>{t("admin.recordsTitle", "Campus Diagnostic Records")}</span>
+                  <h3 className="font-serif text-xl text-ink">
+                    {t("admin.prevalentConditions", "Prevalent Foliar Pathologies")}
                   </h3>
-                  <p className="font-sans text-xs text-ink/70 mt-1">
+                  <p className="font-sans text-xs text-ink/75 mt-1">
                     {t(
-                      "admin.recordsDesc",
-                      "Comprehensive audit log of campus leaf examinations with filtering."
+                      "admin.prevalentConditionsDesc",
+                      "Most frequently detected diseases, pests, and healthy leaves."
                     )}
                   </p>
                 </div>
 
-                {/* Filter and Search Bar with 48px touch target envelope */}
-                <div className="flex flex-wrap items-center gap-3">
-                  {/* Crop Filter Dropdown */}
-                  <div className="flex items-center gap-2 bg-canvas rounded-xs px-3 min-h-[48px] border border-field-border">
-                    <Filter className="h-4 w-4 text-ink/60 shrink-0" />
-                    <select
-                      value={filterCrop}
-                      onChange={(e) => setFilterCrop(e.target.value)}
-                      className="bg-transparent text-xs font-sans font-medium text-ink focus:outline-none cursor-pointer min-h-[44px]"
-                    >
-                      <option value="all">{t("admin.filterAll", "All Crops")}</option>
-                      <option value="tomato">Tomato (Kamatis)</option>
-                      <option value="eggplant">Eggplant (Talong)</option>
-                      <option value="okra">Okra</option>
-                    </select>
+                {telemetry.conditionFrequency.length === 0 ? (
+                  <p className="font-sans text-sm text-ink/70 py-4">
+                    {t("admin.noRecords", "No diagnostic records match the current filters.")}
+                  </p>
+                ) : (
+                  <div className="space-y-4">
+                    {telemetry.conditionFrequency.slice(0, 8).map((item) => {
+                      const healthy = isHealthyCondition(item.condition);
+                      return (
+                        <div
+                          key={`${item.crop}-${item.condition}`}
+                          className="space-y-1.5"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-sm">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="font-medium text-ink truncate">
+                                {item.crop} — {item.condition}
+                              </span>
+                              <Badge
+                                variant={healthy ? "success" : "secondary"}
+                                className="font-mono text-xs shrink-0"
+                              >
+                                {healthy ? "Healthy" : "Pathology"}
+                              </Badge>
+                            </div>
+                            <span className="font-mono text-xs text-ink/80 tabular-nums shrink-0">
+                              {item.count}
+                            </span>
+                          </div>
+                          <Progress
+                            value={Math.round((item.count / maxConditionCount) * 100)}
+                            className="h-2 bg-canvas-warm"
+                            indicatorColor={healthy ? "bg-emerald-700" : "bg-[#8d3f2d]"}
+                          />
+                        </div>
+                      );
+                    })}
                   </div>
+                )}
+              </div>
+            </div>
+          </TabsContent>
 
-                  {/* Text Search Input */}
-                  <div className="relative flex-1 sm:w-72">
-                    <Search className="h-4 w-4 text-ink/60 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder={t("admin.searchPlaceholder", "Filter by condition, crop, or farmer...")}
-                      className="pl-9 pr-3 text-xs rounded-xs bg-canvas border border-field-border text-ink placeholder:text-ink/40 focus:outline-none focus:ring-1 focus:ring-primary min-h-[48px] w-full font-sans"
-                    />
-                  </div>
+          {/* TAB 3: DIAGNOSTIC RECORDS QUICK VIEW */}
+          <TabsContent value="records" className="space-y-4 mt-0">
+            <div className="rounded-xs border border-hairline bg-canvas p-5 space-y-4">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <h3 className="font-serif text-xl text-ink">
+                    {t("admin.recordsTitle", "Campus Diagnostic Records")}
+                  </h3>
+                  <p className="font-sans text-xs text-ink/75 mt-1">
+                    {t(
+                      "admin.recordsDesc",
+                      "Audit log of campus leaf examinations with server-side filters and review status."
+                    )}
+                  </p>
                 </div>
+                <Link href="/admin/scans">
+                  <Button
+                    variant="outline"
+                    className="min-h-[48px] border-hairline bg-canvas hover:bg-canvas-soft rounded-xs gap-2"
+                  >
+                    <span>Open Full Paginated Explorer</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
               </div>
 
-              {/* ex-data-table-cell Telemetry Table */}
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead className="bg-canvas-tint border-b border-hairline text-ink/70 uppercase tracking-wider text-[11px] font-mono font-semibold">
-                    <tr>
-                      <th className="py-3 px-4">{t("admin.colImage", "Leaf")}</th>
-                      <th className="py-3 px-4">{t("admin.colId", "Scan ID")}</th>
-                      <th className="py-3 px-4">{t("admin.colDate", "Timestamp")}</th>
-                      <th className="py-3 px-4">{t("admin.colFarmer", "Farmer / Handler")}</th>
-                      <th className="py-3 px-4">{t("admin.colCrop", "Crop")}</th>
-                      <th className="py-3 px-4">{t("admin.colCondition", "Condition")}</th>
-                      <th className="py-3 px-4">{t("admin.colConfidence", "Confidence")}</th>
-                      <th className="py-3 px-4">{t("admin.colVerifier", "Verifier Mode")}</th>
-                      <th className="py-3 px-4">{t("admin.colOod", "OOD Status")}</th>
+              {/* Filter Controls */}
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="relative flex-1">
+                  <Search className="h-4 w-4 text-ink/50 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={t(
+                      "admin.searchPlaceholder",
+                      "Filter by condition, farmer, or scan ID..."
+                    )}
+                    className="w-full min-h-[48px] pl-10 pr-4 rounded-xs border border-field-border bg-canvas text-sm text-ink placeholder:text-ink/50 focus:outline-none focus:ring-2 focus:ring-ink/20"
+                  />
+                </div>
+
+                <select
+                  aria-label={t("admin.filterCrop", "Filter Crop")}
+                  value={filterCrop}
+                  onChange={(e) => setFilterCrop(e.target.value)}
+                  className="min-h-[48px] px-4 rounded-xs border border-field-border bg-canvas text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/20"
+                >
+                  <option value="all">{t("admin.filterAll", "All Crops")}</option>
+                  <option value="Tomato">Tomato</option>
+                  <option value="Eggplant">Eggplant</option>
+                  <option value="Okra">Okra</option>
+                </select>
+              </div>
+
+              {/* Records Table */}
+              <div className="overflow-x-auto border border-hairline rounded-xs">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-hairline bg-canvas-soft font-mono text-xs uppercase tracking-wider text-ink/75">
+                      <th className="py-3 px-3">{t("admin.colImage", "Leaf")}</th>
+                      <th className="py-3 px-3">{t("admin.colId", "Scan ID")}</th>
+                      <th className="py-3 px-3">{t("admin.colFarmer", "Farmer")}</th>
+                      <th className="py-3 px-3">{t("admin.colCrop", "Crop")}</th>
+                      <th className="py-3 px-3">{t("admin.colCondition", "Condition")}</th>
+                      <th className="py-3 px-3">{t("admin.colConfidence", "Confidence")}</th>
+                      <th className="py-3 px-3">{t("admin.colVerifier", "Resolution")}</th>
+                      <th className="py-3 px-3">{t("admin.colOod", "Leaf Check")}</th>
+                      <th className="py-3 px-3">Review</th>
+                      <th className="py-3 px-3 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-hairline bg-canvas">
-                    {filteredRecords.length > 0 ? (
-                      filteredRecords.map((scan) => {
-                        const vernacular = getVernacularTitle(scan.predictedCondition, language);
-                        const isVerified = scan.verifierUsed || scan.verificationStatus === "verified";
-
+                  <tbody className="divide-y divide-hairline">
+                    {filteredRecords.length === 0 ? (
+                      <tr>
+                        <td colSpan={10} className="py-8 px-4 text-center text-sm text-ink/70">
+                          {t(
+                            "admin.noRecords",
+                            "No diagnostic records match the current filters."
+                          )}
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredRecords.slice(0, 25).map((scan) => {
+                        const stage = getResolutionStageMeta(scan);
                         return (
-                          <tr key={scan.id} className="hover:bg-canvas-soft/80 transition-colors">
-                            {/* Thumbnail */}
-                            <td className="py-3 px-4">
-                              <div className="h-10 w-10 rounded-xs overflow-hidden bg-canvas-warm border border-hairline shrink-0">
-                                {scan.imageUrl ? (
-                                  <img
-                                    src={scan.imageUrl}
-                                    alt={scan.predictedCondition}
-                                    className="h-full w-full object-cover"
-                                  />
-                                ) : (
-                                  <div className="h-full w-full flex items-center justify-center text-ink/40">
-                                    <Leaf className="h-4 w-4 opacity-40" />
-                                  </div>
-                                )}
+                          <tr
+                            key={scan.id}
+                            className="hover:bg-canvas-tint/60 transition-colors"
+                          >
+                            <td className="py-2.5 px-3">
+                              <img
+                                src={scan.imageUrl}
+                                alt={`${scan.predictedCrop} leaf specimen`}
+                                className="h-11 w-11 object-cover rounded-xs border border-hairline bg-canvas-soft"
+                              />
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <div className="font-mono text-xs text-ink">
+                                {scan.id.slice(0, 8)}…
+                              </div>
+                              <div className="font-mono text-xs text-ink/60">
+                                {formatDate(scan.createdAt)}
                               </div>
                             </td>
-
-                            {/* Scan ID */}
-                            <td className="py-3 px-4 font-mono text-xs text-ink/60">
-                              {scan.id.slice(0, 8)}...
+                            <td className="py-2.5 px-3 text-xs text-ink/85">
+                              {scan.user?.fullName || scan.user?.email || "Campus Handler"}
                             </td>
-
-                            {/* Timestamp */}
-                            <td className="py-3 px-4 font-sans text-xs text-ink/70 whitespace-nowrap">
-                              {formatDate(scan.createdAt)}
+                            <td className="py-2.5 px-3 font-medium text-ink">
+                              {scan.predictedCrop}
                             </td>
-
-                            {/* Farmer */}
-                            <td className="py-3 px-4 font-sans text-xs text-ink font-medium whitespace-nowrap">
-                              {scan.user?.fullName || scan.user?.email || "Campus Farmer"}
+                            <td className="py-2.5 px-3 text-ink">
+                              {scan.predictedCondition}
                             </td>
-
-                            {/* Crop */}
-                            <td className="py-3 px-4">
-                              <Badge variant="outline" className="text-[11px] font-mono font-semibold border-hairline bg-canvas text-ink">
-                                {scan.predictedCrop}
-                              </Badge>
-                            </td>
-
-                            {/* Condition */}
-                            <td className="py-3 px-4">
-                              <div className="font-serif text-sm font-normal text-ink">
-                                {scan.predictedCondition}
-                              </div>
-                              {vernacular && (
-                                <div className="text-[11px] font-sans text-ink/60 truncate max-w-[180px]">
-                                  {vernacular}
-                                </div>
-                              )}
-                            </td>
-
-                            {/* Confidence */}
-                            <td className="py-3 px-4 font-mono text-xs font-bold text-ink tabular-nums">
+                            <td className="py-2.5 px-3 font-mono text-xs tabular-nums text-ink">
                               {formatPercent(scan.confidence)}
                             </td>
-
-                            {/* Verifier Mode */}
-                            <td className="py-3 px-4 whitespace-nowrap">
-                              {isVerified ? (
-                                <Badge
-                                  variant="outline"
-                                  className="text-[11px] font-mono gap-1 py-0.5 px-2 font-semibold border-hairline bg-canvas-tint text-ink"
-                                >
-                                  <Sparkles className="h-3 w-3" />
-                                  <span>Cloud</span>
-                                </Badge>
-                              ) : (
-                                <Badge
-                                  variant="outline"
-                                  className="text-[11px] font-mono gap-1 py-0.5 px-2 text-ink/70 border-hairline bg-canvas"
-                                >
-                                  <Cpu className="h-3 w-3" />
-                                  <span>{t("history.edgeResolved", "On-Device DINOv3")}</span>
-                                </Badge>
-                              )}
+                            <td className="py-2.5 px-3">
+                              <Badge variant={stage.tone} className="font-mono text-xs">
+                                {stage.label}
+                              </Badge>
                             </td>
-
-                            {/* OOD Status */}
-                            <td className="py-3 px-4">
-                              {scan.isOod ? (
-                                <Badge variant="destructive" className="text-[11px] font-mono border-error/30 bg-canvas text-error">
-                                  OOD
-                                </Badge>
-                              ) : (
-                                <span className="text-xs text-ink/60 font-mono">
-                                  Nominal
-                                </span>
-                              )}
+                            <td className="py-2.5 px-3">
+                              <Badge
+                                variant={scan.isOod ? "destructive" : "outline"}
+                                className="font-mono text-xs"
+                              >
+                                {scan.isOod ? "Unrecognized" : "In-Distribution"}
+                              </Badge>
+                            </td>
+                            <td className="py-2.5 px-3">
+                              <ReviewVerdictBadge review={scan.review} />
+                            </td>
+                            <td className="py-2.5 px-3 text-right">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setSelectedScan(scan)}
+                                className="min-h-[40px] px-3 gap-1.5 border-hairline bg-canvas hover:bg-canvas-soft rounded-xs text-xs"
+                              >
+                                <Eye className="h-3.5 w-3.5" />
+                                <span>Inspect</span>
+                              </Button>
                             </td>
                           </tr>
                         );
                       })
-                    ) : (
-                      <tr>
-                        <td colSpan={9} className="py-12 text-center text-ink/60 font-sans text-sm italic">
-                          {t("admin.noRecords", "No diagnostic records match the search filter.")}
-                        </td>
-                      </tr>
                     )}
                   </tbody>
                 </table>
@@ -804,7 +864,17 @@ export default function AdminDashboardPage() {
             </div>
           </TabsContent>
         </TabsRoot>
-      </div>
-    </div>
+      )}
+
+      <ScanDetailDrawer
+        scan={selectedScan}
+        open={Boolean(selectedScan)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedScan(null);
+        }}
+        accessToken={accessToken}
+        onReviewSaved={handleReviewSaved}
+      />
+    </section>
   );
 }
