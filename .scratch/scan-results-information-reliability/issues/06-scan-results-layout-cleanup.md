@@ -9,7 +9,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** in-progress
+**Status:** resolved
 
 **Swarm coordination:** this ticket owns the scan page layout. Tickets 04 and 05 may add minimal prop wiring on the same page; rebase onto them if they land first and do not alter their components.
 

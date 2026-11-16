@@ -18,7 +18,7 @@ Derived fields to add (alongside the existing ones):
 
 **Blocked by:** None (can start immediately)
 
-**Status:** in-progress
+**Status:** resolved
 
 - [x] Resolver returns all fields above for specimen, standard, pending, and null records without breaking existing callers.
 - [x] Table-driven unit tests cover band boundaries (0.4999, 0.50, 0.7499, 0.75).
