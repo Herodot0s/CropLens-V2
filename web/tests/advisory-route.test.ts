@@ -224,6 +224,11 @@ describe("POST /api/scan/[id]/advisory route", () => {
     expect(body.condition).toBe("Bacterial Spot");
     expect(body.advisory_source).toBe("specimen");
     expect(body.specimen_advisory).toEqual(mockFastApiResponse.specimen_advisory);
+    expect(body.standard_advisory).toBeDefined();
+    expect(Array.isArray(body.standard_advisory.references)).toBe(true);
+    expect(body.standard_advisory.references.length).toBeGreaterThan(0);
+    expect(body.standard_advisory.reviewed_by).toBeNull();
+    expect(body.standard_advisory.reviewed_at).toBeNull();
     expect(body.verifier_dissent).toBeNull();
     expect(body.validator_removed_count).toBe(0);
 
@@ -326,6 +331,10 @@ describe("POST /api/scan/[id]/advisory route", () => {
     expect(body.standard_advisory).toBeDefined();
     expect(body.standard_advisory.crop).toBe("Tomato");
     expect(body.standard_advisory.condition).toBe("Bacterial Spot");
+    expect(Array.isArray(body.standard_advisory.references)).toBe(true);
+    expect(body.standard_advisory.references.length).toBeGreaterThan(0);
+    expect(body.standard_advisory.reviewed_by).toBeNull();
+    expect(body.standard_advisory.reviewed_at).toBeNull();
 
     // FastAPI must NOT be called when image is missing
     expect(global.fetch).not.toHaveBeenCalled();

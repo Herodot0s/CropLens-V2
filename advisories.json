@@ -677,19 +677,63 @@
         {
           "id": "copper_hydroxide",
           "name_en": "Copper hydroxide",
-          "name_fil": "Copper hydroxide"
+          "name_fil": "Copper hydroxide",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         },
         {
           "id": "copper_sulfate",
           "name_en": "Copper sulfate",
-          "name_fil": "Copper sulfate"
+          "name_fil": "Copper sulfate",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         },
         {
           "id": "mancozeb",
           "name_en": "Mancozeb",
-          "name_fil": "Mancozeb"
+          "name_fil": "Mancozeb",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         }
-      ]
+      ],
+      "claim_references": {},
+      "references": [
+        {
+          "id": "fpa-registered-pesticides-2026",
+          "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+          "publisher": "Fertilizer and Pesticide Authority (FPA)",
+          "year": 2026,
+          "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "da-bpi-tomato-2024",
+          "title": "Tomato Production Guide",
+          "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+          "year": 2024,
+          "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "ucanr-tomato-bacterial-spot",
+          "title": "Bacterial Spot / Tomato / Agriculture: Pest Management Guidelines",
+          "publisher": "University of California Statewide IPM Program (UC IPM)",
+          "year": 2025,
+          "url": "https://ipm.ucanr.edu/agriculture/tomato/bacterial-spot/",
+          "tier": 2,
+          "kind": "extension"
+        },
+        {
+          "id": "ncsu-tomato-bacterial-spot",
+          "title": "Bacterial Spot of Pepper and Tomato",
+          "publisher": "NC State Extension",
+          "year": 2019,
+          "url": "https://content.ces.ncsu.edu/bacterial-spot-of-pepper-and-tomato",
+          "tier": 2,
+          "kind": "extension"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null
     },
     "15": {
       "crop": "Tomato",
@@ -716,12 +760,12 @@
         "leaf_texture": "Tuyot, parang papel, malutong, at madaling mabiyak"
       },
       "remediation": {
-        "cultural": "Stake tomato vines off the ground; mulch bed surface with rice straw; strip lower 30cm of foliage.",
+        "cultural": "Stake tomato vines off the ground; mulch bed surface with rice straw; strip lower infected foliage.",
         "organic": "Apply preventive Bacillus subtilis or copper soap sprays; remove diseased lower leaves.",
         "chemical": "Rotate azoxystrobin, difenoconazole, and mancozeb to prevent fungal resistance."
       },
       "remediation_fil": {
-        "cultural": "Lagyan ng tulos o trellis ang kamatis para hindi sumayad sa lupa; lagyan ng rice straw mulch; tanggalin ang mga dahon sa ibabang 30cm.",
+        "cultural": "Lagyan ng tulos o trellis ang kamatis para hindi sumayad sa lupa; lagyan ng rice straw mulch; tanggalin ang mga may sakit na dahon sa ibaba.",
         "organic": "Mag-spray ng Bacillus subtilis o copper soap bilang pang-agap; tanggalin agad ang mga may sakit na dahon sa ibaba.",
         "chemical": "Salit-salitang i-spray ang azoxystrobin, difenoconazole, at mancozeb para hindi magka-fungal resistance."
       },
@@ -730,19 +774,63 @@
         {
           "id": "azoxystrobin",
           "name_en": "Azoxystrobin",
-          "name_fil": "Azoxystrobin"
+          "name_fil": "Azoxystrobin",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         },
         {
           "id": "difenoconazole",
           "name_en": "Difenoconazole",
-          "name_fil": "Difenoconazole"
+          "name_fil": "Difenoconazole",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         },
         {
           "id": "mancozeb",
           "name_en": "Mancozeb",
-          "name_fil": "Mancozeb"
+          "name_fil": "Mancozeb",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         }
-      ]
+      ],
+      "claim_references": {},
+      "references": [
+        {
+          "id": "fpa-registered-pesticides-2026",
+          "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+          "publisher": "Fertilizer and Pesticide Authority (FPA)",
+          "year": 2026,
+          "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "da-bpi-tomato-2024",
+          "title": "Tomato Production Guide",
+          "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+          "year": 2024,
+          "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "ncsu-tomato-early-blight",
+          "title": "Early Blight of Tomato",
+          "publisher": "NC State Extension",
+          "year": 2025,
+          "url": "https://content.ces.ncsu.edu/early-blight-of-tomato",
+          "tier": 2,
+          "kind": "extension"
+        },
+        {
+          "id": "psu-tomato-diseases",
+          "title": "Tomato Diseases and Disorders in the Home Garden",
+          "publisher": "Penn State Extension",
+          "year": 2025,
+          "url": "https://extension.psu.edu/tomato-diseases-and-disorders-in-the-home-garden",
+          "tier": 2,
+          "kind": "extension"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null
     },
     "16": {
       "crop": "Tomato",
@@ -770,16 +858,48 @@
       },
       "remediation": {
         "cultural": "Maintain drip irrigation, calcium-rich fertilizing to avoid blossom end issues, and staking.",
-        "organic": "Apply seaweed foliar sprays and fermented fruit juice (FFJ) every 14 days.",
+        "organic": "Apply seaweed foliar sprays and fermented fruit juice (FFJ) as supplemental organic nutrition.",
         "chemical": "No chemical intervention needed. Monitor regularly and maintain balanced nutrition."
       },
       "remediation_fil": {
         "cultural": "I-maintain ang drip irrigation, maglagay ng calcium-rich fertilizer iwas sa blossom end rot, at lagyan ng tulos ang halaman.",
-        "organic": "Mag-spray ng seaweed foliar spray at Fermented Fruit Juice (FFJ) every 14 days.",
+        "organic": "Mag-spray ng seaweed foliar spray at Fermented Fruit Juice (FFJ) bilang dagdag na organic nutrition.",
         "chemical": "Walang kailangang chemical. Mag-monitor lang regularly at panatilihing balanced ang nutrition."
       },
       "allowlist_reviewed": true,
-      "chemical_allowlist": []
+      "chemical_allowlist": [],
+      "claim_references": {},
+      "references": [
+        {
+          "id": "da-bpi-tomato-2024",
+          "title": "Tomato Production Guide",
+          "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+          "year": 2024,
+          "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "da-ati-tomato-car-2022",
+          "title": "Tomato Production (For Urban and Home Gardening)",
+          "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+          "year": 2022,
+          "url": "https://ati2.da.gov.ph/ati-car/content/sites/default/files/2022-12/tomato_production_guide_leaflet.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "da-ati-ffj-2024",
+          "title": "Fermented Fruit Juice (FFJ) Production and Application Guide",
+          "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+          "year": 2024,
+          "url": "https://ati2.da.gov.ph/ati-4b/content/sites/default/files/2024-06/FFJ.pdf",
+          "tier": 1,
+          "kind": "government"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null
     },
     "17": {
       "crop": "Tomato",
@@ -820,19 +940,63 @@
         {
           "id": "cymoxanil",
           "name_en": "Cymoxanil",
-          "name_fil": "Cymoxanil"
+          "name_fil": "Cymoxanil",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         },
         {
           "id": "dimethomorph",
           "name_en": "Dimethomorph",
-          "name_fil": "Dimethomorph"
+          "name_fil": "Dimethomorph",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         },
         {
           "id": "metalaxyl",
           "name_en": "Metalaxyl",
-          "name_fil": "Metalaxyl"
+          "name_fil": "Metalaxyl",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         }
-      ]
+      ],
+      "claim_references": {},
+      "references": [
+        {
+          "id": "fpa-registered-pesticides-2026",
+          "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+          "publisher": "Fertilizer and Pesticide Authority (FPA)",
+          "year": 2026,
+          "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "da-bpi-tomato-2024",
+          "title": "Tomato Production Guide",
+          "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+          "year": 2024,
+          "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "ucanr-tomato-late-blight",
+          "title": "Late Blight / Tomato / Agriculture: Pest Management Guidelines",
+          "publisher": "University of California Statewide IPM Program (UC IPM)",
+          "year": 2025,
+          "url": "https://ipm.ucanr.edu/agriculture/tomato/late-blight/",
+          "tier": 2,
+          "kind": "extension"
+        },
+        {
+          "id": "cornell-tomato-late-blight",
+          "title": "Late Blight",
+          "publisher": "Cornell Vegetables / Cornell Cooperative Extension",
+          "year": 2022,
+          "url": "https://www.vegetables.cornell.edu/crops/tomatoes/late-blight/",
+          "tier": 2,
+          "kind": "extension"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null
     },
     "18": {
       "crop": "Tomato",
@@ -873,14 +1037,59 @@
         {
           "id": "chlorothalonil",
           "name_en": "Chlorothalonil",
-          "name_fil": "Chlorothalonil"
+          "name_fil": "Chlorothalonil",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         },
         {
           "id": "thiophanate_methyl",
           "name_en": "Thiophanate-methyl",
-          "name_fil": "Thiophanate-methyl"
+          "name_fil": "Thiophanate-methyl",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         }
-      ]
+      ],
+      "claim_references": {
+        "85%": ["cornell-tomato-leaf-mold", "psu-leaf-mold-high-tunnels"]
+      },
+      "references": [
+        {
+          "id": "fpa-registered-pesticides-2026",
+          "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+          "publisher": "Fertilizer and Pesticide Authority (FPA)",
+          "year": 2026,
+          "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "da-bpi-tomato-2024",
+          "title": "Tomato Production Guide",
+          "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+          "year": 2024,
+          "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "cornell-tomato-leaf-mold",
+          "title": "Tomato Leaf Mold",
+          "publisher": "Cornell Vegetables / Cornell Cooperative Extension",
+          "year": 2022,
+          "url": "https://www.vegetables.cornell.edu/pest-management/disease-factsheets/tomato-leaf-mold/",
+          "tier": 2,
+          "kind": "extension"
+        },
+        {
+          "id": "psu-leaf-mold-high-tunnels",
+          "title": "Managing Leaf Mold in High Tunnels",
+          "publisher": "Penn State Extension",
+          "year": 2025,
+          "url": "https://extension.psu.edu/managing-leaf-mold-in-high-tunnels",
+          "tier": 2,
+          "kind": "extension"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null
     },
     "19": {
       "crop": "Tomato",
@@ -917,7 +1126,39 @@
         "chemical": "Walang gamot na chemical sa virus; i-control na lang ang mga insektong nagdadala nito gamit ang registered insecticide."
       },
       "allowlist_reviewed": true,
-      "chemical_allowlist": []
+      "chemical_allowlist": [],
+      "claim_references": {},
+      "references": [
+        {
+          "id": "da-ati-tomato-car-2022",
+          "title": "Tomato Production (For Urban and Home Gardening)",
+          "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+          "year": 2022,
+          "url": "https://ati2.da.gov.ph/ati-car/content/sites/default/files/2022-12/tomato_production_guide_leaflet.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "ucanr-tomato-tobacco-mosaic",
+          "title": "Tobacco Mosaic / Tomato / Agriculture: Pest Management Guidelines",
+          "publisher": "University of California Statewide IPM Program (UC IPM)",
+          "year": 2025,
+          "url": "https://ipm.ucanr.edu/agriculture/tomato/tobacco-mosaic/",
+          "tier": 2,
+          "kind": "extension"
+        },
+        {
+          "id": "ncsu-tomato-tobamoviruses",
+          "title": "Tobamoviruses that affect tomato (TMV, ToMV, ToBRFV)",
+          "publisher": "NC State Extension",
+          "year": 2023,
+          "url": "https://content.ces.ncsu.edu/tobamoviruses-that-affect-tomato-tmv-tomv-tobrfv",
+          "tier": 2,
+          "kind": "extension"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null
     },
     "20": {
       "crop": "Tomato",
@@ -944,12 +1185,12 @@
         "leaf_texture": "Malutong, parang papel ang gitna, at maagang naninilaw at nalalagas"
       },
       "remediation": {
-        "cultural": "Never work in wet tomato plots; pick off bottom infected leaves promptly; rotate fields for at least 2 seasons.",
+        "cultural": "Never work in wet tomato plots; pick off bottom infected leaves promptly; rotate fields for at least 2 years.",
         "organic": "Apply bio-rational copper fungicides or bio-fungicide Serenade (Bacillus subtilis).",
         "chemical": "Spray chlorothalonil, tebuconazole, or mancozeb immediately after spotting circular lesions with dark pycnidia centers."
       },
       "remediation_fil": {
-        "cultural": "Huwag magtrabaho sa taniman kapag basa ang mga dahon; tanggalin agad ang infected na dahon sa ibaba; mag-crop rotation ng at least 2 seasons.",
+        "cultural": "Huwag magtrabaho sa taniman kapag basa ang mga dahon; tanggalin agad ang infected na dahon sa ibaba; mag-crop rotation ng at least 2 taon.",
         "organic": "Mag-spray ng copper fungicide o bio-fungicide na may Bacillus subtilis.",
         "chemical": "Mag-spray ng chlorothalonil, tebuconazole, o mancozeb agad kapag nakita na ang bilog na spots na may itim na tuldok sa gitna, ayon sa label ng produkto."
       },
@@ -958,19 +1199,65 @@
         {
           "id": "chlorothalonil",
           "name_en": "Chlorothalonil",
-          "name_fil": "Chlorothalonil"
+          "name_fil": "Chlorothalonil",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         },
         {
           "id": "tebuconazole",
           "name_en": "Tebuconazole",
-          "name_fil": "Tebuconazole"
+          "name_fil": "Tebuconazole",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         },
         {
           "id": "mancozeb",
           "name_en": "Mancozeb",
-          "name_fil": "Mancozeb"
+          "name_fil": "Mancozeb",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         }
-      ]
+      ],
+      "claim_references": {
+        "2 years": ["ncsu-tomato-septoria"]
+      },
+      "references": [
+        {
+          "id": "fpa-registered-pesticides-2026",
+          "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+          "publisher": "Fertilizer and Pesticide Authority (FPA)",
+          "year": 2026,
+          "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "da-bpi-tomato-2024",
+          "title": "Tomato Production Guide",
+          "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+          "year": 2024,
+          "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "ncsu-tomato-septoria",
+          "title": "Septoria Leaf Spot of Tomato",
+          "publisher": "NC State Extension",
+          "year": 2021,
+          "url": "https://content.ces.ncsu.edu/septoria-leaf-spot-of-tomato",
+          "tier": 2,
+          "kind": "extension"
+        },
+        {
+          "id": "psu-tomato-diseases",
+          "title": "Tomato Diseases and Disorders in the Home Garden",
+          "publisher": "Penn State Extension",
+          "year": 2025,
+          "url": "https://extension.psu.edu/tomato-diseases-and-disorders-in-the-home-garden",
+          "tier": 2,
+          "kind": "extension"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null
     },
     "21": {
       "crop": "Tomato",
@@ -1011,14 +1298,57 @@
         {
           "id": "abamectin",
           "name_en": "Abamectin",
-          "name_fil": "Abamectin"
+          "name_fil": "Abamectin",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         },
         {
           "id": "spirotetramat",
           "name_en": "Spirotetramat",
-          "name_fil": "Spirotetramat"
+          "name_fil": "Spirotetramat",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         }
-      ]
+      ],
+      "claim_references": {},
+      "references": [
+        {
+          "id": "fpa-registered-pesticides-2026",
+          "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+          "publisher": "Fertilizer and Pesticide Authority (FPA)",
+          "year": 2026,
+          "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "da-bpi-tomato-2024",
+          "title": "Tomato Production Guide",
+          "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+          "year": 2024,
+          "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "wisc-twospotted-spider-mite",
+          "title": "Twospotted Spider Mite, Tetranychus urticae",
+          "publisher": "University of Wisconsin-Madison Horticulture Extension",
+          "year": 2026,
+          "url": "https://hort.extension.wisc.edu/articles/twospotted-spider-mite-tetranychus-urticae/",
+          "tier": 2,
+          "kind": "extension"
+        },
+        {
+          "id": "kstate-twospotted-spider-mites",
+          "title": "Twospotted Spider Mites",
+          "publisher": "Kansas State University Research and Extension",
+          "year": 2019,
+          "url": "https://www.k-state.edu/news/kansasbugs/articles/2019/08/twospotted-spider-mites-2.html",
+          "tier": 2,
+          "kind": "extension"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null
     },
     "22": {
       "crop": "Tomato",
@@ -1046,32 +1376,70 @@
       },
       "remediation": {
         "cultural": "Ensure good row spacing; prune suckers to promote air circulation; avoid excessive overhead nitrogen.",
-        "organic": "Apply copper-based fungicides or Trichoderma foliar sprays every 7-10 days.",
-        "chemical": "Spray pyraclostrobin, boscalid, or fluopyram according to recommended label intervals."
+        "organic": "Apply copper-based fungicides or Trichoderma foliar sprays preventively per product guidance.",
+        "chemical": "Spray FPA-registered pyraclostrobin or fluopyram fungicides according to recommended label intervals."
       },
       "remediation_fil": {
         "cultural": "Bigyan ng magandang spacing ang mga tanim; bawasan ang mga suwi para gumanda ang airflow; iwasan ang sobrang nitrogen.",
-        "organic": "Mag-spray ng copper-based fungicide o Trichoderma spray every 7-10 days.",
-        "chemical": "Mag-spray ng pyraclostrobin, boscalid, o fluopyram at sundin ang recommended interval sa label ng produkto."
+        "organic": "Mag-spray ng copper-based fungicide o Trichoderma foliar spray bilang pang-agap ayon sa gabay ng produkto.",
+        "chemical": "Mag-spray ng FPA-registered pyraclostrobin o fluopyram fungicide at sundin ang recommended interval sa label ng produkto."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
         {
           "id": "pyraclostrobin",
           "name_en": "Pyraclostrobin",
-          "name_fil": "Pyraclostrobin"
-        },
-        {
-          "id": "boscalid",
-          "name_en": "Boscalid",
-          "name_fil": "Boscalid"
+          "name_fil": "Pyraclostrobin",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         },
         {
           "id": "fluopyram",
           "name_en": "Fluopyram",
-          "name_fil": "Fluopyram"
+          "name_fil": "Fluopyram",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         }
-      ]
+      ],
+      "claim_references": {},
+      "references": [
+        {
+          "id": "fpa-registered-pesticides-2026",
+          "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+          "publisher": "Fertilizer and Pesticide Authority (FPA)",
+          "year": 2026,
+          "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "da-bpi-tomato-2024",
+          "title": "Tomato Production Guide",
+          "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+          "year": 2024,
+          "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "frontiers-target-spot-2022",
+          "title": "Comparative genomics of host-specialized populations of Corynespora cassiicola causing target spot epidemics in the southeastern United States",
+          "publisher": "Frontiers in Fungal Biology",
+          "year": 2022,
+          "url": "https://www.frontiersin.org/journals/fungal-biology/articles/10.3389/ffunb.2022.910232/full",
+          "tier": 2,
+          "kind": "journal"
+        },
+        {
+          "id": "cornell-tomato-circular-spots",
+          "title": "Tomato Diagnostic Key: Circular Spots",
+          "publisher": "Cornell Vegetables / Cornell Cooperative Extension",
+          "year": 2022,
+          "url": "https://www.vegetables.cornell.edu/pest-management/keys-for-identifying-vegetable-diseases/tomato-diagnostic-key/symptoms-on-leaves/circular-spots/",
+          "tier": 2,
+          "kind": "extension"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null
     },
     "23": {
       "crop": "Tomato",
@@ -1112,14 +1480,77 @@
         {
           "id": "dinotefuran",
           "name_en": "Dinotefuran",
-          "name_fil": "Dinotefuran"
+          "name_fil": "Dinotefuran",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         },
         {
           "id": "cyantraniliprole",
           "name_en": "Cyantraniliprole",
-          "name_fil": "Cyantraniliprole"
+          "name_fil": "Cyantraniliprole",
+          "reference_ids": ["fpa-registered-pesticides-2026"]
         }
-      ]
+      ],
+      "claim_references": {
+        "50-mesh": ["worldveg-protected-cultivation-2021"]
+      },
+      "references": [
+        {
+          "id": "fpa-registered-pesticides-2026",
+          "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+          "publisher": "Fertilizer and Pesticide Authority (FPA)",
+          "year": 2026,
+          "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "dost-pcaarrd-tomato-2021",
+          "title": "DOST-PCAARRD webinar features technologies to increase tomato yield",
+          "publisher": "DOST-PCAARRD",
+          "year": 2021,
+          "url": "https://pcaarrd.dost.gov.ph/index.php/quick-information-dispatch-qid-articles/dost-pcaarrd-webinar-features-technologies-to-increase-tomato-yield",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "da-bpi-tomato-2024",
+          "title": "Tomato Production Guide",
+          "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+          "year": 2024,
+          "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "ucanr-tomato-tylcv",
+          "title": "Tomato Yellow Leaf Curl / Tomato / Agriculture: Pest Management Guidelines",
+          "publisher": "University of California Statewide IPM Program (UC IPM)",
+          "year": 2025,
+          "url": "https://ipm.ucanr.edu/agriculture/tomato/tomato-yellow-leaf-curl/",
+          "tier": 2,
+          "kind": "extension"
+        },
+        {
+          "id": "worldveg-protected-cultivation-2021",
+          "title": "Evaluating the Potential of Protected Cultivation for Off-Season Leafy Vegetable Production: Prospects for Crop Productivity and Nutritional Improvement",
+          "publisher": "World Vegetable Center / Frontiers in Sustainable Food Systems",
+          "year": 2021,
+          "url": "https://www.frontiersin.org/journals/sustainable-food-systems/articles/10.3389/fsufs.2021.731181/full",
+          "tier": 2,
+          "kind": "journal"
+        },
+        {
+          "id": "worldveg-tomato-resistance-2022",
+          "title": "Triple tomato breakthrough: WorldVeg pioneers insect resistance, virus tolerance, and market-ready traits",
+          "publisher": "World Vegetable Center",
+          "year": 2022,
+          "url": "https://www.worldveg.org/tomato-insect-and-virus-resistance/",
+          "tier": 2,
+          "kind": "academic"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null
     }
   },
   "ood_recapture": {

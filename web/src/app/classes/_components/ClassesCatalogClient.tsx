@@ -17,11 +17,13 @@ import {
 import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
 import { PhasedRemediation } from "@/components/phased-remediation";
 import { SymptomContrastMatrix } from "@/components/symptom-contrast-matrix";
+import { AdvisorySourcesSection } from "@/components/advisory-sources-section";
 import { useLanguage } from "@/components/language-provider";
 import { getCropDisplayName } from "@/lib/i18n";
 import {
   filterDiagnosticClasses,
   findDeepLinkedClass,
+  resolveActiveAdvisory,
   type DiagnosticClassCatalogEntry,
   type EtiologyCategory,
 } from "@/lib/advisory";
@@ -347,6 +349,17 @@ export function ClassesCatalogClient({
     ? diagnosticLanguage === "fil"
       ? activeClass.standardAdvisory.fil
       : activeClass.standardAdvisory.en
+    : null;
+  const activeAdvisoryResolution = activeClass
+    ? resolveActiveAdvisory(
+        {
+          advisory_source: "standard",
+          confidence: 1.0,
+          condition: activeClass.condition,
+          standard_advisory: activeClass.standardAdvisory,
+        },
+        diagnosticLanguage
+      )
     : null;
 
   const activeEtiologyTheme = activeClass ? ETIOLOGY_THEME[activeClass.category] : null;
@@ -1076,6 +1089,15 @@ export function ClassesCatalogClient({
                       </p>
                     )}
                   </div>
+
+                  {/* Collapsible Sources & Review (ADR-0030) */}
+                  {activeAdvisoryResolution && (
+                    <AdvisorySourcesSection
+                      references={activeAdvisoryResolution.references}
+                      review={activeAdvisoryResolution.review}
+                      provenance="standard"
+                    />
+                  )}
 
                   {/* Modal Actions Footer (Full-Width Primary CTA on Mobile, No Horizontal Divider) */}
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">

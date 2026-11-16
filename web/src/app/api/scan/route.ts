@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthenticatedUser, supabase, getAdminClient } from "@/lib/supabase";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
+import { enrichStandardAdvisory } from "@/lib/advisory-server";
 
 const FASTAPI_URL = process.env.FASTAPI_BACKEND_URL || "http://127.0.0.1:8000";
 
@@ -129,6 +130,13 @@ export async function POST(request: Request) {
 
     const inferenceLatencyMs = Math.max(1, Date.now() - inferStart);
     const diagnosis = await fastApiResponse.json();
+    if (!diagnosis.is_ood && diagnosis.crop && diagnosis.condition) {
+      diagnosis.standard_advisory = enrichStandardAdvisory(
+        diagnosis.standard_advisory,
+        diagnosis.crop,
+        diagnosis.condition
+      );
+    }
 
     let savedScanId: string | null = null;
     let storedImageUrl: string | null = null;

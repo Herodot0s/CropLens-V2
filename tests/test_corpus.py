@@ -184,3 +184,188 @@ def test_corpus_build_standard_advisory_unknown_fallback():
     assert "fil" in fallback
     assert len(fallback["en"]["remediation"]["cultural"]) > 0
     assert len(fallback["fil"]["remediation"]["cultural"]) > 0
+    assert fallback["references"] == []
+    assert fallback["reviewed_by"] is None
+    assert fallback["reviewed_at"] is None
+
+
+ALLOWED_REFERENCE_KINDS = {"government", "academic", "extension", "journal", "compendium"}
+DENYLISTED_REFERENCE_HOSTS = {
+    "wikipedia.org",
+    "en.wikipedia.org",
+    "blogspot.com",
+    "medium.com",
+    "wordpress.com",
+    "wixsite.com",
+    "reddit.com",
+    "quora.com",
+    "facebook.com",
+    "instagram.com",
+    "tiktok.com",
+    "youtube.com",
+    "scribd.com",
+    "slideshare.net",
+}
+
+
+def _is_fpa_or_bpi_publisher(publisher: str) -> bool:
+    pub_lower = publisher.strip().lower()
+    return (
+        "fertilizer and pesticide authority" in pub_lower
+        or "fpa" in pub_lower.split()
+        or "(fpa)" in pub_lower
+        or "bureau of plant industry" in pub_lower
+        or "da-bpi" in pub_lower
+    )
+
+
+def _extract_numeric_tokens(text: str) -> list[str]:
+    import re
+
+    return re.findall(r"\b\d+(?:[-–.]\d+)*%?", text)
+
+
+def _token_covered_by_claim_refs(token: str, claim_keys: list[str]) -> bool:
+    import re
+
+    token_norm = token.rstrip("%")
+    for key in claim_keys:
+        key_str = str(key)
+        if token == key_str or token_norm == key_str:
+            return True
+        if re.search(rf"(?<!\d){re.escape(token)}(?!\d)", key_str) or re.search(
+            rf"(?<!\d){re.escape(token_norm)}(?!\d)", key_str
+        ):
+            return True
+    return False
+
+
+def test_corpus_tomato_classes_have_references_and_null_review():
+    corpus = AdvisoryCorpus("advisories.json")
+
+    for cid in range(14, 24):
+        entry = corpus.get_class_entry_by_id(cid)
+        assert entry is not None
+        assert entry["crop"] == "Tomato"
+        assert "references" in entry and isinstance(entry["references"], list)
+        assert len(entry["references"]) >= 1, f"Tomato class {cid} must have >= 1 reference"
+        assert "reviewed_by" in entry and entry["reviewed_by"] is None
+        assert "reviewed_at" in entry and entry["reviewed_at"] is None
+
+
+def test_corpus_advisory_references_integrity_for_referenced_classes():
+    from urllib.parse import urlparse
+
+    corpus = AdvisoryCorpus("advisories.json")
+
+    for cid_str, entry in corpus.classes.items():
+        if "references" not in entry:
+            continue
+
+        refs = entry["references"]
+        assert isinstance(refs, list) and len(refs) >= 1, (
+            f"Class {cid_str} must have non-empty references list"
+        )
+
+        ref_by_id = {}
+        for ref in refs:
+            assert isinstance(ref, dict), f"Class {cid_str} reference must be a dict"
+            for field in ("id", "title", "publisher", "year", "url", "tier", "kind"):
+                assert field in ref, f"Class {cid_str} reference missing '{field}'"
+
+            ref_id = ref["id"]
+            assert isinstance(ref_id, str) and len(ref_id.strip()) > 0
+            assert ref_id not in ref_by_id, f"Class {cid_str} duplicate reference id '{ref_id}'"
+            ref_by_id[ref_id] = ref
+
+            assert isinstance(ref["title"], str) and len(ref["title"].strip()) > 0
+            assert isinstance(ref["publisher"], str) and len(ref["publisher"].strip()) > 0
+
+            year = ref["year"]
+            assert isinstance(year, int) and not isinstance(year, bool), (
+                f"Class {cid_str} reference '{ref_id}' year must be int"
+            )
+            assert 1990 <= year <= 2030, (
+                f"Class {cid_str} reference '{ref_id}' year out of range: {year}"
+            )
+
+            url = ref["url"]
+            assert isinstance(url, str) and url.startswith("https://"), (
+                f"Class {cid_str} reference '{ref_id}' url must start with https://"
+            )
+            parsed = urlparse(url)
+            host = (parsed.hostname or "").lower()
+            assert host and "." in host, f"Class {cid_str} invalid host in url '{url}'"
+            assert not any(
+                host == denied or host.endswith(f".{denied}")
+                for denied in DENYLISTED_REFERENCE_HOSTS
+            ), f"Class {cid_str} reference '{ref_id}' uses denylisted host '{host}'"
+
+            assert ref["tier"] in (1, 2), (
+                f"Class {cid_str} reference '{ref_id}' tier must be 1 or 2"
+            )
+            assert ref["kind"] in ALLOWED_REFERENCE_KINDS, (
+                f"Class {cid_str} reference '{ref_id}' invalid kind '{ref['kind']}'"
+            )
+
+        # Review metadata keys exist (nullable)
+        assert "reviewed_by" in entry, f"Class {cid_str} missing reviewed_by"
+        assert "reviewed_at" in entry, f"Class {cid_str} missing reviewed_at"
+        assert entry["reviewed_by"] is None or (
+            isinstance(entry["reviewed_by"], str) and len(entry["reviewed_by"].strip()) > 0
+        )
+        assert entry["reviewed_at"] is None or (
+            isinstance(entry["reviewed_at"], str) and len(entry["reviewed_at"].strip()) > 0
+        )
+
+        # Every chemical_allowlist item cites >= 1 FPA or BPI reference
+        for chem in entry.get("chemical_allowlist", []):
+            ref_ids = chem.get("reference_ids")
+            assert isinstance(ref_ids, list) and len(ref_ids) >= 1, (
+                f"Class {cid_str} chemical '{chem.get('id')}' must have non-empty reference_ids"
+            )
+            resolved_publishers = []
+            for rid in ref_ids:
+                assert rid in ref_by_id, (
+                    f"Class {cid_str} chemical '{chem.get('id')}' cites unknown ref '{rid}'"
+                )
+                resolved_publishers.append(ref_by_id[rid]["publisher"])
+            assert any(_is_fpa_or_bpi_publisher(p) for p in resolved_publishers), (
+                f"Class {cid_str} chemical '{chem.get('id')}' must cite an FPA or DA-BPI reference"
+            )
+
+        # Every numeric threshold in remediation and remediation_fil must map in claim_references
+        claim_refs = entry.get("claim_references", {})
+        assert isinstance(claim_refs, dict), f"Class {cid_str} claim_references must be a dict"
+        for claim_key, mapped_ids in claim_refs.items():
+            assert isinstance(mapped_ids, list) and len(mapped_ids) >= 1, (
+                f"Class {cid_str} claim_references['{claim_key}'] must be non-empty list"
+            )
+            for rid in mapped_ids:
+                assert rid in ref_by_id, (
+                    f"Class {cid_str} claim_references['{claim_key}'] cites unknown ref '{rid}'"
+                )
+
+        claim_keys = list(claim_refs.keys())
+        for block_key in ("remediation", "remediation_fil"):
+            rem_block = entry.get(block_key, {})
+            for tier, text in rem_block.items():
+                tokens = _extract_numeric_tokens(text)
+                for tok in tokens:
+                    assert _token_covered_by_claim_refs(tok, claim_keys), (
+                        f"Class {cid_str} {block_key}.{tier} contains unsourced numeric threshold '{tok}' in: {text}"
+                    )
+
+
+def test_corpus_build_standard_advisory_passes_references_and_review():
+    corpus = AdvisoryCorpus("advisories.json")
+    adv = corpus.build_standard_advisory("Tomato", "Early Blight")
+
+    assert "references" in adv and isinstance(adv["references"], list)
+    assert len(adv["references"]) >= 1
+    assert adv["reviewed_by"] is None
+    assert adv["reviewed_at"] is None
+    # Reference titles must not be translated across EN/FIL blocks
+    assert "references" not in adv["en"]
+    assert "references" not in adv["fil"]
+

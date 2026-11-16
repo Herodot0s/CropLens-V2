@@ -3,6 +3,7 @@ import path from "path";
 import type {
   StandardAdvisory,
   AdvisoryRemediation,
+  AdvisoryReference,
   DiagnosticClassCatalogEntry,
   ChemicalAllowlistItem,
 } from "./advisory";
@@ -153,7 +154,34 @@ function buildFallbackAdvisory(
       },
       remediation: filRemediation,
     },
+    references: [],
+    reviewed_by: null,
+    reviewed_at: null,
   };
+}
+
+/**
+ * Normalizes raw Advisory Reference objects from advisories.json without translating titles.
+ */
+function normalizeReferences(raw: unknown): AdvisoryReference[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((ref): ref is Record<string, any> => !!ref && typeof ref === "object")
+    .map((ref) => ({
+      id: String(ref.id ?? ""),
+      title: String(ref.title ?? ""),
+      publisher: String(ref.publisher ?? ""),
+      year: Number(ref.year ?? 0),
+      url: String(ref.url ?? ""),
+      tier: (Number(ref.tier) === 1 ? 1 : 2) as 1 | 2,
+      kind: String(ref.kind ?? "extension") as AdvisoryReference["kind"],
+    }));
+}
+
+function normalizeOptionalReviewField(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 /**
@@ -221,6 +249,9 @@ function buildStandardAdvisoryFromEntry(
       symptom_profile: entry.symptoms_fil ?? {},
       remediation: filRemediation,
     },
+    references: normalizeReferences(entry.references),
+    reviewed_by: normalizeOptionalReviewField(entry.reviewed_by),
+    reviewed_at: normalizeOptionalReviewField(entry.reviewed_at),
   };
 }
 
@@ -236,6 +267,36 @@ export function buildStandardAdvisory(crop: string, condition: string): Standard
   }
 
   return buildStandardAdvisoryFromEntry(entry, crop, condition);
+}
+
+/**
+ * Ensures a Standard Advisory carries corpus-curated Advisory References and
+ * review metadata when an upstream service omits standard_advisory or returns a stub.
+ */
+export function enrichStandardAdvisory(
+  existing: Partial<StandardAdvisory> | null | undefined,
+  crop?: string | null,
+  condition?: string | null
+): StandardAdvisory | null {
+  if (!crop || !condition) {
+    return (existing as StandardAdvisory | null | undefined) ?? null;
+  }
+  if (existing && Array.isArray(existing.references)) {
+    return existing as StandardAdvisory;
+  }
+  const built = buildStandardAdvisory(crop, condition);
+  if (!existing) {
+    return built;
+  }
+  return {
+    ...built,
+    ...existing,
+    references: built.references ?? [],
+    reviewed_by:
+      existing.reviewed_by !== undefined ? existing.reviewed_by : built.reviewed_by ?? null,
+    reviewed_at:
+      existing.reviewed_at !== undefined ? existing.reviewed_at : built.reviewed_at ?? null,
+  };
 }
 
 function toClassSlug(crop: string, condition: string): string {
@@ -270,6 +331,9 @@ export function getAllDiagnosticClasses(): DiagnosticClassCatalogEntry[] {
           id: String(item.id ?? ""),
           name_en: String(item.name_en ?? ""),
           name_fil: String(item.name_fil ?? item.name_en ?? ""),
+          ...(Array.isArray(item.reference_ids)
+            ? { reference_ids: item.reference_ids.map((id: any) => String(id)) }
+            : {}),
         }))
       : [];
 
