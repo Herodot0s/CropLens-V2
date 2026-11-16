@@ -3,8 +3,13 @@
 import React, { useMemo } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { Badge } from "@/components/ui/badge";
-import { BOTANICAL_TAXONOMY, getScientificName, getVernacularTitle, Language } from "@/lib/i18n";
-import { resolveEtiologyCategory, type EtiologyCategory } from "@/lib/advisory";
+import {
+  parseSymptomProfile,
+  resolveEtiologyCategory,
+  type EtiologyCategory,
+  type ProvenanceKind,
+  type SymptomTraitEntry,
+} from "@/lib/advisory";
 import { cn } from "@/lib/utils";
 import {
   Table as TableIcon,
@@ -13,7 +18,6 @@ import {
   Target,
   CircleDot,
   Fingerprint,
-  Info,
 } from "lucide-react";
 
 export type SymptomKey =
@@ -99,7 +103,14 @@ export interface SymptomContrastMatrixProps {
   crop?: string;
   symptomProfile?: Record<string, string>;
   advisorySource?: string;
+  symptomRows?: SymptomTraitEntry[];
+  absentTraits?: SymptomTraitEntry[];
+  provenance?: ProvenanceKind;
 }
+
+const SYMPTOM_DEFINITION_MAP = new Map<SymptomKey, SymptomDefinition>(
+  SYMPTOM_DEFINITIONS.map((def) => [def.key, def])
+);
 
 const MATRIX_ETIOLOGY_STYLES: Record<
   EtiologyCategory,
@@ -132,11 +143,11 @@ const MATRIX_ETIOLOGY_STYLES: Record<
 };
 
 /**
- * Botanical Physical Symptom Profile (ADR-0024)
- * 
- * Structured single-diagnosis physical symptom card detailing five morphological markers
- * (Spot Diameter, Chlorotic Halo, Concentric Rings, Sporulation, Leaf Texture) specific
- * to the primary confirmed condition. High-contrast, sunlight-legible layout.
+ * Botanical Physical Symptom Profile (ADR-0024, amended by ADR-0030)
+ *
+ * Structured physical symptom card detailing observed morphological markers
+ * specific to the Primary Diagnosis and collapsing absent/N/A traits into a
+ * single summary line without duplicating condition identity metadata.
  */
 export function SymptomContrastMatrix({
   candidates,
@@ -145,8 +156,12 @@ export function SymptomContrastMatrix({
   crop,
   symptomProfile,
   advisorySource,
+  symptomRows,
+  absentTraits,
+  provenance,
 }: SymptomContrastMatrixProps) {
-  const { t, language } = useLanguage();
+  const { t: tShell, tDiagnostic, diagnosticLanguage } = useLanguage();
+  const t = tDiagnostic ?? tShell;
 
   const soleCandidate = useMemo(() => {
     if (candidates && candidates.length > 0) {
@@ -160,49 +175,28 @@ export function SymptomContrastMatrix({
   }, [candidates, primaryCondition, crop]);
 
   const activeCondition = soleCandidate.condition;
-  const isStandardAdvisory = advisorySource === "standard";
+  const resolvedProvenance: ProvenanceKind =
+    provenance ?? (advisorySource === "specimen" ? "specimen" : "standard");
+  const isStandardAdvisory = resolvedProvenance === "standard";
   const etiologyStyle = useMemo(
     () => MATRIX_ETIOLOGY_STYLES[resolveEtiologyCategory(activeCondition)],
     [activeCondition]
   );
 
-  const defaultEmptySymptoms: BotanicalSymptomValues = {
-    spot_diameter: language === "fil" ? "Walang nakita / hindi na-record" : "Not observed / unrecorded",
-    chlorotic_halo: language === "fil" ? "Walang nakita / hindi na-record" : "Not observed / unrecorded",
-    concentric_rings: language === "fil" ? "Walang nakita / hindi na-record" : "Not observed / unrecorded",
-    sporulation: language === "fil" ? "Walang nakita / hindi na-record" : "Not observed / unrecorded",
-    leaf_texture: language === "fil" ? "Walang nakita / hindi na-record" : "Not observed / unrecorded",
-  };
+  const rawProfile = useMemo(() => {
+    if (symptomProfile && Object.keys(symptomProfile).length > 0) {
+      return symptomProfile;
+    }
+    return soleCandidate.symptoms ?? null;
+  }, [symptomProfile, soleCandidate.symptoms]);
 
-  const symptoms = useMemo<BotanicalSymptomValues>(() => {
-    const profile = (symptomProfile && Object.keys(symptomProfile).length > 0)
-      ? symptomProfile
-      : (soleCandidate.symptoms || {});
-    return {
-      spot_diameter: profile.spot_diameter || defaultEmptySymptoms.spot_diameter,
-      chlorotic_halo: profile.chlorotic_halo || defaultEmptySymptoms.chlorotic_halo,
-      concentric_rings: profile.concentric_rings || defaultEmptySymptoms.concentric_rings,
-      sporulation: profile.sporulation || defaultEmptySymptoms.sporulation,
-      leaf_texture: profile.leaf_texture || defaultEmptySymptoms.leaf_texture,
-    };
-  }, [symptomProfile, soleCandidate.symptoms, language]);
+  const parsedProfile = useMemo(
+    () => parseSymptomProfile(rawProfile, diagnosticLanguage),
+    [rawProfile, diagnosticLanguage]
+  );
 
-  const binomial = useMemo(() => {
-    return (
-      soleCandidate.scientific_name ||
-      getScientificName(activeCondition) ||
-      BOTANICAL_TAXONOMY[activeCondition]?.scientificName ||
-      activeCondition
-    );
-  }, [soleCandidate, activeCondition]);
-
-  const vernacular = useMemo(() => {
-    return (
-      soleCandidate.vernacular_name ||
-      getVernacularTitle(activeCondition, language) ||
-      activeCondition
-    );
-  }, [soleCandidate, activeCondition, language]);
+  const resolvedSymptomRows = symptomRows ?? parsedProfile.symptomRows;
+  const resolvedAbsentTraits = absentTraits ?? parsedProfile.absentTraits;
 
   return (
     <div
@@ -212,47 +206,25 @@ export function SymptomContrastMatrix({
         className
       )}
     >
-      {/* Header (Clean Spacing Without Bottom Divider Line) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-1">
-        <div>
-          <h4 className="text-xs sm:text-sm font-extrabold text-ink flex items-center gap-2 uppercase tracking-normal">
-            <TableIcon className={cn("h-4 w-4 shrink-0", etiologyStyle.inkClass)} aria-hidden="true" />
-            <span>
-              {language === "fil"
-                ? "Pisikal na Sintomas sa Dahon"
-                : t("matrix.title", "Botanical Physical Symptom Profile")}
-            </span>
-          </h4>
-          <p className="text-xs text-ink/75 font-medium mt-0.5">
-            {t(
-              "matrix.subtitle",
-              "Authoritative physical morphological markers and diagnostic field characteristics for confirmed pathology."
-            )}
-          </p>
-        </div>
-
-        <Badge
-          variant="outline"
-          className={cn(
-            "text-xs uppercase font-bold self-start sm:self-auto shadow-none rounded-xs border tracking-normal",
-            etiologyStyle.bgClass,
-            etiologyStyle.inkClass,
-            etiologyStyle.borderClass
+      {/* Header (Clean Spacing Without Repeated Identity Metadata) */}
+      <div className="pb-1">
+        <h4 className="text-xs sm:text-sm font-extrabold text-ink flex items-center gap-2 uppercase tracking-normal">
+          <TableIcon className={cn("h-4 w-4 shrink-0", etiologyStyle.inkClass)} aria-hidden="true" />
+          <span>{t("matrix.title", "Botanical Physical Symptom Profile")}</span>
+        </h4>
+        <p className="text-xs text-ink/75 font-medium mt-0.5">
+          {t(
+            "matrix.subtitle",
+            "Observed or reference physical leaf traits for the primary diagnosis."
           )}
-        >
-          {activeCondition}
-        </Badge>
+        </p>
       </div>
 
       {/* Accessible Responsive Physical Symptom Profile Table (Stacks Vertically on Mobile <640px) */}
       <div className="overflow-hidden rounded-xs border border-hairline shadow-none">
         <table
           role="table"
-          aria-label={
-            language === "fil"
-              ? "Pisikal na Sintomas sa Dahon"
-              : "Botanical Physical Symptom Profile"
-          }
+          aria-label={t("matrix.title", "Botanical Physical Symptom Profile")}
           className="block sm:table w-full text-left text-xs border-collapse"
         >
           <thead className="block sm:table-header-group">
@@ -267,12 +239,15 @@ export function SymptomContrastMatrix({
                 </span>
               </th>
 
-              {/* Sole Diagnosis / Standard Reference Column */}
+              {/* Provenance Column Header */}
               <th
                 scope="col"
-                className="block sm:table-cell w-full p-3.5 sm:p-4 font-semibold align-top bg-canvas-warm/40 text-ink"
+                className="block sm:table-cell w-full p-3.5 sm:p-4 font-semibold align-middle bg-canvas-warm/40 text-ink"
               >
-                <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="uppercase text-xs tracking-normal text-ink/80 font-bold">
+                    {t("matrix.observationHeader", "Observed / Reference Trait")}
+                  </span>
                   {isStandardAdvisory ? (
                     <Badge
                       variant="outline"
@@ -284,91 +259,117 @@ export function SymptomContrastMatrix({
                         etiologyStyle.borderClass
                       )}
                     >
-                      Reference Morphology • Standard Advisory
+                      {t("matrix.provenanceStandard", "Typical for this disease · Curated reference")}
                     </Badge>
                   ) : (
-                    <>
-                      <Badge
-                        variant="success"
-                        className="text-xs font-bold uppercase px-2 py-0.5 tracking-normal shadow-none"
-                      >
-                        {t("telemetry.primaryCandidate", "Confirmed Diagnosis")}
-                      </Badge>
-                      {soleCandidate.confidence !== undefined && (
-                        <span className="text-xs font-mono font-extrabold text-ink tabular-nums">
-                          {Math.round(soleCandidate.confidence * 100)}%
-                        </span>
+                    <Badge
+                      variant="outline"
+                      data-testid="symptom-matrix-specimen-badge"
+                      className={cn(
+                        "text-xs font-mono font-semibold px-2.5 py-0.5 rounded-xs shadow-none border tracking-normal",
+                        etiologyStyle.bgClass,
+                        etiologyStyle.inkClass,
+                        etiologyStyle.borderClass
                       )}
-                    </>
+                    >
+                      {t("matrix.provenanceSpecimen", "Seen on your leaf · AI estimate")}
+                    </Badge>
                   )}
                 </div>
-
-                <p className="font-extrabold text-xs sm:text-sm text-ink line-clamp-1">
-                  {activeCondition}
-                </p>
-                <p className="font-serif italic text-xs text-ink/80 truncate">
-                  {binomial}
-                </p>
-                {vernacular && (
-                  <p className="text-xs text-link font-semibold truncate mt-0.5">
-                    {vernacular}
-                  </p>
-                )}
               </th>
             </tr>
           </thead>
 
           <tbody className="block sm:table-row-group divide-y divide-hairline">
-            {SYMPTOM_DEFINITIONS.map((def) => {
-              const Icon = def.icon;
-              const featureLabel = language === "fil" ? def.labelFil : def.labelEn;
-              const featureDesc = language === "fil" ? def.descFil : def.descEn;
-              const value = symptoms[def.key];
+            {resolvedSymptomRows.length > 0 ? (
+              resolvedSymptomRows.map((row) => {
+                const def = SYMPTOM_DEFINITION_MAP.get(row.key);
+                const Icon = def?.icon ?? CircleDot;
+                const featureLabel =
+                  diagnosticLanguage === "fil" ? row.labelFil : row.labelEn || row.label;
+                const featureDesc = def
+                  ? diagnosticLanguage === "fil"
+                    ? def.descFil
+                    : def.descEn
+                  : "";
 
-              return (
-                <tr
-                  key={def.key}
-                  className="block sm:table-row hover:bg-canvas-soft/70 transition-colors"
-                >
-                  {/* Feature Label Cell */}
-                  <th
-                    scope="row"
-                    className="block sm:table-cell w-full sm:w-[38%] px-3.5 pt-3.5 pb-1.5 sm:p-4 font-medium text-ink bg-canvas-soft/50 sm:border-r sm:border-hairline align-top"
+                return (
+                  <tr
+                    key={row.key}
+                    className="block sm:table-row hover:bg-canvas-soft/70 transition-colors"
                   >
-                    <div className="flex items-start gap-2.5">
-                      <div
-                        className={cn(
-                          "flex h-7 w-7 shrink-0 items-center justify-center rounded-xs border mt-0.5",
-                          etiologyStyle.bgClass,
-                          etiologyStyle.inkClass,
-                          etiologyStyle.borderClass
-                        )}
-                      >
-                        <Icon className="h-4 w-4" aria-hidden="true" />
+                    {/* Feature Label Cell */}
+                    <th
+                      scope="row"
+                      className="block sm:table-cell w-full sm:w-[38%] px-3.5 pt-3.5 pb-1.5 sm:p-4 font-medium text-ink bg-canvas-soft/50 sm:border-r sm:border-hairline align-top"
+                    >
+                      <div className="flex items-start gap-2.5">
+                        <div
+                          className={cn(
+                            "flex h-7 w-7 shrink-0 items-center justify-center rounded-xs border mt-0.5",
+                            etiologyStyle.bgClass,
+                            etiologyStyle.inkClass,
+                            etiologyStyle.borderClass
+                          )}
+                        >
+                          <Icon className="h-4 w-4" aria-hidden="true" />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="font-extrabold text-xs sm:text-sm text-ink block tracking-normal">
+                            {featureLabel}
+                          </span>
+                          {featureDesc && (
+                            <span className="text-xs text-ink/75 font-medium leading-snug block mt-0.5">
+                              {featureDesc}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <div className="min-w-0">
-                        <span className="font-extrabold text-xs sm:text-sm text-ink block tracking-normal">
-                          {featureLabel}
-                        </span>
-                        <span className="text-xs text-ink/75 font-medium leading-snug block mt-0.5">
-                          {featureDesc}
-                        </span>
-                      </div>
-                    </div>
-                  </th>
+                    </th>
 
-                  {/* Sole Diagnosis Morphological Trait */}
-                  <td className="block sm:table-cell w-full px-3.5 pb-3.5 pt-1 sm:p-4 align-top leading-relaxed bg-canvas-warm/20 font-semibold text-ink tabular-nums">
-                    <span className="text-xs sm:text-sm font-semibold text-ink block leading-relaxed max-w-[68ch]">
-                      {value}
-                    </span>
-                  </td>
-                </tr>
-              );
-            })}
+                    {/* Morphological Trait Value */}
+                    <td className="block sm:table-cell w-full px-3.5 pb-3.5 pt-1 sm:p-4 align-top leading-relaxed bg-canvas-warm/20 font-semibold text-ink tabular-nums">
+                      <span className="text-xs sm:text-sm font-semibold text-ink block leading-relaxed max-w-[68ch]">
+                        {row.value}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })
+            ) : (
+              <tr className="block sm:table-row">
+                <th
+                  scope="row"
+                  className="block sm:table-cell w-full sm:w-[38%] px-3.5 pt-3.5 pb-1.5 sm:p-4 font-bold text-ink bg-canvas-soft/50 sm:border-r sm:border-hairline align-top"
+                >
+                  {t("matrix.feature", "Physical Symptom")}
+                </th>
+                <td className="block sm:table-cell w-full px-3.5 pb-3.5 pt-1 sm:p-4 align-top text-ink/75 font-medium bg-canvas-warm/20">
+                  {t("matrix.noObservedTraits", "No physical symptom traits recorded for this profile.")}
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
+
+      {resolvedAbsentTraits.length > 0 && (
+        <p
+          data-testid="symptom-absent-traits"
+          className="text-xs text-ink/75 font-medium leading-relaxed pt-0.5"
+        >
+          <span className="font-mono font-semibold text-ink">
+            {t("matrix.notPresentPrefix", "Not present:")}
+          </span>
+          {` ${resolvedAbsentTraits
+            .map((entry) =>
+              diagnosticLanguage === "fil"
+                ? entry.labelFil
+                : entry.labelEn || entry.label
+            )
+            .join(", ")}`}
+        </p>
+      )}
     </div>
   );
 }
