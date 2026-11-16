@@ -1,23 +1,24 @@
 "use client";
 
 import * as React from "react";
-import { useState, useMemo, useEffect } from "react";
+import { useMemo } from "react";
 import { useLanguage } from "@/components/language-provider";
-import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
-
 import { Badge } from "@/components/ui/badge";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   Sprout,
   ShieldCheck,
   FlaskConical,
-  RotateCcw,
-  CheckCircle2,
-  ListTodo,
   AlertTriangle,
   Star,
+  Info,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  parseDirectives as parseAdvisoryDirectives,
+  resolveActiveAdvisory,
+  type ChemicalWithheldReason,
+  type RemediationTierKey,
+} from "@/lib/advisory";
 
 export interface RemediationDirectives {
   cultural?: string;
@@ -26,22 +27,34 @@ export interface RemediationDirectives {
 }
 
 export interface PhasedRemediationProps {
-  remediation?: RemediationDirectives | null;
+  remediation?:
+    | RemediationDirectives
+    | {
+        cultural?: string | string[] | null;
+        organic?: string | string[] | null;
+        chemical?: string | string[] | null;
+      }
+    | null;
   condition?: string;
   crop?: string;
   className?: string;
-  showProgressSummary?: boolean;
-  storageKey?: string;
-  prioritisedTier?: "cultural" | "organic" | "chemical" | null;
+  prioritisedTier?: RemediationTierKey | null;
   advisoryRemediation?: {
-    cultural: string[];
-    organic: string[];
-    chemical: string[];
+    cultural?: string[] | string | null;
+    organic?: string[] | string | null;
+    chemical?: string[] | string | null;
   } | null;
+  visibleTiers?: RemediationTierKey[];
+  chemicalWithheldReason?: ChemicalWithheldReason;
+  isHealthy?: boolean;
+  /** @deprecated No-op retained for caller compatibility; tracking is disabled per ADR-0030. */
+  showProgressSummary?: boolean;
+  /** @deprecated No-op retained for caller compatibility; client-side persistence is removed per ADR-0030. */
+  storageKey?: string;
 }
 
 interface PhaseConfig {
-  id: "cultural" | "organic" | "chemical";
+  id: RemediationTierKey;
   titleKey: string;
   defaultTitle: string;
   badgeKey: string;
@@ -54,202 +67,149 @@ interface PhaseConfig {
   iconWellClass: string;
   icon: React.ComponentType<{ className?: string }>;
   accentColor: string;
-  cardBorder: string;
-  fallbackDirective: string;
+}
+
+const PHASE_CONFIGS: ReadonlyArray<PhaseConfig> = [
+  {
+    id: "cultural",
+    titleKey: "ipm.sanitationTitle",
+    defaultTitle: "Cultural & Sanitation Practice",
+    badgeKey: "ipm.urgencyImmediate",
+    defaultBadge: "Step 1 · Cultural",
+    badgeVariant: "secondary",
+    badgeExtraClass: "bg-canvas border-etiology-healthy-border text-etiology-healthy-ink",
+    headerBgClass: "bg-etiology-healthy-bg",
+    headerBorderClass: "border-etiology-healthy-border",
+    accentBarClass: "bg-etiology-healthy-accent",
+    iconWellClass: "bg-canvas border-etiology-healthy-border text-etiology-healthy-ink",
+    icon: Sprout,
+    accentColor: "text-etiology-healthy-ink",
+  },
+  {
+    id: "organic",
+    titleKey: "ipm.organicTitle",
+    defaultTitle: "Organic & Biological Options",
+    badgeKey: "ipm.urgencyMedium",
+    defaultBadge: "Step 2 · Organic",
+    badgeVariant: "warning",
+    badgeExtraClass: "bg-canvas border-etiology-fungal-border text-etiology-fungal-ink",
+    headerBgClass: "bg-etiology-fungal-bg",
+    headerBorderClass: "border-etiology-fungal-border",
+    accentBarClass: "bg-etiology-fungal-accent",
+    iconWellClass: "bg-canvas border-etiology-fungal-border text-etiology-fungal-ink",
+    icon: ShieldCheck,
+    accentColor: "text-etiology-fungal-ink",
+  },
+  {
+    id: "chemical",
+    titleKey: "ipm.chemicalTitle",
+    defaultTitle: "Chemical Controls (Last Resort)",
+    badgeKey: "ipm.urgencyControlled",
+    defaultBadge: "Step 3 · Chemical (last resort)",
+    badgeVariant: "destructive",
+    badgeExtraClass: "bg-canvas border-etiology-bacterial-border text-etiology-bacterial-ink",
+    headerBgClass: "bg-etiology-bacterial-bg",
+    headerBorderClass: "border-etiology-bacterial-border",
+    accentBarClass: "bg-etiology-bacterial-accent",
+    iconWellClass: "bg-canvas border-etiology-bacterial-border text-etiology-bacterial-ink",
+    icon: FlaskConical,
+    accentColor: "text-etiology-bacterial-ink",
+  },
+];
+
+/**
+ * Parses remediation advisory text (string or string[]) into discrete actionable directives.
+ * Delegates to the shared advisory parser without hard-coded fallback text.
+ */
+export function parseDirectives(
+  text?: string | string[] | null,
+  fallback?: string
+): string[] {
+  const primary = parseAdvisoryDirectives(text);
+  if (primary.length > 0) return primary;
+  return fallback ? parseAdvisoryDirectives(fallback) : [];
 }
 
 /**
- * Parses free-form remediation advisory text into discrete actionable directives.
- * Splits on semicolons (;), line breaks (\n), or bullet points. Also supports string[].
+ * Read-only Suggested IPM Actions component implementing ADR-0030:
+ * renders step-ordered, corpus-grounded directives without checkboxes, tracking,
+ * hard-coded fallbacks, or cure promises, and withholds chemical suggestions
+ * when the leaf is healthy or diagnostic confidence is low.
  */
-export function parseDirectives(text?: string | string[], fallback?: string): string[] {
-  if (Array.isArray(text)) {
-    return text.map((item) => item.trim()).filter((item) => item.length > 0);
-  }
-  const content = text?.trim() || fallback?.trim() || "";
-  if (!content) return [];
-
-  // Split primarily on semicolons or newlines
-  const items = content
-    .split(/;|\n|•/)
-    .map((item) => item.trim().replace(/^[-*]\s*/, ""))
-    .filter((item) => item.length > 0);
-
-  if (items.length > 1) {
-    return items;
-  }
-
-  // Fallback: split on sentence boundaries if there's multiple sentences
-  const sentenceItems = content
-    .split(/\.\s+/)
-    .map((item) => item.trim().replace(/^[-*]\s*/, "").replace(/\.$/, ""))
-    .filter((item) => item.length > 0);
-
-  if (sentenceItems.length > 1) {
-    return sentenceItems;
-  }
-
-  return [content];
-}
-
 export function PhasedRemediation({
   remediation,
   condition,
-  crop,
   className,
-  showProgressSummary = true,
-  storageKey,
   prioritisedTier,
   advisoryRemediation,
+  visibleTiers,
+  chemicalWithheldReason,
+  isHealthy,
 }: PhasedRemediationProps) {
   const { tDiagnostic, diagnosticLanguage } = useLanguage();
 
-  const phases: PhaseConfig[] = useMemo(
-    () => [
-      {
-        id: "cultural",
-        titleKey: "ipm.sanitationTitle",
-        defaultTitle: "Cultural Sanitation (Preventive Action)",
-        badgeKey: "ipm.urgencyImmediate",
-        defaultBadge: "Preventive Care",
-        badgeVariant: "secondary",
-        badgeExtraClass: "bg-canvas border-etiology-healthy-border text-etiology-healthy-ink",
-        headerBgClass: "bg-etiology-healthy-bg",
-        headerBorderClass: "border-etiology-healthy-border",
-        accentBarClass: "bg-etiology-healthy-accent",
-        iconWellClass: "bg-canvas border-etiology-healthy-border text-etiology-healthy-ink",
-        icon: Sprout,
-        accentColor: "text-etiology-healthy-ink",
-        cardBorder: "border-etiology-healthy-border bg-canvas",
-        fallbackDirective:
-          "Prune symptomatic foliage and sanitize shears; ensure adequate plant spacing; rogue out severely infested crop debris.",
-      },
-      {
-        id: "organic",
-        titleKey: "ipm.organicTitle",
-        defaultTitle: "Organic Solutions (Medium Urgency)",
-        badgeKey: "ipm.urgencyMedium",
-        defaultBadge: "Medium Urgency",
-        badgeVariant: "warning",
-        badgeExtraClass: "bg-canvas border-etiology-fungal-border text-etiology-fungal-ink",
-        headerBgClass: "bg-etiology-fungal-bg",
-        headerBorderClass: "border-etiology-fungal-border",
-        accentBarClass: "bg-etiology-fungal-accent",
-        iconWellClass: "bg-canvas border-etiology-fungal-border text-etiology-fungal-ink",
-        icon: ShieldCheck,
-        accentColor: "text-etiology-fungal-ink",
-        cardBorder: "border-etiology-fungal-border bg-canvas",
-        fallbackDirective:
-          "Apply cold-pressed neem oil (5ml/L) or botanical garlic-chili extract; introduce beneficial biocontrols during morning hours.",
-      },
-      {
-        id: "chemical",
-        titleKey: "ipm.chemicalTitle",
-        defaultTitle: "Chemical Synthetics (Restricted Last Resort)",
-        badgeKey: "ipm.urgencyControlled",
-        defaultBadge: "Controlled / Last Resort",
-        badgeVariant: "destructive",
-        badgeExtraClass: "bg-canvas border-etiology-bacterial-border text-etiology-bacterial-ink",
-        headerBgClass: "bg-etiology-bacterial-bg",
-        headerBorderClass: "border-etiology-bacterial-border",
-        accentBarClass: "bg-etiology-bacterial-accent",
-        iconWellClass: "bg-canvas border-etiology-bacterial-border text-etiology-bacterial-ink",
-        icon: FlaskConical,
-        accentColor: "text-etiology-bacterial-ink",
-        cardBorder: "border-etiology-bacterial-border bg-canvas",
-        fallbackDirective:
-          "Apply Philippine Department of Agriculture (DA) and FPA registered systemic controls strictly in accordance with certified label rates.",
-      },
-    ],
-    []
-  );
-
-  // Dynamically resolve remediation directives from advisory payload or legacy remediation prop
-  const effectiveRemediation = useMemo(() => {
-    if (advisoryRemediation) {
-      return advisoryRemediation;
+  // Derive defaults via the shared advisory resolver when legacy callers omit view-model props.
+  const fallbackResolution = useMemo(() => {
+    if (
+      visibleTiers !== undefined &&
+      chemicalWithheldReason !== undefined &&
+      isHealthy !== undefined
+    ) {
+      return null;
     }
-    return remediation;
-  }, [advisoryRemediation, remediation]);
+    return resolveActiveAdvisory(
+      {
+        condition: condition ?? null,
+        remediation: advisoryRemediation ?? remediation ?? null,
+      },
+      diagnosticLanguage
+    );
+  }, [
+    visibleTiers,
+    chemicalWithheldReason,
+    isHealthy,
+    condition,
+    advisoryRemediation,
+    remediation,
+    diagnosticLanguage,
+  ]);
 
-  // Parse each phase's actionable items
-  const parsedPhases = useMemo(() => {
-    return phases.map((phase) => {
-      const rawText = effectiveRemediation ? effectiveRemediation[phase.id] : undefined;
-      const items = parseDirectives(rawText, phase.fallbackDirective);
-      return {
-        ...phase,
-        rawText,
-        items,
-      };
-    });
-  }, [phases, effectiveRemediation]);
+  const resolvedVisibleTiers =
+    visibleTiers !== undefined
+      ? visibleTiers
+      : (fallbackResolution?.visibleTiers ?? []);
+  const resolvedChemicalWithheldReason =
+    chemicalWithheldReason !== undefined
+      ? chemicalWithheldReason
+      : (fallbackResolution?.chemicalWithheldReason ?? null);
+  const resolvedIsHealthy =
+    isHealthy !== undefined
+      ? isHealthy
+      : (fallbackResolution?.isHealthy ?? false);
 
-  // Scoped localStorage persistence key for survival across page reloads
-  const resolvedStorageKey = useMemo(() => {
-    if (storageKey) return storageKey;
-    const safeCrop = (crop || "crop").toLowerCase().replace(/[^a-z0-9]+/g, "_");
-    const safeCond = (condition || "general").toLowerCase().replace(/[^a-z0-9]+/g, "_");
-    return `croplens_remediation_checklist_${safeCrop}_${safeCond}`;
-  }, [storageKey, crop, condition]);
-
-  // Track checked state for each actionable item (phase.id + index)
-  const [checkedState, setCheckedState] = useState<Record<string, boolean>>({});
-
-  // Restore checked items from localStorage on client mount or when condition/crop changes
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const stored = localStorage.getItem(resolvedStorageKey);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed && typeof parsed === "object") {
-          setCheckedState(parsed);
-          return;
-        }
+  const visiblePhases = useMemo(() => {
+    return PHASE_CONFIGS.filter((phase) => {
+      if (!resolvedVisibleTiers.includes(phase.id)) return false;
+      if (phase.id === "chemical" && resolvedChemicalWithheldReason !== null) {
+        return false;
       }
-      setCheckedState({});
-    } catch (err) {
-      console.warn("Unable to load remediation checklist from localStorage:", err);
-      setCheckedState({});
-    }
-  }, [resolvedStorageKey]);
-
-  const totalItemsCount = useMemo(() => {
-    return parsedPhases.reduce((acc, p) => acc + p.items.length, 0);
-  }, [parsedPhases]);
-
-  const completedCount = useMemo(() => {
-    return Object.values(checkedState).filter(Boolean).length;
-  }, [checkedState]);
-
-  const toggleItem = (itemId: string) => {
-    setCheckedState((prev) => {
-      const next = {
-        ...prev,
-        [itemId]: !prev[itemId],
-      };
-      try {
-        if (typeof window !== "undefined") {
-          localStorage.setItem(resolvedStorageKey, JSON.stringify(next));
-        }
-      } catch (err) {
-        console.warn("Unable to persist remediation checklist to localStorage:", err);
-      }
-      return next;
-    });
-  };
-
-  const resetAll = () => {
-    setCheckedState({});
-    try {
-      if (typeof window !== "undefined") {
-        localStorage.removeItem(resolvedStorageKey);
-      }
-    } catch (err) {
-      console.warn("Unable to clear remediation checklist from localStorage:", err);
-    }
-  };
+      return true;
+    })
+      .map((phase) => {
+        const rawText =
+          advisoryRemediation !== undefined && advisoryRemediation !== null
+            ? advisoryRemediation[phase.id]
+            : remediation?.[phase.id];
+        const items = parseDirectives(rawText);
+        return { ...phase, items };
+      })
+      .filter((phase) => phase.items.length > 0);
+  }, [
+    resolvedVisibleTiers,
+    resolvedChemicalWithheldReason,
+    advisoryRemediation,
+    remediation,
+  ]);
 
   return (
     <div
@@ -257,93 +217,87 @@ export function PhasedRemediation({
       className={cn("space-y-4 w-full", className)}
       lang={diagnosticLanguage}
     >
-      {/* Header bar with Progress Summary & Scoped Bilingual Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-2 p-4 rounded-md bg-canvas-soft border border-hairline text-xs text-ink shadow-none">
-        {showProgressSummary && totalItemsCount > 0 ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <ListTodo className="h-4 w-4 text-primary" />
-            <span className="font-semibold text-ink">
-              {diagnosticLanguage === "fil"
-                ? "Progress ng IPM Steps:"
-                : "Field Remediation Tracking:"}
-            </span>
-            <span className="tabular-nums font-bold text-ink font-mono">
-              {completedCount} / {totalItemsCount}{" "}
-              {diagnosticLanguage === "fil" ? "tapos na" : "completed"}
-            </span>
-            {completedCount === totalItemsCount && (
-              <Badge variant="secondary" className="gap-1 text-xs font-mono py-0.5 shadow-none border-etiology-healthy-border bg-etiology-healthy-bg text-etiology-healthy-ink rounded-xs">
-                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                {diagnosticLanguage === "fil" ? "Tapos na Lahat ng Steps" : "All Verified"}
-              </Badge>
+      {/* Honest Heading, IPM Ladder Guidance & Decision-Support Disclaimer */}
+      <div className="space-y-2 pb-1">
+        <div className="space-y-1">
+          <h3 className="font-serif text-lg sm:text-xl font-normal text-ink">
+            {tDiagnostic("ipm.heading", "Suggested IPM Actions")}
+          </h3>
+          <p className="text-xs sm:text-sm text-ink/80 leading-relaxed">
+            {tDiagnostic(
+              "ipm.ladderInstruction",
+              "Start with Step 1; move to the next step only if symptoms keep spreading."
             )}
-          </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            <ListTodo className="h-4 w-4 text-primary" />
-            <span className="font-semibold text-ink">
-              {diagnosticLanguage === "fil"
-                ? "Mga Hakbang sa Gamutan (3-Tier IPM)"
-                : "Remediation Directives (3-Tier IPM)"}
-            </span>
-          </div>
-        )}
+          </p>
+        </div>
 
-        <div className="flex items-center gap-2 ml-auto">
-          {completedCount > 0 && (
-            <button
-              type="button"
-              onClick={resetAll}
-              className="field-touch-target min-h-[48px] inline-flex items-center gap-1 text-xs font-medium text-ink/70 hover:text-ink transition-colors mr-1 rounded-xs px-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{diagnosticLanguage === "fil" ? "I-reset" : "Reset"}</span>
-            </button>
-          )}
-          <DiagnosticLanguageToggle size="sm" />
+        <div
+          data-testid="remediation-disclaimer"
+          className="flex items-start gap-2 rounded-xs border border-hairline bg-canvas-soft px-3.5 py-2.5 text-xs text-ink/80"
+        >
+          <Info className="h-3.5 w-3.5 shrink-0 text-ink/65 mt-0.5" aria-hidden="true" />
+          <p className="leading-relaxed">
+            {tDiagnostic(
+              "ipm.disclaimer",
+              "CropLens is decision support, not a guaranteed diagnosis or cure."
+            )}
+          </p>
         </div>
       </div>
 
-      {/* 3 IPM Phases: Cultural Sanitation, Organic Solutions, DA Chemical Controls */}
-      <div className="space-y-4">
-        {parsedPhases.map((phase) => {
-          const Icon = phase.icon;
-          const phaseTitle = tDiagnostic(phase.titleKey, phase.defaultTitle);
-          const badgeLabel = tDiagnostic(phase.badgeKey, phase.defaultBadge);
+      {/* Healthy Leaf Monitoring Banner */}
+      {resolvedIsHealthy && (
+        <div
+          data-testid="healthy-monitoring-banner"
+          className="flex items-center gap-2.5 rounded-xs border border-etiology-healthy-border bg-etiology-healthy-bg px-4 py-3 text-xs sm:text-sm font-medium text-etiology-healthy-ink"
+        >
+          <Sprout className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>
+            {tDiagnostic(
+              "ipm.healthyBanner",
+              "No disease detected — keep routine monitoring"
+            )}
+          </span>
+        </div>
+      )}
 
-          const isPrioritised = prioritisedTier === phase.id;
+      {/* Visible IPM Tier Cards (Read-Only Ordered Lists) */}
+      {visiblePhases.length > 0 && (
+        <div className="space-y-4">
+          {visiblePhases.map((phase) => {
+            const Icon = phase.icon;
+            const phaseTitle = tDiagnostic(phase.titleKey, phase.defaultTitle);
+            const badgeLabel = tDiagnostic(phase.badgeKey, phase.defaultBadge);
+            const isPrioritised = prioritisedTier === phase.id;
 
-          return (
-            <div
-              key={phase.id}
-              data-phase={phase.id}
-              className={cn(
-                "product-card channel-column overflow-hidden rounded-md border bg-canvas text-ink p-0 shadow-none transition-colors",
-                isPrioritised
-                  ? "border-field-border"
-                  : phase.headerBorderClass
-              )}
-            >
-              {/* 3px Semantic Tier Top Accent Bar */}
-              <div className={cn("h-[3px] w-full", phase.accentBarClass)} aria-hidden="true" />
-
-              {/* Tinted Semantic Tier Header Strip (Tonal Fill Without Border Divider) */}
+            return (
               <div
+                key={phase.id}
+                data-phase={phase.id}
                 className={cn(
-                  "flex flex-wrap items-center justify-between gap-2.5 px-5 py-3.5",
-                  phase.headerBgClass
+                  "product-card channel-column overflow-hidden rounded-md border bg-canvas text-ink p-0 shadow-none transition-colors",
+                  isPrioritised ? "border-field-border" : phase.headerBorderClass
                 )}
               >
-                <div className="flex items-center gap-2.5">
-                  <div
-                    className={cn(
-                      "flex h-8 w-8 items-center justify-center rounded-xs border shadow-none",
-                      phase.iconWellClass
-                    )}
-                  >
-                    <Icon className="h-4 w-4" aria-hidden="true" />
-                  </div>
-                  <div>
+                {/* 3px Semantic Tier Top Accent Bar */}
+                <div className={cn("h-[3px] w-full", phase.accentBarClass)} aria-hidden="true" />
+
+                {/* Tinted Semantic Tier Header Strip */}
+                <div
+                  className={cn(
+                    "flex flex-wrap items-center justify-between gap-2.5 px-5 py-3.5",
+                    phase.headerBgClass
+                  )}
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div
+                      className={cn(
+                        "flex h-8 w-8 items-center justify-center rounded-xs border shadow-none",
+                        phase.iconWellClass
+                      )}
+                    >
+                      <Icon className="h-4 w-4" aria-hidden="true" />
+                    </div>
                     <h4
                       className={cn(
                         "text-sm font-bold tracking-normal font-sans",
@@ -353,114 +307,119 @@ export function PhasedRemediation({
                       {phaseTitle}
                     </h4>
                   </div>
-                </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  {/* Prioritised Tier Indicator */}
-                  {isPrioritised && (
-                    <Badge
-                      data-testid="prioritised-tier-badge"
-                      variant="outline"
-                      className="rounded-xs text-xs font-mono font-bold tracking-normal uppercase px-2.5 py-0.5 border border-accent-gold bg-accent-gold-soft text-ink shadow-none inline-flex items-center gap-1"
-                    >
-                      <Star className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>{diagnosticLanguage === "fil" ? "Unahin Ito" : "Prioritised Tier"}</span>
-                    </Badge>
-                  )}
-
-                  {/* Urgency Badge */}
-                  <Badge
-                    variant={phase.badgeVariant}
-                    className={cn(
-                      "rounded-xs text-xs font-mono font-bold tracking-normal uppercase px-2.5 py-0.5 shadow-none border",
-                      phase.badgeExtraClass
+                  <div className="flex flex-wrap items-center gap-2">
+                    {isPrioritised && (
+                      <Badge
+                        data-testid="prioritised-tier-badge"
+                        variant="outline"
+                        className="rounded-xs text-xs font-mono font-bold tracking-normal uppercase px-2.5 py-0.5 border border-accent-gold bg-accent-gold-soft text-ink shadow-none inline-flex items-center gap-1"
+                      >
+                        <Star className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>{tDiagnostic("ipm.prioritisedTier", "Prioritised Tier")}</span>
+                      </Badge>
                     )}
-                  >
-                    {badgeLabel}
-                  </Badge>
-                </div>
-              </div>
 
-              <div className="p-5 space-y-4">
-                {/* Explicit Philippine FPA Caution Callout for Chemical Phase (Tier 3) */}
-                {phase.id === "chemical" && (
-                  <div className="rounded-xs border border-etiology-bacterial-border bg-etiology-bacterial-bg p-4 shadow-none">
-                    <div className="flex items-start gap-2.5">
-                      <AlertTriangle
-                        className="h-4 w-4 shrink-0 text-etiology-bacterial-ink mt-0.5"
-                        aria-hidden="true"
-                      />
-                      <div className="space-y-1 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge
-                            variant="destructive"
-                            className="rounded-xs text-xs font-mono font-bold tracking-normal uppercase px-2 py-0.5 shadow-none border border-etiology-bacterial-border bg-canvas text-etiology-bacterial-ink"
+                    <Badge
+                      variant={phase.badgeVariant}
+                      className={cn(
+                        "rounded-xs text-xs font-mono font-semibold tracking-normal px-2.5 py-0.5 shadow-none border",
+                        phase.badgeExtraClass
+                      )}
+                    >
+                      {badgeLabel}
+                    </Badge>
+                  </div>
+                </div>
+
+                <div className="p-5 space-y-4">
+                  {/* PPE Caution & Escalation Note for Chemical Step (Tier 3) */}
+                  {phase.id === "chemical" && (
+                    <div className="rounded-xs border border-etiology-bacterial-border bg-etiology-bacterial-bg p-4 shadow-none">
+                      <div className="flex items-start gap-2.5">
+                        <AlertTriangle
+                          className="h-4 w-4 shrink-0 text-etiology-bacterial-ink mt-0.5"
+                          aria-hidden="true"
+                        />
+                        <div className="space-y-1.5 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge
+                              variant="destructive"
+                              className="rounded-xs text-xs font-mono font-bold tracking-normal uppercase px-2 py-0.5 shadow-none border border-etiology-bacterial-border bg-canvas text-etiology-bacterial-ink"
+                            >
+                              {tDiagnostic(
+                                "ipm.chemicalBadge",
+                                "Check FPA Registration • Last Resort"
+                              )}
+                            </Badge>
+                            <span className="text-xs font-bold text-etiology-bacterial-ink uppercase tracking-normal font-mono">
+                              {tDiagnostic("ipm.safetyCautionLabel", "Safety Caution")}
+                            </span>
+                          </div>
+                          <p className="text-xs font-normal leading-relaxed text-etiology-bacterial-ink">
+                            {tDiagnostic(
+                              "ipm.ppeCaution",
+                              "Personal Protective Equipment (PPE) required per FPA safety guidelines."
+                            )}
+                          </p>
+                          <p
+                            data-testid="chemical-escalation-note"
+                            className="text-xs font-medium leading-relaxed text-etiology-bacterial-ink"
                           >
-                            {diagnosticLanguage === "fil"
-                              ? "FPA-Registered • Last Resort Lang"
-                              : "FPA Registered • Restricted Last Resort"}
-                          </Badge>
-                          <span className="text-xs font-bold text-etiology-bacterial-ink uppercase tracking-normal font-mono">
-                            {diagnosticLanguage === "fil" ? "Paalala sa Safety" : "Safety Caution"}
-                          </span>
+                            {tDiagnostic(
+                              "ipm.chemicalEscalation",
+                              "Confirm with your municipal agriculturist or DA Regional Field Office and check the product's FPA registration before use."
+                            )}
+                          </p>
                         </div>
-                        <p className="text-xs font-normal leading-relaxed text-etiology-bacterial-ink">
-                          {diagnosticLanguage === "fil"
-                            ? "Magsuot ng Personal Protective Equipment (PPE) tulad ng gloves at mask ayon sa FPA safety rules."
-                            : "Personal Protective Equipment (PPE) required per FPA safety guidelines."}
-                        </p>
                       </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {/* Actionable Checkbox Directives List */}
-                <div className="space-y-2.5">
-                  {phase.items.map((directive, idx) => {
-                    const itemId = `${phase.id}-${idx}`;
-                    const checkboxId = `checkbox-${phase.id}-${idx}`;
-                    const labelId = `label-${checkboxId}`;
-                    const isChecked = !!checkedState[itemId];
-
-                    return (
-                      <div
-                        key={itemId}
-                        className={cn(
-                          "flex items-start gap-3 rounded-xs p-3 transition-colors border border-hairline min-h-[48px]",
-                          isChecked
-                            ? "bg-canvas-tint border-hairline text-ink/60"
-                            : "bg-canvas border-hairline hover:bg-canvas-soft hover:border-field-border shadow-none"
-                        )}
+                  {/* Read-Only Numbered IPM Directives */}
+                  <ol className="space-y-2.5 list-none m-0 p-0">
+                    {phase.items.map((directive, idx) => (
+                      <li
+                        key={`${phase.id}-${idx}`}
+                        className="flex items-start gap-3 rounded-xs p-3 border border-hairline bg-canvas shadow-none"
                       >
-                        <Checkbox
-                          id={checkboxId}
-                          ids={{ hiddenInput: checkboxId, label: labelId }}
-                          data-testid="remediation-checkbox"
-                          checked={isChecked}
-                          onCheckedChange={() => toggleItem(itemId)}
-                          className="mt-1 shrink-0 rounded-xs border-field-border data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                        />
-                        <label
-                          id={labelId}
-                          htmlFor={checkboxId}
-                          className={cn(
-                            "cursor-pointer text-xs sm:text-sm leading-relaxed select-none transition-all flex-1 field-touch-target",
-                            isChecked
-                              ? "text-ink/60 line-through italic"
-                              : "text-ink font-medium"
-                          )}
+                        <span
+                          aria-hidden="true"
+                          className="font-mono text-xs font-semibold text-ink/65 tabular-nums shrink-0 mt-0.5"
                         >
+                          {idx + 1}.
+                        </span>
+                        <span className="text-xs sm:text-sm leading-relaxed text-ink font-medium flex-1">
                           {directive}
-                        </label>
-                      </div>
-                    );
-                  })}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
                 </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Single Explanatory Line Replacing Withheld Chemical Tier */}
+      {resolvedChemicalWithheldReason !== null && (
+        <p
+          data-testid="chemical-withheld-notice"
+          data-reason={resolvedChemicalWithheldReason}
+          className="rounded-xs border border-hairline bg-canvas-soft px-4 py-3 text-xs sm:text-sm text-ink/85 leading-relaxed"
+        >
+          {resolvedChemicalWithheldReason === "healthy"
+            ? tDiagnostic(
+                "ipm.chemicalWithheldHealthy",
+                "No chemical needed — keep routine monitoring and preventive upkeep."
+              )
+            : tDiagnostic(
+                "ipm.chemicalWithheldLowConfidence",
+                "Chemical suggestions are withheld because confidence is low — retake the photo in better light or consult your municipal agriculturist before any chemical."
+              )}
+        </p>
+      )}
     </div>
   );
 }
