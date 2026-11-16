@@ -1,14 +1,18 @@
 "use client";
 
 import React, { useMemo } from "react";
+import { CitationChipList } from "@/components/advisory-sources-section";
 import { useLanguage } from "@/components/language-provider";
 import { Badge } from "@/components/ui/badge";
 import {
   parseSymptomProfile,
+  resolveCitationChips,
   resolveEtiologyCategory,
+  type AdvisoryReference,
   type EtiologyCategory,
   type ProvenanceKind,
   type SymptomTraitEntry,
+  type SymptomTraitReferences,
 } from "@/lib/advisory";
 import { cn } from "@/lib/utils";
 import {
@@ -106,6 +110,8 @@ export interface SymptomContrastMatrixProps {
   symptomRows?: SymptomTraitEntry[];
   absentTraits?: SymptomTraitEntry[];
   provenance?: ProvenanceKind;
+  references?: AdvisoryReference[];
+  symptomReferences?: SymptomTraitReferences;
 }
 
 const SYMPTOM_DEFINITION_MAP = new Map<SymptomKey, SymptomDefinition>(
@@ -159,6 +165,8 @@ export function SymptomContrastMatrix({
   symptomRows,
   absentTraits,
   provenance,
+  references,
+  symptomReferences,
 }: SymptomContrastMatrixProps) {
   const { t: tShell, tDiagnostic, diagnosticLanguage } = useLanguage();
   const t = tDiagnostic ?? tShell;
@@ -195,7 +203,24 @@ export function SymptomContrastMatrix({
     [rawProfile, diagnosticLanguage]
   );
 
-  const resolvedSymptomRows = symptomRows ?? parsedProfile.symptomRows;
+  const resolvedSymptomRows = useMemo(() => {
+    const baseRows = symptomRows ?? parsedProfile.symptomRows;
+    if (!references || references.length === 0) return baseRows;
+    return baseRows.map((row) => {
+      if (row.citations !== undefined) return row;
+      const refIds = symptomReferences?.[row.key];
+      const targetIds =
+        Array.isArray(refIds) && refIds.length > 0
+          ? refIds
+          : references[0]?.id
+          ? [references[0].id]
+          : [];
+      return {
+        ...row,
+        citations: resolveCitationChips(targetIds, references),
+      };
+    });
+  }, [symptomRows, parsedProfile.symptomRows, references, symptomReferences]);
   const resolvedAbsentTraits = absentTraits ?? parsedProfile.absentTraits;
 
   return (
@@ -328,10 +353,13 @@ export function SymptomContrastMatrix({
                     </th>
 
                     {/* Morphological Trait Value */}
-                    <td className="block sm:table-cell w-full px-3.5 pb-3.5 pt-1 sm:p-4 align-top leading-relaxed bg-canvas-warm/20 font-semibold text-ink tabular-nums">
+                    <td className="block sm:table-cell w-full px-3.5 pb-3.5 pt-1 sm:p-4 align-top leading-relaxed bg-canvas-warm/20 font-semibold text-ink tabular-nums space-y-1.5">
                       <span className="text-xs sm:text-sm font-semibold text-ink block leading-relaxed max-w-[68ch]">
                         {row.value}
                       </span>
+                      {row.citations && row.citations.length > 0 && (
+                        <CitationChipList chips={row.citations} />
+                      )}
                     </td>
                   </tr>
                 );

@@ -9,7 +9,14 @@ import type {
   AdvisoryReference,
   AdvisoryReviewMetadata,
   ProvenanceKind,
+  ResolvedCitationChip,
 } from "@/lib/advisory";
+
+export interface CitationChipListProps {
+  chips?: ResolvedCitationChip[] | null;
+  variant?: "light" | "dark";
+  className?: string;
+}
 
 export interface AdvisorySourcesSectionProps {
   references?: AdvisoryReference[];
@@ -20,6 +27,61 @@ export interface AdvisorySourcesSectionProps {
 
 function isSafeHttpsUrl(url: string): boolean {
   return typeof url === "string" && url.trim().startsWith("https://");
+}
+
+const CITATION_CHIP_VARIANT_CLASSES: Record<"light" | "dark", string> = {
+  light:
+    "inline-flex items-center gap-1 rounded-xs border border-hairline bg-canvas-soft px-2 py-0.5 font-mono text-[11px] font-medium text-ink/80 hover:border-link hover:text-link hover:underline transition-colors tabular-nums shrink-0 print:border-black print:bg-transparent print:text-black",
+  dark:
+    "inline-flex items-center gap-1 rounded-xs border border-white/20 bg-white/10 px-2 py-0.5 font-mono text-[11px] font-medium text-on-primary/90 hover:bg-white/20 hover:underline transition-colors tabular-nums shrink-0",
+};
+
+/**
+ * Reusable inline list of external Advisory Reference citation chips linking to
+ * verified HTTPS sources with 1-based corpus numbering and full bibliographic tooltips.
+ */
+export function CitationChipList({
+  chips,
+  variant = "light",
+  className,
+}: CitationChipListProps) {
+  const seenIds = new Set<string>();
+  const safeChips = Array.isArray(chips)
+    ? chips.filter((chip) => {
+        if (!chip || !isSafeHttpsUrl(chip.url)) return false;
+        if (!chip.id || seenIds.has(chip.id)) return false;
+        seenIds.add(chip.id);
+        return true;
+      })
+    : [];
+
+  if (safeChips.length === 0) {
+    return null;
+  }
+
+  const chipClassName = CITATION_CHIP_VARIANT_CLASSES[variant];
+
+  return (
+    <div
+      data-testid="citation-chip-list"
+      className={cn("flex flex-wrap items-center gap-1.5", className)}
+    >
+      {safeChips.map((chip) => (
+        <a
+          key={chip.id}
+          href={chip.url.trim()}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={chip.tooltip}
+          data-testid={`citation-chip-${chip.id}`}
+          className={chipClassName}
+        >
+          <span>{`[${chip.label}]`}</span>
+          <ExternalLink className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+        </a>
+      ))}
+    </div>
+  );
 }
 
 /**

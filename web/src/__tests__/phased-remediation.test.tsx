@@ -4,7 +4,10 @@ import React from "react";
 import ReactDOMServer from "react-dom/server";
 import { describe, it, expect, vi } from "vitest";
 import { LanguageProvider } from "@/components/language-provider";
+import { CitationChipList } from "@/components/advisory-sources-section";
 import { PhasedRemediation, parseDirectives } from "@/components/phased-remediation";
+import { buildStandardAdvisory } from "@/lib/advisory-server";
+import type { ResolvedCitationChip } from "@/lib/advisory";
 import { en, fil } from "@/lib/i18n";
 import ScanPage, { type DiagnosisResult } from "@/app/scan/page";
 import { FIELD_DEMO_SAMPLES } from "@/lib/demo-samples";
@@ -390,6 +393,222 @@ describe("Ticket 04: Honest Suggested IPM Actions (PhasedRemediation)", () => {
         expect(en[k]).not.toMatch(/gamutan/i);
         expect(fil[k]).not.toMatch(/gamutan/i);
       }
+    });
+  });
+
+  describe("5. CitationChipList component contract", () => {
+    it("renders safe https:// citation chips with light/dark variants, filters unsafe URLs, and returns empty when none are safe", () => {
+      const chips: ResolvedCitationChip[] = [
+        {
+          id: "uc-ipm-tomato",
+          index: 1,
+          shortPublisher: "UC IPM",
+          year: 2024,
+          label: "1 · UC IPM 2024",
+          title: "Early Blight of Tomato",
+          publisher: "UC IPM",
+          tooltip: "Early Blight of Tomato — UC IPM (2024)",
+          url: "https://ipm.ucanr.edu/agriculture/tomato/early-blight/",
+          tier: 2,
+        },
+        {
+          id: "unsafe-http",
+          index: 2,
+          shortPublisher: "HTTP Site",
+          year: 2020,
+          label: "2 · HTTP Site 2020",
+          title: "Unsafe HTTP Ref",
+          publisher: "HTTP Site",
+          tooltip: "Unsafe HTTP Ref — HTTP Site (2020)",
+          url: "http://example.com/unsafe",
+          tier: 2,
+        },
+        {
+          id: "unsafe-js",
+          index: 3,
+          shortPublisher: "XSS",
+          year: 2020,
+          label: "3 · XSS 2020",
+          title: "Unsafe JS Ref",
+          publisher: "XSS",
+          tooltip: "Unsafe JS Ref — XSS (2020)",
+          url: "javascript:alert(1)",
+          tier: 2,
+        },
+      ];
+
+      const lightHtml = ReactDOMServer.renderToString(
+        <CitationChipList chips={chips} />
+      ).replace(/&#x27;/g, "'");
+
+      expect(lightHtml).toContain('data-testid="citation-chip-list"');
+      expect(lightHtml).toContain('data-testid="citation-chip-uc-ipm-tomato"');
+      expect(lightHtml).toContain('href="https://ipm.ucanr.edu/agriculture/tomato/early-blight/"');
+      expect(lightHtml).toContain('target="_blank"');
+      expect(lightHtml).toContain('rel="noopener noreferrer"');
+      expect(lightHtml).toContain('title="Early Blight of Tomato — UC IPM (2024)"');
+      expect(lightHtml).toContain("[1 · UC IPM 2024]");
+      expect(lightHtml).toContain("bg-canvas-soft");
+      expect(lightHtml).not.toContain("unsafe-http");
+      expect(lightHtml).not.toContain("http://example.com");
+      expect(lightHtml).not.toContain("javascript:alert");
+
+      const darkHtml = ReactDOMServer.renderToString(
+        <CitationChipList chips={[chips[0]]} variant="dark" className="mt-2" />
+      );
+      expect(darkHtml).toContain("bg-white/10");
+      expect(darkHtml).toContain("text-on-primary/90");
+      expect(darkHtml).toContain("mt-2");
+
+      const emptyUnsafeHtml = ReactDOMServer.renderToString(
+        <CitationChipList chips={[chips[1], chips[2]]} />
+      );
+      expect(emptyUnsafeHtml).toBe("");
+
+      const nullHtml = ReactDOMServer.renderToString(<CitationChipList chips={null} />);
+      expect(nullHtml).toBe("");
+    });
+  });
+
+  describe("6. Per-directive citation chips and semicolon capitalization in PhasedRemediation", () => {
+    it("renders per-directive citation chips inside <ol><li> cards when explicit directiveCitations are passed and filters unsafe non-https URLs", () => {
+      const explicitCitations: Partial<Record<"cultural" | "organic" | "chemical", ResolvedCitationChip[][]>> = {
+        cultural: [
+          [
+            {
+              id: "da-bpi-tomato-2024",
+              index: 1,
+              shortPublisher: "DA-BPI",
+              year: 2024,
+              label: "1 · DA-BPI 2024",
+              title: "Tomato Production Guide",
+              publisher: "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+              tooltip:
+                "Tomato Production Guide — Department of Agriculture - Bureau of Plant Industry (DA-BPI) (2024)",
+              url: "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+              tier: 1,
+            },
+            {
+              id: "bad-http-ref",
+              index: 2,
+              shortPublisher: "Unsafe",
+              year: 2021,
+              label: "2 · Unsafe 2021",
+              title: "Unsafe Link",
+              publisher: "Unsafe",
+              tooltip: "Unsafe Link — Unsafe (2021)",
+              url: "http://insecure.example.com/guide",
+              tier: 2,
+            },
+          ],
+          [],
+        ],
+        organic: [
+          [
+            {
+              id: "ncsu-tomato-early-blight",
+              index: 3,
+              shortPublisher: "NC State Extension",
+              year: 2025,
+              label: "3 · NC State Extension 2025",
+              title: "Early Blight of Tomato",
+              publisher: "NC State Extension",
+              tooltip: "Early Blight of Tomato — NC State Extension (2025)",
+              url: "https://content.ces.ncsu.edu/early-blight-of-tomato",
+              tier: 2,
+            },
+          ],
+        ],
+      };
+
+      const html = renderRemediation(
+        {
+          condition: "Early Blight",
+          crop: "Tomato",
+          advisoryRemediation: diseasedAdvisoryEn,
+          visibleTiers: ["cultural", "organic", "chemical"],
+          chemicalWithheldReason: null,
+          isHealthy: false,
+          directiveCitations: explicitCitations,
+        },
+        "en"
+      );
+
+      // Chips appear inside the <ol><li> directive cards
+      const olMatch = html.match(/<ol[^>]*>[\s\S]*?<\/ol>/);
+      expect(olMatch).not.toBeNull();
+      expect(olMatch![0]).toContain("<li");
+      expect(olMatch![0]).toContain('data-testid="citation-chip-list"');
+      expect(olMatch![0]).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
+      expect(olMatch![0]).toContain('target="_blank"');
+      expect(olMatch![0]).toContain('rel="noopener noreferrer"');
+      expect(olMatch![0]).toContain(
+        'href="https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf"'
+      );
+      expect(olMatch![0]).toContain("[1 · DA-BPI 2024]");
+      expect(olMatch![0]).toContain(
+        'title="Tomato Production Guide — Department of Agriculture - Bureau of Plant Industry (DA-BPI) (2024)"'
+      );
+
+      expect(html).toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
+      expect(html).toContain("[3 · NC State Extension 2025]");
+      expect(html).not.toContain("bad-http-ref");
+      expect(html).not.toContain("http://insecure.example.com");
+      expect(html).not.toContain('type="checkbox"');
+    });
+
+    it("resolves per-directive citation chips automatically from standardAdvisory even when visibleTiers/isHealthy/chemicalWithheldReason are already supplied", () => {
+      const earlyBlightAdv = buildStandardAdvisory("Tomato", "Early Blight");
+
+      const html = renderRemediation(
+        {
+          condition: "Early Blight",
+          crop: "Tomato",
+          advisoryRemediation: earlyBlightAdv.en.remediation,
+          visibleTiers: ["cultural", "organic", "chemical"],
+          chemicalWithheldReason: null,
+          isHealthy: false,
+          standardAdvisory: earlyBlightAdv,
+        },
+        "en"
+      );
+
+      expect(html).toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
+      expect(html).toContain("[1 · FPA 2026]");
+      expect(html).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
+      expect(html).toContain("[2 · DA-BPI 2024]");
+      expect(html).toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
+      expect(html).toContain("[3 · NC State Extension 2025]");
+      expect(html).toContain('data-testid="citation-chip-psu-tomato-diseases"');
+      expect(html).toContain("[4 · Penn State 2025]");
+    });
+
+    it("capitalizes lowercase directives after semicolons when rendering PhasedRemediation", () => {
+      expect(parseDirectives("thin out canopy; avoid excess nitrogen")).toEqual([
+        "Thin out canopy",
+        "Avoid excess nitrogen",
+      ]);
+
+      const html = renderRemediation(
+        {
+          condition: "Early Blight",
+          crop: "Tomato",
+          remediation: {
+            cultural: "thin out canopy; avoid excess nitrogen",
+            organic: "",
+            chemical: "",
+          },
+          visibleTiers: ["cultural"],
+          chemicalWithheldReason: null,
+          isHealthy: false,
+        },
+        "en"
+      );
+
+      expect(html).toContain("Thin out canopy");
+      expect(html).toContain("Avoid excess nitrogen");
+      expect(html).not.toContain(">thin out canopy<");
+      expect(html).not.toContain(">avoid excess nitrogen<");
     });
   });
 });

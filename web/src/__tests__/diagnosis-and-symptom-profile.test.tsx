@@ -8,9 +8,10 @@ import {
   DiagnosisWorkstation,
   type DiagnosisResultData,
 } from "@/app/scan/_components/DiagnosisWorkstation";
+import { SymptomContrastMatrix } from "@/components/symptom-contrast-matrix";
 import { SymptomMatrixSection } from "@/app/scan/_components/SymptomMatrixSection";
 import ScanPage from "@/app/scan/page";
-import { resolveActiveAdvisory } from "@/lib/advisory";
+import { resolveActiveAdvisory, type SymptomTraitEntry } from "@/lib/advisory";
 
 vi.mock("next/link", () => ({
   default: ({ children, href, ...props }: any) => (
@@ -493,6 +494,133 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
       expect(html).not.toContain("Authoritative");
       expect(html).not.toContain("Confirmed Diagnosis");
       expect(html.match(/Flea Beetle Feeding Damage/g)).toHaveLength(1);
+    });
+
+    it("renders per-trait CitationChipList links inside SymptomContrastMatrix rows when symptomRows carry citations (and filters unsafe URLs)", () => {
+      const symptomRowsWithCitations: SymptomTraitEntry[] = [
+        {
+          key: "spot_diameter",
+          label: "Spot Diameter",
+          labelEn: "Spot Diameter",
+          labelFil: "Laki ng Spot (Spot Diameter)",
+          value: "5-15mm expanding circular lesions",
+          citations: [
+            {
+              id: "ncsu-tomato-early-blight",
+              index: 1,
+              shortPublisher: "NC State Extension",
+              year: 2025,
+              label: "1 · NC State Extension 2025",
+              title: "Early Blight of Tomato",
+              publisher: "NC State Extension",
+              tooltip: "Early Blight of Tomato — NC State Extension (2025)",
+              url: "https://content.ces.ncsu.edu/early-blight-of-tomato",
+              tier: 2,
+            },
+            {
+              id: "unsafe-symptom-ref",
+              index: 2,
+              shortPublisher: "Bad",
+              year: 2020,
+              label: "2 · Bad 2020",
+              title: "Unsafe Symptom Ref",
+              publisher: "Bad",
+              tooltip: "Unsafe Symptom Ref — Bad (2020)",
+              url: "http://example.com/bad-symptom",
+              tier: 2,
+            },
+          ],
+        },
+        {
+          key: "chlorotic_halo",
+          label: "Chlorotic Halo",
+          labelEn: "Chlorotic Halo",
+          labelFil: "Yellow Halo sa Gilid",
+          value: "Broad diffuse yellow chlorotic halo",
+          citations: [],
+        },
+      ];
+
+      const html = renderWithLang(
+        <SymptomContrastMatrix
+          primaryCondition="Early Blight"
+          crop="Tomato"
+          symptomRows={symptomRowsWithCitations}
+          absentTraits={[]}
+          provenance="standard"
+        />,
+        "en"
+      );
+
+      expect(html).toContain('data-testid="citation-chip-list"');
+      expect(html).toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
+      expect(html).toContain('href="https://content.ces.ncsu.edu/early-blight-of-tomato"');
+      expect(html).toContain('target="_blank"');
+      expect(html).toContain('rel="noopener noreferrer"');
+      expect(html).toContain('title="Early Blight of Tomato — NC State Extension (2025)"');
+      expect(html).toContain("[1 · NC State Extension 2025]");
+      expect(html).not.toContain("unsafe-symptom-ref");
+      expect(html).not.toContain("http://example.com/bad-symptom");
+
+      // Also verifies resolveActiveAdvisory symptomRows integration
+      const pestWithRefs = makeStandardPestResult(0.84);
+      pestWithRefs.standard_advisory!.references = [
+        {
+          id: "uc-ipm-eggplant-flea-beetle",
+          title: "Eggplant Flea Beetles",
+          publisher: "University of California Statewide IPM Program (UC IPM)",
+          year: 2024,
+          url: "https://ipm.ucanr.edu/agriculture/eggplant/flea-beetles/",
+          tier: 2,
+          kind: "extension",
+        },
+      ];
+      pestWithRefs.standard_advisory!.symptom_references = {
+        spot_diameter: ["uc-ipm-eggplant-flea-beetle"],
+      };
+      const resolvedWithRefs = resolveActiveAdvisory(pestWithRefs, "en");
+      const resolvedHtml = renderWithLang(
+        <SymptomContrastMatrix
+          primaryCondition={pestWithRefs.condition}
+          crop={pestWithRefs.crop}
+          symptomRows={resolvedWithRefs.symptomRows}
+          absentTraits={resolvedWithRefs.absentTraits}
+          provenance={resolvedWithRefs.provenance}
+        />,
+        "en"
+      );
+      expect(resolvedHtml).toContain('data-testid="citation-chip-uc-ipm-eggplant-flea-beetle"');
+      expect(resolvedHtml).toContain("[1 · UC IPM 2024]");
+    });
+
+    it("supports optional references and symptomReferences fallback props on SymptomContrastMatrix when symptomRows is omitted", () => {
+      const html = renderWithLang(
+        <SymptomContrastMatrix
+          primaryCondition="Flea Beetles"
+          crop="Eggplant"
+          symptomProfile={{
+            spot_diameter: "1-2mm punctured shot-holes",
+          }}
+          references={[
+            {
+              id: "uc-ipm-eggplant-flea-beetle",
+              title: "Eggplant Flea Beetles",
+              publisher: "UC IPM",
+              year: 2024,
+              url: "https://ipm.ucanr.edu/agriculture/eggplant/flea-beetles/",
+              tier: 2,
+              kind: "extension",
+            },
+          ]}
+          symptomReferences={{
+            spot_diameter: ["uc-ipm-eggplant-flea-beetle"],
+          }}
+        />,
+        "en"
+      );
+
+      expect(html).toContain('data-testid="citation-chip-uc-ipm-eggplant-flea-beetle"');
+      expect(html).toContain("[1 · UC IPM 2024]");
     });
   });
 });
