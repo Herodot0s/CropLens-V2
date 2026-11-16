@@ -5,7 +5,7 @@ CropLens V2 - Grounded Specimen Advisory Generation (Ticket 01, ADR-0026, ADR-00
 
 from pathlib import Path
 import pytest
-from corpus import AdvisoryCorpus
+from corpus import AdvisoryCorpus, split_remediation_directives
 
 
 def test_corpus_initialization():
@@ -153,14 +153,22 @@ def test_corpus_build_standard_advisory_all_24_classes():
             assert isinstance(fil["remediation"][tier], list)
             assert len(en["remediation"][tier]) > 0
             assert len(fil["remediation"][tier]) > 0
+            assert len(en["remediation"][tier]) == len(fil["remediation"][tier]), (
+                f"Class {cid} tier '{tier}' EN/FIL directive count mismatch: "
+                f"{len(en['remediation'][tier])} vs {len(fil['remediation'][tier])}"
+            )
 
-            # Directives must be non-empty strings
+            # Directives must be non-empty strings starting uppercase when alphabetical
             for d in en["remediation"][tier]:
                 assert isinstance(d, str) and len(d.strip()) > 0
                 assert "(5ml/L)" not in d and "(5g/L)" not in d
+                if d[0].isalpha():
+                    assert d[0].isupper(), f"Class {cid} EN {tier} directive not capitalized: {d}"
             for d in fil["remediation"][tier]:
                 assert isinstance(d, str) and len(d.strip()) > 0
                 assert "(5ml/L)" not in d and "(5g/L)" not in d
+                if d[0].isalpha():
+                    assert d[0].isupper(), f"Class {cid} FIL {tier} directive not capitalized: {d}"
 
         # Chemical tier dosage guidance check for classes with active ingredients
         if len(raw_entry.get("chemical_allowlist", [])) > 0:
@@ -185,8 +193,47 @@ def test_corpus_build_standard_advisory_unknown_fallback():
     assert len(fallback["en"]["remediation"]["cultural"]) > 0
     assert len(fallback["fil"]["remediation"]["cultural"]) > 0
     assert fallback["references"] == []
+    assert fallback["remediation_references"] == {"cultural": [], "organic": [], "chemical": []}
+    assert fallback["symptom_references"] == {}
+    assert fallback["clinical_references"] == []
+    assert fallback["claim_references"] == {}
     assert fallback["reviewed_by"] is None
     assert fallback["reviewed_at"] is None
+    for key in ("remediation_references", "symptom_references", "clinical_references", "claim_references"):
+        assert key not in fallback["en"]
+        assert key not in fallback["fil"]
+
+
+def test_split_remediation_directives_capitalizes_each_directive():
+    en_parts = split_remediation_directives(
+        "inspect undersides weekly; wash foliage (5ml/L); 50-mesh net; prune leaves."
+    )
+    assert en_parts == [
+        "Inspect undersides weekly",
+        "Wash foliage",
+        "50-mesh net",
+        "Prune leaves.",
+    ]
+
+    fil_parts = split_remediation_directives(
+        "i-check ang dahon; mag-spray ng neem; i-prune ang may sakit.",
+        is_fil=True,
+    )
+    assert fil_parts == [
+        "I-check ang dahon",
+        "Mag-spray ng neem",
+        "I-prune ang may sakit.",
+    ]
+
+    chem_parts = split_remediation_directives(
+        "apply mancozeb; rotate modes of action",
+        is_chemical=True,
+        is_fil=False,
+        has_active_chemicals=True,
+    )
+    assert chem_parts[0] == "Apply mancozeb"
+    assert chem_parts[1].startswith("Rotate modes of action.")
+    assert "product label" in chem_parts[1].lower()
 
 
 ALLOWED_REFERENCE_KINDS = {"government", "academic", "extension", "journal", "compendium"}
@@ -347,14 +394,111 @@ def test_corpus_advisory_references_integrity_for_all_classes():
                 )
 
         claim_keys = list(claim_refs.keys())
+        has_active_chemicals = len(entry.get("chemical_allowlist", [])) > 0
         for block_key in ("remediation", "remediation_fil"):
             rem_block = entry.get(block_key, {})
             for tier, text in rem_block.items():
+                parts = [p.strip() for p in text.split(";") if p.strip()]
+                for part in parts:
+                    if part[0].isalpha():
+                        assert part[0].isupper(), (
+                            f"Class {cid_str} {block_key}.{tier} semicolon part must start uppercase: '{part}'"
+                        )
                 tokens = _extract_numeric_tokens(text)
                 for tok in tokens:
                     assert _token_covered_by_claim_refs(tok, claim_keys), (
                         f"Class {cid_str} {block_key}.{tier} contains unsourced numeric threshold '{tok}' in: {text}"
                     )
+
+        # Curated per-directive remediation_references
+        rem_refs = entry.get("remediation_references")
+        assert isinstance(rem_refs, dict), f"Class {cid_str} missing remediation_references dict"
+        for tier in ("cultural", "organic", "chemical"):
+            assert tier in rem_refs and isinstance(rem_refs[tier], list), (
+                f"Class {cid_str} remediation_references missing tier '{tier}'"
+            )
+            en_dirs = split_remediation_directives(
+                entry["remediation"][tier],
+                is_chemical=(tier == "chemical"),
+                is_fil=False,
+                has_active_chemicals=has_active_chemicals,
+            )
+            fil_dirs = split_remediation_directives(
+                entry["remediation_fil"][tier],
+                is_chemical=(tier == "chemical"),
+                is_fil=True,
+                has_active_chemicals=has_active_chemicals,
+            )
+            assert len(en_dirs) == len(fil_dirs), (
+                f"Class {cid_str} tier '{tier}' EN/FIL directive count mismatch: {len(en_dirs)} vs {len(fil_dirs)}"
+            )
+            assert len(rem_refs[tier]) == len(en_dirs), (
+                f"Class {cid_str} remediation_references['{tier}'] length {len(rem_refs[tier])} != {len(en_dirs)}"
+            )
+            for idx, dir_refs in enumerate(rem_refs[tier]):
+                assert isinstance(dir_refs, list) and len(dir_refs) >= 1, (
+                    f"Class {cid_str} remediation_references['{tier}'][{idx}] must be non-empty list"
+                )
+                assert len(set(dir_refs)) == len(dir_refs), (
+                    f"Class {cid_str} remediation_references['{tier}'][{idx}] contains duplicate IDs"
+                )
+                for rid in dir_refs:
+                    assert rid in ref_by_id, (
+                        f"Class {cid_str} remediation_references['{tier}'][{idx}] cites unknown ref '{rid}'"
+                    )
+                # Ensure numeric thresholds in this directive include their claim_references IDs
+                dir_tokens = _extract_numeric_tokens(en_dirs[idx]) + _extract_numeric_tokens(fil_dirs[idx])
+                for claim_key, expected_ids in claim_refs.items():
+                    if any(_token_covered_by_claim_refs(tok, [claim_key]) for tok in dir_tokens):
+                        for exp_id in expected_ids:
+                            assert exp_id in dir_refs, (
+                                f"Class {cid_str} {tier}[{idx}] mentions '{claim_key}' without citing '{exp_id}'"
+                            )
+
+        if has_active_chemicals:
+            chem_ref_ids = [rid for dir_refs in rem_refs["chemical"] for rid in dir_refs]
+            assert any(_is_fpa_or_bpi_publisher(ref_by_id[rid]["publisher"]) for rid in chem_ref_ids), (
+                f"Class {cid_str} remediation_references['chemical'] must cite an FPA or DA-BPI reference"
+            )
+
+        # Curated per-symptom symptom_references across all 5 canonical traits
+        canonical_traits = (
+            "spot_diameter",
+            "chlorotic_halo",
+            "concentric_rings",
+            "sporulation",
+            "leaf_texture",
+        )
+        sym_refs = entry.get("symptom_references")
+        assert isinstance(sym_refs, dict), f"Class {cid_str} missing symptom_references dict"
+        assert set(sym_refs.keys()) == set(canonical_traits), (
+            f"Class {cid_str} symptom_references keys mismatch: {set(sym_refs.keys())}"
+        )
+        for trait in canonical_traits:
+            trait_ids = sym_refs[trait]
+            assert isinstance(trait_ids, list) and len(trait_ids) >= 1, (
+                f"Class {cid_str} symptom_references['{trait}'] must be non-empty list"
+            )
+            assert len(set(trait_ids)) == len(trait_ids), (
+                f"Class {cid_str} symptom_references['{trait}'] contains duplicate IDs"
+            )
+            for rid in trait_ids:
+                assert rid in ref_by_id, (
+                    f"Class {cid_str} symptom_references['{trait}'] cites unknown ref '{rid}'"
+                )
+
+        # Curated clinical_references
+        clin_refs = entry.get("clinical_references")
+        assert isinstance(clin_refs, list) and len(clin_refs) >= 1, (
+            f"Class {cid_str} clinical_references must be non-empty list"
+        )
+        assert len(set(clin_refs)) == len(clin_refs), (
+            f"Class {cid_str} clinical_references contains duplicate IDs"
+        )
+        for rid in clin_refs:
+            assert rid in ref_by_id, (
+                f"Class {cid_str} clinical_references cites unknown ref '{rid}'"
+            )
 
 
 def test_corpus_build_standard_advisory_passes_references_and_review():
@@ -366,11 +510,22 @@ def test_corpus_build_standard_advisory_passes_references_and_review():
 
         assert "references" in adv and isinstance(adv["references"], list)
         assert len(adv["references"]) >= 1, f"Standard advisory for class {cid} must include references"
+        assert adv["remediation_references"] == entry["remediation_references"]
+        assert adv["symptom_references"] == entry["symptom_references"]
+        assert adv["clinical_references"] == entry["clinical_references"]
+        assert adv["claim_references"] == entry["claim_references"]
         assert adv["reviewed_by"] is None
         assert adv["reviewed_at"] is None
-        # Reference titles must not be translated across EN/FIL blocks
-        assert "references" not in adv["en"]
-        assert "references" not in adv["fil"]
+        # Reference metadata must stay top-level and not leak into EN/FIL blocks
+        for key in (
+            "references",
+            "remediation_references",
+            "symptom_references",
+            "clinical_references",
+            "claim_references",
+        ):
+            assert key not in adv["en"]
+            assert key not in adv["fil"]
 
     # ood_recapture stays exempt from mandatory references
     assert "references" not in corpus.ood_advisory

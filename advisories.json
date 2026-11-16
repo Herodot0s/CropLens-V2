@@ -25,14 +25,14 @@
         "leaf_texture": "Nakatikom pababa, kulubot, at malagkit hawakan"
       },
       "remediation": {
-        "cultural": "Inspect undersides of leaves weekly; wash foliage with strong water jets; prune heavily infested leaves.",
-        "organic": "Spray neem oil solution or botanical chili-garlic extract during early morning; conserve predatory ladybird beetles.",
+        "cultural": "Inspect undersides of leaves weekly; Wash foliage with strong water jets; Prune heavily infested leaves.",
+        "organic": "Spray neem oil solution or botanical chili-garlic extract during early morning; Conserve predatory ladybird beetles.",
         "chemical": "Apply DA-registered selective systemic insecticides (e.g., imidacloprid or acetamiprid) only when dense colonies, sticky honeydew, or shoot curling threaten crop growth, following product label instructions or municipal agriculturist advice."
       },
       "remediation_fil": {
-        "cultural": "I-check ang ilalim ng mga dahon every week; hugasan ang dahon gamit ang malakas na spray ng tubig; i-prune o gupitin ang mga dahon na sobrang dami nang aphids.",
-        "organic": "Mag-spray ng neem oil solution o chili-garlic extract sa umaga; huwag patayin ang mga friendly insects tulad ng ladybugs.",
-        "chemical": "Mag-apply ng DA-registered systemic insecticide (tulad ng imidacloprid o acetamiprid) kapag makapal na ang kumpol ng aphids, may malagkit na honeydew, o nangungulot na ang talbos; sundin ang tamang sukat sa label o kumonsulta sa municipal agriculturist."
+        "cultural": "I-check ang ilalim ng mga dahon every week; Hugasan ang dahon gamit ang malakas na spray ng tubig; I-prune o gupitin ang mga dahon na sobrang dami nang aphids.",
+        "organic": "Mag-spray ng neem oil solution o chili-garlic extract sa umaga; Huwag patayin ang mga friendly insects tulad ng ladybugs.",
+        "chemical": "Mag-apply ng DA-registered systemic insecticide (tulad ng imidacloprid o acetamiprid) kapag makapal na ang kumpol ng aphids, may malagkit na honeydew, o nangungulot na ang talbos, at sundin ang tamang sukat sa label o kumonsulta sa municipal agriculturist."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
@@ -93,7 +93,61 @@
       ],
       "reviewed_by": null,
       "reviewed_at": null,
-      "claim_references": {}
+      "claim_references": {},
+      "remediation_references": {
+        "cultural": [
+          [
+            "ucanr-eggplant-aphids",
+            "da-ati7-eggplant-2020"
+          ],
+          [
+            "ucanr-eggplant-aphids"
+          ],
+          [
+            "ucanr-eggplant-aphids",
+            "da-ati7-eggplant-2020"
+          ]
+        ],
+        "organic": [
+          [
+            "da-ati7-eggplant-2020",
+            "ucanr-eggplant-aphids"
+          ],
+          [
+            "ucanr-eggplant-aphids",
+            "da-ati7-eggplant-2020"
+          ]
+        ],
+        "chemical": [
+          [
+            "fpa-registered-pesticides-2026",
+            "ucanr-eggplant-aphids"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "ucanr-eggplant-aphids"
+        ],
+        "chlorotic_halo": [
+          "ucanr-eggplant-aphids",
+          "dost-pcaarrd-eggplant-2018"
+        ],
+        "concentric_rings": [
+          "ucanr-eggplant-aphids"
+        ],
+        "sporulation": [
+          "ucanr-eggplant-aphids"
+        ],
+        "leaf_texture": [
+          "ucanr-eggplant-aphids"
+        ]
+      },
+      "clinical_references": [
+        "ucanr-eggplant-aphids",
+        "da-ati7-eggplant-2020",
+        "dost-pcaarrd-eggplant-2018"
+      ]
     },
     "1": {
       "crop": "Eggplant",
@@ -120,14 +174,14 @@
         "leaf_texture": "Tuyot, malutong, at parang papel ang gitna ng spot"
       },
       "remediation": {
-        "cultural": "Practice crop rotation with non-solanaceous crops; maintain wide plant spacing for airflow; burn crop residues after harvest.",
-        "organic": "Apply copper fungicide or sulfur dusting preventively during cloudy, humid weather; drench root zones with compost tea.",
-        "chemical": "Spray DA-registered fungicides containing mancozeb or chlorothalonil; follow the product label or consult your municipal agriculturist for exact dosage."
+        "cultural": "Practice crop rotation with non-solanaceous crops; Maintain wide plant spacing for airflow; Burn crop residues after harvest.",
+        "organic": "Apply copper fungicide or sulfur dusting preventively during cloudy, humid weather; Drench root zones with compost tea.",
+        "chemical": "Spray DA-registered fungicides containing mancozeb or chlorothalonil; Follow the product label or consult your municipal agriculturist for exact dosage."
       },
       "remediation_fil": {
-        "cultural": "Mag-crop rotation gamit ang hindi solanaceous na tanim; bigyan ng sapat na spacing ang mga halaman para sa airflow; sunugin o ibaon ang mga tuyong dahon after harvest.",
-        "organic": "Mag-spray ng copper fungicide o sulfur powder bilang pang-agap kapag maulap at humid; diligan ng compost tea ang paligid ng ugat.",
-        "chemical": "Mag-spray ng DA-registered fungicide tulad ng mancozeb o chlorothalonil; sundin ang label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat."
+        "cultural": "Mag-crop rotation gamit ang hindi solanaceous na tanim; Bigyan ng sapat na spacing ang mga halaman para sa airflow; Sunugin o ibaon ang mga tuyong dahon after harvest.",
+        "organic": "Mag-spray ng copper fungicide o sulfur powder bilang pang-agap kapag maulap at humid; Diligan ng compost tea ang paligid ng ugat.",
+        "chemical": "Mag-spray ng DA-registered fungicide tulad ng mancozeb o chlorothalonil; Sundin ang label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
@@ -179,7 +233,66 @@
       ],
       "reviewed_by": null,
       "reviewed_at": null,
-      "claim_references": {}
+      "claim_references": {},
+      "remediation_references": {
+        "cultural": [
+          [
+            "da-rfo2-eggplant-2017",
+            "ppq-eggplant-diseases-2024"
+          ],
+          [
+            "da-rfo2-eggplant-2017",
+            "ppq-eggplant-diseases-2024"
+          ],
+          [
+            "da-rfo2-eggplant-2017",
+            "ppq-eggplant-diseases-2024"
+          ]
+        ],
+        "organic": [
+          [
+            "ppq-eggplant-diseases-2024",
+            "da-rfo2-eggplant-2017"
+          ],
+          [
+            "da-rfo2-eggplant-2017",
+            "ppq-eggplant-diseases-2024"
+          ]
+        ],
+        "chemical": [
+          [
+            "fpa-registered-pesticides-2026",
+            "ppq-eggplant-diseases-2024"
+          ],
+          [
+            "fpa-registered-pesticides-2026",
+            "da-rfo2-eggplant-2017"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "ppq-eggplant-diseases-2024"
+        ],
+        "chlorotic_halo": [
+          "ppq-eggplant-diseases-2024",
+          "da-rfo2-eggplant-2017"
+        ],
+        "concentric_rings": [
+          "ppq-eggplant-diseases-2024"
+        ],
+        "sporulation": [
+          "ppq-eggplant-diseases-2024"
+        ],
+        "leaf_texture": [
+          "ppq-eggplant-diseases-2024",
+          "da-rfo2-eggplant-2017"
+        ]
+      },
+      "clinical_references": [
+        "ppq-eggplant-diseases-2024",
+        "da-rfo2-eggplant-2017"
+      ]
     },
     "2": {
       "crop": "Eggplant",
@@ -206,13 +319,13 @@
         "leaf_texture": "Tadtad ng maliliit na butas na parang salaan"
       },
       "remediation": {
-        "cultural": "Use row covers during seedling stage; clear weeds and solanaceous wild hosts around field margins; deploy yellow sticky cards.",
-        "organic": "Apply diatomaceous earth around plant bases or spray pyrethrum extract; apply botanical neem formulations late afternoon.",
+        "cultural": "Use row covers during seedling stage; Clear weeds and solanaceous wild hosts around field margins; Deploy yellow sticky cards.",
+        "organic": "Apply diatomaceous earth around plant bases or spray pyrethrum extract; Apply botanical neem formulations late afternoon.",
         "chemical": "Use DA-registered contact insecticides such as cypermethrin or deltamethrin according to product label instructions if foliar shot-hole damage threatens seedling establishment or yield."
       },
       "remediation_fil": {
-        "cultural": "Takpan ng fine net o row cover habang punla pa; bunutin ang mga ligaw na damo sa paligid; maglagay ng yellow sticky traps.",
-        "organic": "Magbudbod ng diatomaceous earth sa puno o mag-spray ng pyrethrum extract; mag-apply ng neem oil sa bandang hapon.",
+        "cultural": "Takpan ng fine net o row cover habang punla pa; Bunutin ang mga ligaw na damo sa paligid; Maglagay ng yellow sticky traps.",
+        "organic": "Magbudbod ng diatomaceous earth sa puno o mag-spray ng pyrethrum extract; Mag-apply ng neem oil sa bandang hapon.",
         "chemical": "Gumamit ng DA-registered contact insecticide tulad ng cypermethrin o deltamethrin at sundin ang tamang sukat sa label kung sobrang dami na ng butas at apektado na ang tubo."
       },
       "allowlist_reviewed": true,
@@ -274,7 +387,62 @@
       ],
       "reviewed_by": null,
       "reviewed_at": null,
-      "claim_references": {}
+      "claim_references": {},
+      "remediation_references": {
+        "cultural": [
+          [
+            "ucanr-eggplant-flea-beetle",
+            "da-rfo2-eggplant-2017"
+          ],
+          [
+            "ucanr-eggplant-flea-beetle",
+            "da-rfo2-eggplant-2017"
+          ],
+          [
+            "ucanr-eggplant-flea-beetle",
+            "uplb-ukdr-eggplant-ipm-2011"
+          ]
+        ],
+        "organic": [
+          [
+            "ucanr-eggplant-flea-beetle"
+          ],
+          [
+            "da-rfo2-eggplant-2017",
+            "uplb-ukdr-eggplant-ipm-2011"
+          ]
+        ],
+        "chemical": [
+          [
+            "fpa-registered-pesticides-2026",
+            "ucanr-eggplant-flea-beetle",
+            "uplb-ukdr-eggplant-ipm-2011"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "ucanr-eggplant-flea-beetle"
+        ],
+        "chlorotic_halo": [
+          "ucanr-eggplant-flea-beetle"
+        ],
+        "concentric_rings": [
+          "ucanr-eggplant-flea-beetle"
+        ],
+        "sporulation": [
+          "ucanr-eggplant-flea-beetle"
+        ],
+        "leaf_texture": [
+          "ucanr-eggplant-flea-beetle",
+          "da-rfo2-eggplant-2017"
+        ]
+      },
+      "clinical_references": [
+        "ucanr-eggplant-flea-beetle",
+        "da-rfo2-eggplant-2017",
+        "uplb-ukdr-eggplant-ipm-2011"
+      ]
     },
     "3": {
       "crop": "Eggplant",
@@ -301,12 +469,12 @@
         "leaf_texture": "Malambot, may fine hairs, at firm ang dahon"
       },
       "remediation": {
-        "cultural": "Maintain regular irrigation, balanced basal fertilization, and weekly field sanitation; keep beds weed-free.",
+        "cultural": "Maintain regular irrigation, balanced basal fertilization, and weekly field sanitation; Keep beds weed-free.",
         "organic": "Apply fermented plant juice (FPJ) or compost tea to sustain vigorous foliar immunity and photosynthetic efficiency.",
         "chemical": "No chemical application required. Continue routine IPM monitoring and beneficial insect conservation."
       },
       "remediation_fil": {
-        "cultural": "I-maintain ang regular na dilig, tamang abono, at weekly na paglilinis ng plot; panatilihing walang damo ang paligid.",
+        "cultural": "I-maintain ang regular na dilig, tamang abono, at weekly na paglilinis ng plot; Panatilihing walang damo ang paligid.",
         "organic": "Mag-apply ng Fermented Plant Juice (FPJ) o compost tea para manatiling malakas ang resistensya ng halaman.",
         "chemical": "Walang kailangang chemical spray. Ituloy lang ang regular na pag-check sa taniman at pag-iingat sa mga friendly insects."
       },
@@ -343,7 +511,57 @@
       ],
       "reviewed_by": null,
       "reviewed_at": null,
-      "claim_references": {}
+      "claim_references": {},
+      "remediation_references": {
+        "cultural": [
+          [
+            "da-rfo2-eggplant-2017",
+            "ucanr-eggplant-guidelines"
+          ],
+          [
+            "da-rfo2-eggplant-2017",
+            "da-ati7-eggplant-2020"
+          ]
+        ],
+        "organic": [
+          [
+            "da-ati7-eggplant-2020"
+          ]
+        ],
+        "chemical": [
+          [
+            "da-rfo2-eggplant-2017",
+            "ucanr-eggplant-guidelines"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "da-rfo2-eggplant-2017",
+          "ucanr-eggplant-guidelines"
+        ],
+        "chlorotic_halo": [
+          "da-rfo2-eggplant-2017",
+          "ucanr-eggplant-guidelines"
+        ],
+        "concentric_rings": [
+          "da-rfo2-eggplant-2017",
+          "ucanr-eggplant-guidelines"
+        ],
+        "sporulation": [
+          "da-rfo2-eggplant-2017",
+          "ucanr-eggplant-guidelines"
+        ],
+        "leaf_texture": [
+          "da-rfo2-eggplant-2017",
+          "ucanr-eggplant-guidelines"
+        ]
+      },
+      "clinical_references": [
+        "da-rfo2-eggplant-2017",
+        "da-ati7-eggplant-2020",
+        "ucanr-eggplant-guidelines"
+      ]
     },
     "4": {
       "crop": "Eggplant",
@@ -370,14 +588,14 @@
         "leaf_texture": "Malambot, laylay, tuyot, at hindi na nakaka-recover"
       },
       "remediation": {
-        "cultural": "Rogue out and destroy wilted plants immediately; avoid waterlogging; solarize beds before transplanting; rotate with corn or paddy rice.",
+        "cultural": "Rogue out and destroy wilted plants immediately; Avoid waterlogging; Solarize beds before transplanting; Rotate with corn or paddy rice.",
         "organic": "Drench root zones with beneficial Trichoderma harzianum or Bacillus subtilis inoculants before field transplanting.",
-        "chemical": "No curative chemical spray exists for vascular wilt; use DA-certified resistant varieties and sanitize tools with bleach."
+        "chemical": "No curative chemical spray exists for vascular wilt; Use DA-certified resistant varieties and sanitize tools with bleach."
       },
       "remediation_fil": {
-        "cultural": "Bunutin at sunugin o ibaon agad ang nalantang halaman; iwasan ang naiipong tubig sa plot; i-solarize ang lupa bago magtanim; mag-crop rotation gamit ang mais o palay.",
+        "cultural": "Bunutin at sunugin o ibaon agad ang nalantang halaman; Iwasan ang naiipong tubig sa plot; I-solarize ang lupa bago magtanim; Mag-crop rotation gamit ang mais o palay.",
         "organic": "Diligan ang root zone ng Trichoderma harzianum o Bacillus subtilis bago mag-transplant.",
-        "chemical": "Walang chemical spray na gamot sa bacterial wilt; gumamit ng DA-certified wilt-resistant varieties at i-disinfect ang tools gamit ang bleach."
+        "chemical": "Walang chemical spray na gamot sa bacterial wilt; Gumamit ng DA-certified wilt-resistant varieties at i-disinfect ang tools gamit ang bleach."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [],
@@ -439,7 +657,70 @@
       ],
       "reviewed_by": null,
       "reviewed_at": null,
-      "claim_references": {}
+      "claim_references": {},
+      "remediation_references": {
+        "cultural": [
+          [
+            "ncsu-bacterial-wilt-tomato",
+            "ppq-eggplant-diseases-2024"
+          ],
+          [
+            "da-rfo2-eggplant-2017",
+            "ncsu-bacterial-wilt-tomato"
+          ],
+          [
+            "ppq-eggplant-diseases-2024",
+            "da-ati7-eggplant-2020"
+          ],
+          [
+            "da-rfo2-eggplant-2017",
+            "ppq-eggplant-diseases-2024"
+          ]
+        ],
+        "organic": [
+          [
+            "frontiers-eggplant-trichoderma-2024",
+            "da-ati7-eggplant-2020"
+          ]
+        ],
+        "chemical": [
+          [
+            "ncsu-bacterial-wilt-tomato",
+            "ppq-eggplant-diseases-2024"
+          ],
+          [
+            "da-rfo2-eggplant-2017",
+            "frontiers-eggplant-bw-2017",
+            "ncsu-bacterial-wilt-tomato"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "ppq-eggplant-diseases-2024",
+          "ncsu-bacterial-wilt-tomato"
+        ],
+        "chlorotic_halo": [
+          "ncsu-bacterial-wilt-tomato",
+          "ppq-eggplant-diseases-2024"
+        ],
+        "concentric_rings": [
+          "ppq-eggplant-diseases-2024"
+        ],
+        "sporulation": [
+          "ncsu-bacterial-wilt-tomato",
+          "ppq-eggplant-diseases-2024"
+        ],
+        "leaf_texture": [
+          "ppq-eggplant-diseases-2024",
+          "da-rfo2-eggplant-2017"
+        ]
+      },
+      "clinical_references": [
+        "ppq-eggplant-diseases-2024",
+        "ncsu-bacterial-wilt-tomato",
+        "da-rfo2-eggplant-2017"
+      ]
     },
     "5": {
       "crop": "Eggplant",
@@ -466,13 +747,13 @@
         "leaf_texture": "Parang basa at mamantika na mabilis mabulok"
       },
       "remediation": {
-        "cultural": "Raise planting beds; avoid furrow flooding; mulch with dry rice straw to prevent rain-splash transmission.",
-        "organic": "Spray Bordeaux mixture or copper octanoate at the first sign of dark water-soaked lesions; improve drainage.",
+        "cultural": "Raise planting beds; Avoid furrow flooding; Mulch with dry rice straw to prevent rain-splash transmission.",
+        "organic": "Spray Bordeaux mixture or copper octanoate at the first sign of dark water-soaked lesions; Improve drainage.",
         "chemical": "Apply DA-registered protective fungicides containing mancozeb according to product label instructions or consult your municipal agriculturist to help limit foliar spread."
       },
       "remediation_fil": {
-        "cultural": "Itaas ang garden beds (raised beds); iwasan ang pagbaha sa plot; lagyan ng rice straw mulch para hindi tumalsik ang lupa kapag umuulan.",
-        "organic": "Mag-spray ng Bordeaux mixture o copper octanoate pagkakita pa lang ng basang patse; ayusin agad ang drainage.",
+        "cultural": "Itaas ang garden beds (raised beds); Iwasan ang pagbaha sa plot; Lagyan ng rice straw mulch para hindi tumalsik ang lupa kapag umuulan.",
+        "organic": "Mag-spray ng Bordeaux mixture o copper octanoate pagkakita pa lang ng basang patse; Ayusin agad ang drainage.",
         "chemical": "Mag-spray ng DA-registered protective fungicide na may mancozeb at sundin ang tamang sukat sa label o kumonsulta sa municipal agriculturist para makatulong na pigilan ang pagkalat."
       },
       "allowlist_reviewed": true,
@@ -535,7 +816,66 @@
       ],
       "reviewed_by": null,
       "reviewed_at": null,
-      "claim_references": {}
+      "claim_references": {},
+      "remediation_references": {
+        "cultural": [
+          [
+            "cornell-eggplant-phytophthora",
+            "psu-phytophthora-vegetables"
+          ],
+          [
+            "cornell-eggplant-phytophthora",
+            "psu-phytophthora-vegetables"
+          ],
+          [
+            "da-ati7-eggplant-2020",
+            "ppq-eggplant-diseases-2024"
+          ]
+        ],
+        "organic": [
+          [
+            "ppq-eggplant-diseases-2024",
+            "da-ati7-eggplant-2020"
+          ],
+          [
+            "cornell-eggplant-phytophthora",
+            "psu-phytophthora-vegetables"
+          ]
+        ],
+        "chemical": [
+          [
+            "fpa-registered-pesticides-2026",
+            "ppq-eggplant-diseases-2024",
+            "cornell-eggplant-phytophthora"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "cornell-eggplant-phytophthora",
+          "ppq-eggplant-diseases-2024"
+        ],
+        "chlorotic_halo": [
+          "cornell-eggplant-phytophthora",
+          "psu-phytophthora-vegetables"
+        ],
+        "concentric_rings": [
+          "cornell-eggplant-phytophthora"
+        ],
+        "sporulation": [
+          "cornell-eggplant-phytophthora",
+          "psu-phytophthora-vegetables"
+        ],
+        "leaf_texture": [
+          "cornell-eggplant-phytophthora",
+          "ppq-eggplant-diseases-2024"
+        ]
+      },
+      "clinical_references": [
+        "cornell-eggplant-phytophthora",
+        "ppq-eggplant-diseases-2024",
+        "psu-phytophthora-vegetables"
+      ]
     },
     "6": {
       "crop": "Eggplant",
@@ -562,13 +902,13 @@
         "leaf_texture": "Tuyot, nakatikom pataas ang gilid, at parang papel"
       },
       "remediation": {
-        "cultural": "Thin out dense canopy for sun penetration; avoid excessive high-nitrogen fertilizers that promote lush susceptible growth.",
-        "organic": "Spray potassium bicarbonate or baking soda solution mixed with horticultural oil; dust with wettable sulfur.",
+        "cultural": "Thin out dense canopy for sun penetration; Avoid excessive high-nitrogen fertilizers that promote lush susceptible growth.",
+        "organic": "Spray potassium bicarbonate or baking soda solution mixed with horticultural oil; Dust with wettable sulfur.",
         "chemical": "Apply DA-registered tebuconazole or sulfur-based fungicides when white powdery patches first appear, following product label rates or municipal agriculturist guidance."
       },
       "remediation_fil": {
-        "cultural": "Mag-prune ng sobrang kapal na sanga para makapasok ang araw at hangin; iwasan ang sobrang nitrogen (urea) fertilizer.",
-        "organic": "Mag-spray ng potassium bicarbonate o baking soda solution na may konting horticultural oil; maglagay ng wettable sulfur.",
+        "cultural": "Mag-prune ng sobrang kapal na sanga para makapasok ang araw at hangin; Iwasan ang sobrang nitrogen (urea) fertilizer.",
+        "organic": "Mag-spray ng potassium bicarbonate o baking soda solution na may konting horticultural oil; Maglagay ng wettable sulfur.",
         "chemical": "Mag-spray ng DA-registered tebuconazole o sulfur-based fungicide pagkakita pa lang ng puting pulbos sa dahon at sundin ang tamang sukat sa label o payo ng municipal agriculturist."
       },
       "allowlist_reviewed": true,
@@ -639,7 +979,61 @@
       ],
       "reviewed_by": null,
       "reviewed_at": null,
-      "claim_references": {}
+      "claim_references": {},
+      "remediation_references": {
+        "cultural": [
+          [
+            "ucanr-powdery-mildew-vegetables",
+            "da-rfo2-eggplant-2017"
+          ],
+          [
+            "ucanr-powdery-mildew-vegetables",
+            "cornell-pepper-powdery-mildew"
+          ]
+        ],
+        "organic": [
+          [
+            "ucanr-powdery-mildew-vegetables"
+          ],
+          [
+            "ucanr-powdery-mildew-vegetables",
+            "ppq-eggplant-diseases-2024"
+          ]
+        ],
+        "chemical": [
+          [
+            "fpa-registered-pesticides-2026",
+            "ppq-eggplant-diseases-2024",
+            "ucanr-powdery-mildew-vegetables"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "cornell-pepper-powdery-mildew",
+          "ppq-eggplant-diseases-2024"
+        ],
+        "chlorotic_halo": [
+          "cornell-pepper-powdery-mildew",
+          "ucanr-powdery-mildew-vegetables"
+        ],
+        "concentric_rings": [
+          "cornell-pepper-powdery-mildew"
+        ],
+        "sporulation": [
+          "cornell-pepper-powdery-mildew",
+          "ucanr-powdery-mildew-vegetables"
+        ],
+        "leaf_texture": [
+          "cornell-pepper-powdery-mildew",
+          "ppq-eggplant-diseases-2024"
+        ]
+      },
+      "clinical_references": [
+        "cornell-pepper-powdery-mildew",
+        "ppq-eggplant-diseases-2024",
+        "ucanr-powdery-mildew-vegetables"
+      ]
     },
     "7": {
       "crop": "Eggplant",
@@ -666,14 +1060,14 @@
         "leaf_texture": "Kulubot, may bukol-bukol, makunat, at bansot"
       },
       "remediation": {
-        "cultural": "Disinfect pruning shears and hands with milk or soap; strictly prohibit smoking near crops; rogue infected plants.",
-        "organic": "Apply reflective silver mulches to repel potential sap-feeding vectors; spray skim milk solution during field work.",
-        "chemical": "No chemical cure for viral infections; manage vector populations and plant certified virus-free seeds."
+        "cultural": "Disinfect pruning shears and hands with milk or soap; Strictly prohibit smoking near crops; Rogue infected plants.",
+        "organic": "Apply reflective silver mulches to repel potential sap-feeding vectors; Spray skim milk solution during field work.",
+        "chemical": "No chemical cure for viral infections; Manage vector populations and plant certified virus-free seeds."
       },
       "remediation_fil": {
-        "cultural": "Hugasan ang kamay at pruning shears gamit ang sabon o gatas; bawal manigarilyo malapit sa taniman; bunutin at ibaon agad ang infected na halaman.",
-        "organic": "Maglagay ng silver reflective mulch para itaboy ang mga insektong nagkakalat ng virus; mag-spray ng skim milk solution habang nagtatrabaho sa plot.",
-        "chemical": "Walang chemical cure sa virus; kontrolin ang mga insect vectors at gumamit ng certified virus-free seeds."
+        "cultural": "Hugasan ang kamay at pruning shears gamit ang sabon o gatas; Bawal manigarilyo malapit sa taniman; Bunutin at ibaon agad ang infected na halaman.",
+        "organic": "Maglagay ng silver reflective mulch para itaboy ang mga insektong nagkakalat ng virus; Mag-spray ng skim milk solution habang nagtatrabaho sa plot.",
+        "chemical": "Walang chemical cure sa virus; Kontrolin ang mga insect vectors at gumamit ng certified virus-free seeds."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [],
@@ -708,7 +1102,70 @@
       ],
       "reviewed_by": null,
       "reviewed_at": null,
-      "claim_references": {}
+      "claim_references": {},
+      "remediation_references": {
+        "cultural": [
+          [
+            "ucanr-eggplant-tmv",
+            "psu-tmv"
+          ],
+          [
+            "ucanr-eggplant-tmv",
+            "psu-tmv"
+          ],
+          [
+            "ucanr-eggplant-tmv",
+            "da-rfo2-eggplant-2017"
+          ]
+        ],
+        "organic": [
+          [
+            "da-rfo2-eggplant-2017",
+            "ucanr-eggplant-tmv"
+          ],
+          [
+            "psu-tmv",
+            "ucanr-eggplant-tmv"
+          ]
+        ],
+        "chemical": [
+          [
+            "ucanr-eggplant-tmv",
+            "psu-tmv"
+          ],
+          [
+            "da-rfo2-eggplant-2017",
+            "ucanr-eggplant-tmv"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "ucanr-eggplant-tmv",
+          "psu-tmv"
+        ],
+        "chlorotic_halo": [
+          "ucanr-eggplant-tmv",
+          "psu-tmv"
+        ],
+        "concentric_rings": [
+          "ucanr-eggplant-tmv",
+          "psu-tmv"
+        ],
+        "sporulation": [
+          "ucanr-eggplant-tmv",
+          "psu-tmv"
+        ],
+        "leaf_texture": [
+          "ucanr-eggplant-tmv",
+          "psu-tmv"
+        ]
+      },
+      "clinical_references": [
+        "ucanr-eggplant-tmv",
+        "psu-tmv",
+        "da-rfo2-eggplant-2017"
+      ]
     },
     "8": {
       "crop": "Okra",
@@ -735,13 +1192,13 @@
         "leaf_texture": "Malutong, nabibiyak, at parang papel na nabubutas sa gitna"
       },
       "remediation": {
-        "cultural": "Remove lower diseased foliage; avoid overhead watering; rotate with legumes or sweet corn.",
-        "organic": "Spray copper oxychloride or bio-fungicide Bacillus amyloliquefaciens; drench with aerated compost tea.",
+        "cultural": "Remove lower diseased foliage; Avoid overhead watering; Rotate with legumes or sweet corn.",
+        "organic": "Spray copper oxychloride or bio-fungicide Bacillus amyloliquefaciens; Drench with aerated compost tea.",
         "chemical": "Use DA-registered chlorothalonil according to product label rates and pre-harvest intervals, or consult your municipal agriculturist."
       },
       "remediation_fil": {
-        "cultural": "Tanggalin ang mga infected na dahon sa ibaba; iwasang basain ang dahon kapag nagdidilig; mag-crop rotation gamit ang sitaw, munggo, o mais.",
-        "organic": "Mag-spray ng copper oxychloride o bio-fungicide na Bacillus amyloliquefaciens; diligan ng compost tea.",
+        "cultural": "Tanggalin ang mga infected na dahon sa ibaba; Iwasang basain ang dahon kapag nagdidilig; Mag-crop rotation gamit ang sitaw, munggo, o mais.",
+        "organic": "Mag-spray ng copper oxychloride o bio-fungicide na Bacillus amyloliquefaciens; Diligan ng compost tea.",
         "chemical": "Gumamit ng DA-registered chlorothalonil at sundin ang tamang sukat at pre-harvest interval sa label, o kumonsulta sa municipal agriculturist."
       },
       "allowlist_reviewed": true,
@@ -795,7 +1252,63 @@
       ],
       "reviewed_by": null,
       "reviewed_at": null,
-      "claim_references": {}
+      "claim_references": {},
+      "remediation_references": {
+        "cultural": [
+          [
+            "da-rfo2-okra-2017"
+          ],
+          [
+            "da-rfo2-okra-2017",
+            "frontiers-okra-multi-stress-2026"
+          ],
+          [
+            "da-rfo2-okra-2017"
+          ]
+        ],
+        "organic": [
+          [
+            "frontiers-trichoderma-alternaria-2026",
+            "da-rfo2-okra-2017"
+          ],
+          [
+            "da-rfo2-okra-2017"
+          ]
+        ],
+        "chemical": [
+          [
+            "fpa-registered-pesticides-2026",
+            "da-rfo2-okra-2017"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "frontiers-okra-multi-stress-2026",
+          "frontiers-trichoderma-alternaria-2026"
+        ],
+        "chlorotic_halo": [
+          "frontiers-okra-multi-stress-2026",
+          "da-rfo2-okra-2017"
+        ],
+        "concentric_rings": [
+          "frontiers-okra-multi-stress-2026",
+          "frontiers-trichoderma-alternaria-2026"
+        ],
+        "sporulation": [
+          "frontiers-trichoderma-alternaria-2026",
+          "frontiers-okra-multi-stress-2026"
+        ],
+        "leaf_texture": [
+          "frontiers-okra-multi-stress-2026",
+          "da-rfo2-okra-2017"
+        ]
+      },
+      "clinical_references": [
+        "da-rfo2-okra-2017",
+        "frontiers-okra-multi-stress-2026",
+        "frontiers-trichoderma-alternaria-2026"
+      ]
     },
     "9": {
       "crop": "Okra",
@@ -822,14 +1335,14 @@
         "leaf_texture": "Parang velvet sa ilalim, tuyot at malutong naman sa ibabaw"
       },
       "remediation": {
-        "cultural": "Collect and compost or burn fallen infected leaves; optimize plant density for morning dew drying.",
+        "cultural": "Collect and compost or burn fallen infected leaves; Optimize plant density for morning dew drying.",
         "organic": "Apply neem seed extract or preventive copper hydroxide at initial signs of abaxial sooty mold.",
-        "chemical": "No synthetic chemical fungicide on CropLens curated allowlist is FPA-registered for Okra Cercospora leaf spot (no chemical intervention recommended); rely on sanitation or consult your municipal agriculturist or DA Regional Field Office."
+        "chemical": "No synthetic chemical fungicide on CropLens curated allowlist is FPA-registered for Okra Cercospora leaf spot (no chemical intervention recommended); Rely on sanitation or consult your municipal agriculturist or DA Regional Field Office."
       },
       "remediation_fil": {
-        "cultural": "Ipunin at ibaon o sunugin ang mga nalagas na infected na dahon; bigyan ng tamang agwat ang tanim para mabilis matuyo ang hamog sa umaga.",
+        "cultural": "Ipunin at ibaon o sunugin ang mga nalagas na infected na dahon; Bigyan ng tamang agwat ang tanim para mabilis matuyo ang hamog sa umaga.",
         "organic": "Mag-spray ng neem extract o copper hydroxide pagkakita pa lang ng maitim na amag sa ilalim ng dahon.",
-        "chemical": "Walang synthetic chemical fungicide sa curated allowlist na FPA-registered para sa Cercospora leaf spot sa Okra (walang chemical treatment na nakatala); umasa sa kalinisan ng taniman o kumonsulta sa municipal agriculturist o DA Regional Field Office."
+        "chemical": "Walang synthetic chemical fungicide sa curated allowlist na FPA-registered para sa Cercospora leaf spot sa Okra (walang chemical treatment na nakatala); Umasa sa kalinisan ng taniman o kumonsulta sa municipal agriculturist o DA Regional Field Office."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [],
@@ -873,7 +1386,61 @@
       ],
       "reviewed_by": null,
       "reviewed_at": null,
-      "claim_references": {}
+      "claim_references": {},
+      "remediation_references": {
+        "cultural": [
+          [
+            "da-rfo2-okra-2017",
+            "da-aticar-okra-2022"
+          ],
+          [
+            "da-rfo2-okra-2017",
+            "frontiers-okra-agronomy-2026"
+          ]
+        ],
+        "organic": [
+          [
+            "da-aticar-okra-2022",
+            "frontiers-okra-agronomy-2026"
+          ]
+        ],
+        "chemical": [
+          [
+            "da-rfo2-okra-2017",
+            "da-aticar-okra-2022"
+          ],
+          [
+            "da-rfo2-okra-2017",
+            "da-aticar-okra-2022"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "frontiers-okra-africa-2025",
+          "da-rfo2-okra-2017"
+        ],
+        "chlorotic_halo": [
+          "frontiers-okra-africa-2025",
+          "da-rfo2-okra-2017"
+        ],
+        "concentric_rings": [
+          "frontiers-okra-africa-2025"
+        ],
+        "sporulation": [
+          "frontiers-okra-africa-2025",
+          "da-rfo2-okra-2017"
+        ],
+        "leaf_texture": [
+          "frontiers-okra-africa-2025",
+          "da-rfo2-okra-2017"
+        ]
+      },
+      "clinical_references": [
+        "da-rfo2-okra-2017",
+        "frontiers-okra-africa-2025",
+        "frontiers-okra-agronomy-2026"
+      ]
     },
     "10": {
       "crop": "Okra",
@@ -900,14 +1467,14 @@
         "leaf_texture": "Tuyot, parang sunog, at malutong na parang papel"
       },
       "remediation": {
-        "cultural": "Ensure well-drained soil; orient crop rows with prevailing wind; eliminate volunteer okra and malvaceous weeds.",
-        "organic": "Spray bio-fungicides or aerated compost tea; prune lower branches touching wet soil.",
-        "chemical": "No synthetic chemical fungicide on CropLens curated allowlist is FPA-registered for Okra downy mildew (no chemical intervention recommended); prioritize field drainage and sanitation or consult your municipal agriculturist or DA Regional Field Office."
+        "cultural": "Ensure well-drained soil; Orient crop rows with prevailing wind; Eliminate volunteer okra and malvaceous weeds.",
+        "organic": "Spray bio-fungicides or aerated compost tea; Prune lower branches touching wet soil.",
+        "chemical": "No synthetic chemical fungicide on CropLens curated allowlist is FPA-registered for Okra downy mildew (no chemical intervention recommended); Prioritize field drainage and sanitation or consult your municipal agriculturist or DA Regional Field Office."
       },
       "remediation_fil": {
-        "cultural": "Siguraduhing maayos ang drainage ng lupa; itanim nang naka-align sa daanan ng hangin; bunutin ang mga ligaw na damo sa paligid.",
-        "organic": "Mag-spray ng bio-fungicide o aerated compost tea; i-prune ang mga sanga sa ibaba na sumasayad sa basang lupa.",
-        "chemical": "Walang synthetic chemical fungicide sa curated allowlist na FPA-registered para sa downy mildew sa Okra (walang chemical treatment na nakatala); unahin ang maayos na drainage at kalinisan o kumonsulta sa municipal agriculturist o DA Regional Field Office."
+        "cultural": "Siguraduhing maayos ang drainage ng lupa; Itanim nang naka-align sa daanan ng hangin; Bunutin ang mga ligaw na damo sa paligid.",
+        "organic": "Mag-spray ng bio-fungicide o aerated compost tea; I-prune ang mga sanga sa ibaba na sumasayad sa basang lupa.",
+        "chemical": "Walang synthetic chemical fungicide sa curated allowlist na FPA-registered para sa downy mildew sa Okra (walang chemical treatment na nakatala); Unahin ang maayos na drainage at kalinisan o kumonsulta sa municipal agriculturist o DA Regional Field Office."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [],
@@ -951,7 +1518,70 @@
       ],
       "reviewed_by": null,
       "reviewed_at": null,
-      "claim_references": {}
+      "claim_references": {},
+      "remediation_references": {
+        "cultural": [
+          [
+            "da-rfo2-okra-2017",
+            "frontiers-okra-agronomy-2026"
+          ],
+          [
+            "frontiers-okra-agronomy-2026",
+            "cornell-cucurbit-downy-mildew"
+          ],
+          [
+            "da-rfo2-okra-2017",
+            "ncsu-cucurbit-downy-mildew"
+          ]
+        ],
+        "organic": [
+          [
+            "frontiers-okra-agronomy-2026",
+            "da-rfo2-okra-2017"
+          ],
+          [
+            "da-rfo2-okra-2017",
+            "cornell-cucurbit-downy-mildew"
+          ]
+        ],
+        "chemical": [
+          [
+            "da-rfo2-okra-2017",
+            "ncsu-cucurbit-downy-mildew"
+          ],
+          [
+            "da-rfo2-okra-2017",
+            "frontiers-okra-agronomy-2026"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "ncsu-cucurbit-downy-mildew",
+          "cornell-cucurbit-downy-mildew"
+        ],
+        "chlorotic_halo": [
+          "ncsu-cucurbit-downy-mildew",
+          "cornell-cucurbit-downy-mildew"
+        ],
+        "concentric_rings": [
+          "ncsu-cucurbit-downy-mildew",
+          "cornell-cucurbit-downy-mildew"
+        ],
+        "sporulation": [
+          "ncsu-cucurbit-downy-mildew",
+          "cornell-cucurbit-downy-mildew"
+        ],
+        "leaf_texture": [
+          "ncsu-cucurbit-downy-mildew",
+          "cornell-cucurbit-downy-mildew"
+        ]
+      },
+      "clinical_references": [
+        "ncsu-cucurbit-downy-mildew",
+        "cornell-cucurbit-downy-mildew",
+        "da-rfo2-okra-2017"
+      ]
     },
     "11": {
       "crop": "Okra",
@@ -980,12 +1610,12 @@
       "remediation": {
         "cultural": "Provide balanced 14-14-14 NPK nutrition, deep root watering, and clean cultivation.",
         "organic": "Apply vermicompost and indigenous microorganism (IMO) soil amendments.",
-        "chemical": "No chemical treatment required; sustain preventive IPM scouting."
+        "chemical": "No chemical treatment required; Sustain preventive IPM scouting."
       },
       "remediation_fil": {
         "cultural": "Bigyan ng balanced fertilizer (tulad ng 14-14-14 NPK), regular na dilig sa ugat, at panatilihing malinis ang plot.",
         "organic": "Maglagay ng vermicompost at Indigenous Microorganisms (IMO) para manatiling mataba ang lupa at malakas ang halaman.",
-        "chemical": "Walang kailangang chemical treatment; ituloy lang ang regular na pag-check sa mga dahon."
+        "chemical": "Walang kailangang chemical treatment; Ituloy lang ang regular na pag-check sa mga dahon."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [],
@@ -1025,7 +1655,58 @@
           "da-rfo2-okra-2017",
           "da-aticar-okra-2022"
         ]
-      }
+      },
+      "remediation_references": {
+        "cultural": [
+          [
+            "da-rfo2-okra-2017",
+            "da-aticar-okra-2022"
+          ]
+        ],
+        "organic": [
+          [
+            "da-aticar-okra-2022",
+            "frontiers-okra-agronomy-2026"
+          ]
+        ],
+        "chemical": [
+          [
+            "da-rfo2-okra-2017",
+            "da-aticar-okra-2022"
+          ],
+          [
+            "da-rfo2-okra-2017",
+            "frontiers-okra-agronomy-2026"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "da-rfo2-okra-2017",
+          "da-aticar-okra-2022"
+        ],
+        "chlorotic_halo": [
+          "da-rfo2-okra-2017",
+          "da-aticar-okra-2022"
+        ],
+        "concentric_rings": [
+          "da-rfo2-okra-2017",
+          "da-aticar-okra-2022"
+        ],
+        "sporulation": [
+          "da-rfo2-okra-2017",
+          "da-aticar-okra-2022"
+        ],
+        "leaf_texture": [
+          "da-rfo2-okra-2017",
+          "da-aticar-okra-2022"
+        ]
+      },
+      "clinical_references": [
+        "da-rfo2-okra-2017",
+        "da-aticar-okra-2022",
+        "frontiers-okra-agronomy-2026"
+      ]
     },
     "12": {
       "crop": "Okra",
@@ -1052,14 +1733,14 @@
         "leaf_texture": "Makapal, makunat, nakatikom, at malutong"
       },
       "remediation": {
-        "cultural": "Erect yellow sticky traps around perimeter to monitor whiteflies; promptly rogue and bury diseased plants.",
+        "cultural": "Erect yellow sticky traps around perimeter to monitor whiteflies; Promptly rogue and bury diseased plants.",
         "organic": "Spray botanical soap or neem oil to suppress Bemisia tabaci whitefly vector colonies.",
         "chemical": "Apply DA-registered imidacloprid during early vegetative growth to suppress sucking insect vectors, following product label instructions or municipal agriculturist guidance."
       },
       "remediation_fil": {
-        "cultural": "Maglagay ng yellow sticky traps sa paligid para mahuli ang whiteflies; bunutin at ibaon agad ang infected na halaman.",
+        "cultural": "Maglagay ng yellow sticky traps sa paligid para mahuli ang whiteflies; Bunutin at ibaon agad ang infected na halaman.",
         "organic": "Mag-spray ng insecticidal soap o neem oil sa ilalim ng dahon para mabawasan ang whiteflies.",
-        "chemical": "Mag-apply ng DA-registered imidacloprid habang bata pa ang tanim para makontrol ang mga insektong nagkakalat ng virus; sundin ang tamang sukat sa label o payo ng municipal agriculturist."
+        "chemical": "Mag-apply ng DA-registered imidacloprid habang bata pa ang tanim para makontrol ang mga insektong nagkakalat ng virus, at sundin ang tamang sukat sa label o payo ng municipal agriculturist."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
@@ -1130,7 +1811,57 @@
       ],
       "reviewed_by": null,
       "reviewed_at": null,
-      "claim_references": {}
+      "claim_references": {},
+      "remediation_references": {
+        "cultural": [
+          [
+            "da-rfo2-okra-2017",
+            "frontiers-okra-begomovirus-2017"
+          ],
+          [
+            "frontiers-okra-begomovirus-2017",
+            "da-rfo2-okra-2017"
+          ]
+        ],
+        "organic": [
+          [
+            "da-rfo2-okra-2017",
+            "frontiers-okra-begomovirus-2017"
+          ]
+        ],
+        "chemical": [
+          [
+            "fpa-registered-pesticides-2026",
+            "da-rfo2-okra-2017",
+            "frontiers-okra-begomovirus-2017"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "frontiers-okra-begomovirus-2017",
+          "worldveg-okra-begomovirus"
+        ],
+        "chlorotic_halo": [
+          "frontiers-okra-begomovirus-2017",
+          "worldveg-okra-begomovirus"
+        ],
+        "concentric_rings": [
+          "frontiers-okra-begomovirus-2017"
+        ],
+        "sporulation": [
+          "frontiers-okra-begomovirus-2017"
+        ],
+        "leaf_texture": [
+          "frontiers-okra-begomovirus-2017",
+          "frontiers-okra-multi-stress-2026"
+        ]
+      },
+      "clinical_references": [
+        "frontiers-okra-begomovirus-2017",
+        "worldveg-okra-begomovirus",
+        "da-rfo2-okra-2017"
+      ]
     },
     "13": {
       "crop": "Okra",
@@ -1157,14 +1888,14 @@
         "leaf_texture": "Manipis, parang papel, at malutong na pwedeng mabutas sa gitna"
       },
       "remediation": {
-        "cultural": "Maintain adequate field aeration; sanitize farm implements; practice non-host crop rotation.",
-        "organic": "Spray copper-based organic formulations before monsoon rains; collect and compost fallen leaves.",
-        "chemical": "No synthetic chemical fungicide is FPA-registered or recommended for Okra Phyllosticta leaf spot (no chemical control recommended); prioritize sanitation or consult your municipal agriculturist or DA Regional Field Office for severe outbreaks."
+        "cultural": "Maintain adequate field aeration; Sanitize farm implements; Practice non-host crop rotation.",
+        "organic": "Spray copper-based organic formulations before monsoon rains; Collect and compost fallen leaves.",
+        "chemical": "No synthetic chemical fungicide is FPA-registered or recommended for Okra Phyllosticta leaf spot (no chemical control recommended); Prioritize sanitation or consult your municipal agriculturist or DA Regional Field Office for severe outbreaks."
       },
       "remediation_fil": {
-        "cultural": "Panatilihing maaliwalas at may airflow ang plot; linisin at i-sanitize ang garden tools; mag-crop rotation gamit ang hindi host na pananim.",
-        "organic": "Mag-spray ng organic copper formulation bago magtuloy-tuloy ang ulan; ipunin at i-compost o ibaon ang mga nalagas na dahon.",
-        "chemical": "Walang synthetic chemical fungicide na FPA-registered o inirerekomenda para sa Phyllosticta leaf spot sa Okra (hindi inirerekomenda ang chemical spray); unahin ang kalinisan ng taniman o kumonsulta sa municipal agriculturist o DA Regional Field Office."
+        "cultural": "Panatilihing maaliwalas at may airflow ang plot; Linisin at i-sanitize ang garden tools; Mag-crop rotation gamit ang hindi host na pananim.",
+        "organic": "Mag-spray ng organic copper formulation bago magtuloy-tuloy ang ulan; Ipunin at i-compost o ibaon ang mga nalagas na dahon.",
+        "chemical": "Walang synthetic chemical fungicide na FPA-registered o inirerekomenda para sa Phyllosticta leaf spot sa Okra (hindi inirerekomenda ang chemical spray); Unahin ang kalinisan ng taniman o kumonsulta sa municipal agriculturist o DA Regional Field Office."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [],
@@ -1199,7 +1930,70 @@
       ],
       "reviewed_by": null,
       "reviewed_at": null,
-      "claim_references": {}
+      "claim_references": {},
+      "remediation_references": {
+        "cultural": [
+          [
+            "da-rfo2-okra-2017",
+            "frontiers-okra-agronomy-2026"
+          ],
+          [
+            "da-rfo2-okra-2017",
+            "da-aticar-okra-2022"
+          ],
+          [
+            "da-rfo2-okra-2017",
+            "frontiers-okra-agronomy-2026"
+          ]
+        ],
+        "organic": [
+          [
+            "da-aticar-okra-2022",
+            "frontiers-okra-agronomy-2026"
+          ],
+          [
+            "da-rfo2-okra-2017",
+            "da-aticar-okra-2022"
+          ]
+        ],
+        "chemical": [
+          [
+            "da-rfo2-okra-2017",
+            "da-aticar-okra-2022"
+          ],
+          [
+            "da-rfo2-okra-2017",
+            "da-aticar-okra-2022"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "da-rfo2-okra-2017",
+          "frontiers-okra-agronomy-2026"
+        ],
+        "chlorotic_halo": [
+          "da-rfo2-okra-2017",
+          "frontiers-okra-agronomy-2026"
+        ],
+        "concentric_rings": [
+          "frontiers-okra-agronomy-2026",
+          "da-rfo2-okra-2017"
+        ],
+        "sporulation": [
+          "frontiers-okra-agronomy-2026",
+          "da-rfo2-okra-2017"
+        ],
+        "leaf_texture": [
+          "da-rfo2-okra-2017",
+          "frontiers-okra-agronomy-2026"
+        ]
+      },
+      "clinical_references": [
+        "da-rfo2-okra-2017",
+        "da-aticar-okra-2022",
+        "frontiers-okra-agronomy-2026"
+      ]
     },
     "14": {
       "crop": "Tomato",
@@ -1226,13 +2020,13 @@
         "leaf_texture": "Parang langib, medyo nakaumbok, at magaspang"
       },
       "remediation": {
-        "cultural": "Prune and bury severely infected lower leaves; avoid overhead sprinkler irrigation; sanitize trellises.",
-        "organic": "Apply copper hydroxide / copper sulfate sprays early in the morning; spray Bacillus subtilis inoculants.",
+        "cultural": "Prune and bury severely infected lower leaves; Avoid overhead sprinkler irrigation; Sanitize trellises.",
+        "organic": "Apply copper hydroxide / copper sulfate sprays early in the morning; Spray Bacillus subtilis inoculants.",
         "chemical": "Use DA-registered copper + mancozeb combination sprays or bactericides if canopy infection exceeds threshold."
       },
       "remediation_fil": {
-        "cultural": "I-prune at ibaon ang mga malalang dahon sa ibaba; iwasan ang overhead sprinkler; i-sanitize ang mga trellis at tulos.",
-        "organic": "Mag-spray ng copper hydroxide o copper sulfate sa umaga; pwede ring mag-spray ng Bacillus subtilis.",
+        "cultural": "I-prune at ibaon ang mga malalang dahon sa ibaba; Iwasan ang overhead sprinkler; I-sanitize ang mga trellis at tulos.",
+        "organic": "Mag-spray ng copper hydroxide o copper sulfate sa umaga; Pwede ring mag-spray ng Bacillus subtilis.",
         "chemical": "Gumamit ng DA-registered copper + mancozeb spray kung mabilis nang kumakalat sa mga dahon."
       },
       "allowlist_reviewed": true,
@@ -1302,7 +2096,67 @@
         }
       ],
       "reviewed_by": null,
-      "reviewed_at": null
+      "reviewed_at": null,
+      "remediation_references": {
+        "cultural": [
+          [
+            "da-bpi-tomato-2024",
+            "ncsu-tomato-bacterial-spot"
+          ],
+          [
+            "ucanr-tomato-bacterial-spot",
+            "ncsu-tomato-bacterial-spot"
+          ],
+          [
+            "ucanr-tomato-bacterial-spot",
+            "da-bpi-tomato-2024"
+          ]
+        ],
+        "organic": [
+          [
+            "ucanr-tomato-bacterial-spot",
+            "da-bpi-tomato-2024"
+          ],
+          [
+            "ucanr-tomato-bacterial-spot",
+            "ncsu-tomato-bacterial-spot"
+          ]
+        ],
+        "chemical": [
+          [
+            "fpa-registered-pesticides-2026",
+            "da-bpi-tomato-2024",
+            "ucanr-tomato-bacterial-spot"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "ucanr-tomato-bacterial-spot",
+          "ncsu-tomato-bacterial-spot"
+        ],
+        "chlorotic_halo": [
+          "ucanr-tomato-bacterial-spot",
+          "ncsu-tomato-bacterial-spot"
+        ],
+        "concentric_rings": [
+          "ucanr-tomato-bacterial-spot",
+          "ncsu-tomato-bacterial-spot"
+        ],
+        "sporulation": [
+          "ucanr-tomato-bacterial-spot",
+          "ncsu-tomato-bacterial-spot"
+        ],
+        "leaf_texture": [
+          "ucanr-tomato-bacterial-spot",
+          "ncsu-tomato-bacterial-spot"
+        ]
+      },
+      "clinical_references": [
+        "ucanr-tomato-bacterial-spot",
+        "ncsu-tomato-bacterial-spot",
+        "da-bpi-tomato-2024"
+      ]
     },
     "15": {
       "crop": "Tomato",
@@ -1329,13 +2183,13 @@
         "leaf_texture": "Tuyot, parang papel, malutong, at madaling mabiyak"
       },
       "remediation": {
-        "cultural": "Stake tomato vines off the ground; mulch bed surface with rice straw; strip lower infected foliage.",
-        "organic": "Apply preventive Bacillus subtilis or copper soap sprays; remove diseased lower leaves.",
+        "cultural": "Stake tomato vines off the ground; Mulch bed surface with rice straw; Strip lower infected foliage.",
+        "organic": "Apply preventive Bacillus subtilis or copper soap sprays; Remove diseased lower leaves.",
         "chemical": "Rotate azoxystrobin, difenoconazole, and mancozeb to prevent fungal resistance."
       },
       "remediation_fil": {
-        "cultural": "Lagyan ng tulos o trellis ang kamatis para hindi sumayad sa lupa; lagyan ng rice straw mulch; tanggalin ang mga may sakit na dahon sa ibaba.",
-        "organic": "Mag-spray ng Bacillus subtilis o copper soap bilang pang-agap; tanggalin agad ang mga may sakit na dahon sa ibaba.",
+        "cultural": "Lagyan ng tulos o trellis ang kamatis para hindi sumayad sa lupa; Lagyan ng rice straw mulch; Tanggalin ang mga may sakit na dahon sa ibaba.",
+        "organic": "Mag-spray ng Bacillus subtilis o copper soap bilang pang-agap; Tanggalin agad ang mga may sakit na dahon sa ibaba.",
         "chemical": "Salit-salitang i-spray ang azoxystrobin, difenoconazole, at mancozeb para hindi magka-fungal resistance."
       },
       "allowlist_reviewed": true,
@@ -1405,7 +2259,67 @@
         }
       ],
       "reviewed_by": null,
-      "reviewed_at": null
+      "reviewed_at": null,
+      "remediation_references": {
+        "cultural": [
+          [
+            "da-bpi-tomato-2024",
+            "ncsu-tomato-early-blight"
+          ],
+          [
+            "da-bpi-tomato-2024",
+            "psu-tomato-diseases"
+          ],
+          [
+            "ncsu-tomato-early-blight",
+            "psu-tomato-diseases"
+          ]
+        ],
+        "organic": [
+          [
+            "ncsu-tomato-early-blight",
+            "psu-tomato-diseases"
+          ],
+          [
+            "ncsu-tomato-early-blight",
+            "da-bpi-tomato-2024"
+          ]
+        ],
+        "chemical": [
+          [
+            "fpa-registered-pesticides-2026",
+            "da-bpi-tomato-2024",
+            "ncsu-tomato-early-blight"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "ncsu-tomato-early-blight",
+          "psu-tomato-diseases"
+        ],
+        "chlorotic_halo": [
+          "ncsu-tomato-early-blight",
+          "psu-tomato-diseases"
+        ],
+        "concentric_rings": [
+          "ncsu-tomato-early-blight",
+          "psu-tomato-diseases"
+        ],
+        "sporulation": [
+          "ncsu-tomato-early-blight",
+          "psu-tomato-diseases"
+        ],
+        "leaf_texture": [
+          "ncsu-tomato-early-blight",
+          "psu-tomato-diseases"
+        ]
+      },
+      "clinical_references": [
+        "ncsu-tomato-early-blight",
+        "psu-tomato-diseases",
+        "da-bpi-tomato-2024"
+      ]
     },
     "16": {
       "crop": "Tomato",
@@ -1474,7 +2388,53 @@
         }
       ],
       "reviewed_by": null,
-      "reviewed_at": null
+      "reviewed_at": null,
+      "remediation_references": {
+        "cultural": [
+          [
+            "da-bpi-tomato-2024",
+            "da-ati-tomato-car-2022"
+          ]
+        ],
+        "organic": [
+          [
+            "da-ati-ffj-2024",
+            "da-ati-tomato-car-2022"
+          ]
+        ],
+        "chemical": [
+          [
+            "da-bpi-tomato-2024",
+            "da-ati-tomato-car-2022"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "da-bpi-tomato-2024",
+          "da-ati-tomato-car-2022"
+        ],
+        "chlorotic_halo": [
+          "da-bpi-tomato-2024",
+          "da-ati-tomato-car-2022"
+        ],
+        "concentric_rings": [
+          "da-bpi-tomato-2024",
+          "da-ati-tomato-car-2022"
+        ],
+        "sporulation": [
+          "da-bpi-tomato-2024",
+          "da-ati-tomato-car-2022"
+        ],
+        "leaf_texture": [
+          "da-bpi-tomato-2024",
+          "da-ati-tomato-car-2022"
+        ]
+      },
+      "clinical_references": [
+        "da-bpi-tomato-2024",
+        "da-ati-tomato-car-2022"
+      ]
     },
     "17": {
       "crop": "Tomato",
@@ -1501,12 +2461,12 @@
         "leaf_texture": "Greasy, basang-basa, malata, at mabilis mabulok"
       },
       "remediation": {
-        "cultural": "Avoid planting adjacent to potato fields; destroy infected tomato culls; provide maximum ventilation in wet weather.",
+        "cultural": "Avoid planting adjacent to potato fields; Destroy infected tomato culls; Provide maximum ventilation in wet weather.",
         "organic": "Apply copper sulfate or copper octanoate preventively before cool foggy mornings.",
         "chemical": "Immediately apply systemic fungicides like cymoxanil, dimethomorph, or metalaxyl upon symptom detection."
       },
       "remediation_fil": {
-        "cultural": "Iwasang magtanim malapit sa taniman ng patatas; tanggalin at i-dispose agad ang infected tomato plants; siguraduhin na maganda ang airflow lalo na kapag tag-ulan.",
+        "cultural": "Iwasang magtanim malapit sa taniman ng patatas; Tanggalin at i-dispose agad ang infected tomato plants; Siguraduhin na maganda ang airflow lalo na kapag tag-ulan.",
         "organic": "Mag-spray ng copper sulfate o copper octanoate bago pa maging malamig at foggy ang umaga.",
         "chemical": "Mag-spray agad ng systemic fungicide tulad ng cymoxanil, dimethomorph, o metalaxyl pagkakita pa lang ng unang symptoms, at sundin ang label ng produkto."
       },
@@ -1577,7 +2537,63 @@
         }
       ],
       "reviewed_by": null,
-      "reviewed_at": null
+      "reviewed_at": null,
+      "remediation_references": {
+        "cultural": [
+          [
+            "ucanr-tomato-late-blight",
+            "cornell-tomato-late-blight"
+          ],
+          [
+            "cornell-tomato-late-blight",
+            "da-bpi-tomato-2024"
+          ],
+          [
+            "da-bpi-tomato-2024",
+            "ucanr-tomato-late-blight"
+          ]
+        ],
+        "organic": [
+          [
+            "ucanr-tomato-late-blight",
+            "cornell-tomato-late-blight"
+          ]
+        ],
+        "chemical": [
+          [
+            "fpa-registered-pesticides-2026",
+            "da-bpi-tomato-2024",
+            "ucanr-tomato-late-blight"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "ucanr-tomato-late-blight",
+          "cornell-tomato-late-blight"
+        ],
+        "chlorotic_halo": [
+          "ucanr-tomato-late-blight",
+          "cornell-tomato-late-blight"
+        ],
+        "concentric_rings": [
+          "ucanr-tomato-late-blight",
+          "cornell-tomato-late-blight"
+        ],
+        "sporulation": [
+          "ucanr-tomato-late-blight",
+          "cornell-tomato-late-blight"
+        ],
+        "leaf_texture": [
+          "ucanr-tomato-late-blight",
+          "cornell-tomato-late-blight"
+        ]
+      },
+      "clinical_references": [
+        "ucanr-tomato-late-blight",
+        "cornell-tomato-late-blight",
+        "da-bpi-tomato-2024"
+      ]
     },
     "18": {
       "crop": "Tomato",
@@ -1604,12 +2620,12 @@
         "leaf_texture": "Malambot at parang velvet sa ilalim, nalalanta at natutuyo sa ibabaw"
       },
       "remediation": {
-        "cultural": "Ventilate greenhouses and open field rows; keep relative humidity below 85%; drip-irrigate.",
+        "cultural": "Ventilate greenhouses and open field rows; Keep relative humidity below 85%; Drip-irrigate.",
         "organic": "Spray potassium bicarbonate or sulfur sprays on both upper and lower leaf surfaces.",
         "chemical": "Apply DA-registered fungicides like chlorothalonil or thiophanate-methyl."
       },
       "remediation_fil": {
-        "cultural": "Ayusin ang airflow sa greenhouse o taniman; panatilihing below 85% ang humidity; gumamit ng drip irrigation.",
+        "cultural": "Ayusin ang airflow sa greenhouse o taniman; Panatilihing below 85% ang humidity; Gumamit ng drip irrigation.",
         "organic": "Mag-spray ng potassium bicarbonate o sulfur spray sa ibabaw at ilalim ng dahon.",
         "chemical": "Mag-spray ng DA-registered fungicide tulad ng chlorothalonil o thiophanate-methyl ayon sa tamang sukat sa label."
       },
@@ -1677,7 +2693,63 @@
         }
       ],
       "reviewed_by": null,
-      "reviewed_at": null
+      "reviewed_at": null,
+      "remediation_references": {
+        "cultural": [
+          [
+            "cornell-tomato-leaf-mold",
+            "psu-leaf-mold-high-tunnels"
+          ],
+          [
+            "cornell-tomato-leaf-mold",
+            "psu-leaf-mold-high-tunnels"
+          ],
+          [
+            "psu-leaf-mold-high-tunnels",
+            "da-bpi-tomato-2024"
+          ]
+        ],
+        "organic": [
+          [
+            "psu-leaf-mold-high-tunnels",
+            "cornell-tomato-leaf-mold"
+          ]
+        ],
+        "chemical": [
+          [
+            "fpa-registered-pesticides-2026",
+            "da-bpi-tomato-2024",
+            "psu-leaf-mold-high-tunnels"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "cornell-tomato-leaf-mold",
+          "psu-leaf-mold-high-tunnels"
+        ],
+        "chlorotic_halo": [
+          "cornell-tomato-leaf-mold",
+          "psu-leaf-mold-high-tunnels"
+        ],
+        "concentric_rings": [
+          "cornell-tomato-leaf-mold",
+          "psu-leaf-mold-high-tunnels"
+        ],
+        "sporulation": [
+          "cornell-tomato-leaf-mold",
+          "psu-leaf-mold-high-tunnels"
+        ],
+        "leaf_texture": [
+          "cornell-tomato-leaf-mold",
+          "psu-leaf-mold-high-tunnels"
+        ]
+      },
+      "clinical_references": [
+        "cornell-tomato-leaf-mold",
+        "psu-leaf-mold-high-tunnels",
+        "da-bpi-tomato-2024"
+      ]
     },
     "19": {
       "crop": "Tomato",
@@ -1704,14 +2776,14 @@
         "leaf_texture": "May bukol-bukol, kulubot, makunat, at makitid"
       },
       "remediation": {
-        "cultural": "Wash hands and tools in skim milk or trisodium phosphate; destroy infected plants; isolate from tobacco.",
-        "organic": "Maintain reflective mulches to deter aphid vectors; apply mycorrhizal root inoculants.",
-        "chemical": "No curative chemical treatment exists; control insect vectors with registered insecticides."
+        "cultural": "Wash hands and tools in skim milk or trisodium phosphate; Destroy infected plants; Isolate from tobacco.",
+        "organic": "Maintain reflective mulches to deter aphid vectors; Apply mycorrhizal root inoculants.",
+        "chemical": "No curative chemical treatment exists; Control insect vectors with registered insecticides."
       },
       "remediation_fil": {
-        "cultural": "Hugasan ang kamay at gamit sa skim milk o trisodium phosphate; bunutin agad ang may sakit na halaman; ihiwalay sa tabako o sigarilyo.",
-        "organic": "Gumamit ng reflective mulch para itaboy ang aphids; maglagay ng mycorrhiza sa ugat.",
-        "chemical": "Walang gamot na chemical sa virus; i-control na lang ang mga insektong nagdadala nito gamit ang registered insecticide."
+        "cultural": "Hugasan ang kamay at gamit sa skim milk o trisodium phosphate; Bunutin agad ang may sakit na halaman; Ihiwalay sa tabako o sigarilyo.",
+        "organic": "Gumamit ng reflective mulch para itaboy ang aphids; Maglagay ng mycorrhiza sa ugat.",
+        "chemical": "Walang gamot na chemical sa virus; I-control na lang ang mga insektong nagdadala nito gamit ang registered insecticide."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [],
@@ -1746,7 +2818,69 @@
         }
       ],
       "reviewed_by": null,
-      "reviewed_at": null
+      "reviewed_at": null,
+      "remediation_references": {
+        "cultural": [
+          [
+            "ucanr-tomato-tobacco-mosaic",
+            "ncsu-tomato-tobamoviruses"
+          ],
+          [
+            "ncsu-tomato-tobamoviruses",
+            "da-ati-tomato-car-2022"
+          ],
+          [
+            "ucanr-tomato-tobacco-mosaic",
+            "ncsu-tomato-tobamoviruses"
+          ]
+        ],
+        "organic": [
+          [
+            "da-ati-tomato-car-2022",
+            "ucanr-tomato-tobacco-mosaic"
+          ],
+          [
+            "da-ati-tomato-car-2022"
+          ]
+        ],
+        "chemical": [
+          [
+            "ucanr-tomato-tobacco-mosaic",
+            "ncsu-tomato-tobamoviruses"
+          ],
+          [
+            "da-ati-tomato-car-2022",
+            "ucanr-tomato-tobacco-mosaic"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "ucanr-tomato-tobacco-mosaic",
+          "ncsu-tomato-tobamoviruses"
+        ],
+        "chlorotic_halo": [
+          "ucanr-tomato-tobacco-mosaic",
+          "ncsu-tomato-tobamoviruses"
+        ],
+        "concentric_rings": [
+          "ucanr-tomato-tobacco-mosaic",
+          "ncsu-tomato-tobamoviruses"
+        ],
+        "sporulation": [
+          "ucanr-tomato-tobacco-mosaic",
+          "ncsu-tomato-tobamoviruses"
+        ],
+        "leaf_texture": [
+          "ucanr-tomato-tobacco-mosaic",
+          "ncsu-tomato-tobamoviruses"
+        ]
+      },
+      "clinical_references": [
+        "ucanr-tomato-tobacco-mosaic",
+        "ncsu-tomato-tobamoviruses",
+        "da-ati-tomato-car-2022"
+      ]
     },
     "20": {
       "crop": "Tomato",
@@ -1773,12 +2907,12 @@
         "leaf_texture": "Malutong, parang papel ang gitna, at maagang naninilaw at nalalagas"
       },
       "remediation": {
-        "cultural": "Never work in wet tomato plots; pick off bottom infected leaves promptly; rotate fields for at least 2 years.",
+        "cultural": "Never work in wet tomato plots; Pick off bottom infected leaves promptly; Rotate fields for at least 2 years.",
         "organic": "Apply bio-rational copper fungicides or bio-fungicide Serenade (Bacillus subtilis).",
         "chemical": "Spray chlorothalonil, tebuconazole, or mancozeb immediately after spotting circular lesions with dark pycnidia centers."
       },
       "remediation_fil": {
-        "cultural": "Huwag magtrabaho sa taniman kapag basa ang mga dahon; tanggalin agad ang infected na dahon sa ibaba; mag-crop rotation ng at least 2 taon.",
+        "cultural": "Huwag magtrabaho sa taniman kapag basa ang mga dahon; Tanggalin agad ang infected na dahon sa ibaba; Mag-crop rotation ng at least 2 taon.",
         "organic": "Mag-spray ng copper fungicide o bio-fungicide na may Bacillus subtilis.",
         "chemical": "Mag-spray ng chlorothalonil, tebuconazole, o mancozeb agad kapag nakita na ang bilog na spots na may itim na tuldok sa gitna, ayon sa label ng produkto."
       },
@@ -1853,7 +2987,63 @@
         }
       ],
       "reviewed_by": null,
-      "reviewed_at": null
+      "reviewed_at": null,
+      "remediation_references": {
+        "cultural": [
+          [
+            "ncsu-tomato-septoria",
+            "psu-tomato-diseases"
+          ],
+          [
+            "ncsu-tomato-septoria",
+            "psu-tomato-diseases"
+          ],
+          [
+            "ncsu-tomato-septoria",
+            "psu-tomato-diseases"
+          ]
+        ],
+        "organic": [
+          [
+            "ncsu-tomato-septoria",
+            "psu-tomato-diseases"
+          ]
+        ],
+        "chemical": [
+          [
+            "fpa-registered-pesticides-2026",
+            "da-bpi-tomato-2024",
+            "ncsu-tomato-septoria"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "ncsu-tomato-septoria",
+          "psu-tomato-diseases"
+        ],
+        "chlorotic_halo": [
+          "ncsu-tomato-septoria",
+          "psu-tomato-diseases"
+        ],
+        "concentric_rings": [
+          "ncsu-tomato-septoria",
+          "psu-tomato-diseases"
+        ],
+        "sporulation": [
+          "ncsu-tomato-septoria",
+          "psu-tomato-diseases"
+        ],
+        "leaf_texture": [
+          "ncsu-tomato-septoria",
+          "psu-tomato-diseases"
+        ]
+      },
+      "clinical_references": [
+        "ncsu-tomato-septoria",
+        "psu-tomato-diseases",
+        "da-bpi-tomato-2024"
+      ]
     },
     "21": {
       "crop": "Tomato",
@@ -1880,12 +3070,12 @@
         "leaf_texture": "Parang liha, kulay tanso, tuyot, at madaling mabiyak"
       },
       "remediation": {
-        "cultural": "Keep roads and field borders moist to reduce dust; preserve natural predatory mites; remove heavily webbed leaves.",
+        "cultural": "Keep roads and field borders moist to reduce dust; Preserve natural predatory mites; Remove heavily webbed leaves.",
         "organic": "Spray insecticidal soap, mineral horticultural oil, or rosemary-based miticide.",
         "chemical": "Apply DA-registered acaricides such as abamectin or spirotetramat targeting undersides of foliage."
       },
       "remediation_fil": {
-        "cultural": "Basain ang daanan at paligid ng taniman para bawas alikabok; alagaan ang natural predatory mites; tanggalin ang mga dahong maraming sapot.",
+        "cultural": "Basain ang daanan at paligid ng taniman para bawas alikabok; Alagaan ang natural predatory mites; Tanggalin ang mga dahong maraming sapot.",
         "organic": "Mag-spray ng insecticidal soap, mineral horticultural oil, o neem-based spray sa ilalim ng dahon.",
         "chemical": "Mag-spray ng DA-registered acaricide tulad ng abamectin o spirotetramat na nakatutok sa ilalim ng dahon, at sundin ang tamang sukat sa label."
       },
@@ -1948,7 +3138,63 @@
         }
       ],
       "reviewed_by": null,
-      "reviewed_at": null
+      "reviewed_at": null,
+      "remediation_references": {
+        "cultural": [
+          [
+            "wisc-twospotted-spider-mite",
+            "kstate-twospotted-spider-mites"
+          ],
+          [
+            "wisc-twospotted-spider-mite",
+            "kstate-twospotted-spider-mites"
+          ],
+          [
+            "wisc-twospotted-spider-mite",
+            "da-bpi-tomato-2024"
+          ]
+        ],
+        "organic": [
+          [
+            "wisc-twospotted-spider-mite",
+            "kstate-twospotted-spider-mites"
+          ]
+        ],
+        "chemical": [
+          [
+            "fpa-registered-pesticides-2026",
+            "da-bpi-tomato-2024",
+            "wisc-twospotted-spider-mite"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "wisc-twospotted-spider-mite",
+          "kstate-twospotted-spider-mites"
+        ],
+        "chlorotic_halo": [
+          "wisc-twospotted-spider-mite",
+          "kstate-twospotted-spider-mites"
+        ],
+        "concentric_rings": [
+          "wisc-twospotted-spider-mite",
+          "kstate-twospotted-spider-mites"
+        ],
+        "sporulation": [
+          "wisc-twospotted-spider-mite",
+          "kstate-twospotted-spider-mites"
+        ],
+        "leaf_texture": [
+          "wisc-twospotted-spider-mite",
+          "kstate-twospotted-spider-mites"
+        ]
+      },
+      "clinical_references": [
+        "wisc-twospotted-spider-mite",
+        "kstate-twospotted-spider-mites",
+        "da-bpi-tomato-2024"
+      ]
     },
     "22": {
       "crop": "Tomato",
@@ -1975,12 +3221,12 @@
         "leaf_texture": "Tuyot, parang papel, marupok, at madaling mapunit"
       },
       "remediation": {
-        "cultural": "Ensure good row spacing; prune suckers to promote air circulation; avoid excessive overhead nitrogen.",
+        "cultural": "Ensure good row spacing; Prune suckers to promote air circulation; Avoid excessive overhead nitrogen.",
         "organic": "Apply copper-based fungicides or Trichoderma foliar sprays preventively per product guidance.",
         "chemical": "Spray FPA-registered pyraclostrobin or fluopyram fungicides according to recommended label intervals."
       },
       "remediation_fil": {
-        "cultural": "Bigyan ng magandang spacing ang mga tanim; bawasan ang mga suwi para gumanda ang airflow; iwasan ang sobrang nitrogen.",
+        "cultural": "Bigyan ng magandang spacing ang mga tanim; Bawasan ang mga suwi para gumanda ang airflow; Iwasan ang sobrang nitrogen.",
         "organic": "Mag-spray ng copper-based fungicide o Trichoderma foliar spray bilang pang-agap ayon sa gabay ng produkto.",
         "chemical": "Mag-spray ng FPA-registered pyraclostrobin o fluopyram fungicide at sundin ang recommended interval sa label ng produkto."
       },
@@ -2043,7 +3289,63 @@
         }
       ],
       "reviewed_by": null,
-      "reviewed_at": null
+      "reviewed_at": null,
+      "remediation_references": {
+        "cultural": [
+          [
+            "da-bpi-tomato-2024",
+            "cornell-tomato-circular-spots"
+          ],
+          [
+            "da-bpi-tomato-2024",
+            "cornell-tomato-circular-spots"
+          ],
+          [
+            "da-bpi-tomato-2024",
+            "frontiers-target-spot-2022"
+          ]
+        ],
+        "organic": [
+          [
+            "da-bpi-tomato-2024",
+            "cornell-tomato-circular-spots"
+          ]
+        ],
+        "chemical": [
+          [
+            "fpa-registered-pesticides-2026",
+            "da-bpi-tomato-2024",
+            "frontiers-target-spot-2022"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "cornell-tomato-circular-spots",
+          "frontiers-target-spot-2022"
+        ],
+        "chlorotic_halo": [
+          "cornell-tomato-circular-spots",
+          "frontiers-target-spot-2022"
+        ],
+        "concentric_rings": [
+          "cornell-tomato-circular-spots",
+          "frontiers-target-spot-2022"
+        ],
+        "sporulation": [
+          "cornell-tomato-circular-spots",
+          "frontiers-target-spot-2022"
+        ],
+        "leaf_texture": [
+          "cornell-tomato-circular-spots",
+          "frontiers-target-spot-2022"
+        ]
+      },
+      "clinical_references": [
+        "cornell-tomato-circular-spots",
+        "frontiers-target-spot-2022",
+        "da-bpi-tomato-2024"
+      ]
     },
     "23": {
       "crop": "Tomato",
@@ -2070,12 +3372,12 @@
         "leaf_texture": "Makunat, makapal, malutong, at nakatiklop pataas na parang tasa"
       },
       "remediation": {
-        "cultural": "Install 50-mesh insect-proof netting in seedling nurseries; eliminate weed hosts; rogue infected plants.",
+        "cultural": "Install 50-mesh insect-proof netting in seedling nurseries; Eliminate weed hosts; Rogue infected plants.",
         "organic": "Apply neem-based formulations and yellow sticky cards to control whitefly vector (Bemisia tabaci).",
         "chemical": "Apply systemic insecticides (e.g. dinotefuran, cyantraniliprole) during initial transplanting."
       },
       "remediation_fil": {
-        "cultural": "Maglagay ng 50-mesh insect net sa punlaan; tanggalin ang mga ligaw na damo; bunutin agad ang may sakit na halaman.",
+        "cultural": "Maglagay ng 50-mesh insect net sa punlaan; Tanggalin ang mga ligaw na damo; Bunutin agad ang may sakit na halaman.",
         "organic": "Mag-spray ng neem-based formula at maglagay ng yellow sticky traps laban sa whitefly (Bemisia tabaci).",
         "chemical": "Mag-apply ng systemic insecticide tulad ng dinotefuran o cyantraniliprole pagka-transplant ng punla, ayon sa tamang sukat sa label."
       },
@@ -2160,7 +3462,61 @@
         }
       ],
       "reviewed_by": null,
-      "reviewed_at": null
+      "reviewed_at": null,
+      "remediation_references": {
+        "cultural": [
+          [
+            "worldveg-protected-cultivation-2021",
+            "ucanr-tomato-tylcv"
+          ],
+          [
+            "ucanr-tomato-tylcv",
+            "da-bpi-tomato-2024"
+          ],
+          [
+            "ucanr-tomato-tylcv",
+            "da-bpi-tomato-2024"
+          ]
+        ],
+        "organic": [
+          [
+            "da-bpi-tomato-2024",
+            "ucanr-tomato-tylcv"
+          ]
+        ],
+        "chemical": [
+          [
+            "fpa-registered-pesticides-2026",
+            "da-bpi-tomato-2024",
+            "ucanr-tomato-tylcv"
+          ]
+        ]
+      },
+      "symptom_references": {
+        "spot_diameter": [
+          "ucanr-tomato-tylcv",
+          "worldveg-tomato-resistance-2022"
+        ],
+        "chlorotic_halo": [
+          "ucanr-tomato-tylcv",
+          "worldveg-tomato-resistance-2022"
+        ],
+        "concentric_rings": [
+          "ucanr-tomato-tylcv"
+        ],
+        "sporulation": [
+          "ucanr-tomato-tylcv"
+        ],
+        "leaf_texture": [
+          "ucanr-tomato-tylcv",
+          "worldveg-tomato-resistance-2022"
+        ]
+      },
+      "clinical_references": [
+        "ucanr-tomato-tylcv",
+        "da-bpi-tomato-2024",
+        "dost-pcaarrd-tomato-2021"
+      ]
     }
   },
   "ood_recapture": {

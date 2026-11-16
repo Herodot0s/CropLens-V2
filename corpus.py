@@ -78,7 +78,10 @@ def split_remediation_directives(
     if not raw_parts:
         return []
 
-    directives = list(raw_parts)
+    directives = [
+        p[0].upper() + p[1:] if p[0].isalpha() and p[0].islower() else p
+        for p in raw_parts
+    ]
 
     if is_chemical:
         directives = ensure_dosage_guidance(
@@ -296,6 +299,10 @@ class AdvisoryCorpus:
                     },
                 },
                 "references": [],
+                "remediation_references": {"cultural": [], "organic": [], "chemical": []},
+                "symptom_references": {},
+                "clinical_references": [],
+                "claim_references": {},
                 "reviewed_by": None,
                 "reviewed_at": None,
             }
@@ -334,6 +341,23 @@ class AdvisoryCorpus:
             ),
         }
 
+        raw_rem_refs = entry.get("remediation_references") or {}
+        remediation_references = {
+            tier: [list(ref_ids) for ref_ids in raw_rem_refs.get(tier, [])]
+            for tier in ("cultural", "organic", "chemical")
+        }
+        raw_sym_refs = entry.get("symptom_references") or {}
+        symptom_references = {
+            trait: list(ref_ids)
+            for trait, ref_ids in raw_sym_refs.items()
+        }
+        clinical_references = list(entry.get("clinical_references") or [])
+        raw_claim_refs = entry.get("claim_references") or {}
+        claim_references = {
+            claim_key: list(ref_ids)
+            for claim_key, ref_ids in raw_claim_refs.items()
+        }
+
         return {
             "crop": resolved_crop,
             "crop_fil": resolved_crop_fil,
@@ -358,6 +382,10 @@ class AdvisoryCorpus:
                 "remediation": fil_remediation,
             },
             "references": list(entry.get("references", [])),
+            "remediation_references": remediation_references,
+            "symptom_references": symptom_references,
+            "clinical_references": clinical_references,
+            "claim_references": claim_references,
             "reviewed_by": entry.get("reviewed_by", None),
             "reviewed_at": entry.get("reviewed_at", None),
         }
