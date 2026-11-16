@@ -9,7 +9,7 @@
 
 **Blocked by:** 02 (Advisory References End-to-End for Tomato)
 
-**Status:** in-progress
+**Status:** resolved
 
 - [x] All Eggplant and Okra classes sourced under the same admissibility rules as ticket 02 (Tier 1 / Tier 2 only; links reachable; no AI-generated citations).
 - [x] Every chemical allowlist item across all classes cites at least one FPA or BPI reference; any active ingredient that cannot be so sourced is removed from the allowlist and the remediation text (EN and FIL).
