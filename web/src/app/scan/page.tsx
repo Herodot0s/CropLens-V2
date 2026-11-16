@@ -401,7 +401,13 @@ export default function ScanPage(props: any = {}) {
     { crop: result.crop, condition: result.condition, vernacular_name: result.vernacular_name, confidence: result.confidence, remediation: result.remediation },
   ]) : [];
 
-  const { activeLangBlock, prioritisedTier } = resolveActiveAdvisory(result, diagnosticLanguage);
+  const {
+    activeLangBlock,
+    prioritisedTier,
+    visibleTiers,
+    chemicalWithheldReason,
+    isHealthy,
+  } = resolveActiveAdvisory(result, diagnosticLanguage);
 
   return (
     <div className="min-h-screen bg-canvas-soft text-ink">
@@ -579,6 +585,9 @@ export default function ScanPage(props: any = {}) {
                             crop={result.crop}
                             advisoryRemediation={activeLangBlock?.remediation}
                             prioritisedTier={prioritisedTier}
+                            visibleTiers={visibleTiers}
+                            chemicalWithheldReason={chemicalWithheldReason}
+                            isHealthy={isHealthy}
                           />
                         </div>
                       </>

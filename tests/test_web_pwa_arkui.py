@@ -615,7 +615,7 @@ class TestPhasedRemediationContract:
 
     def test_phased_remediation_component_contract(self, phased_remediation_source: str):
         """
-        Verifies PhasedRemediation component implements the 3 IPM tiers and urgency badges.
+        Verifies PhasedRemediation implements read-only, step-ordered IPM tiers per ADR-0030.
         """
         # Client component directive
         assert '"use client"' in phased_remediation_source or "'use client'" in phased_remediation_source
@@ -625,19 +625,23 @@ class TestPhasedRemediationContract:
         assert '"organic"' in phased_remediation_source
         assert '"chemical"' in phased_remediation_source
 
-        # Urgency badges
-        assert "Urgent / Immediate" in phased_remediation_source or "ipm.urgencyImmediate" in phased_remediation_source
-        assert "Medium Urgency" in phased_remediation_source or "ipm.urgencyMedium" in phased_remediation_source
-        assert "Controlled / Licensed" in phased_remediation_source or "ipm.urgencyControlled" in phased_remediation_source
+        # Step badges and honest decision-support copy
+        assert "ipm.urgencyImmediate" in phased_remediation_source
+        assert "ipm.urgencyMedium" in phased_remediation_source
+        assert "ipm.urgencyControlled" in phased_remediation_source
+        assert "ipm.heading" in phased_remediation_source
+        assert "ipm.disclaimer" in phased_remediation_source
 
         # Badge variants
         assert "destructive" in phased_remediation_source
         assert "warning" in phased_remediation_source
         assert "secondary" in phased_remediation_source
 
-        # Checkbox field tracking
-        assert "Checkbox" in phased_remediation_source
-        assert "remediation-checkbox" in phased_remediation_source
+        # Read-only ordered list without checkboxes or hard-coded fallbacks
+        assert "<ol" in phased_remediation_source
+        assert "Checkbox" not in phased_remediation_source
+        assert "remediation-checkbox" not in phased_remediation_source
+        assert "5ml/L" not in phased_remediation_source
         assert "export function parseDirectives" in phased_remediation_source
 
 
@@ -1189,27 +1193,23 @@ class TestArcMarginDifferentialAndSymptomMatrixContract:
         assert "leaf_texture" in code
 
     def test_phased_remediation_localstorage_persistence(self):
-        """Verifies phased-remediation.tsx persists checklist completion state in localStorage across reloads."""
+        """Verifies phased-remediation.tsx removes tracking checkboxes, localStorage persistence, and component language toggle per ADR-0030."""
         remediation_path = COMPONENTS_DIR / "phased-remediation.tsx"
         assert remediation_path.exists(), f"phased-remediation.tsx missing at {remediation_path}"
         code = remediation_path.read_text(encoding="utf-8")
 
-        # Client-side localStorage persistence APIs
-        assert "localStorage.getItem" in code
-        assert "localStorage.setItem" in code
-        assert "localStorage.removeItem" in code or "localStorage.clear" in code
+        # No client-side tracking or localStorage persistence
+        assert "localStorage" not in code
+        assert "remediation-checkbox" not in code
+        assert "toggleItem" not in code
+        assert "resetAll" not in code
+        assert "All Verified" not in code
+        assert "DiagnosticLanguageToggle" not in code
 
-        # Deterministic or scoped storage key logic
-        assert "croplens_remediation_" in code or "storageKey" in code
-
-        # Hydration safety and lifecycle synchronization
-        assert "useEffect" in code
-        assert 'typeof window !== "undefined"' in code or "typeof window" in code
-
-        # Interactive checklist elements
-        assert "remediation-checkbox" in code
-        assert "toggleItem" in code
-        assert "resetAll" in code
+        # Honest ADR-0030 markers present
+        assert 'data-testid="remediation-disclaimer"' in code
+        assert 'data-testid="chemical-withheld-notice"' in code
+        assert 'data-testid="healthy-monitoring-banner"' in code
 
     def test_scan_page_single_diagnosis_and_matrix_integration(self):
         """Verifies web/src/app/scan/page.tsx renders single-diagnosis workstation with LeafSpecimenPreview and SymptomContrastMatrix (ADR 0024)."""

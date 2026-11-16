@@ -631,12 +631,16 @@ class TestScopedUIIntegration:
         self, phased_remediation_source: str
     ):
         """
-        PhasedRemediation must import DiagnosticLanguageToggle and consume advisoryRemediation without importing remediation-bilingual.
+        Per ADR-0030, PhasedRemediation must remove its own DiagnosticLanguageToggle and
+        consume localized advisoryRemediation and view-model props without remediation-bilingual.
         """
-        assert "DiagnosticLanguageToggle" in phased_remediation_source
-        assert "<DiagnosticLanguageToggle" in phased_remediation_source
+        assert "DiagnosticLanguageToggle" not in phased_remediation_source
+        assert "<DiagnosticLanguageToggle" not in phased_remediation_source
         assert "advisoryRemediation" in phased_remediation_source
+        assert "visibleTiers" in phased_remediation_source
+        assert "chemicalWithheldReason" in phased_remediation_source
         assert "remediation-bilingual" not in phased_remediation_source
+        assert "Gamutan" not in phased_remediation_source
         assert "tDiagnostic" in phased_remediation_source
 
     def test_prescription_card_dialog_integrates_localization(

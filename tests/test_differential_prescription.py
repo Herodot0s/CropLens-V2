@@ -72,10 +72,10 @@ def test_phased_remediation_client_directive(phased_remediation_source: str):
 
 def test_phased_remediation_three_ipm_phases(phased_remediation_source: str):
     """
-    Component must parse/format directives into 3 distinct IPM phases:
-    1. Cultural Sanitation
-    2. Organic Solutions
-    3. DA Chemical Controls
+    Component must support 3 step-ordered IPM tiers:
+    1. Cultural
+    2. Organic
+    3. Chemical (last resort)
     """
     # Check phase IDs
     assert '"cultural"' in phased_remediation_source or "'cultural'" in phased_remediation_source
@@ -83,37 +83,48 @@ def test_phased_remediation_three_ipm_phases(phased_remediation_source: str):
     assert '"chemical"' in phased_remediation_source or "'chemical'" in phased_remediation_source
 
     # Check phase titles / identifiers
-    assert "Cultural Sanitation" in phased_remediation_source or "ipm.sanitationTitle" in phased_remediation_source
-    assert "Organic Solutions" in phased_remediation_source or "ipm.organicTitle" in phased_remediation_source
-    assert "DA Chemical Controls" in phased_remediation_source or "ipm.chemicalTitle" in phased_remediation_source
+    assert "ipm.sanitationTitle" in phased_remediation_source
+    assert "ipm.organicTitle" in phased_remediation_source
+    assert "ipm.chemicalTitle" in phased_remediation_source
 
 
 def test_phased_remediation_urgency_badges(phased_remediation_source: str):
     """
-    Phases must feature appropriate urgency badges:
-    - Cultural Sanitation: Urgent/Immediate badge
-    - Organic Solutions: Medium urgency badge
-    - DA Chemical Controls: Controlled/Licensed badge
+    Phases must feature step-ordered badges and honest decision-support disclaimer per ADR-0030:
+    - Step 1 · Cultural
+    - Step 2 · Organic
+    - Step 3 · Chemical (last resort)
     """
-    assert "Urgent / Immediate" in phased_remediation_source or "ipm.urgencyImmediate" in phased_remediation_source
-    assert "Medium Urgency" in phased_remediation_source or "ipm.urgencyMedium" in phased_remediation_source
-    assert "Controlled / Licensed" in phased_remediation_source or "ipm.urgencyControlled" in phased_remediation_source
+    assert "ipm.urgencyImmediate" in phased_remediation_source
+    assert "ipm.urgencyMedium" in phased_remediation_source
+    assert "ipm.urgencyControlled" in phased_remediation_source
+    assert "ipm.heading" in phased_remediation_source
+    assert "ipm.ladderInstruction" in phased_remediation_source
+    assert "ipm.disclaimer" in phased_remediation_source
+    assert "ipm.chemicalEscalation" in phased_remediation_source
 
     # Check Badge component usage
     assert "Badge" in phased_remediation_source
-    assert "destructive" in phased_remediation_source  # For Urgent/Immediate
-    assert "warning" in phased_remediation_source      # For Medium Urgency
-    assert "secondary" in phased_remediation_source    # For Controlled/Licensed
+    assert "destructive" in phased_remediation_source
+    assert "warning" in phased_remediation_source
+    assert "secondary" in phased_remediation_source
 
 
 def test_phased_remediation_actionable_interactive_checkboxes(phased_remediation_source: str):
     """
-    Component must supply actionable interactive checkboxes for farmers to track field remediation.
+    Per ADR-0030, PhasedRemediation must render read-only numbered steps without
+    checkboxes, tracking state, fallback directives, or cure promises.
     """
-    assert "remediation-checkbox" in phased_remediation_source
-    assert "Checkbox" in phased_remediation_source
-    assert "checkedState" in phased_remediation_source or "checked" in phased_remediation_source
-    assert "toggleItem" in phased_remediation_source or "setChecked" in phased_remediation_source
+    assert "<ol" in phased_remediation_source
+    assert "visibleTiers" in phased_remediation_source
+    assert "chemicalWithheldReason" in phased_remediation_source
+    assert "remediation-checkbox" not in phased_remediation_source
+    assert "Checkbox" not in phased_remediation_source
+    assert "checkedState" not in phased_remediation_source
+    assert "toggleItem" not in phased_remediation_source
+    assert "localStorage" not in phased_remediation_source
+    assert "5ml/L" not in phased_remediation_source
+    assert "Gamutan" not in phased_remediation_source
 
 
 def test_phased_remediation_bilingual_use_language(phased_remediation_source: str):
