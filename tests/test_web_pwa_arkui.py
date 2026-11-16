@@ -208,14 +208,12 @@ def read_scan_page_composite_source() -> str:
     diagnosis_file = components_dir / "DiagnosisWorkstation.tsx"
     symptom_file = components_dir / "SymptomMatrixSection.tsx"
     ood_file = components_dir / "OodWarningDialog.tsx"
-    sheet_file = components_dir / "MobileOutcomesSheet.tsx"
 
     crop_code = crop_file.read_text(encoding="utf-8") if crop_file.exists() else ""
     viewfinder_code = viewfinder_file.read_text(encoding="utf-8") if viewfinder_file.exists() else ""
     diagnosis_code = diagnosis_file.read_text(encoding="utf-8") if diagnosis_file.exists() else ""
     symptom_code = symptom_file.read_text(encoding="utf-8") if symptom_file.exists() else ""
     ood_code = ood_file.read_text(encoding="utf-8") if ood_file.exists() else ""
-    sheet_code = sheet_file.read_text(encoding="utf-8") if sheet_file.exists() else ""
     page_code = page_path.read_text(encoding="utf-8") if page_path.exists() else ""
 
     sub_codes = [
@@ -224,7 +222,6 @@ def read_scan_page_composite_source() -> str:
         diagnosis_code,
         symptom_code,
         ood_code,
-        sheet_code,
     ]
 
     composite = page_code
@@ -942,9 +939,12 @@ class TestStrandCommandCenterAndDemoTrayContract:
         assert "sessionStorage.getItem" in content
         assert "sessionStorage.removeItem" in content
 
-        # Visual elements for demo mode and ArcMargin telemetry
-        assert "demo-session-banner" in content or "scan.demoBadge" in content
-        assert "arcmargin-telemetry-badge" in content or "delta_theta" in content
+        # Visual elements for demo mode (ADR-0030: plain Demo specimen indicator, no ArcMargin/Δθ telemetry)
+        assert "demo-session-banner" in content
+        assert "Demo specimen" in content
+        assert "arcmargin-telemetry-badge" not in content
+        assert "Δθ" not in content
+        assert "ArcMargin" not in content
 
 
 # =========================================================================
@@ -1358,20 +1358,20 @@ class TestDualModeSplitPlaneAndSunlightModeContract:
         assert "pb-24" in code or "pb-16" in code
 
     def test_scan_page_desktop_split_plane_and_mobile_sheet_contract(self):
-        """Verifies web/src/app/scan/page.tsx implements desktop two-column split plane and Ark UI bottom sheet."""
+        """Verifies web/src/app/scan/page.tsx renders results directly on all breakpoints without MobileOutcomesSheet (ADR-0030)."""
         scan_page_path = APP_DIR / "scan" / "page.tsx"
         assert scan_page_path.exists(), f"scan/page.tsx missing at {scan_page_path}"
         code = read_scan_page_composite_source()
 
-        # Desktop split-plane columns
+        # Desktop split-plane columns (stacks cleanly on mobile)
         assert "lg:grid-cols-12" in code
         assert "lg:col-span-6" in code
         assert "lg:sticky" in code
 
-        # Mobile bottom sheet dialog and triggers
-        assert 'data-testid="mobile-bottom-sheet"' in code
-        assert 'variant="bottom-sheet"' in code
-        assert "open-mobile-sheet-trigger" in code
+        # Mobile bottom sheet and trigger removed per ADR-0030
+        assert 'data-testid="mobile-bottom-sheet"' not in code
+        assert "open-mobile-sheet-trigger" not in code
+        assert "MobileOutcomesSheet" not in code
 
     def test_dialog_bottom_sheet_variant_contract(self):
         """Verifies web/src/components/ui/dialog.tsx supports the bottom-sheet variant."""
@@ -2111,13 +2111,14 @@ class TestDevPerformanceAndCloudResilienceContract:
         assert scan_components_dir.exists(), f"{scan_components_dir} missing"
         diff_file = scan_components_dir / "DifferentialList.tsx"
         assert not diff_file.exists(), "DifferentialList.tsx must be removed per ADR-0024"
+        sheet_file = scan_components_dir / "MobileOutcomesSheet.tsx"
+        assert not sheet_file.exists(), "MobileOutcomesSheet.tsx must be removed per ADR-0030"
         for comp in [
             "CropSelectorCard.tsx",
             "ViewfinderConsole.tsx",
             "DiagnosisWorkstation.tsx",
             "SymptomMatrixSection.tsx",
             "OodWarningDialog.tsx",
-            "MobileOutcomesSheet.tsx",
         ]:
             comp_path = scan_components_dir / comp
             assert comp_path.exists(), f"Scan co-located component {comp} missing"
@@ -2143,19 +2144,19 @@ class TestDevPerformanceAndCloudResilienceContract:
 
 
 class TestScanPageUxUiRedesignAndSubnavRemovalContract:
-    """Automated contracts for Ticket 02:
-    - Sub-navigation bar removal while preserving section anchor IDs and i18n keys
+    """Automated contracts for Ticket 02 / ADR-0030 layout cleanup:
+    - Sub-navigation bar, Jump-to bar (workstation-action-bar), and footer field-guide card removed
     - Warm sunlit linen surface (bg-canvas-soft) and Redwood Botanical editorial header
     - Pre-scan max-w-4xl intake container and post-scan max-w-6xl / lg:max-w-7xl expansion
-    - Inline workstation action bar (data-testid="workstation-action-bar") with jump pills and reset trigger
+    - Single Scan Another Leaf reset trigger with 48px touch target
     - Sticky specimen preview column offset lg:top-24
     - Action Charcoal (#2a2e2a) overrides on DiagnosisWorkstation, demo-session-banner,
-      MobileOutcomesSheet, and OodWarningDialog maintaining shadow-none
+      and OodWarningDialog maintaining shadow-none (MobileOutcomesSheet deleted per ADR-0030)
     """
 
     def test_subnav_removal_and_anchor_preservation(self, i18n_source: str):
-        """Verifies scan/page.tsx does NOT render subnav bar, activeSubnav, or subnavItems,
-        while all section anchor IDs and i18n keys remain intact."""
+        """Verifies scan/page.tsx does NOT render subnav bar, activeSubnav, subnavItems, or field-guide footer card,
+        while core section anchor IDs and i18n keys remain intact."""
         scan_page_path = APP_DIR / "scan" / "page.tsx"
         assert scan_page_path.exists(), "scan/page.tsx missing"
         scan_code = scan_page_path.read_text(encoding="utf-8")
@@ -2176,15 +2177,20 @@ class TestScanPageUxUiRedesignAndSubnavRemovalContract:
         assert "activeSubnav" not in scan_code, (
             "activeSubnav state must be removed from scan/page.tsx"
         )
+        assert 'id="field-guide"' not in scan_code, (
+            'Footer id="field-guide" card must be removed per ADR-0030'
+        )
+        assert "Field Inspection Completed" not in scan_code, (
+            'Footer "Field Inspection Completed" card must be removed per ADR-0030'
+        )
 
-        # 2. Section DOM IDs preserved
+        # 2. Core section DOM IDs preserved
         composite_code = read_scan_page_composite_source()
-        # differential-diagnosis removed per ADR-0024 / Ticket 08
+        # differential-diagnosis removed per ADR-0024 / Ticket 08; field-guide removed per ADR-0030
         required_dom_ids = [
             'id="capture-triage"',
             'id="foliar-triage"',
             'id="ipm-remediation"',
-            'id="field-guide"',
         ]
         for dom_id in required_dom_ids:
             assert dom_id in composite_code, f"Missing required section DOM ID {dom_id} across scan components"
@@ -2229,34 +2235,38 @@ class TestScanPageUxUiRedesignAndSubnavRemovalContract:
         )
 
     def test_post_scan_workstation_action_bar_and_sticky_offset(self):
-        """Verifies post-scan view provides workstation action bar with quick jump pills,
-        immediate Scan Another Leaf reset trigger, and lg:top-24 sticky preview offset."""
+        """Verifies post-scan view removes the Jump-to workstation bar, keeps a single Scan Another Leaf
+        reset trigger with 48px touch target, and preserves lg:top-24 sticky preview offset."""
         scan_page_path = APP_DIR / "scan" / "page.tsx"
         assert scan_page_path.exists(), "scan/page.tsx missing"
         scan_code = scan_page_path.read_text(encoding="utf-8")
 
-        # 1. Inline workstation action bar
-        assert 'data-testid="workstation-action-bar"' in scan_code, (
-            'Expected data-testid="workstation-action-bar" in scan/page.tsx'
+        # 1. Jump-to bar removed per ADR-0030
+        assert 'data-testid="workstation-action-bar"' not in scan_code, (
+            'workstation-action-bar must be removed from scan/page.tsx per ADR-0030'
+        )
+        assert "WORKSTATION_JUMP_LINKS" not in scan_code, (
+            "WORKSTATION_JUMP_LINKS must be removed from scan/page.tsx per ADR-0030"
+        )
+        assert "Jump to:" not in scan_code, (
+            '"Jump to:" bar must be removed from scan/page.tsx per ADR-0030'
         )
 
-        # 2. Jump anchor pills
-        assert "#foliar-triage" in scan_code, "Expected #foliar-triage anchor jump in workstation action bar"
-        assert "#differential-diagnosis" not in scan_code, "Top-3 differential jump pill removed per ADR-0024"
-        assert "#ipm-remediation" in scan_code, "Expected #ipm-remediation anchor jump in workstation action bar"
-
-        # 3. Immediate reset trigger and jump pills in workstation bar maintain 48px touch targets
+        # 2. Single Scan Another Leaf reset trigger maintaining 48px touch target
+        assert scan_code.count("Scan Another Leaf") == 1, (
+            "Expected exactly one Scan Another Leaf button in scan/page.tsx"
+        )
         assert "min-h-[48px]" in scan_code, "Touch targets must maintain min-h-[48px]"
         assert "min-h-[36px]" not in scan_code, (
-            "workstation-action-bar must not use substandard min-h-[36px] touch targets (violates 48px rule)"
+            "scan/page.tsx must not use substandard min-h-[36px] touch targets (violates 48px rule)"
         )
 
-        # 4. Sticky specimen offset lg:top-24 (and not lg:top-36)
+        # 3. Sticky specimen offset lg:top-24 (and not lg:top-36)
         assert "lg:top-24" in scan_code, "Expected lg:top-24 sticky offset for specimen preview"
         assert "lg:top-36" not in scan_code, "Old lg:top-36 sticky offset must be removed"
 
     def test_action_charcoal_and_zero_shadow_styling(self):
-        """Verifies DiagnosisWorkstation, demo banner, MobileOutcomesSheet, and OodWarningDialog
+        """Verifies DiagnosisWorkstation, demo banner, and OodWarningDialog
         replace bright green bg-primary with Action Charcoal (#2a2e2a) and enforce shadow-none."""
         diag_path = APP_DIR / "scan" / "_components" / "DiagnosisWorkstation.tsx"
         assert diag_path.exists()
@@ -2272,19 +2282,16 @@ class TestScanPageUxUiRedesignAndSubnavRemovalContract:
 
         # demo-session-banner in scan/page.tsx uses Action Charcoal
         scan_code = (APP_DIR / "scan" / "page.tsx").read_text(encoding="utf-8")
-        if 'data-testid="demo-session-banner"' in scan_code:
-            banner_match = re.search(r'data-testid="demo-session-banner"[^>]*className="([^"]+)"', scan_code)
-            if banner_match:
-                banner_classes = banner_match.group(1)
-                assert "bg-primary" not in banner_classes, "demo-session-banner must not use bg-primary"
-                assert "bg-action-charcoal" in banner_classes, "demo-session-banner must use bg-action-charcoal"
+        assert 'data-testid="demo-session-banner"' in scan_code
+        banner_match = re.search(r'data-testid="demo-session-banner"[^>]*className="([^"]+)"', scan_code)
+        assert banner_match is not None, "Expected className on demo-session-banner"
+        banner_classes = banner_match.group(1)
+        assert "bg-primary" not in banner_classes, "demo-session-banner must not use bg-primary"
+        assert "bg-action-charcoal" in banner_classes, "demo-session-banner must use bg-action-charcoal"
 
-        # MobileOutcomesSheet uses Action Charcoal
+        # MobileOutcomesSheet removed per ADR-0030
         sheet_path = APP_DIR / "scan" / "_components" / "MobileOutcomesSheet.tsx"
-        assert sheet_path.exists()
-        sheet_code = sheet_path.read_text(encoding="utf-8")
-        assert "bg-primary" not in sheet_code, "MobileOutcomesSheet must replace bg-primary with Action Charcoal"
-        assert "bg-action-charcoal" in sheet_code
+        assert not sheet_path.exists(), "MobileOutcomesSheet.tsx must be deleted per ADR-0030"
 
         # OodWarningDialog uses Action Charcoal
         ood_path = APP_DIR / "scan" / "_components" / "OodWarningDialog.tsx"
@@ -2324,9 +2331,7 @@ class TestScanPageApiAdvisoryContract:
         diff_file = APP_DIR / "scan" / "_components" / "DifferentialList.tsx"
         assert not diff_file.exists(), "DifferentialList.tsx must be removed per ADR-0024"
         sheet_path = APP_DIR / "scan" / "_components" / "MobileOutcomesSheet.tsx"
-        sheet_code = sheet_path.read_text(encoding="utf-8")
-        assert "<DifferentialList" not in sheet_code, "DifferentialList must not be rendered in MobileOutcomesSheet"
-        assert "Differential Candidates" not in sheet_code, "Differential Candidates must not be rendered in MobileOutcomesSheet" 
+        assert not sheet_path.exists(), "MobileOutcomesSheet.tsx must be deleted per ADR-0030"
 
     def test_gemini_disclosure_rendered(self):
         scan_page_path = APP_DIR / "scan" / "page.tsx"
@@ -2334,6 +2339,10 @@ class TestScanPageApiAdvisoryContract:
         assert 'data-testid="gemini-disclosure"' in scan_code, (
             'Expected data-testid="gemini-disclosure" on scan page'
         )
+        assert re.search(
+            r'\{isAuthenticated\s*&&\s*\([\s\S]*?data-testid="gemini-disclosure"',
+            scan_code,
+        ), "gemini-disclosure must be gated behind isAuthenticated per ADR-0030"
         assert "Leaf photos are analysed by Google Gemini to generate your advisory." in scan_code, (
             "Expected exact Gemini disclosure text on scan page"
         )
@@ -2345,6 +2354,11 @@ class TestScanPageApiAdvisoryContract:
             'Expected data-testid="guest-signin-hint" on scan page'
         )
         assert "/auth/login" in scan_code, "Expected link to /auth/login in guest sign-in hint"
+        assert (
+            "You're viewing the curated reference for this disease. Sign in for an AI assessment of your specific leaf."
+            in scan_code
+        ), "Expected updated ADR-0030 guest sign-in hint copy"
+        assert "Unlock" not in scan_code, 'Sales "Unlock" language must be removed per ADR-0030'
 
     def test_advisory_loading_skeleton_contract(self):
         composite = read_scan_page_composite_source()

@@ -24,7 +24,6 @@ import {
   SymptomMatrixSection,
   OodWarningDialog,
   OodAlertCard,
-  MobileOutcomesSheet,
   DiagnosisResultData,
 } from "./_components";
 import {
@@ -48,26 +47,33 @@ function normalizeCropChoice(value: unknown): CropChoice | null {
     : null;
 }
 
-const WORKSTATION_JUMP_LINKS = [
-  { href: "#foliar-triage", label: "Primary Diagnosis" },
-  { href: "#ipm-remediation", label: "IPM Remediation" },
-] as const;
+interface ScanPageInputProps {
+  initialResult?: DiagnosisResultData | null;
+  initialIsAuthenticated?: boolean;
+  initialImagePreview?: string | null;
+}
 
-export default function ScanPage() {
+export default function ScanPage(props: any = {}) {
+  const {
+    initialResult = null,
+    initialIsAuthenticated = false,
+    initialImagePreview = null,
+  } = (props ?? {}) as ScanPageInputProps;
   const { t, diagnosticLanguage } = useLanguage();
   const [selectedCrop, setSelectedCrop] = useState<CropChoice | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(
+    initialImagePreview ?? initialResult?.image_url ?? null
+  );
   const [loading, setLoading] = useState(false);
   const [isAdvisoryLoading, setIsAdvisoryLoading] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(false);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(initialIsAuthenticated);
   const [longWait, setLongWait] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [backendErrorCode, setBackendErrorCode] = useState<"BACKEND_UNAVAILABLE" | "BACKEND_TIMEOUT" | null>(null);
-  const [result, setResult] = useState<DiagnosisResultData | null>(null);
+  const [result, setResult] = useState<DiagnosisResultData | null>(initialResult);
   const [isOodDialogOpen, setIsOodDialogOpen] = useState(false);
   const [isPrescriptionDialogOpen, setIsPrescriptionDialogOpen] = useState(false);
-  const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
 
   const [autoTriggerCamera, setAutoTriggerCamera] = useState(false);
 
@@ -118,7 +124,6 @@ export default function ScanPage() {
             verification_status: localSpecimen.verification_status,
             diagnostic_rationale: localSpecimen.diagnostic_rationale,
             image_url: localSpecimen.image_url,
-            delta_theta: localSpecimen.delta_theta,
             symptoms: localSpecimen.symptoms,
             sample_id: localSpecimen.id,
             demo_mode: true,
@@ -345,7 +350,6 @@ export default function ScanPage() {
       verification_status: voucher.verification_status,
       diagnostic_rationale: voucher.diagnostic_rationale,
       image_url: voucher.image_url,
-      delta_theta: voucher.delta_theta,
       symptoms: voucher.symptoms,
       sample_id: voucher.id,
       demo_mode: true,
@@ -377,7 +381,7 @@ export default function ScanPage() {
   const resetScan = () => {
     setImageFile(null); setImagePreview(null); setResult(null); setErrorMsg(null);
     setBackendErrorCode(null);
-    setIsOodDialogOpen(false); setIsPrescriptionDialogOpen(false); setIsMobileSheetOpen(false);
+    setIsOodDialogOpen(false); setIsPrescriptionDialogOpen(false);
 
     try { sessionStorage.removeItem("croplens_demo_session"); } catch {}
   };
@@ -424,13 +428,15 @@ export default function ScanPage() {
           <p className="text-sm sm:text-base text-ink/75 font-sans leading-relaxed max-w-2xl">
             {t("scan.subtitle", "Diagnose foliar diseases and pest damage in campus crops with calibrated confidence and actionable Philippine IPM remediation.")}
           </p>
-          <div
-            data-testid="gemini-disclosure"
-            className="flex items-center gap-2 p-2.5 rounded-xs border border-hairline bg-canvas text-xs text-ink/75 shadow-none"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-accent-gold shrink-0" />
-            <span>Leaf photos are analysed by Google Gemini to generate your advisory.</span>
-          </div>
+          {isAuthenticated && (
+            <div
+              data-testid="gemini-disclosure"
+              className="flex items-center gap-2 p-2.5 rounded-xs border border-hairline bg-canvas text-xs text-ink/75 shadow-none"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-accent-gold shrink-0" />
+              <span>Leaf photos are analysed by Google Gemini to generate your advisory.</span>
+            </div>
+          )}
         </header>
 
         {!result ? (
@@ -465,19 +471,14 @@ export default function ScanPage() {
         ) : (
           <div className="space-y-6">
             {result.demo_mode && (
-              <div data-testid="demo-session-banner" className="demo-session-banner flex items-center justify-between gap-3 p-4 bg-action-charcoal text-on-primary border border-hairline rounded-md shadow-none">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-accent-gold-soft shrink-0" />
-                  <div>
-                    <span className="text-xs font-bold uppercase tracking-wider font-mono text-accent-gold-soft block">{t("scan.demoBadge", "Demo Mode & Telemetry Active")}</span>
-                    <span className="text-xs opacity-90">Pre-computed neural activations and ArcMargin embeddings loaded.</span>
-                  </div>
-                </div>
-                {result.delta_theta && (
-                  <div data-testid="arcmargin-telemetry-badge" className="text-xs font-mono bg-black/30 px-2.5 py-1 rounded-xs border border-white/20">
-                    Δθ {result.delta_theta.degrees.toFixed(1)}°
-                  </div>
-                )}
+              <div
+                data-testid="demo-session-banner"
+                className="demo-session-banner flex items-center gap-2 px-4 py-2.5 bg-action-charcoal text-on-primary border border-hairline rounded-md shadow-none"
+              >
+                <Sparkles className="h-4 w-4 text-accent-gold-soft shrink-0" />
+                <span className="text-xs font-bold uppercase tracking-wider font-mono text-accent-gold-soft">
+                  Demo specimen
+                </span>
               </div>
             )}
 
@@ -493,67 +494,35 @@ export default function ScanPage() {
               />
             ) : (
               <div className="space-y-6">
-                {(!isAuthenticated || (!result.scan_id && result.advisory_source === "standard")) && (
+                {!isAuthenticated && (
                   <div
                     data-testid="guest-signin-hint"
                     className="guest-signin-hint p-4 rounded-xs border border-accent-gold/40 bg-accent-gold/10 text-xs text-ink flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-none"
                   >
-                    <div className="space-y-0.5">
-                      <span className="font-bold text-ink block font-serif">Unlock Leaf-Specific Specimen Advisories</span>
-                      <span className="text-ink/80 text-[11px]">
-                        You are viewing a standard advisory. Sign in to enable Gemini foliar severity analysis, disease staging, and specimen-tailored IPM remediation.
-                      </span>
-                    </div>
+                    <p className="text-ink/85 leading-relaxed">
+                      {"You're viewing the curated reference for this disease. Sign in for an AI assessment of your specific leaf."}
+                    </p>
                     <Link
                       href="/auth/login"
                       className="inline-flex items-center justify-center px-3 py-1.5 rounded-xs bg-action-charcoal hover:bg-action-charcoal-pressed text-on-primary text-xs font-bold shrink-0 field-touch-target min-h-[48px]"
                     >
-                      Sign In to Unlock
+                      Sign in
                     </Link>
                   </div>
                 )}
 
-                <div
-                  data-testid="workstation-action-bar"
-                  className="workstation-action-bar p-3 sm:p-4 bg-canvas border border-hairline rounded-md shadow-none flex flex-wrap items-center justify-between gap-3"
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-ink/60 px-1">
-                      Jump to:
-                    </span>
-                    {WORKSTATION_JUMP_LINKS.map((link) => (
-                      <a
-                        key={link.href}
-                        href={link.href}
-                        onClick={(e) => {
-                          e.preventDefault();
-                          document.getElementById(link.href.slice(1))?.scrollIntoView({ behavior: "smooth", block: "start" });
-                        }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint text-xs font-medium text-ink transition-colors field-touch-target min-h-[48px]"
-                      >
-                        {link.label}
-                      </a>
-                    ))}
-                  </div>
+                <div className="flex items-center justify-end">
                   <Button
                     type="button"
                     onClick={resetScan}
                     variant="outline"
+                    data-testid="scan-another-leaf-btn"
                     className="field-touch-target min-h-[48px] gap-2 rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
                   >
                     <Camera className="h-4 w-4" />
                     <span>Scan Another Leaf</span>
                   </Button>
                 </div>
-
-                <MobileOutcomesSheet
-                  open={isMobileSheetOpen}
-                  onOpenChange={setIsMobileSheetOpen}
-                  result={result}
-                  candidates={candidates}
-                  onOpenPrescription={() => setIsPrescriptionDialogOpen(true)}
-                  onResetScan={resetScan}
-                />
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
                   <div className="lg:col-span-6 lg:sticky lg:top-24 space-y-4">
@@ -615,17 +584,6 @@ export default function ScanPage() {
                       </>
                     )}
                   </div>
-                </div>
-
-                <div id="field-guide" className="p-6 bg-canvas-soft border border-hairline rounded-md shadow-none flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="space-y-1 text-center sm:text-left">
-                    <h3 className="text-sm font-bold text-ink font-serif">Field Inspection Completed</h3>
-                    <p className="text-xs text-ink/70">Review the verified Linnaean taxonomy, differential candidates, and IPM remediation directives.</p>
-                  </div>
-                  <Button onClick={resetScan} variant="outline" className="field-touch-target min-h-[48px] gap-2 rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none">
-                    <Camera className="h-4 w-4" />
-                    <span>Scan Another Leaf</span>
-                  </Button>
                 </div>
               </div>
             )}
