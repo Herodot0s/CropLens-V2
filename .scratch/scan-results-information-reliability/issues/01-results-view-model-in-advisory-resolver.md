@@ -18,12 +18,24 @@ Derived fields to add (alongside the existing ones):
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** in-progress
 
-- [ ] Resolver returns all fields above for specimen, standard, pending, and null records without breaking existing callers.
-- [ ] Table-driven unit tests cover band boundaries (0.4999, 0.50, 0.7499, 0.75).
-- [ ] Tests cover chemical withheld for a Healthy class and for low confidence, with the correct reason, and chemical visible otherwise.
-- [ ] Tests cover empty-tier exclusion, provenance for specimen vs standard, and absent-trait collapsing in EN and FIL.
-- [ ] Tests cover `references` / `review` pass-through when present on the Standard Advisory and safe defaults when absent.
-- [ ] `prioritisedTier` remains specimen-only.
-- [ ] Existing vitest suite and Next.js build green.
+- [x] Resolver returns all fields above for specimen, standard, pending, and null records without breaking existing callers.
+- [x] Table-driven unit tests cover band boundaries (0.4999, 0.50, 0.7499, 0.75).
+- [x] Tests cover chemical withheld for a Healthy class and for low confidence, with the correct reason, and chemical visible otherwise.
+- [x] Tests cover empty-tier exclusion, provenance for specimen vs standard, and absent-trait collapsing in EN and FIL.
+- [x] Tests cover `references` / `review` pass-through when present on the Standard Advisory and safe defaults when absent.
+- [x] `prioritisedTier` remains specimen-only.
+- [x] Existing vitest suite and Next.js build green.
+
+## Comments
+
+- **Implementation summary**:
+  - Extended `web/src/lib/advisory.ts` (client-safe, 0 Node imports) with `AdvisoryReference`, `AdvisoryReferenceTier`, `AdvisoryReferenceKind`, `AdvisoryReviewMetadata`, `ConfidenceBand`, `ProvenanceKind`, `RemediationTierKey`, `ChemicalWithheldReason`, `CanonicalSymptomKey`, and `SymptomTraitEntry` types, and added optional `references`, `reviewed_by`, `reviewed_at` (`reviewedBy`, `reviewedAt`) to `StandardAdvisory` and `reference_ids` to `ChemicalAllowlistItem`.
+  - Exported pure helpers `resolveConfidenceBand`, `parseDirectives`, `CANONICAL_SYMPTOM_TRAITS`, `isAbsentSymptomValue`, and `parseSymptomProfile`.
+  - Extended `resolveActiveAdvisory(record, lang)` and `ActiveAdvisoryResolution` with `confidenceBand`, `isHealthy`, `provenance`, `visibleTiers`, `chemicalWithheldReason`, `symptomRows`, `absentTraits`, `references`, and `review` while preserving all existing fields and specimen-only `prioritisedTier`.
+  - Added table-driven unit tests in `web/tests/advisory.test.ts` following red-green-refactor slices, including full 24-class EN/FIL consistency verification via `getAllDiagnosticClasses()`.
+- **Commands & Results**:
+  - `npm.cmd --prefix web run build` -> exit 0 (`Compiled successfully`, 16/16 static pages generated, routes `/`, `/scan`, `/history`, `/classes`, `/admin/*`, `/api/*` built cleanly).
+  - `npm.cmd --prefix web test` -> exit 0 (`13 passed (13)` test files, `167 passed (167)` tests including `tests/advisory.test.ts` `44 passed (44)`).
+  - `.\web\node_modules\.bin\tsc.cmd --noEmit -p web/tsconfig.json` -> 0 errors in `web/src/lib/advisory.ts`, `web/tests/advisory.test.ts`, and all application files (2 pre-existing errors in untouched `web/src/__tests__/mandatory-crop-selection.test.tsx`).

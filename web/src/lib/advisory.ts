@@ -1,5 +1,52 @@
 export type AdvisorySource = "specimen" | "standard" | "pending" | "none";
 
+export type AdvisoryReferenceTier = 1 | 2;
+
+export type AdvisoryReferenceKind =
+  | "government"
+  | "academic"
+  | "extension"
+  | "journal"
+  | "compendium";
+
+export interface AdvisoryReference {
+  id: string;
+  title: string;
+  publisher: string;
+  year: number;
+  url: string;
+  tier: AdvisoryReferenceTier;
+  kind: AdvisoryReferenceKind;
+}
+
+export interface AdvisoryReviewMetadata {
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+}
+
+export type ConfidenceBand = "high" | "moderate" | "low";
+
+export type ProvenanceKind = "specimen" | "standard";
+
+export type RemediationTierKey = "cultural" | "organic" | "chemical";
+
+export type ChemicalWithheldReason = "healthy" | "low_confidence" | null;
+
+export type CanonicalSymptomKey =
+  | "spot_diameter"
+  | "chlorotic_halo"
+  | "concentric_rings"
+  | "sporulation"
+  | "leaf_texture";
+
+export interface SymptomTraitEntry {
+  key: CanonicalSymptomKey;
+  label: string;
+  labelEn: string;
+  labelFil: string;
+  value: string;
+}
+
 export interface AdvisorySymptomProfile {
   spot_diameter?: string;
   chlorotic_halo?: string;
@@ -51,6 +98,11 @@ export interface StandardAdvisory {
   scientific_name: string;
   en: AdvisoryLanguageBlock;
   fil: AdvisoryLanguageBlock;
+  references?: AdvisoryReference[];
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
 }
 
 export type StandardAdvisoryPayload = StandardAdvisory;
@@ -61,6 +113,7 @@ export interface ChemicalAllowlistItem {
   id: string;
   name_en: string;
   name_fil: string;
+  reference_ids?: string[];
 }
 
 export interface DiagnosticClassCatalogEntry {
@@ -221,6 +274,18 @@ export interface AdvisoryRecord {
   standardAdvisory?: StandardAdvisoryPayload | null;
   standard_advisory?: StandardAdvisoryPayload | null;
   isAdvisoryLoading?: boolean;
+  confidence?: number | null;
+  condition?: string | null;
+  predictedCondition?: string | null;
+  predicted_condition?: string | null;
+  remediation?: {
+    cultural?: string | string[] | null;
+    organic?: string | string[] | null;
+    chemical?: string | string[] | null;
+  } | null;
+  symptoms?: AdvisorySymptomProfile | null;
+  top_diagnoses?: Array<{ confidence?: number | null; crop?: string; condition?: string }> | null;
+  topDiagnoses?: Array<{ confidence?: number | null; crop?: string; condition?: string }> | null;
   [key: string]: any;
 }
 
@@ -236,6 +301,38 @@ export interface ActiveAdvisoryResolution {
   foliarSeverityPct: number | null;
   diseaseStage: "early" | "mid" | "late" | null;
   prioritisedTier: "cultural" | "organic" | "chemical" | null;
+  confidenceBand: ConfidenceBand;
+  isHealthy: boolean;
+  provenance: ProvenanceKind;
+  visibleTiers: RemediationTierKey[];
+  chemicalWithheldReason: ChemicalWithheldReason;
+  symptomRows: SymptomTraitEntry[];
+  absentTraits: SymptomTraitEntry[];
+  references: AdvisoryReference[];
+  review: AdvisoryReviewMetadata;
+}
+
+/**
+ * Classifies a numeric diagnostic confidence score into the three-tier
+ * ADR-0030 confidence band aligned with the Confidence-Gated Cascade.
+ */
+export function resolveConfidenceBand(confidence?: number | null): ConfidenceBand {
+  if (typeof confidence !== "number" || !Number.isFinite(confidence)) {
+    return "low";
+  }
+  if (confidence >= 0.75) {
+    return "high";
+  }
+  if (confidence >= 0.5) {
+    return "moderate";
+  }
+  return "low";
+}
+
+function normalizeOptionalMetadataText(value?: string | null): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 /**
@@ -248,6 +345,150 @@ export function resolveAdvisorySource(scan?: {
   [key: string]: any;
 } | null): string {
   return scan?.advisorySource ?? scan?.advisory_source ?? "standard";
+}
+
+/**
+ * Parses remediation advisory text (string or string[]) into discrete non-empty
+ * actionable directives without substituting hard-coded fallback text.
+ */
+export function parseDirectives(value?: string | string[] | null): string[] {
+  if (!value) return [];
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => (typeof item === "string" ? item.trim() : ""))
+      .filter((item) => item.length > 0);
+  }
+  if (typeof value !== "string") return [];
+  const content = value.trim();
+  if (!content) return [];
+
+  const items = content
+    .split(/;|\n|•/)
+    .map((item) => item.trim().replace(/^[-*]\s*/, ""))
+    .filter((item) => item.length > 0);
+  if (items.length === 0) return [];
+  if (items.length > 1) {
+    return items;
+  }
+
+  const sentenceItems = items[0]
+    .split(/\.\s+/)
+    .map((item) => item.trim().replace(/^[-*]\s*/, "").replace(/\.$/, ""))
+    .filter((item) => item.length > 0);
+  if (sentenceItems.length === 0) return [];
+  if (sentenceItems.length > 1) {
+    return sentenceItems;
+  }
+
+  return [items[0]];
+}
+
+const REMEDIATION_TIER_ORDER: RemediationTierKey[] = ["cultural", "organic", "chemical"];
+
+export const CANONICAL_SYMPTOM_TRAITS: ReadonlyArray<{
+  key: CanonicalSymptomKey;
+  labelEn: string;
+  labelFil: string;
+}> = [
+  {
+    key: "spot_diameter",
+    labelEn: "Spot Diameter",
+    labelFil: "Laki ng Spot (Spot Diameter)",
+  },
+  {
+    key: "chlorotic_halo",
+    labelEn: "Chlorotic Halo",
+    labelFil: "Yellow Halo sa Gilid",
+  },
+  {
+    key: "concentric_rings",
+    labelEn: "Concentric Rings",
+    labelFil: "Target Rings (Bilog na Guhit)",
+  },
+  {
+    key: "sporulation",
+    labelEn: "Sporulation",
+    labelFil: "Spores / Amag",
+  },
+  {
+    key: "leaf_texture",
+    labelEn: "Leaf Texture",
+    labelFil: "Texture ng Dahon",
+  },
+];
+
+/**
+ * Normalizes a symptom trait value and returns true when it represents an absent
+ * or non-applicable trait (preserving possible-presence phrases like "Absent or ..."
+ * and "Wala o ...").
+ */
+export function isAbsentSymptomValue(value?: string | null): boolean {
+  if (typeof value !== "string") return true;
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+
+  const lower = trimmed.toLowerCase();
+
+  // Possible-presence qualifiers remain visible as active morphological traits.
+  if (/^(?:absent\s+or|none\s+or|wala\s+o)\b/.test(lower)) {
+    return false;
+  }
+
+  return (
+    /^absent(?:$|\s|\(|[.,;:-])/.test(lower) ||
+    /^none(?:$|\s|\(|[.,;:-])/.test(lower) ||
+    /^n\s*\/\s*a(?:$|\s|\(|[.,;:-])/.test(lower) ||
+    /^n\.a\.(?:$|\s|\(|[.,;:-])/.test(lower) ||
+    /^not\s+(?:applicable|observed|present|detected|seen|recorded)(?:$|\s|\(|[.,;:-])/.test(
+      lower
+    ) ||
+    /^unrecorded(?:$|\s|\(|[.,;:-])/.test(lower) ||
+    /^wala(?:$|\s|\(|[.,;:-])/.test(lower) ||
+    /^walang\b/.test(lower) ||
+    /^hindi\s+(?:applicable|nakita|observed|present|na-record)(?:$|\s|\(|[.,;:-])/.test(
+      lower
+    )
+  );
+}
+
+/**
+ * Splits a symptom profile into present display rows and collapsed absent traits
+ * across the 5 canonical morphological keys with localized trait labels.
+ */
+export function parseSymptomProfile(
+  profile?: AdvisorySymptomProfile | null,
+  lang: string = "en"
+): { symptomRows: SymptomTraitEntry[]; absentTraits: SymptomTraitEntry[] } {
+  if (!profile || typeof profile !== "object") {
+    return { symptomRows: [], absentTraits: [] };
+  }
+
+  const isFil = lang === "fil";
+  const symptomRows: SymptomTraitEntry[] = [];
+  const absentTraits: SymptomTraitEntry[] = [];
+
+  for (const trait of CANONICAL_SYMPTOM_TRAITS) {
+    const raw = profile[trait.key];
+    if (raw === undefined || raw === null) {
+      continue;
+    }
+    const value = String(raw).trim();
+    const entry: SymptomTraitEntry = {
+      key: trait.key,
+      label: isFil ? trait.labelFil : trait.labelEn,
+      labelEn: trait.labelEn,
+      labelFil: trait.labelFil,
+      value,
+    };
+
+    if (isAbsentSymptomValue(value)) {
+      absentTraits.push(entry);
+    } else {
+      symptomRows.push(entry);
+    }
+  }
+
+  return { symptomRows, absentTraits };
 }
 
 const DOSE_PATTERN = /\s*\(?\b\d+(?:\.\d+)?\s*(?:ml|g|tbsp|tsp|kg|ppm)\s*\/\s*(?:L|ha|gal|liter|litro)\b\)?/gi;
@@ -320,6 +561,15 @@ export function resolveActiveAdvisory(
       foliarSeverityPct: null,
       diseaseStage: null,
       prioritisedTier: null,
+      confidenceBand: "low",
+      isHealthy: false,
+      provenance: "standard",
+      visibleTiers: [],
+      chemicalWithheldReason: null,
+      symptomRows: [],
+      absentTraits: [],
+      references: [],
+      review: { reviewedBy: null, reviewedAt: null },
     };
   }
 
@@ -392,6 +642,63 @@ export function resolveActiveAdvisory(
       ? specimenAdvisory.prioritised_tier
       : null;
 
+  const rawConfidence =
+    record.confidence ??
+    record.top_diagnoses?.[0]?.confidence ??
+    record.topDiagnoses?.[0]?.confidence;
+  const resolvedConfidence =
+    typeof rawConfidence === "number" && Number.isFinite(rawConfidence)
+      ? rawConfidence
+      : 1.0;
+  const confidenceBand = resolveConfidenceBand(resolvedConfidence);
+
+  const resolvedCondition =
+    (typeof record.condition === "string" && record.condition.trim()) ||
+    (typeof record.predictedCondition === "string" && record.predictedCondition.trim()) ||
+    (typeof record.predicted_condition === "string" && record.predicted_condition.trim()) ||
+    (typeof standardAdvisory?.condition === "string" && standardAdvisory.condition.trim()) ||
+    "";
+  const isHealthy = resolveEtiologyCategory(resolvedCondition) === "Healthy";
+  const provenance: ProvenanceKind = isSpecimen ? "specimen" : "standard";
+
+  const chemicalWithheldReason: ChemicalWithheldReason = isHealthy
+    ? "healthy"
+    : confidenceBand === "low"
+    ? "low_confidence"
+    : null;
+
+  const visibleTiers: RemediationTierKey[] = REMEDIATION_TIER_ORDER.filter((tier) => {
+    if (tier === "chemical" && chemicalWithheldReason !== null) {
+      return false;
+    }
+    const activeDirectives = parseDirectives(activeLangBlock?.remediation?.[tier]);
+    const recordDirectives = parseDirectives(record.remediation?.[tier]);
+    return activeDirectives.length > 0 || recordDirectives.length > 0;
+  });
+
+  const rawSymptomProfile =
+    activeLangBlock?.symptom_profile &&
+    Object.keys(activeLangBlock.symptom_profile).length > 0
+      ? activeLangBlock.symptom_profile
+      : record.symptoms &&
+        typeof record.symptoms === "object" &&
+        Object.keys(record.symptoms).length > 0
+      ? record.symptoms
+      : null;
+  const { symptomRows, absentTraits } = parseSymptomProfile(rawSymptomProfile, lang);
+
+  const references: AdvisoryReference[] = Array.isArray(standardAdvisory?.references)
+    ? standardAdvisory.references
+    : [];
+  const review: AdvisoryReviewMetadata = {
+    reviewedBy: normalizeOptionalMetadataText(
+      standardAdvisory?.reviewed_by ?? standardAdvisory?.reviewedBy
+    ),
+    reviewedAt: normalizeOptionalMetadataText(
+      standardAdvisory?.reviewed_at ?? standardAdvisory?.reviewedAt
+    ),
+  };
+
   return {
     advisorySource: normalizedSource,
     isSpecimen,
@@ -404,5 +711,14 @@ export function resolveActiveAdvisory(
     foliarSeverityPct,
     diseaseStage,
     prioritisedTier,
+    confidenceBand,
+    isHealthy,
+    provenance,
+    visibleTiers,
+    chemicalWithheldReason,
+    symptomRows,
+    absentTraits,
+    references,
+    review,
   };
 }
