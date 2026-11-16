@@ -9,7 +9,7 @@
 
 **Blocked by:** 01 (Results View Model)
 
-**Status:** in-progress
+**Status:** resolved
 
 **Swarm coordination:** this ticket owns the diagnosis card and symptom profile components. Keep edits to the scan page itself to minimal prop wiring; ticket 06 owns scan page layout.
 
