@@ -77,7 +77,7 @@ def test_advisories_json_completeness():
         allowlist = item["chemical_allowlist"]
         assert isinstance(allowlist, list), f"Class {cid} chemical_allowlist must be a list"
 
-        empty_allowlist_cids = {3, 4, 7, 11, 16, 19}
+        empty_allowlist_cids = {3, 4, 7, 9, 10, 11, 13, 16, 19}
         if cid in empty_allowlist_cids:
             assert allowlist == [], f"Class {cid} expected empty chemical_allowlist, got {allowlist}"
         else:

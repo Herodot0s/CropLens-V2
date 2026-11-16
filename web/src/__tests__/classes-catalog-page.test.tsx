@@ -201,12 +201,19 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
       expect(html).toContain("Standard Advisory");
       expect(html).toContain("Cercospora abelmoschi / Cercospora malayensis");
       expect(html).toContain("Botanical Physical Symptom Profile");
-      expect(html).toContain("Phased IPM Remediation Protocol");
+      expect(html).toContain("Suggested IPM Actions (3-Tier IPM)");
       expect(html).toContain("Permitted DA / FPA Active Ingredients");
-      expect(html).toContain("Mancozeb");
-      expect(html).toContain("Propiconazole");
+      expect(html).toContain(
+        "No synthetic chemical active ingredients required or registered for this condition."
+      );
       expect(html).toContain('data-testid="modal-scan-crop-cta"');
       expect(html).toContain("Scan Okra Leaf");
+
+      const okraAlternariaHtml = renderWithLanguage(
+        <ClassesCatalogClient classes={allClasses} initialSelectedClassId={8} />,
+        "en"
+      );
+      expect(okraAlternariaHtml).toContain("Chlorothalonil");
     });
 
     it("wires Scan CTA in ClassesCatalogClient to pre-stage crop and route to /scan", () => {
