@@ -183,25 +183,38 @@ def test_prescription_dialog_qcu_header_and_metadata(prescription_dialog_source:
 
 def test_prescription_dialog_sole_candidate_with_confidence_bar(prescription_dialog_source: str):
     """
-    Dialog must display sole confirmed diagnosis with calibrated Ark UI Progress confidence bar (ADR 0024).
+    Dialog must display sole primary diagnosis with confidence band and calibrated Ark UI Progress bar (ADR-0030).
     """
     assert "candidates" in prescription_dialog_source
     assert "Progress" in prescription_dialog_source
     assert "confidence" in prescription_dialog_source
     assert "Primary" in prescription_dialog_source
+    assert "Most Likely Condition" in prescription_dialog_source
+    assert "resolveActiveAdvisory" in prescription_dialog_source
+    assert "Primary Confirmed Diagnosis" not in prescription_dialog_source
+    assert "Verifier Confirmed" not in prescription_dialog_source
 
 
 def test_prescription_dialog_verifier_rationale_and_phased_ipm(prescription_dialog_source: str):
     """
-    Dialog must display verifier rationale, phased IPM protocol, and field inspector sign-off line.
+    Dialog must display verifier rationale, read-only PhasedRemediation, SymptomContrastMatrix,
+    Sources & Review block, and field inspector sign-off line without hard-coded fallbacks (ADR-0030).
     """
     # Verifier rationale
     assert "verifierRationale" in prescription_dialog_source or "modelVerifier" in prescription_dialog_source
 
-    # Phased IPM Protocol (Cultural, Organic, Chemical)
-    assert "Cultural Sanitation" in prescription_dialog_source
-    assert "Organic Solutions" in prescription_dialog_source
-    assert "DA Chemical Controls" in prescription_dialog_source
+    # Shared read-only PhasedRemediation, SymptomContrastMatrix, and print-visible Sources & Review
+    assert "<PhasedRemediation" in prescription_dialog_source
+    assert "visibleTiers" in prescription_dialog_source
+    assert "chemicalWithheldReason" in prescription_dialog_source
+    assert "<SymptomContrastMatrix" in prescription_dialog_source
+    assert "summary-sources-review" in prescription_dialog_source
+    assert "sources.title" in prescription_dialog_source
+
+    # Removed legacy hard-coded fallback directives & Prescription wording
+    assert "5ml/L" not in prescription_dialog_source
+    assert "Prescription valid for 14 field days" not in prescription_dialog_source
+    assert "Print / Save PDF Prescription" not in prescription_dialog_source
 
     # Inspector sign-off line
     assert "Inspector" in prescription_dialog_source or "Sign-Off" in prescription_dialog_source or "Signature" in prescription_dialog_source
@@ -222,11 +235,12 @@ def test_prescription_dialog_persisted_advisory_contract(prescription_dialog_sou
 
 def test_prescription_dialog_print_button_and_window_print(prescription_dialog_source: str):
     """
-    Dialog must render a 'Print Prescription' button calling window.print().
+    Dialog must render a 'Print / Save PDF Summary' button calling window.print().
     """
     assert "window.print()" in prescription_dialog_source
     assert "handlePrint" in prescription_dialog_source
     assert "Print" in prescription_dialog_source
+    assert "Print / Save PDF Summary" in prescription_dialog_source
     assert "no-print" in prescription_dialog_source
 
 

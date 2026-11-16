@@ -1,0 +1,601 @@
+import React from "react";
+(globalThis as any).React = React;
+
+import ReactDOMServer from "react-dom/server";
+import { describe, it, expect, vi } from "vitest";
+import { LanguageProvider } from "@/components/language-provider";
+import { PrescriptionCardDialog } from "@/components/prescription-card-dialog";
+import HistoryPage, { type HistoryScanRecord } from "@/app/history/page";
+import type { StandardAdvisory, SpecimenAdvisoryPayload } from "@/lib/advisory";
+
+vi.mock("next/link", () => ({
+  default: ({ children, href, ...props }: any) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+vi.mock("@/lib/supabase", () => ({
+  supabase: {
+    auth: {
+      getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+      onAuthStateChange: vi.fn(() => ({
+        data: { subscription: { unsubscribe: vi.fn() } },
+      })),
+    },
+  },
+}));
+
+function renderWithLang(ui: React.ReactElement, lang: "en" | "fil" = "en"): string {
+  const html = ReactDOMServer.renderToString(
+    <LanguageProvider initialLanguage={lang}>{ui}</LanguageProvider>
+  );
+  return html.replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
+}
+
+function visibleText(html: string): string {
+  return html
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function makeEarlyBlightStandardAdvisory(reviewedBy: string | null = null, reviewedAt: string | null = null): StandardAdvisory {
+  return {
+    crop: "Tomato",
+    crop_fil: "Kamatis",
+    condition: "Early Blight",
+    condition_en: "Early Blight",
+    condition_fil: "Early Blight sa Kamatis",
+    vernacular_name: "Early Blight sa Kamatis",
+    scientific_name: "Alternaria solani Sorauer",
+    references: [
+      {
+        id: "uc-ipm-tomato-early-blight",
+        title: "Tomato Early Blight — UC IPM Pest Management Guidelines",
+        publisher: "University of California Agriculture and Natural Resources",
+        year: 2024,
+        url: "https://ipm.ucanr.edu/agriculture/tomato/early-blight/",
+        tier: 2,
+        kind: "extension",
+      },
+      {
+        id: "fpa-registered-pesticides-2026",
+        title: "List of Registered Agricultural Pesticides",
+        publisher: "Fertilizer and Pesticide Authority (FPA)",
+        year: 2026,
+        url: "https://fpa.da.gov.ph/NW/index.php/registered-products",
+        tier: 1,
+        kind: "government",
+      },
+    ],
+    reviewed_by: reviewedBy,
+    reviewed_at: reviewedAt,
+    en: {
+      title: "Early Blight",
+      scientific_name: "Alternaria solani Sorauer",
+      clinical_description: "Dark brown necrotic spots with concentric bullseye rings on older lower leaves.",
+      symptom_profile: {
+        spot_diameter: "4–10 mm circular to irregular necrotic spots",
+        chlorotic_halo: "Yellow chlorotic border surrounding lesions",
+        concentric_rings: "Concentric target-board rings present",
+        sporulation: "Dark velvety spores in humid mornings",
+        leaf_texture: "Dry papery brittle necrotic centers",
+      },
+      remediation: {
+        cultural: ["Prune lower affected leaves.", "Water at soil level and mulch beds."],
+        organic: ["Apply copper-based organic spray in early morning."],
+        chemical: ["Consider FPA-registered mancozeb only if spread continues."],
+      },
+    },
+    fil: {
+      title: "Early Blight sa Kamatis",
+      scientific_name: "Alternaria solani Sorauer",
+      clinical_description: "Maitim-kayumangging batik na may pabilog na guhit sa lumang ibabang dahon.",
+      symptom_profile: {
+        spot_diameter: "4–10 mm na pabilog o iregular na batik",
+        chlorotic_halo: "Dilaw na gilid sa paligid ng batik",
+        concentric_rings: "May pabilog na target rings",
+        sporulation: "Maitim na spores kapag mahalumigmig",
+        leaf_texture: "Tuyot at malutong na gitna ng batik",
+      },
+      remediation: {
+        cultural: ["Alisin ang apektadong ibabang dahon.", "Sa puno magdilig at maglagay ng mulch."],
+        organic: ["Mag-spray ng organic copper sa umaga."],
+        chemical: ["Gumamit lang ng FPA-registered mancozeb kung patuloy ang pagkalat."],
+      },
+    },
+  };
+}
+
+function makeEarlyBlightSpecimenAdvisory(): SpecimenAdvisoryPayload {
+  return {
+    foliar_severity_pct: 22.4,
+    disease_stage: "early",
+    prioritised_tier: "cultural",
+    en: {
+      clinical_description: "Early concentric lesions observed on lower leaf margin.",
+      symptom_profile: {
+        spot_diameter: "5–8 mm circular lesions",
+        chlorotic_halo: "Faint yellow margin around two spots",
+        concentric_rings: "Absent",
+        sporulation: "Absent",
+        leaf_texture: "Slightly brittle necrotic center",
+      },
+      lesion_distribution: "Lower older leaves",
+      remediation: {
+        cultural: ["Remove affected lower leaves cleanly."],
+        organic: ["Apply copper soap spray in cool morning hours."],
+        chemical: ["Consult municipal agriculturist before applying protectant fungicide."],
+      },
+    },
+    fil: {
+      clinical_description: "Maagang pabilog na batik sa gilid ng ibabang dahon.",
+      symptom_profile: {
+        spot_diameter: "5–8 mm na pabilog na batik",
+        chlorotic_halo: "Bahagyang dilaw na gilid",
+        concentric_rings: "Wala",
+        sporulation: "Wala",
+        leaf_texture: "Bahagyang malutong ang gitna",
+      },
+      lesion_distribution: "Mga lumang dahon sa ibaba",
+      remediation: {
+        cultural: ["Maingat na alisin ang apektadong ibabang dahon."],
+        organic: ["Mag-spray ng copper soap sa malamig na oras sa umaga."],
+        chemical: ["Magtanong muna sa municipal agriculturist bago mag-fungicide."],
+      },
+    },
+  };
+}
+
+describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
+  describe("Slice 1: Honest Summary Card rename, confidence bands, provenance, and disclaimer", () => {
+    it("renders Diagnostic Summary Card without Prescription, Confirmed, 14-day validity, or 5ml/L copy in EN and FIL", () => {
+      const html = renderWithLang(
+        <PrescriptionCardDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          scanId="QCU-SCAN-2026-1001"
+          timestamp="2026-11-16T08:00:00Z"
+          crop="Tomato"
+          condition="Early Blight"
+          candidates={[
+            {
+              crop: "Tomato",
+              condition: "Early Blight",
+              vernacular_name: "Early Blight sa Kamatis",
+              confidence: 0.92,
+            },
+          ]}
+          verifierUsed={true}
+          advisorySource="specimen"
+          specimenAdvisory={makeEarlyBlightSpecimenAdvisory()}
+          standardAdvisory={makeEarlyBlightStandardAdvisory()}
+        />,
+        "en"
+      );
+
+      expect(html).toContain('data-testid="prescription-dialog-content"');
+      expect(html).toContain("Diagnostic Summary Card");
+      expect(html).toContain("Print / Save PDF Summary");
+      expect(html).toContain("Most Likely Condition");
+      expect(html).toContain("Primary Diagnosis");
+      expect(html).toContain("High Confidence");
+      expect(html).toContain("Clear match with reference profile.");
+      expect(html).toContain("92.0%");
+      expect(html).toContain("Seen on your leaf · AI estimate");
+      expect(html).toContain("~22% of leaf blade (visual estimate)");
+      expect(html).toContain("CropLens is decision support, not a guaranteed diagnosis or cure.");
+
+      const text = visibleText(html);
+      expect(text).not.toMatch(/prescription/i);
+      expect(text).not.toMatch(/confirmed/i);
+      expect(text).not.toContain("confirm this diagnosis");
+      expect(text).not.toContain("14 field days");
+      expect(text).not.toContain("5ml/L");
+      expect(text).not.toContain("Authoritative");
+
+      const filHtml = renderWithLang(
+        <PrescriptionCardDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          scanId="QCU-SCAN-2026-1001"
+          timestamp="2026-11-16T08:00:00Z"
+          crop="Tomato"
+          condition="Early Blight"
+          candidates={[
+            {
+              crop: "Tomato",
+              condition: "Early Blight",
+              vernacular_name: "Early Blight sa Kamatis",
+              confidence: 0.92,
+            },
+          ]}
+          verifierUsed={true}
+          advisorySource="specimen"
+          specimenAdvisory={makeEarlyBlightSpecimenAdvisory()}
+          standardAdvisory={makeEarlyBlightStandardAdvisory()}
+        />,
+        "fil"
+      );
+
+      expect(filHtml).toContain("Diagnostic Summary Card ng CropLens");
+      expect(filHtml).toContain("I-print / I-save as PDF");
+      expect(filHtml).toContain("Pinakaposibleng Kondisyon");
+      expect(filHtml).toContain("Pangunahing Diagnosis");
+      expect(filHtml).toContain("Mataas na Kumpiyansa (High)");
+      expect(filHtml).toContain("Nakita sa dahon mo · AI estimate");
+      expect(filHtml).toContain("~22% ng dahon (visual estimate)");
+      expect(filHtml).toContain("Gabay lang sa desisyon ang CropLens, hindi garantisadong diagnosis o lunas.");
+
+      const filText = visibleText(filHtml);
+      expect(filText).not.toMatch(/prescription/i);
+      expect(filText).not.toMatch(/confirmed/i);
+      expect(filText).not.toMatch(/gamutan/i);
+    });
+  });
+
+  describe("Slice 2: Symptom profile, read-only IPM with chemical withholding, and print-visible Sources & Review", () => {
+    it("collapses absent symptom traits into 'Not present:' and renders read-only numbered IPM actions with escalation note and Specimen prioritisedTier", () => {
+      const html = renderWithLang(
+        <PrescriptionCardDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          scanId="QCU-SCAN-2026-1002"
+          crop="Tomato"
+          condition="Early Blight"
+          confidence={0.91}
+          advisorySource="specimen"
+          specimenAdvisory={makeEarlyBlightSpecimenAdvisory()}
+          standardAdvisory={makeEarlyBlightStandardAdvisory()}
+        />,
+        "en"
+      );
+
+      // Collapsed absent symptom traits from resolveActiveAdvisory
+      expect(html).toContain('data-testid="symptom-absent-traits"');
+      expect(visibleText(html)).toContain("Not present: Concentric Rings, Sporulation");
+      expect(html).toContain("Spot Diameter");
+      expect(html).toContain("5–8 mm circular lesions");
+
+      // Read-only numbered IPM steps without checkboxes or hard-coded fallbacks
+      expect(html).toContain("Suggested IPM Actions");
+      expect(html).toContain("Step 1 · Cultural");
+      expect(html).toContain("Step 2 · Organic");
+      expect(html).toContain("Step 3 · Chemical (last resort)");
+      expect(html).toContain("<ol");
+      expect(html).toContain("Remove affected lower leaves cleanly.");
+      expect(html).toContain("Check FPA Registration • Last Resort");
+      expect(html).toContain("Personal Protective Equipment (PPE)");
+      expect(html).toContain(
+        "Confirm with your municipal agriculturist or DA Regional Field Office and check the product's FPA registration before use."
+      );
+      expect(html).toContain('data-testid="prioritised-tier-badge"');
+      expect(html).not.toContain('type="checkbox"');
+      expect(html).not.toContain("<input");
+      expect(html).not.toContain("5ml/L");
+      expect(html).not.toContain("FPA Registered • Restricted Last Resort");
+    });
+
+    it("withholds Chemical tier on Low Confidence and omits prioritisedTier for Standard Advisory", () => {
+      const std = makeEarlyBlightStandardAdvisory();
+      const html = renderWithLang(
+        <PrescriptionCardDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          scanId="QCU-SCAN-2026-1003"
+          crop="Tomato"
+          condition="Early Blight"
+          confidence={0.41}
+          advisorySource="standard"
+          specimenAdvisory={null}
+          standardAdvisory={std}
+        />,
+        "en"
+      );
+
+      expect(html).toContain("Low Confidence");
+      expect(html).toContain("41.0%");
+      expect(html).toContain("Typical for this disease · Curated reference");
+      expect(html).toContain('data-phase="cultural"');
+      expect(html).toContain('data-phase="organic"');
+      expect(html).not.toContain('data-phase="chemical"');
+      expect(html).not.toContain("Consider FPA-registered mancozeb");
+      expect(html).not.toContain("Check FPA Registration");
+      expect(html).not.toContain('data-testid="prioritised-tier-badge"');
+      expect(html).toContain('data-testid="chemical-withheld-notice"');
+      expect(html).toContain('data-reason="low_confidence"');
+    });
+
+    it("withholds Chemical tier and shows healthy monitoring banner for Healthy class", () => {
+      const healthyStandard: StandardAdvisory = {
+        crop: "Tomato",
+        crop_fil: "Kamatis",
+        condition: "Healthy",
+        condition_en: "Healthy",
+        condition_fil: "Healthy na Dahon (Walang Sakit)",
+        vernacular_name: "Healthy na Dahon",
+        scientific_name: "Solanum lycopersicum L.",
+        references: [
+          {
+            id: "ati-healthy-tomato",
+            title: "Tomato Production Guide",
+            publisher: "Agricultural Training Institute (ATI)",
+            year: 2023,
+            url: "https://ati.da.gov.ph/ati-main/content/tomato-production",
+            tier: 1,
+            kind: "government",
+          },
+        ],
+        reviewed_by: null,
+        reviewed_at: null,
+        en: {
+          title: "Fresh Healthy Leaf",
+          scientific_name: "Solanum lycopersicum L.",
+          clinical_description: "Uniform green lamina free of necrotic spots or pest colonies.",
+          symptom_profile: {
+            spot_diameter: "Absent",
+            chlorotic_halo: "Absent",
+            concentric_rings: "Absent",
+            sporulation: "Absent",
+            leaf_texture: "Smooth, turgid, uniformly green lamina",
+          },
+          remediation: {
+            cultural: ["Maintain balanced watering and clean beds."],
+            organic: ["Apply compost mulch around root zone."],
+            chemical: ["No chemical intervention needed."],
+          },
+        },
+        fil: {
+          title: "Healthy na Dahon",
+          scientific_name: "Solanum lycopersicum L.",
+          clinical_description: "Pantay na berde at walang sakit na dahon.",
+          symptom_profile: {
+            spot_diameter: "Wala",
+            chlorotic_halo: "Wala",
+            concentric_rings: "Wala",
+            sporulation: "Wala",
+            leaf_texture: "Makinis at masiglang dahon",
+          },
+          remediation: {
+            cultural: ["Panatilihin ang tamang pagdidilig at malinis na taniman."],
+            organic: ["Maglagay ng compost mulch sa paligid ng puno."],
+            chemical: ["Hindi kailangan ng kemikal."],
+          },
+        },
+      };
+
+      const html = renderWithLang(
+        <PrescriptionCardDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          scanId="QCU-SCAN-2026-1004"
+          crop="Tomato"
+          condition="Healthy"
+          confidence={0.96}
+          advisorySource="standard"
+          standardAdvisory={healthyStandard}
+        />,
+        "en"
+      );
+
+      expect(html).toContain("No disease detected — keep routine monitoring");
+      expect(html).not.toContain('data-phase="chemical"');
+      expect(html).not.toContain("No chemical intervention needed.");
+      expect(html).toContain('data-testid="chemical-withheld-notice"');
+      expect(html).toContain('data-reason="healthy"');
+    });
+
+    it("includes print-visible Sources & Review block with references, pending/attributed review status, and provenance note in EN and FIL", () => {
+      const specimenHtml = renderWithLang(
+        <PrescriptionCardDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          scanId="QCU-SCAN-2026-1005"
+          crop="Tomato"
+          condition="Early Blight"
+          confidence={0.91}
+          advisorySource="specimen"
+          specimenAdvisory={makeEarlyBlightSpecimenAdvisory()}
+          standardAdvisory={makeEarlyBlightStandardAdvisory(null, null)}
+        />,
+        "en"
+      );
+
+      expect(specimenHtml).toContain('data-testid="summary-sources-review"');
+      expect(specimenHtml).not.toMatch(/class="[^"]*no-print[^"]*"[^>]*data-testid="summary-sources-review"/);
+      expect(specimenHtml).toContain("Sources & Review");
+      expect(specimenHtml).toContain("Reference basis");
+      expect(specimenHtml).toContain("AI-generated from the curated corpus");
+      expect(specimenHtml).toContain("Compiled by the CropLens team — pending agronomist review");
+      expect(specimenHtml).toContain("Tomato Early Blight — UC IPM Pest Management Guidelines");
+      expect(specimenHtml).toContain("University of California Agriculture and Natural Resources");
+      expect(specimenHtml).toContain("2024");
+      expect(specimenHtml).toContain('href="https://ipm.ucanr.edu/agriculture/tomato/early-blight/"');
+      expect(specimenHtml).toContain("List of Registered Agricultural Pesticides");
+
+      const reviewedStandardHtml = renderWithLang(
+        <PrescriptionCardDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          scanId="QCU-SCAN-2026-1006"
+          crop="Tomato"
+          condition="Early Blight"
+          confidence={0.85}
+          advisorySource="standard"
+          standardAdvisory={makeEarlyBlightStandardAdvisory("Dr. Elena Cruz", "2026-10-20")}
+        />,
+        "en"
+      );
+
+      expect(reviewedStandardHtml).toContain("Curated references");
+      expect(reviewedStandardHtml).toContain("Curated reference");
+      expect(reviewedStandardHtml).toContain("Reviewed by Dr. Elena Cruz on 2026-10-20");
+      expect(reviewedStandardHtml).not.toContain("pending agronomist review");
+
+      const filSpecimenHtml = renderWithLang(
+        <PrescriptionCardDialog
+          open={true}
+          onOpenChange={vi.fn()}
+          scanId="QCU-SCAN-2026-1007"
+          crop="Tomato"
+          condition="Early Blight"
+          confidence={0.91}
+          advisorySource="specimen"
+          specimenAdvisory={makeEarlyBlightSpecimenAdvisory()}
+          standardAdvisory={makeEarlyBlightStandardAdvisory(null, null)}
+        />,
+        "fil"
+      );
+
+      expect(filSpecimenHtml).toContain("Mga Sanggunian at Review (Sources)");
+      expect(filSpecimenHtml).toContain("Pinagbatayang sanggunian (Reference basis)");
+      expect(filSpecimenHtml).toContain("AI-generated mula sa curated corpus");
+      expect(filSpecimenHtml).toContain("Tinipon ng CropLens team — naghihintay ng agronomist review");
+      expect(filSpecimenHtml).toContain("Tomato Early Blight — UC IPM Pest Management Guidelines");
+    });
+  });
+
+  describe("Slice 3: History page cards and inspection modal consistency", () => {
+    function makeHistoryScan(overrides: Partial<HistoryScanRecord> = {}): HistoryScanRecord {
+      return {
+        id: "scan-hist-1",
+        userId: "user-1",
+        imageUrl: "https://example.com/leaf.jpg",
+        cropContext: "Tomato",
+        predictedCrop: "Tomato",
+        predictedCondition: "Early Blight",
+        vernacularName: "Early Blight sa Kamatis",
+        confidence: 0.92,
+        isOod: false,
+        topDiagnoses: [
+          {
+            crop: "Tomato",
+            condition: "Early Blight",
+            vernacular_name: "Early Blight sa Kamatis",
+            confidence: 0.92,
+          },
+        ],
+        remediation: {
+          cultural: "Remove affected lower leaves cleanly.",
+          organic: "Apply copper soap spray.",
+          chemical: "Consult municipal agriculturist.",
+        },
+        verifierUsed: false,
+        verificationStatus: "local_resolved",
+        createdAt: "2026-11-16T08:00:00Z",
+        advisorySource: "specimen",
+        specimenAdvisory: makeEarlyBlightSpecimenAdvisory(),
+        standardAdvisory: makeEarlyBlightStandardAdvisory(),
+        ...overrides,
+      };
+    }
+
+    it("renders confidence bands on history cards and consistent honest framing, severity, collapsed traits, IPM, sources, and Diagnostic Summary Card button in modal", () => {
+      const specimenScan = makeHistoryScan({ id: "scan-hist-high", confidence: 0.92 });
+      const lowConfStandardScan = makeHistoryScan({
+        id: "scan-hist-low",
+        confidence: 0.41,
+        advisorySource: "standard",
+        specimenAdvisory: null,
+      });
+
+      const html = renderWithLang(
+        <HistoryPage
+          initialScans={[specimenScan, lowConfStandardScan]}
+          initialModalScan={specimenScan}
+        />,
+        "en"
+      );
+
+      expect(html).toContain("High Confidence");
+      expect(html).toContain("92.0%");
+      expect(html).toContain("Low Confidence");
+      expect(html).toContain("41.0%");
+      expect(html).not.toContain("differential candidates");
+
+      // Inspection modal honest framing & provenance
+      expect(html).toContain("Most Likely Condition");
+      expect(html).toContain("Primary Diagnosis");
+      expect(html).toContain("Seen on your leaf · AI estimate");
+      expect(html).toContain("~22% of leaf blade (visual estimate)");
+      expect(html).toContain('data-testid="symptom-absent-traits"');
+      expect(visibleText(html)).toContain("Not present: Concentric Rings, Sporulation");
+
+      // Suggested IPM Actions & Sources & Review inside modal
+      expect(html).toContain("Suggested IPM Actions");
+      expect(html).not.toContain("Phased IPM Remediation Protocol");
+      expect(html).not.toContain('type="checkbox"');
+      expect(html).toContain('data-testid="advisory-sources-section"');
+      expect(html).toContain("Tomato Early Blight — UC IPM Pest Management Guidelines");
+      expect(html).toContain("Compiled by the CropLens team — pending agronomist review");
+
+      // Summary card trigger renamed from Print / Save PDF Prescription
+      expect(html).toContain("Diagnostic Summary Card");
+      expect(html).not.toContain("Print / Save PDF Prescription");
+      expect(visibleText(html)).not.toMatch(/confirmed/i);
+    });
+
+    it("withholds Chemical tier for low-confidence standard scans in history modal and guards null foliar severity", () => {
+      const lowConfStandardScan = makeHistoryScan({
+        id: "scan-hist-low-std",
+        confidence: 0.41,
+        advisorySource: "standard",
+        specimenAdvisory: null,
+      });
+
+      const lowHtml = renderWithLang(
+        <HistoryPage
+          initialScans={[lowConfStandardScan]}
+          initialModalScan={lowConfStandardScan}
+        />,
+        "en"
+      );
+
+      expect(lowHtml).toContain("Low Confidence");
+      expect(lowHtml).toContain("Typical for this disease · Curated reference");
+      expect(lowHtml).not.toContain('data-phase="chemical"');
+      expect(lowHtml).toContain('data-testid="chemical-withheld-notice"');
+      expect(lowHtml).toContain('data-reason="low_confidence"');
+      expect(lowHtml).toContain('data-testid="advisory-sources-section"');
+
+      // Null foliar_severity_pct specimen edge case
+      const nullSeveritySpecimen = makeEarlyBlightSpecimenAdvisory();
+      (nullSeveritySpecimen as any).foliar_severity_pct = null;
+      const nullSevScan = makeHistoryScan({
+        id: "scan-hist-null-sev",
+        specimenAdvisory: nullSeveritySpecimen,
+      });
+
+      const nullSevHtml = renderWithLang(
+        <HistoryPage
+          initialScans={[nullSevScan]}
+          initialModalScan={nullSevScan}
+        />,
+        "en"
+      );
+      expect(nullSevHtml).not.toContain("NaN");
+      expect(nullSevHtml).toContain("N/A");
+    });
+
+    it("renders Filipino diagnostic framing in History modal when diagnostic language is FIL", () => {
+      const specimenScan = makeHistoryScan({ id: "scan-hist-fil", confidence: 0.92 });
+      const filHtml = renderWithLang(
+        <HistoryPage
+          initialScans={[specimenScan]}
+          initialModalScan={specimenScan}
+        />,
+        "fil"
+      );
+
+      expect(filHtml).toContain("Pinakaposibleng Kondisyon");
+      expect(filHtml).toContain("Pangunahing Diagnosis");
+      expect(filHtml).toContain("Nakita sa dahon mo · AI estimate");
+      expect(filHtml).toContain("~22% ng dahon (visual estimate)");
+      expect(filHtml).toContain("Mga Mungkahing Hakbang");
+      expect(filHtml).toContain("Mga Sanggunian at Review (Sources)");
+    });
+  });
+});
