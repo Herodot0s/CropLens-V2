@@ -279,14 +279,14 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
       expect(html).toContain("bg-crop-okra-bg");
     });
 
-    it("renders Reference Morphology instead of Confirmed Diagnosis and semantic 3-tier IPM headers in Detail Inspection Modal", () => {
+    it("renders Curated Reference provenance instead of Confirmed Diagnosis and semantic 3-tier IPM headers in Detail Inspection Modal", () => {
       const html = renderWithLanguage(
         <ClassesCatalogClient classes={allClasses} initialSelectedClassId={9} />,
         "en"
       );
 
       expect(html).toContain('data-testid="symptom-matrix-reference-badge"');
-      expect(html).toContain("Reference Morphology");
+      expect(html).toContain("Typical for this disease · Curated reference");
       expect(html).not.toContain("Confirmed Diagnosis");
 
       expect(html).toContain("bg-etiology-healthy-bg");

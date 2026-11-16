@@ -2,6 +2,7 @@
 
 import React from "react";
 import { SymptomContrastMatrix } from "@/components/symptom-contrast-matrix";
+import type { ProvenanceKind, SymptomTraitEntry } from "@/lib/advisory";
 
 export interface SymptomMatrixSectionProps {
   candidates: Array<{
@@ -15,6 +16,9 @@ export interface SymptomMatrixSectionProps {
   crop: string;
   symptomProfile?: Record<string, string>;
   advisorySource?: string;
+  symptomRows?: SymptomTraitEntry[];
+  absentTraits?: SymptomTraitEntry[];
+  provenance?: ProvenanceKind;
 }
 
 export function SymptomMatrixSection({
@@ -23,16 +27,22 @@ export function SymptomMatrixSection({
   crop,
   symptomProfile,
   advisorySource,
+  symptomRows,
+  absentTraits,
+  provenance,
 }: SymptomMatrixSectionProps) {
   return (
     <section aria-label="Botanical Physical Symptom Profile" className="space-y-4">
-      {/* Physical botanical symptom contrast matrix comparing morphological markers (lesion size, concentric rings, chlorotic halo) */}
+      {/* Physical botanical symptom profile displaying morphological markers and collapsed absent traits */}
       <SymptomContrastMatrix
         candidates={candidates}
         primaryCondition={primaryCondition}
         crop={crop}
         symptomProfile={symptomProfile}
         advisorySource={advisorySource}
+        symptomRows={symptomRows}
+        absentTraits={absentTraits}
+        provenance={provenance}
       />
     </section>
   );
