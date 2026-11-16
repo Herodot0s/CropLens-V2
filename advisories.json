@@ -27,26 +27,73 @@
       "remediation": {
         "cultural": "Inspect undersides of leaves weekly; wash foliage with strong water jets; prune heavily infested leaves.",
         "organic": "Spray neem oil solution or botanical chili-garlic extract during early morning; conserve predatory ladybird beetles.",
-        "chemical": "Apply DA-registered selective systemic insecticides (e.g., imidacloprid or acetamiprid) if pest threshold exceeds 10 per leaf."
+        "chemical": "Apply DA-registered selective systemic insecticides (e.g., imidacloprid or acetamiprid) only when dense colonies, sticky honeydew, or shoot curling threaten crop growth, following product label instructions or municipal agriculturist advice."
       },
       "remediation_fil": {
         "cultural": "I-check ang ilalim ng mga dahon every week; hugasan ang dahon gamit ang malakas na spray ng tubig; i-prune o gupitin ang mga dahon na sobrang dami nang aphids.",
         "organic": "Mag-spray ng neem oil solution o chili-garlic extract sa umaga; huwag patayin ang mga friendly insects tulad ng ladybugs.",
-        "chemical": "Mag-apply ng DA-registered systemic insecticide (tulad ng imidacloprid o acetamiprid) kung lampas 10 aphids na per leaf."
+        "chemical": "Mag-apply ng DA-registered systemic insecticide (tulad ng imidacloprid o acetamiprid) kapag makapal na ang kumpol ng aphids, may malagkit na honeydew, o nangungulot na ang talbos; sundin ang tamang sukat sa label o kumonsulta sa municipal agriculturist."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
         {
           "id": "imidacloprid",
           "name_en": "Imidacloprid",
-          "name_fil": "Imidacloprid"
+          "name_fil": "Imidacloprid",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         },
         {
           "id": "acetamiprid",
           "name_en": "Acetamiprid",
-          "name_fil": "Acetamiprid"
+          "name_fil": "Acetamiprid",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         }
-      ]
+      ],
+      "references": [
+        {
+          "id": "fpa-registered-pesticides-2026",
+          "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+          "publisher": "Fertilizer and Pesticide Authority (FPA)",
+          "year": 2026,
+          "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "da-ati7-eggplant-2020",
+          "title": "Techno Guide on Organic Eggplant Production",
+          "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+          "year": 2020,
+          "url": "https://ati2.da.gov.ph/ati-7/content/sites/default/files/users/user16/eggplant_final.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "dost-pcaarrd-eggplant-2018",
+          "title": "Eggplant varieties with increased resistance against insect pests being developed",
+          "publisher": "DOST-PCAARRD",
+          "year": 2018,
+          "url": "https://www.pcaarrd.dost.gov.ph/index.php/quick-information-dispatch-qid-articles/eggplant-varieties-with-increased-resistance-against-insect-pests-being-developed",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "ucanr-eggplant-aphids",
+          "title": "Aphids / Eggplant / Agriculture: Pest Management Guidelines",
+          "publisher": "UC IPM",
+          "year": 2022,
+          "url": "https://ipm.ucanr.edu/agriculture/eggplant/aphids/",
+          "tier": 2,
+          "kind": "extension"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "claim_references": {}
     },
     "1": {
       "crop": "Eggplant",
@@ -75,31 +122,64 @@
       "remediation": {
         "cultural": "Practice crop rotation with non-solanaceous crops; maintain wide plant spacing for airflow; burn crop residues after harvest.",
         "organic": "Apply copper fungicide or sulfur dusting preventively during cloudy, humid weather; drench root zones with compost tea.",
-        "chemical": "Spray registered fungicides containing azoxystrobin, mancozeb, or chlorothalonil according to Philippine DA label rates."
+        "chemical": "Spray DA-registered fungicides containing mancozeb or chlorothalonil; follow the product label or consult your municipal agriculturist for exact dosage."
       },
       "remediation_fil": {
         "cultural": "Mag-crop rotation gamit ang hindi solanaceous na tanim; bigyan ng sapat na spacing ang mga halaman para sa airflow; sunugin o ibaon ang mga tuyong dahon after harvest.",
         "organic": "Mag-spray ng copper fungicide o sulfur powder bilang pang-agap kapag maulap at humid; diligan ng compost tea ang paligid ng ugat.",
-        "chemical": "Mag-spray ng DA-registered fungicide tulad ng azoxystrobin, mancozeb, o chlorothalonil at sundin ang tamang sukat sa label."
+        "chemical": "Mag-spray ng DA-registered fungicide tulad ng mancozeb o chlorothalonil; sundin ang label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
         {
-          "id": "azoxystrobin",
-          "name_en": "Azoxystrobin",
-          "name_fil": "Azoxystrobin"
-        },
-        {
           "id": "mancozeb",
           "name_en": "Mancozeb",
-          "name_fil": "Mancozeb"
+          "name_fil": "Mancozeb",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         },
         {
           "id": "chlorothalonil",
           "name_en": "Chlorothalonil",
-          "name_fil": "Chlorothalonil"
+          "name_fil": "Chlorothalonil",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         }
-      ]
+      ],
+      "references": [
+        {
+          "id": "fpa-registered-pesticides-2026",
+          "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+          "publisher": "Fertilizer and Pesticide Authority (FPA)",
+          "year": 2026,
+          "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "da-rfo2-eggplant-2017",
+          "title": "Eggplant Production Guide",
+          "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+          "year": 2017,
+          "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "ppq-eggplant-diseases-2024",
+          "title": "Diseases of Eggplant (Solanum melongena L.) and Sustainable Management in Asia",
+          "publisher": "Plant Pathology & Quarantine",
+          "year": 2024,
+          "url": "https://plantpathologyquarantine.org/pdf/PPQ_14_1_9.pdf",
+          "tier": 2,
+          "kind": "journal"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "claim_references": {}
     },
     "2": {
       "crop": "Eggplant",
@@ -128,26 +208,73 @@
       "remediation": {
         "cultural": "Use row covers during seedling stage; clear weeds and solanaceous wild hosts around field margins; deploy yellow sticky cards.",
         "organic": "Apply diatomaceous earth around plant bases or spray pyrethrum extract; apply botanical neem formulations late afternoon.",
-        "chemical": "Use DA-approved contact insecticides such as cypermethrin or deltamethrin if foliar shot-hole damage threatens yield."
+        "chemical": "Use DA-registered contact insecticides such as cypermethrin or deltamethrin according to product label instructions if foliar shot-hole damage threatens seedling establishment or yield."
       },
       "remediation_fil": {
         "cultural": "Takpan ng fine net o row cover habang punla pa; bunutin ang mga ligaw na damo sa paligid; maglagay ng yellow sticky traps.",
         "organic": "Magbudbod ng diatomaceous earth sa puno o mag-spray ng pyrethrum extract; mag-apply ng neem oil sa bandang hapon.",
-        "chemical": "Gumamit ng DA-approved contact insecticide tulad ng cypermethrin o deltamethrin kung sobrang dami na ng butas at apektado na ang tubo."
+        "chemical": "Gumamit ng DA-registered contact insecticide tulad ng cypermethrin o deltamethrin at sundin ang tamang sukat sa label kung sobrang dami na ng butas at apektado na ang tubo."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
         {
           "id": "cypermethrin",
           "name_en": "Cypermethrin",
-          "name_fil": "Cypermethrin"
+          "name_fil": "Cypermethrin",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         },
         {
           "id": "deltamethrin",
           "name_en": "Deltamethrin",
-          "name_fil": "Deltamethrin"
+          "name_fil": "Deltamethrin",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         }
-      ]
+      ],
+      "references": [
+        {
+          "id": "fpa-registered-pesticides-2026",
+          "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+          "publisher": "Fertilizer and Pesticide Authority (FPA)",
+          "year": 2026,
+          "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "da-rfo2-eggplant-2017",
+          "title": "Eggplant Production Guide",
+          "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+          "year": 2017,
+          "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "uplb-ukdr-eggplant-ipm-2011",
+          "title": "Insect pest control practices and perceptions of eggplant farmers in Camarines Sur",
+          "publisher": "University of the Philippines Los Baños UKDR",
+          "year": 2011,
+          "url": "https://www.ukdr.uplb.edu.ph/journal-articles/5243/",
+          "tier": 1,
+          "kind": "academic"
+        },
+        {
+          "id": "ucanr-eggplant-flea-beetle",
+          "title": "Flea Beetles / Eggplant / Agriculture: Pest Management Guidelines",
+          "publisher": "UC IPM",
+          "year": 2022,
+          "url": "https://ipm.ucanr.edu/agriculture/eggplant/flea-beetle/",
+          "tier": 2,
+          "kind": "extension"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "claim_references": {}
     },
     "3": {
       "crop": "Eggplant",
@@ -184,7 +311,39 @@
         "chemical": "Walang kailangang chemical spray. Ituloy lang ang regular na pag-check sa taniman at pag-iingat sa mga friendly insects."
       },
       "allowlist_reviewed": true,
-      "chemical_allowlist": []
+      "chemical_allowlist": [],
+      "references": [
+        {
+          "id": "da-rfo2-eggplant-2017",
+          "title": "Eggplant Production Guide",
+          "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+          "year": 2017,
+          "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "da-ati7-eggplant-2020",
+          "title": "Techno Guide on Organic Eggplant Production",
+          "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+          "year": 2020,
+          "url": "https://ati2.da.gov.ph/ati-7/content/sites/default/files/users/user16/eggplant_final.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "ucanr-eggplant-guidelines",
+          "title": "Eggplant / Agriculture: Pest Management Guidelines",
+          "publisher": "UC IPM",
+          "year": 2022,
+          "url": "https://ipm.ucanr.edu/agriculture/eggplant/",
+          "tier": 2,
+          "kind": "extension"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "claim_references": {}
     },
     "4": {
       "crop": "Eggplant",
@@ -221,7 +380,66 @@
         "chemical": "Walang chemical spray na gamot sa bacterial wilt; gumamit ng DA-certified wilt-resistant varieties at i-disinfect ang tools gamit ang bleach."
       },
       "allowlist_reviewed": true,
-      "chemical_allowlist": []
+      "chemical_allowlist": [],
+      "references": [
+        {
+          "id": "da-rfo2-eggplant-2017",
+          "title": "Eggplant Production Guide",
+          "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+          "year": 2017,
+          "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "da-ati7-eggplant-2020",
+          "title": "Techno Guide on Organic Eggplant Production",
+          "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+          "year": 2020,
+          "url": "https://ati2.da.gov.ph/ati-7/content/sites/default/files/users/user16/eggplant_final.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "ppq-eggplant-diseases-2024",
+          "title": "Diseases of Eggplant (Solanum melongena L.) and Sustainable Management in Asia",
+          "publisher": "Plant Pathology & Quarantine",
+          "year": 2024,
+          "url": "https://plantpathologyquarantine.org/pdf/PPQ_14_1_9.pdf",
+          "tier": 2,
+          "kind": "journal"
+        },
+        {
+          "id": "frontiers-eggplant-bw-2017",
+          "title": "Eggplant Resistance to the Ralstonia solanacearum Species Complex Involves Both Broad-Spectrum and Strain-Specific Quantitative Trait Loci",
+          "publisher": "Frontiers in Plant Science",
+          "year": 2017,
+          "url": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2017.00828/full",
+          "tier": 2,
+          "kind": "journal"
+        },
+        {
+          "id": "frontiers-eggplant-trichoderma-2024",
+          "title": "Demonstration of the synergistic effect of biochar and Trichoderma harzianum on the development of Ralstonia solanacearum in eggplant",
+          "publisher": "Frontiers in Microbiology",
+          "year": 2024,
+          "url": "https://www.frontiersin.org/journals/microbiology/articles/10.3389/fmicb.2024.1360703/full",
+          "tier": 2,
+          "kind": "journal"
+        },
+        {
+          "id": "ncsu-bacterial-wilt-tomato",
+          "title": "Bacterial Wilt of Tomato",
+          "publisher": "NC State Extension",
+          "year": 2025,
+          "url": "https://content.ces.ncsu.edu/bacterial-wilt-of-tomatoes",
+          "tier": 2,
+          "kind": "extension"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "claim_references": {}
     },
     "5": {
       "crop": "Eggplant",
@@ -250,31 +468,74 @@
       "remediation": {
         "cultural": "Raise planting beds; avoid furrow flooding; mulch with dry rice straw to prevent rain-splash transmission.",
         "organic": "Spray Bordeaux mixture or copper octanoate at the first sign of dark water-soaked lesions; improve drainage.",
-        "chemical": "Apply metalaxyl + mancozeb or dimethomorph fungicides in rotation to prevent resistance."
+        "chemical": "Apply DA-registered protective fungicides containing mancozeb according to product label instructions or consult your municipal agriculturist to help limit foliar spread."
       },
       "remediation_fil": {
         "cultural": "Itaas ang garden beds (raised beds); iwasan ang pagbaha sa plot; lagyan ng rice straw mulch para hindi tumalsik ang lupa kapag umuulan.",
         "organic": "Mag-spray ng Bordeaux mixture o copper octanoate pagkakita pa lang ng basang patse; ayusin agad ang drainage.",
-        "chemical": "Mag-spray ng metalaxyl + mancozeb o dimethomorph fungicide nang salitan para hindi magka-resistance ang fungus."
+        "chemical": "Mag-spray ng DA-registered protective fungicide na may mancozeb at sundin ang tamang sukat sa label o kumonsulta sa municipal agriculturist para makatulong na pigilan ang pagkalat."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
         {
-          "id": "metalaxyl",
-          "name_en": "Metalaxyl",
-          "name_fil": "Metalaxyl"
-        },
-        {
           "id": "mancozeb",
           "name_en": "Mancozeb",
-          "name_fil": "Mancozeb"
+          "name_fil": "Mancozeb",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        }
+      ],
+      "references": [
+        {
+          "id": "fpa-registered-pesticides-2026",
+          "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+          "publisher": "Fertilizer and Pesticide Authority (FPA)",
+          "year": 2026,
+          "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+          "tier": 1,
+          "kind": "government"
         },
         {
-          "id": "dimethomorph",
-          "name_en": "Dimethomorph",
-          "name_fil": "Dimethomorph"
+          "id": "da-ati7-eggplant-2020",
+          "title": "Techno Guide on Organic Eggplant Production",
+          "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+          "year": 2020,
+          "url": "https://ati2.da.gov.ph/ati-7/content/sites/default/files/users/user16/eggplant_final.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "ppq-eggplant-diseases-2024",
+          "title": "Diseases of Eggplant (Solanum melongena L.) and Sustainable Management in Asia",
+          "publisher": "Plant Pathology & Quarantine",
+          "year": 2024,
+          "url": "https://plantpathologyquarantine.org/pdf/PPQ_14_1_9.pdf",
+          "tier": 2,
+          "kind": "journal"
+        },
+        {
+          "id": "cornell-eggplant-phytophthora",
+          "title": "Phytophthora Blight (Eggplant)",
+          "publisher": "Cornell Vegetables / Cornell Cooperative Extension",
+          "year": 2022,
+          "url": "https://www.vegetables.cornell.edu/crops/eggplant/phytophthora-blight/",
+          "tier": 2,
+          "kind": "extension"
+        },
+        {
+          "id": "psu-phytophthora-vegetables",
+          "title": "Phytophthora Blight in Vegetable Crops",
+          "publisher": "Penn State Extension",
+          "year": 2026,
+          "url": "https://extension.psu.edu/phytophthora-blight-in-vegetable-crops",
+          "tier": 2,
+          "kind": "extension"
         }
-      ]
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "claim_references": {}
     },
     "6": {
       "crop": "Eggplant",
@@ -303,26 +564,82 @@
       "remediation": {
         "cultural": "Thin out dense canopy for sun penetration; avoid excessive high-nitrogen fertilizers that promote lush susceptible growth.",
         "organic": "Spray potassium bicarbonate or baking soda solution mixed with horticultural oil; dust with wettable sulfur.",
-        "chemical": "Apply tebuconazole or sulfur-based fungicides when white powdery patches first appear."
+        "chemical": "Apply DA-registered tebuconazole or sulfur-based fungicides when white powdery patches first appear, following product label rates or municipal agriculturist guidance."
       },
       "remediation_fil": {
         "cultural": "Mag-prune ng sobrang kapal na sanga para makapasok ang araw at hangin; iwasan ang sobrang nitrogen (urea) fertilizer.",
         "organic": "Mag-spray ng potassium bicarbonate o baking soda solution na may konting horticultural oil; maglagay ng wettable sulfur.",
-        "chemical": "Mag-spray ng tebuconazole o sulfur-based fungicide pagkakita pa lang ng puting pulbos sa dahon."
+        "chemical": "Mag-spray ng DA-registered tebuconazole o sulfur-based fungicide pagkakita pa lang ng puting pulbos sa dahon at sundin ang tamang sukat sa label o payo ng municipal agriculturist."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
         {
           "id": "tebuconazole",
           "name_en": "Tebuconazole",
-          "name_fil": "Tebuconazole"
+          "name_fil": "Tebuconazole",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         },
         {
           "id": "sulfur",
           "name_en": "Sulfur",
-          "name_fil": "Sulfur"
+          "name_fil": "Sulfur",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         }
-      ]
+      ],
+      "references": [
+        {
+          "id": "fpa-registered-pesticides-2026",
+          "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+          "publisher": "Fertilizer and Pesticide Authority (FPA)",
+          "year": 2026,
+          "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "da-rfo2-eggplant-2017",
+          "title": "Eggplant Production Guide",
+          "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+          "year": 2017,
+          "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "ppq-eggplant-diseases-2024",
+          "title": "Diseases of Eggplant (Solanum melongena L.) and Sustainable Management in Asia",
+          "publisher": "Plant Pathology & Quarantine",
+          "year": 2024,
+          "url": "https://plantpathologyquarantine.org/pdf/PPQ_14_1_9.pdf",
+          "tier": 2,
+          "kind": "journal"
+        },
+        {
+          "id": "ucanr-powdery-mildew-vegetables",
+          "title": "Powdery Mildew on Vegetables (Pest Notes)",
+          "publisher": "UC IPM",
+          "year": 2008,
+          "url": "https://ipm.ucanr.edu/legacy_assets/PDF/PESTNOTES/pnpowderymildewvegetables.pdf",
+          "tier": 2,
+          "kind": "extension"
+        },
+        {
+          "id": "cornell-pepper-powdery-mildew",
+          "title": "Powdery Mildew of Pepper (Leveillula taurica)",
+          "publisher": "Cornell Vegetables / Cornell Cooperative Extension",
+          "year": 2022,
+          "url": "https://www.vegetables.cornell.edu/pest-management/disease-factsheets/powdery-mildew-of-pepper/",
+          "tier": 2,
+          "kind": "extension"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "claim_references": {}
     },
     "7": {
       "crop": "Eggplant",
@@ -359,7 +676,39 @@
         "chemical": "Walang chemical cure sa virus; kontrolin ang mga insect vectors at gumamit ng certified virus-free seeds."
       },
       "allowlist_reviewed": true,
-      "chemical_allowlist": []
+      "chemical_allowlist": [],
+      "references": [
+        {
+          "id": "da-rfo2-eggplant-2017",
+          "title": "Eggplant Production Guide",
+          "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+          "year": 2017,
+          "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "ucanr-eggplant-tmv",
+          "title": "Tobacco Mosaic Tobamoviruses / Eggplant / Agriculture: Pest Management Guidelines",
+          "publisher": "UC IPM",
+          "year": 2022,
+          "url": "https://ipm.ucanr.edu/agriculture/eggplant/tobacco-mosaic/",
+          "tier": 2,
+          "kind": "extension"
+        },
+        {
+          "id": "psu-tmv",
+          "title": "Tobacco Mosaic Virus (TMV)",
+          "publisher": "Penn State Extension",
+          "year": 2023,
+          "url": "https://extension.psu.edu/tobacco-mosaic-virus-tmv",
+          "tier": 2,
+          "kind": "extension"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "claim_references": {}
     },
     "8": {
       "crop": "Okra",
@@ -388,26 +737,65 @@
       "remediation": {
         "cultural": "Remove lower diseased foliage; avoid overhead watering; rotate with legumes or sweet corn.",
         "organic": "Spray copper oxychloride or bio-fungicide Bacillus amyloliquefaciens; drench with aerated compost tea.",
-        "chemical": "Use DA-registered chlorothalonil or difenoconazole according to pre-harvest intervals."
+        "chemical": "Use DA-registered chlorothalonil according to product label rates and pre-harvest intervals, or consult your municipal agriculturist."
       },
       "remediation_fil": {
         "cultural": "Tanggalin ang mga infected na dahon sa ibaba; iwasang basain ang dahon kapag nagdidilig; mag-crop rotation gamit ang sitaw, munggo, o mais.",
         "organic": "Mag-spray ng copper oxychloride o bio-fungicide na Bacillus amyloliquefaciens; diligan ng compost tea.",
-        "chemical": "Gumamit ng DA-registered chlorothalonil o difenoconazole at sundin ang tamang pre-harvest interval sa label."
+        "chemical": "Gumamit ng DA-registered chlorothalonil at sundin ang tamang sukat at pre-harvest interval sa label, o kumonsulta sa municipal agriculturist."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
         {
           "id": "chlorothalonil",
           "name_en": "Chlorothalonil",
-          "name_fil": "Chlorothalonil"
+          "name_fil": "Chlorothalonil",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        }
+      ],
+      "references": [
+        {
+          "id": "fpa-registered-pesticides-2026",
+          "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+          "publisher": "Fertilizer and Pesticide Authority (FPA)",
+          "year": 2026,
+          "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+          "tier": 1,
+          "kind": "government"
         },
         {
-          "id": "difenoconazole",
-          "name_en": "Difenoconazole",
-          "name_fil": "Difenoconazole"
+          "id": "da-rfo2-okra-2017",
+          "title": "Okra Production Guide",
+          "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+          "year": 2017,
+          "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Okra.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "frontiers-okra-multi-stress-2026",
+          "title": "Advancing okra (Abelmoschus esculentus L. Moench) breeding to unlock inherent multi-stress resistance for efficiency and sustainability in agriculture",
+          "publisher": "Frontiers in Plant Science",
+          "year": 2026,
+          "url": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2026.1728617/full",
+          "tier": 2,
+          "kind": "journal"
+        },
+        {
+          "id": "frontiers-trichoderma-alternaria-2026",
+          "title": "In vitro antagonistic potential of Trichoderma species against phytopathogenic fungi isolated from selected vegetable crops",
+          "publisher": "Frontiers in Microbiology",
+          "year": 2026,
+          "url": "https://www.frontiersin.org/journals/microbiology/articles/10.3389/fmicb.2026.1845088/full",
+          "tier": 2,
+          "kind": "journal"
         }
-      ]
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "claim_references": {}
     },
     "9": {
       "crop": "Okra",
@@ -436,26 +824,56 @@
       "remediation": {
         "cultural": "Collect and compost or burn fallen infected leaves; optimize plant density for morning dew drying.",
         "organic": "Apply neem seed extract or preventive copper hydroxide at initial signs of abaxial sooty mold.",
-        "chemical": "Apply mancozeb or propiconazole at canopy closure if spore lesions spread upward."
+        "chemical": "No synthetic chemical fungicide on CropLens curated allowlist is FPA-registered for Okra Cercospora leaf spot (no chemical intervention recommended); rely on sanitation or consult your municipal agriculturist or DA Regional Field Office."
       },
       "remediation_fil": {
         "cultural": "Ipunin at ibaon o sunugin ang mga nalagas na infected na dahon; bigyan ng tamang agwat ang tanim para mabilis matuyo ang hamog sa umaga.",
         "organic": "Mag-spray ng neem extract o copper hydroxide pagkakita pa lang ng maitim na amag sa ilalim ng dahon.",
-        "chemical": "Mag-apply ng mancozeb o propiconazole kung umaakyat na ang spots sa gitna at itaas na dahon."
+        "chemical": "Walang synthetic chemical fungicide sa curated allowlist na FPA-registered para sa Cercospora leaf spot sa Okra (walang chemical treatment na nakatala); umasa sa kalinisan ng taniman o kumonsulta sa municipal agriculturist o DA Regional Field Office."
       },
       "allowlist_reviewed": true,
-      "chemical_allowlist": [
+      "chemical_allowlist": [],
+      "references": [
         {
-          "id": "mancozeb",
-          "name_en": "Mancozeb",
-          "name_fil": "Mancozeb"
+          "id": "da-rfo2-okra-2017",
+          "title": "Okra Production Guide",
+          "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+          "year": 2017,
+          "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Okra.pdf",
+          "tier": 1,
+          "kind": "government"
         },
         {
-          "id": "propiconazole",
-          "name_en": "Propiconazole",
-          "name_fil": "Propiconazole"
+          "id": "da-aticar-okra-2022",
+          "title": "Okra Production Guide",
+          "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+          "year": 2022,
+          "url": "https://ati2.da.gov.ph/ati-car/content/sites/default/files/2022-12/okra_production_flyer_.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "frontiers-okra-agronomy-2026",
+          "title": "Agronomic practices for climate-resilient okra production in agroecological systems: a review",
+          "publisher": "Frontiers in Agronomy",
+          "year": 2026,
+          "url": "https://www.frontiersin.org/journals/agronomy/articles/10.3389/fagro.2026.1771721/full",
+          "tier": 2,
+          "kind": "journal"
+        },
+        {
+          "id": "frontiers-okra-africa-2025",
+          "title": "Tapping into the potential of okra (Abelmoschus spp.) in Africa: integrating value-added traits into breeding",
+          "publisher": "Frontiers in Plant Science",
+          "year": 2025,
+          "url": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2025.1631221/full",
+          "tier": 2,
+          "kind": "journal"
         }
-      ]
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "claim_references": {}
     },
     "10": {
       "crop": "Okra",
@@ -484,26 +902,56 @@
       "remediation": {
         "cultural": "Ensure well-drained soil; orient crop rows with prevailing wind; eliminate volunteer okra and malvaceous weeds.",
         "organic": "Spray bio-fungicides or aerated compost tea; prune lower branches touching wet soil.",
-        "chemical": "Apply systemic oomycete-targeted fungicides such as metalaxyl or fosetyl-aluminum."
+        "chemical": "No synthetic chemical fungicide on CropLens curated allowlist is FPA-registered for Okra downy mildew (no chemical intervention recommended); prioritize field drainage and sanitation or consult your municipal agriculturist or DA Regional Field Office."
       },
       "remediation_fil": {
         "cultural": "Siguraduhing maayos ang drainage ng lupa; itanim nang naka-align sa daanan ng hangin; bunutin ang mga ligaw na damo sa paligid.",
         "organic": "Mag-spray ng bio-fungicide o aerated compost tea; i-prune ang mga sanga sa ibaba na sumasayad sa basang lupa.",
-        "chemical": "Mag-apply ng systemic fungicide tulad ng metalaxyl o fosetyl-aluminum ayon sa DA guidelines."
+        "chemical": "Walang synthetic chemical fungicide sa curated allowlist na FPA-registered para sa downy mildew sa Okra (walang chemical treatment na nakatala); unahin ang maayos na drainage at kalinisan o kumonsulta sa municipal agriculturist o DA Regional Field Office."
       },
       "allowlist_reviewed": true,
-      "chemical_allowlist": [
+      "chemical_allowlist": [],
+      "references": [
         {
-          "id": "metalaxyl",
-          "name_en": "Metalaxyl",
-          "name_fil": "Metalaxyl"
+          "id": "da-rfo2-okra-2017",
+          "title": "Okra Production Guide",
+          "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+          "year": 2017,
+          "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Okra.pdf",
+          "tier": 1,
+          "kind": "government"
         },
         {
-          "id": "fosetyl_aluminum",
-          "name_en": "Fosetyl-aluminum",
-          "name_fil": "Fosetyl-aluminum"
+          "id": "frontiers-okra-agronomy-2026",
+          "title": "Agronomic practices for climate-resilient okra production in agroecological systems: a review",
+          "publisher": "Frontiers in Agronomy",
+          "year": 2026,
+          "url": "https://www.frontiersin.org/journals/agronomy/articles/10.3389/fagro.2026.1771721/full",
+          "tier": 2,
+          "kind": "journal"
+        },
+        {
+          "id": "ncsu-cucurbit-downy-mildew",
+          "title": "Cucurbit Downy Mildew",
+          "publisher": "NC State Extension",
+          "year": 2023,
+          "url": "https://content.ces.ncsu.edu/cucurbit-downy-mildew",
+          "tier": 2,
+          "kind": "extension"
+        },
+        {
+          "id": "cornell-cucurbit-downy-mildew",
+          "title": "Downy Mildew",
+          "publisher": "Cornell Vegetables / Cornell Cooperative Extension",
+          "year": 2022,
+          "url": "https://www.vegetables.cornell.edu/crops/cucurbits/downy-mildew/",
+          "tier": 2,
+          "kind": "extension"
         }
-      ]
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "claim_references": {}
     },
     "11": {
       "crop": "Okra",
@@ -540,7 +988,44 @@
         "chemical": "Walang kailangang chemical treatment; ituloy lang ang regular na pag-check sa mga dahon."
       },
       "allowlist_reviewed": true,
-      "chemical_allowlist": []
+      "chemical_allowlist": [],
+      "references": [
+        {
+          "id": "da-rfo2-okra-2017",
+          "title": "Okra Production Guide",
+          "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+          "year": 2017,
+          "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Okra.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "da-aticar-okra-2022",
+          "title": "Okra Production Guide",
+          "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+          "year": 2022,
+          "url": "https://ati2.da.gov.ph/ati-car/content/sites/default/files/2022-12/okra_production_flyer_.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "frontiers-okra-agronomy-2026",
+          "title": "Agronomic practices for climate-resilient okra production in agroecological systems: a review",
+          "publisher": "Frontiers in Agronomy",
+          "year": 2026,
+          "url": "https://www.frontiersin.org/journals/agronomy/articles/10.3389/fagro.2026.1771721/full",
+          "tier": 2,
+          "kind": "journal"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "claim_references": {
+        "14-14-14": [
+          "da-rfo2-okra-2017",
+          "da-aticar-okra-2022"
+        ]
+      }
     },
     "12": {
       "crop": "Okra",
@@ -567,28 +1052,85 @@
         "leaf_texture": "Makapal, makunat, nakatikom, at malutong"
       },
       "remediation": {
-        "cultural": "Erect yellow sticky traps around perimeter to monitor whiteflies; rogue diseased plants within 24 hours.",
+        "cultural": "Erect yellow sticky traps around perimeter to monitor whiteflies; promptly rogue and bury diseased plants.",
         "organic": "Spray botanical soap or neem oil to suppress Bemisia tabaci whitefly vector colonies.",
-        "chemical": "Apply DA-registered neonicotinoids (e.g., thiamethoxam or imidacloprid) during early vegetative growth to suppress whitefly and leafhopper vectors."
+        "chemical": "Apply DA-registered imidacloprid during early vegetative growth to suppress sucking insect vectors, following product label instructions or municipal agriculturist guidance."
       },
       "remediation_fil": {
-        "cultural": "Maglagay ng yellow sticky traps sa paligid para mahuli ang whiteflies; bunutin at ibaon agad ang infected na halaman within 24 hours.",
+        "cultural": "Maglagay ng yellow sticky traps sa paligid para mahuli ang whiteflies; bunutin at ibaon agad ang infected na halaman.",
         "organic": "Mag-spray ng insecticidal soap o neem oil sa ilalim ng dahon para mabawasan ang whiteflies.",
-        "chemical": "Mag-apply ng DA-registered systemic insecticide (tulad ng thiamethoxam o imidacloprid) habang bata pa ang tanim para ma-control ang whiteflies."
+        "chemical": "Mag-apply ng DA-registered imidacloprid habang bata pa ang tanim para makontrol ang mga insektong nagkakalat ng virus; sundin ang tamang sukat sa label o payo ng municipal agriculturist."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
         {
-          "id": "thiamethoxam",
-          "name_en": "Thiamethoxam",
-          "name_fil": "Thiamethoxam"
-        },
-        {
           "id": "imidacloprid",
           "name_en": "Imidacloprid",
-          "name_fil": "Imidacloprid"
+          "name_fil": "Imidacloprid",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         }
-      ]
+      ],
+      "references": [
+        {
+          "id": "fpa-registered-pesticides-2026",
+          "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+          "publisher": "Fertilizer and Pesticide Authority (FPA)",
+          "year": 2026,
+          "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "da-rfo2-okra-2017",
+          "title": "Okra Production Guide",
+          "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+          "year": 2017,
+          "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Okra.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "frontiers-okra-begomovirus-2017",
+          "title": "Biotechnological Advancements and Begomovirus Management in Okra (Abelmoschus esculentus L.): Status and Perspectives",
+          "publisher": "Frontiers in Plant Science",
+          "year": 2017,
+          "url": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2017.00360/full",
+          "tier": 2,
+          "kind": "journal"
+        },
+        {
+          "id": "frontiers-okra-multi-stress-2026",
+          "title": "Advancing okra (Abelmoschus esculentus L. Moench) breeding to unlock inherent multi-stress resistance for efficiency and sustainability in agriculture",
+          "publisher": "Frontiers in Plant Science",
+          "year": 2026,
+          "url": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2026.1728617/full",
+          "tier": 2,
+          "kind": "journal"
+        },
+        {
+          "id": "psu-cotton-leafhopper-2025",
+          "title": "Invasive Insect: Two-Spotted Cotton Leafhopper",
+          "publisher": "Penn State Extension",
+          "year": 2025,
+          "url": "https://extension.psu.edu/invasive-insect-two-spotted-cotton-leafhopper",
+          "tier": 2,
+          "kind": "extension"
+        },
+        {
+          "id": "worldveg-okra-begomovirus",
+          "title": "Developing new markets with better okra genetics: WorldVeg begomovirus resistant lines with improved horticultural traits",
+          "publisher": "World Vegetable Center",
+          "year": 2025,
+          "url": "https://www.worldveg.org/what-we-do/projects/developing-new-markets-with-better-okra-genetics-worldveg-begomovirus-resistant-lines-with-improved-horticultural-traits-to-breed-breakthrough-f1-hybrids/",
+          "tier": 2,
+          "kind": "academic"
+        }
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "claim_references": {}
     },
     "13": {
       "crop": "Okra",
@@ -615,28 +1157,49 @@
         "leaf_texture": "Manipis, parang papel, at malutong na pwedeng mabutas sa gitna"
       },
       "remediation": {
-        "cultural": "Maintain adequate field aeration; sanitize farm implements; practice 2-year non-host crop rotation.",
+        "cultural": "Maintain adequate field aeration; sanitize farm implements; practice non-host crop rotation.",
         "organic": "Spray copper-based organic formulations before monsoon rains; collect and compost fallen leaves.",
-        "chemical": "Apply protective contact fungicides such as mancozeb or captan."
+        "chemical": "No synthetic chemical fungicide is FPA-registered or recommended for Okra Phyllosticta leaf spot (no chemical control recommended); prioritize sanitation or consult your municipal agriculturist or DA Regional Field Office for severe outbreaks."
       },
       "remediation_fil": {
-        "cultural": "Panatilihing maaliwalas at may airflow ang plot; linisin at i-sanitize ang garden tools; mag-crop rotation nang 2 taon.",
+        "cultural": "Panatilihing maaliwalas at may airflow ang plot; linisin at i-sanitize ang garden tools; mag-crop rotation gamit ang hindi host na pananim.",
         "organic": "Mag-spray ng organic copper formulation bago magtuloy-tuloy ang ulan; ipunin at i-compost o ibaon ang mga nalagas na dahon.",
-        "chemical": "Mag-apply ng contact fungicide tulad ng mancozeb o captan."
+        "chemical": "Walang synthetic chemical fungicide na FPA-registered o inirerekomenda para sa Phyllosticta leaf spot sa Okra (hindi inirerekomenda ang chemical spray); unahin ang kalinisan ng taniman o kumonsulta sa municipal agriculturist o DA Regional Field Office."
       },
       "allowlist_reviewed": true,
-      "chemical_allowlist": [
+      "chemical_allowlist": [],
+      "references": [
         {
-          "id": "mancozeb",
-          "name_en": "Mancozeb",
-          "name_fil": "Mancozeb"
+          "id": "da-rfo2-okra-2017",
+          "title": "Okra Production Guide",
+          "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+          "year": 2017,
+          "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Okra.pdf",
+          "tier": 1,
+          "kind": "government"
         },
         {
-          "id": "captan",
-          "name_en": "Captan",
-          "name_fil": "Captan"
+          "id": "da-aticar-okra-2022",
+          "title": "Okra Production Guide",
+          "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+          "year": 2022,
+          "url": "https://ati2.da.gov.ph/ati-car/content/sites/default/files/2022-12/okra_production_flyer_.pdf",
+          "tier": 1,
+          "kind": "government"
+        },
+        {
+          "id": "frontiers-okra-agronomy-2026",
+          "title": "Agronomic practices for climate-resilient okra production in agroecological systems: a review",
+          "publisher": "Frontiers in Agronomy",
+          "year": 2026,
+          "url": "https://www.frontiersin.org/journals/agronomy/articles/10.3389/fagro.2026.1771721/full",
+          "tier": 2,
+          "kind": "journal"
         }
-      ]
+      ],
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "claim_references": {}
     },
     "14": {
       "crop": "Tomato",
@@ -678,19 +1241,25 @@
           "id": "copper_hydroxide",
           "name_en": "Copper hydroxide",
           "name_fil": "Copper hydroxide",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         },
         {
           "id": "copper_sulfate",
           "name_en": "Copper sulfate",
           "name_fil": "Copper sulfate",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         },
         {
           "id": "mancozeb",
           "name_en": "Mancozeb",
           "name_fil": "Mancozeb",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         }
       ],
       "claim_references": {},
@@ -775,19 +1344,25 @@
           "id": "azoxystrobin",
           "name_en": "Azoxystrobin",
           "name_fil": "Azoxystrobin",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         },
         {
           "id": "difenoconazole",
           "name_en": "Difenoconazole",
           "name_fil": "Difenoconazole",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         },
         {
           "id": "mancozeb",
           "name_en": "Mancozeb",
           "name_fil": "Mancozeb",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         }
       ],
       "claim_references": {},
@@ -941,19 +1516,25 @@
           "id": "cymoxanil",
           "name_en": "Cymoxanil",
           "name_fil": "Cymoxanil",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         },
         {
           "id": "dimethomorph",
           "name_en": "Dimethomorph",
           "name_fil": "Dimethomorph",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         },
         {
           "id": "metalaxyl",
           "name_en": "Metalaxyl",
           "name_fil": "Metalaxyl",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         }
       ],
       "claim_references": {},
@@ -1038,17 +1619,24 @@
           "id": "chlorothalonil",
           "name_en": "Chlorothalonil",
           "name_fil": "Chlorothalonil",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         },
         {
           "id": "thiophanate_methyl",
           "name_en": "Thiophanate-methyl",
           "name_fil": "Thiophanate-methyl",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         }
       ],
       "claim_references": {
-        "85%": ["cornell-tomato-leaf-mold", "psu-leaf-mold-high-tunnels"]
+        "85%": [
+          "cornell-tomato-leaf-mold",
+          "psu-leaf-mold-high-tunnels"
+        ]
       },
       "references": [
         {
@@ -1200,23 +1788,31 @@
           "id": "chlorothalonil",
           "name_en": "Chlorothalonil",
           "name_fil": "Chlorothalonil",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         },
         {
           "id": "tebuconazole",
           "name_en": "Tebuconazole",
           "name_fil": "Tebuconazole",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         },
         {
           "id": "mancozeb",
           "name_en": "Mancozeb",
           "name_fil": "Mancozeb",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         }
       ],
       "claim_references": {
-        "2 years": ["ncsu-tomato-septoria"]
+        "2 years": [
+          "ncsu-tomato-septoria"
+        ]
       },
       "references": [
         {
@@ -1299,13 +1895,17 @@
           "id": "abamectin",
           "name_en": "Abamectin",
           "name_fil": "Abamectin",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         },
         {
           "id": "spirotetramat",
           "name_en": "Spirotetramat",
           "name_fil": "Spirotetramat",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         }
       ],
       "claim_references": {},
@@ -1390,13 +1990,17 @@
           "id": "pyraclostrobin",
           "name_en": "Pyraclostrobin",
           "name_fil": "Pyraclostrobin",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         },
         {
           "id": "fluopyram",
           "name_en": "Fluopyram",
           "name_fil": "Fluopyram",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         }
       ],
       "claim_references": {},
@@ -1481,17 +2085,23 @@
           "id": "dinotefuran",
           "name_en": "Dinotefuran",
           "name_fil": "Dinotefuran",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         },
         {
           "id": "cyantraniliprole",
           "name_en": "Cyantraniliprole",
           "name_fil": "Cyantraniliprole",
-          "reference_ids": ["fpa-registered-pesticides-2026"]
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
         }
       ],
       "claim_references": {
-        "50-mesh": ["worldveg-protected-cultivation-2021"]
+        "50-mesh": [
+          "worldveg-protected-cultivation-2021"
+        ]
       },
       "references": [
         {

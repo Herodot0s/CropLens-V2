@@ -240,29 +240,29 @@ def _token_covered_by_claim_refs(token: str, claim_keys: list[str]) -> bool:
     return False
 
 
-def test_corpus_tomato_classes_have_references_and_null_review():
+def test_corpus_all_24_classes_have_references_and_review_keys():
     corpus = AdvisoryCorpus("advisories.json")
 
-    for cid in range(14, 24):
+    assert len(corpus.classes) == 24
+    for cid in range(24):
         entry = corpus.get_class_entry_by_id(cid)
-        assert entry is not None
-        assert entry["crop"] == "Tomato"
-        assert "references" in entry and isinstance(entry["references"], list)
-        assert len(entry["references"]) >= 1, f"Tomato class {cid} must have >= 1 reference"
+        assert entry is not None, f"Missing class {cid}"
+        assert "references" in entry and isinstance(entry["references"], list), (
+            f"Class {cid} ({entry.get('crop')} - {entry.get('condition')}) must define references"
+        )
+        assert len(entry["references"]) >= 1, f"Class {cid} must have >= 1 reference"
         assert "reviewed_by" in entry and entry["reviewed_by"] is None
         assert "reviewed_at" in entry and entry["reviewed_at"] is None
 
 
-def test_corpus_advisory_references_integrity_for_referenced_classes():
+def test_corpus_advisory_references_integrity_for_all_classes():
     from urllib.parse import urlparse
 
     corpus = AdvisoryCorpus("advisories.json")
+    assert len(corpus.classes) == 24
 
     for cid_str, entry in corpus.classes.items():
-        if "references" not in entry:
-            continue
-
-        refs = entry["references"]
+        refs = entry.get("references")
         assert isinstance(refs, list) and len(refs) >= 1, (
             f"Class {cid_str} must have non-empty references list"
         )
@@ -359,13 +359,20 @@ def test_corpus_advisory_references_integrity_for_referenced_classes():
 
 def test_corpus_build_standard_advisory_passes_references_and_review():
     corpus = AdvisoryCorpus("advisories.json")
-    adv = corpus.build_standard_advisory("Tomato", "Early Blight")
+    for cid in range(24):
+        entry = corpus.get_class_entry_by_id(cid)
+        assert entry is not None
+        adv = corpus.build_standard_advisory(entry["crop"], entry["condition"])
 
-    assert "references" in adv and isinstance(adv["references"], list)
-    assert len(adv["references"]) >= 1
-    assert adv["reviewed_by"] is None
-    assert adv["reviewed_at"] is None
-    # Reference titles must not be translated across EN/FIL blocks
-    assert "references" not in adv["en"]
-    assert "references" not in adv["fil"]
+        assert "references" in adv and isinstance(adv["references"], list)
+        assert len(adv["references"]) >= 1, f"Standard advisory for class {cid} must include references"
+        assert adv["reviewed_by"] is None
+        assert adv["reviewed_at"] is None
+        # Reference titles must not be translated across EN/FIL blocks
+        assert "references" not in adv["en"]
+        assert "references" not in adv["fil"]
+
+    # ood_recapture stays exempt from mandatory references
+    assert "references" not in corpus.ood_advisory
+
 

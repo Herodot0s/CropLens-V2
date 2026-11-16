@@ -1026,14 +1026,14 @@ export function ClassesCatalogClient({
                     advisorySource="standard"
                   />
 
-                  {/* 3-Tier IPM Remediation Protocol */}
+                  {/* 3-Tier IPM Suggested Actions */}
                   <div className="space-y-3">
                     <h3 className="font-serif text-lg sm:text-xl font-normal text-ink flex items-center gap-2">
                       <Leaf className="h-4 w-4 text-brand-mark" aria-hidden="true" />
                       <span>
                         {diagnosticLanguage === "fil"
-                          ? "Mga Hakbang sa Gamutan (3-Tier IPM)"
-                          : "Phased IPM Remediation Protocol"}
+                          ? "Mga Mungkahing Hakbang (3-Tier IPM)"
+                          : "Suggested IPM Actions (3-Tier IPM)"}
                       </span>
                     </h3>
 
