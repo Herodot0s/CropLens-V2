@@ -9,7 +9,7 @@
 
 **Blocked by:** 02 (Advisory References for Tomato), 04 (Honest Suggested IPM Actions), 05 (Honest Primary Diagnosis Card)
 
-**Status:** in-progress
+**Status:** resolved
 
 - [x] All user-facing "Prescription Card" text (buttons, dialog title, print header, EN + FIL) reads "Diagnostic Summary Card"; internal renames optional.
 - [x] Card shows "Most Likely Condition", confidence band with secondary percentage, provenance labels, and the decision-support disclaimer.
