@@ -758,5 +758,46 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
       expect(filHtml).toContain("Mga Mungkahing Hakbang");
       expect(filHtml).toContain("Mga Sanggunian at Review (Sources)");
     });
+
+    it("passes crop to getScientificName and getVernacularTitle in PrescriptionCardDialog and HistoryPage for (crop, condition) disambiguation", () => {
+      const rxHtml = renderWithLang(
+        <PrescriptionCardDialog
+          open={true}
+          onOpenChange={() => {}}
+          crop="Okra"
+          condition="Cercospora Leaf Spot"
+          confidence={0.91}
+          remediation={{
+            cultural: "Remove severely infected Okra leaves.",
+            organic: "Apply copper soap.",
+            chemical: "None",
+          }}
+        />,
+        "fil"
+      );
+      expect(rxHtml).toContain("Cercospora abelmoschi / Cercospora malayensis");
+      expect(rxHtml).toContain("Cercospora Leaf Spot sa Okra (Itim na Patse)");
+      expect(rxHtml).not.toContain("Cercospora melongenae Welles");
+      expect(rxHtml).not.toContain("sa Talong");
+
+      const okraScan = makeHistoryScan({
+        id: "scan-okra-cercospora",
+        cropContext: "Okra",
+        predictedCrop: "Okra",
+        predictedCondition: "Cercospora Leaf Spot",
+        vernacularName: "",
+        advisorySource: "standard",
+        specimenAdvisory: null,
+        standardAdvisory: null,
+      });
+      const historyHtml = renderWithLang(
+        <HistoryPage initialScans={[okraScan]} initialModalScan={okraScan} />,
+        "fil"
+      );
+      expect(historyHtml).toContain("Cercospora abelmoschi / Cercospora malayensis");
+      expect(historyHtml).toContain("Cercospora Leaf Spot sa Okra (Itim na Patse)");
+      expect(historyHtml).not.toContain("Cercospora melongenae Welles");
+      expect(historyHtml).not.toContain("sa Talong");
+    });
   });
 });

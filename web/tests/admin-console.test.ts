@@ -1,8 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
+  ALL_CANONICAL_CROPS,
+  CANONICAL_CROP_CONDITIONS,
+  HEALTHY_CONDITIONS,
   computeLatencyPercentiles,
   computeOutbreakSignals,
+  isHealthyCondition,
 } from "@/lib/admin-domain";
+import {
+  ALL_CANONICAL_CROPS as TAXONOMY_CROPS,
+  CANONICAL_CROP_CONDITIONS as TAXONOMY_CROP_CONDITIONS,
+  HEALTHY_CONDITIONS as TAXONOMY_HEALTHY_CONDITIONS,
+  LEGACY_HEALTHY_ALIASES,
+} from "@/lib/taxonomy";
 import {
   formatReviewedManifestCsv,
   getReviewedManifestFilename,
@@ -113,6 +123,32 @@ describe("Admin Console Domain Helpers & CSV Exports", () => {
       count: 3,
       uniqueFarmers: 3,
     });
+  });
+
+  it("derives canonical crops, conditions, and healthy aliases from unified taxonomy", () => {
+    expect(ALL_CANONICAL_CROPS).toBe(TAXONOMY_CROPS);
+    expect(CANONICAL_CROP_CONDITIONS).toBe(TAXONOMY_CROP_CONDITIONS);
+    expect(HEALTHY_CONDITIONS).toBe(TAXONOMY_HEALTHY_CONDITIONS);
+
+    for (const alias of LEGACY_HEALTHY_ALIASES) {
+      expect(HEALTHY_CONDITIONS).toContain(alias);
+      expect(isHealthyCondition(alias)).toBe(true);
+    }
+
+    const recent = new Date("2026-11-12T12:00:00Z").toISOString();
+    const now = new Date("2026-11-14T12:00:00Z");
+    const signals = computeOutbreakSignals(
+      [
+        { userId: "u1", predictedCrop: "Tomato", predictedCondition: "Fresh Healthy Leaf", confidence: 0.95, createdAt: recent },
+        { userId: "u2", predictedCrop: "Tomato", predictedCondition: "Fresh Healthy Leaf", confidence: 0.96, createdAt: recent },
+        { userId: "u3", predictedCrop: "Tomato", predictedCondition: "Fresh Healthy Leaf", confidence: 0.97, createdAt: recent },
+        { userId: "u4", predictedCrop: "Tomato", predictedCondition: "Fresh Tomato Leaf", confidence: 0.95, createdAt: recent },
+        { userId: "u5", predictedCrop: "Tomato", predictedCondition: "Fresh Tomato Leaf", confidence: 0.96, createdAt: recent },
+        { userId: "u6", predictedCrop: "Tomato", predictedCondition: "Fresh Tomato Leaf", confidence: 0.97, createdAt: recent },
+      ],
+      { windowDays: 7, minCount: 3, minConfidence: 0.7, now }
+    );
+    expect(signals).toHaveLength(0);
   });
 
   it("computes p50 and p95 latency percentiles honestly and handles empty samples", () => {
@@ -230,6 +266,38 @@ describe("Auth Hardening & Admin Console API Routes", () => {
     const data = await res.json();
     expect(data.scans).toHaveLength(1);
     expect(data.pagination.totalCount).toBe(1);
+  });
+
+  it("GET /api/admin/scans normalizes bilingual crop filters and excludes corpus + legacy healthy aliases for diseased outcome", async () => {
+    vi.mocked(getAuthenticatedUser).mockResolvedValue({ id: "admin-1" } as any);
+    vi.mocked(prisma.profile.findUnique).mockResolvedValue({
+      id: "admin-1",
+      role: "admin",
+      status: "active",
+    } as any);
+    vi.mocked(prisma.diagnosticScan.count).mockResolvedValueOnce(0);
+    vi.mocked(prisma.diagnosticScan.findMany).mockResolvedValueOnce([] as any);
+
+    const res = await getAdminScans(
+      new Request(
+        "http://localhost:3000/api/admin/scans?crop=kamatis&outcome=diseased&page=1"
+      )
+    );
+    expect(res.status).toBe(200);
+
+    const countCall = vi.mocked(prisma.diagnosticScan.count).mock.calls[0][0];
+    expect(countCall?.where).toEqual({
+      AND: expect.arrayContaining([
+        { predictedCrop: { equals: "Tomato", mode: "insensitive" } },
+        expect.objectContaining({
+          isOod: false,
+          cropMismatch: false,
+          predictedCondition: {
+            notIn: expect.arrayContaining([...HEALTHY_CONDITIONS]),
+          },
+        }),
+      ]),
+    });
   });
 
   it("PUT /api/admin/scans/[id]/review validates disputed corrections, upserts review, and writes AdminAuditLog", async () => {

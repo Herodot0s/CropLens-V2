@@ -379,18 +379,64 @@ describe("POST /api/scan route", () => {
     });
   });
 
-  it("rejects malformed/corrupted crop values such as '[object Object]' with 400 INVALID_CROP_CONTEXT", async () => {
+  it("rejects malformed/corrupted crop values such as '[object Object]' or 'mango' with 400 INVALID_CROP_CONTEXT", async () => {
     vi.mocked(getAuthenticatedUser).mockResolvedValue(null);
     const mockFetch = vi.fn();
     vi.stubGlobal("fetch", mockFetch);
 
-    const request = createScanRequest({ crop: "[object Object]" });
-    const response = await POST(request);
-    expect(response.status).toBe(400);
+    for (const badCrop of ["[object Object]", "mango"]) {
+      const request = createScanRequest({ crop: badCrop });
+      const response = await POST(request);
+      expect(response.status).toBe(400);
 
-    const data = await response.json();
-    expect(data.code).toBe("INVALID_CROP_CONTEXT");
+      const data = await response.json();
+      expect(data.code).toBe("INVALID_CROP_CONTEXT");
+    }
     expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("accepts bilingual and auto crop aliases via unified taxonomy and normalizes canonical crop", async () => {
+    vi.mocked(getAuthenticatedUser).mockResolvedValue(null);
+
+    const seenForwardedCrops: Array<FormDataEntryValue | null> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url, init) => {
+        const fd = init?.body as FormData;
+        seenForwardedCrops.push(fd.get("crop"));
+        return new Response(
+          JSON.stringify({
+            crop: "Tomato",
+            condition: "Healthy",
+            confidence: 0.95,
+            is_ood: false,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+
+    for (const validCrop of [
+      "tomato",
+      "kamatis",
+      "eggplant",
+      "talong",
+      "okra",
+      "auto",
+      "awtomatiko",
+      "none",
+    ]) {
+      const res = await POST(createScanRequest({ crop: validCrop }));
+      expect(res.status).toBe(200);
+    }
+
+    expect(seenForwardedCrops.slice(0, 5)).toEqual([
+      "Tomato",
+      "Tomato",
+      "Eggplant",
+      "Eggplant",
+      "Okra",
+    ]);
   });
 
   it("enriches standard_advisory.references for non-OOD Tomato scan when FastAPI omits standard_advisory without mutating DB record", async () => {

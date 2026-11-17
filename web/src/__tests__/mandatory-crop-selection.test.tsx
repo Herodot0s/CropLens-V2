@@ -7,6 +7,7 @@ import { CropSelectorCard, CropChoice } from "@/app/scan/_components/CropSelecto
 import { ViewfinderConsole } from "@/app/scan/_components/ViewfinderConsole";
 import { LanguageProvider } from "@/components/language-provider";
 import { en, fil } from "@/lib/i18n";
+import { toCropChoice } from "@/lib/taxonomy";
 
 function renderWithLanguage(ui: React.ReactElement, lang: "en" | "fil" = "en") {
   return ReactDOMServer.renderToString(
@@ -182,11 +183,15 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
       expect(scanPageSrc).toMatch(/formData\.append\(["']crop["'],\s*(?:effectiveCrop|selectedCrop)\)/);
     });
 
-    it("supports query parameter pre-selection (?crop=okra, tomato, eggplant)", () => {
+    it("supports query parameter pre-selection (?crop=okra, tomato, eggplant) via unified taxonomy", () => {
       expect(scanPageSrc).toMatch(/searchParams\.get\(["']crop["']\)/);
-      expect(scanPageSrc).toContain("tomato");
-      expect(scanPageSrc).toContain("eggplant");
-      expect(scanPageSrc).toContain("okra");
+      expect(scanPageSrc).toMatch(/toCropChoice\(cropQuery\)/);
+      expect(toCropChoice("tomato")).toBe("tomato");
+      expect(toCropChoice("kamatis")).toBe("tomato");
+      expect(toCropChoice("eggplant")).toBe("eggplant");
+      expect(toCropChoice("talong")).toBe("eggplant");
+      expect(toCropChoice("okra")).toBe("okra");
+      expect(toCropChoice("auto")).toBeNull();
     });
   });
 
@@ -199,8 +204,8 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
 
       expect(en["crop.selectPrompt"].length).toBeGreaterThan(10);
       expect(en["crop.step2Prompt"].length).toBeGreaterThan(10);
-      expect(fil["crop.selectPrompt"].length).toBeGreaterThan(10);
-      expect(fil["crop.step2Prompt"].length).toBeGreaterThan(10);
+      expect(fil["crop.selectPrompt"]?.length).toBeGreaterThan(10);
+      expect(fil["crop.step2Prompt"]?.length).toBeGreaterThan(10);
     });
   });
 });

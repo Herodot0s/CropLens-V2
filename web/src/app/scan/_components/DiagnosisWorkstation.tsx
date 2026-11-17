@@ -151,11 +151,11 @@ export function DiagnosisWorkstation({
   const scientificName =
     standardAdv?.scientific_name ||
     (activeLangBlock && "scientific_name" in activeLangBlock ? (activeLangBlock as any).scientific_name : null) ||
-    getScientificName(result.condition);
+    getScientificName(result.condition, result.crop);
   const vernacularName =
     (diagnosticLanguage === "fil" ? (standardAdv?.vernacular_name || result.vernacular_name) : null) ||
     result.vernacular_name ||
-    getVernacularTitle(result.condition, diagnosticLanguage);
+    getVernacularTitle(result.condition, diagnosticLanguage, result.crop);
   const clinicalDescription =
     activeLangBlock?.clinical_description || "";
   const cropDisplay = getCropDisplayName(

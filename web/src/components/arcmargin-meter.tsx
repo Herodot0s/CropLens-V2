@@ -4,7 +4,7 @@ import React, { useMemo } from "react";
 import { useLanguage } from "@/components/language-provider";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { BOTANICAL_TAXONOMY, getScientificName, getVernacularTitle } from "@/lib/i18n";
+import { getScientificName, getVernacularTitle } from "@/lib/i18n";
 import { formatPercent, cn } from "@/lib/utils";
 import { Sparkles, Compass, ShieldAlert, CheckCircle2, HelpCircle } from "lucide-react";
 
@@ -454,15 +454,13 @@ export function DifferentialBars({
           // Authoritative scientific binomial resolution
           const binomial =
             cand.scientific_name ||
-            getScientificName(cand.condition) ||
-            BOTANICAL_TAXONOMY[cand.condition]?.scientificName ||
+            getScientificName(cand.condition, cand.crop) ||
             cand.condition;
 
           // Tagalog vernacular resolution
           const vernacular =
             cand.vernacular_name ||
-            getVernacularTitle(cand.condition, "fil") ||
-            BOTANICAL_TAXONOMY[cand.condition]?.tagalogVernacular ||
+            getVernacularTitle(cand.condition, "fil", cand.crop) ||
             cand.condition;
 
           const barColor = isPrimary
