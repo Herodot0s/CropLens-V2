@@ -845,3 +845,41 @@ def test_ood_with_generate_advisory_returns_none(mock_artifact):
     assert result["specimen_advisory"] is None
     assert result["verifier_dissent"] is None
     assert result["validator_removed_count"] == 0
+
+
+def test_find_advisory_removed_and_unknown_correction_uses_safe_fallback(mock_artifact):
+    """
+    Ticket 01: FoliarDiagnosticEngine._find_advisory is deleted in favor of
+    self.corpus.find_entry(...), preserving safe fallback behavior for unknown entries.
+    """
+    assert not hasattr(FoliarDiagnosticEngine, "_find_advisory")
+
+    mock_verifier = MockVisionVerifier(
+        mode="correction",
+        correction_crop="Tomato",
+        correction_condition="Unknown Novel Leaf Condition",
+        confidence=0.88,
+        differential_rationale="Novel lesion pattern observed.",
+    )
+    engine = FoliarDiagnosticEngine(
+        artifact_path=str(mock_artifact),
+        advisories_path="advisories.json",
+        ood_threshold=-1.0,
+        verifier=mock_verifier,
+        cascade_threshold=0.75,
+        device="cpu",
+    )
+    test_img = Image.new("RGB", (512, 512), color=(34, 139, 34))
+    result = engine.diagnose(test_img)
+
+    assert result["verifier_used"] is True
+    assert result["crop"] == "Tomato"
+    assert result["condition"] == "Unknown Novel Leaf Condition"
+    assert result["vernacular_name"] == "Tomato - Unknown Novel Leaf Condition"
+    assert isinstance(result["remediation"], dict)
+    assert "cultural" in result["remediation"]
+    assert "organic" in result["remediation"]
+    assert "chemical" in result["remediation"]
+    assert result["standard_advisory"] is not None
+    assert result["standard_advisory"]["condition"] == "Unknown Novel Leaf Condition"
+

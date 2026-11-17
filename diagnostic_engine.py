@@ -5,7 +5,6 @@ ADR-0010, ADR-0011, ADR-0013, ADR-0014, ADR-0019, ADR-0026
 """
 
 import io
-import json
 import os
 from pathlib import Path
 from typing import Dict, Any, Union, List, Tuple, Optional
@@ -15,7 +14,7 @@ import torch.nn.functional as F
 import torchvision.transforms.functional as TF
 
 from verifier import CloudVisionVerifier
-from corpus import AdvisoryCorpus
+from corpus import AdvisoryCorpus, normalize_crop_name as corpus_normalize_crop_name
 from advisory_validator import validate_specimen_advisory
 from export import load_inference_artifact
 
@@ -84,12 +83,10 @@ class FoliarDiagnosticEngine:
 
         self.model = load_inference_artifact(self.artifact_path, device=self.device)
 
-        with open(self.advisories_path, "r", encoding="utf-8") as f:
-            self.advisory_data = json.load(f)
-
-        self.classes_advisories = self.advisory_data["classes"]
-        self.ood_advisory = self.advisory_data["ood_recapture"]
         self.corpus = AdvisoryCorpus(self.advisories_path)
+        self.advisory_data = self.corpus.data
+        self.classes_advisories = self.corpus.classes
+        self.ood_advisory = self.corpus.ood_advisory
 
         self.class_crop_map: Dict[int, str] = {
             int(k): v.get("crop", "").strip()
@@ -105,24 +102,12 @@ class FoliarDiagnosticEngine:
         self.std = [0.229, 0.224, 0.225]
 
     @staticmethod
-    def normalize_crop_name(crop: Optional[str]) -> Optional[str]:
+    def normalize_crop_name(crop: Optional[str], strict: bool = False) -> Optional[str]:
         """
         Normalizes crop string to canonical crop name ('Tomato', 'Eggplant', 'Okra'),
-        or returns None if crop is None, empty, or 'auto'.
+        or returns None if crop is None, empty, or an auto alias.
         """
-        if not crop or not isinstance(crop, str):
-            return None
-        cleaned = crop.strip().lower()
-        if cleaned in ("", "auto", "none", "awtomatiko"):
-            return None
-        aliases = {
-            "tomato": "Tomato",
-            "kamatis": "Tomato",
-            "eggplant": "Eggplant",
-            "talong": "Eggplant",
-            "okra": "Okra",
-        }
-        return aliases.get(cleaned, cleaned.capitalize())
+        return corpus_normalize_crop_name(crop, strict=strict)
 
     def get_crop_classes(self, crop_name: str) -> List[int]:
         """Returns list of class indices belonging to the specified crop."""
@@ -184,48 +169,6 @@ class FoliarDiagnosticEngine:
             tensors.append(t)
 
         return tensors
-
-    def _find_advisory(self, crop: str, condition: str) -> Dict[str, Any]:
-        """
-        Locates localized IPM advisory for a given crop and foliar condition.
-        Performs exact and relaxed matching against known class metadata.
-        """
-        crop_clean = crop.strip().lower()
-        cond_clean = condition.strip().lower()
-
-        # 1. Exact match on crop and condition
-        for adv in self.classes_advisories.values():
-            if adv.get("crop", "").strip().lower() == crop_clean and adv.get("condition", "").strip().lower() == cond_clean:
-                return adv
-
-        # 2. Relaxed matching within the same crop
-        for adv in self.classes_advisories.values():
-            if adv.get("crop", "").strip().lower() == crop_clean:
-                adv_cond = adv.get("condition", "").strip().lower()
-                if cond_clean in adv_cond or adv_cond in cond_clean:
-                    return adv
-                # Handle healthy / fresh foliage synonyms
-                is_target_healthy = "healthy" in cond_clean or "fresh" in cond_clean
-                is_adv_healthy = "healthy" in adv_cond or "fresh" in adv_cond
-                if is_target_healthy and is_adv_healthy:
-                    return adv
-
-        # 3. Match across any crop by condition name
-        for adv in self.classes_advisories.values():
-            if adv.get("condition", "").strip().lower() == cond_clean:
-                return adv
-
-        # 4. Fallback advisory
-        return {
-            "crop": crop,
-            "condition": condition,
-            "vernacular_name": f"{crop} - {condition}",
-            "remediation": {
-                "cultural": "Inspect foliage regularly, sanitize tools, and prune diseased leaves.",
-                "organic": "Apply botanical extract (e.g. neem oil) or bio-fungicide preventively.",
-                "chemical": "Consult DA guidelines for registered selective treatments labeled for this crop condition.",
-            },
-        }
 
     def diagnose(
         self,
@@ -654,7 +597,17 @@ class FoliarDiagnosticEngine:
                     if not matched_in_target:
                         verified_condition = local_condition
 
-                matched_adv = self._find_advisory(verified_crop, verified_condition)
+                found_entry = self.corpus.find_entry(verified_crop, verified_condition)
+                matched_adv = found_entry or {
+                    "crop": verified_crop,
+                    "condition": verified_condition,
+                    "vernacular_name": f"{verified_crop} - {verified_condition}",
+                    "remediation": {
+                        "cultural": "Inspect foliage regularly, sanitize tools, and prune diseased leaves.",
+                        "organic": "Apply botanical extract (e.g. neem oil) or bio-fungicide preventively.",
+                        "chemical": "Consult DA guidelines for registered selective treatments labeled for this crop condition.",
+                    },
+                }
 
                 verified_candidate = {
                     "crop": verified_crop,
@@ -671,7 +624,7 @@ class FoliarDiagnosticEngine:
                 standard_adv = self.corpus.build_standard_advisory(verified_crop, verified_condition)
 
                 if generate_advisory and getattr(res, "specimen_advisory", None) is not None:
-                    corpus_entry = self.corpus.find_entry(verified_crop, verified_condition) or {}
+                    corpus_entry = found_entry or {}
                     sanitised_advisory, removed_count = validate_specimen_advisory(
                         res.specimen_advisory,
                         corpus_entry,

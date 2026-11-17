@@ -531,3 +531,140 @@ def test_corpus_build_standard_advisory_passes_references_and_review():
     assert "references" not in corpus.ood_advisory
 
 
+def test_corpus_owns_four_pattern_dose_sanitizer_and_validator_reexports():
+    import corpus
+    import advisory_validator
+
+    assert hasattr(corpus, "DOSE_PATTERNS")
+    assert len(corpus.DOSE_PATTERNS) == 4
+    assert hasattr(corpus, "strip_dose_from_text")
+    assert not hasattr(corpus, "DOSE_PATTERN")
+    assert not hasattr(corpus, "strip_dose_expressions")
+
+    # Backward-compatible re-exports from advisory_validator
+    assert advisory_validator.DOSE_PATTERNS is corpus.DOSE_PATTERNS
+    assert advisory_validator.strip_dose_from_text is corpus.strip_dose_from_text
+
+    # Orphaned preposition + empty-paren + punctuation cleanup
+    cleaned, count = corpus.strip_dose_from_text("Apply neem oil at (5ml/L).")
+    assert count == 1
+    assert cleaned == "Apply neem oil."
+
+    # split_remediation_directives uses the full four-pattern bilingual dose stripper
+    parts = split_remediation_directives(
+        "dilute 2.5 mL per liter of water; spray at 5 ml bawat litro ng tubig; "
+        "mix 10 ml / 16L knapsack sprayer; keep below 500 ppm; apply neem at 5 ml/L."
+    )
+    assert parts == [
+        "Dilute of water",
+        "Spray at ng tubig",
+        "Mix",
+        "Keep below",
+        "Apply neem.",
+    ]
+
+
+def test_canonical_crop_aliases_and_normalize_crop_name():
+    from corpus import AUTO_CROP_ALIASES, CROP_ALIASES, normalize_crop_name
+
+    assert CROP_ALIASES == {
+        "tomato": "Tomato",
+        "kamatis": "Tomato",
+        "eggplant": "Eggplant",
+        "talong": "Eggplant",
+        "okra": "Okra",
+    }
+    assert set(AUTO_CROP_ALIASES) == {"", "auto", "none", "awtomatiko"}
+
+    # Auto / empty aliases return None in both strict and permissive modes
+    for raw in (None, "", "   ", "auto", "AUTO", "none", "awtomatiko", " Awtomatiko "):
+        assert normalize_crop_name(raw) is None
+        assert normalize_crop_name(raw, strict=True) is None
+
+    # Canonical + bilingual aliases
+    assert normalize_crop_name("tomato") == "Tomato"
+    assert normalize_crop_name(" KAMATIS ") == "Tomato"
+    assert normalize_crop_name("eggplant") == "Eggplant"
+    assert normalize_crop_name("talong") == "Eggplant"
+    assert normalize_crop_name("Okra") == "Okra"
+    assert normalize_crop_name("kamatis", strict=True) == "Tomato"
+
+    # Permissive vs strict on unsupported crop strings
+    assert normalize_crop_name("potato") == "Potato"
+    with pytest.raises(ValueError):
+        normalize_crop_name("potato", strict=True)
+    with pytest.raises(ValueError):
+        normalize_crop_name("[object Object]", strict=True)
+
+
+def test_etiology_healthy_helpers_and_corpus_metadata_accessors():
+    from corpus import (
+        LEGACY_HEALTHY_ALIASES,
+        is_healthy_condition,
+        resolve_etiology_category,
+    )
+
+    assert LEGACY_HEALTHY_ALIASES == ("Fresh Healthy Leaf", "Fresh Tomato Leaf")
+
+    # Healthy classes + legacy aliases
+    for cond in ("Healthy", "Fresh Eggplant Leaf", "Fresh Healthy Leaf", "Fresh Tomato Leaf", " healthy "):
+        assert resolve_etiology_category(cond) == "Healthy"
+        assert is_healthy_condition(cond) is True
+
+    # Non-healthy classes across all 3 pathogenic categories
+    assert resolve_etiology_category("Bacterial Spot") == "Bacterial"
+    assert resolve_etiology_category("Leaf Wilt") == "Bacterial"
+    assert resolve_etiology_category("Aphids") == "Viral & Pests"
+    assert resolve_etiology_category("Yellow Leaf Curl Virus") == "Viral & Pests"
+    assert resolve_etiology_category("Cercospora Leaf Spot") == "Fungal"
+    assert resolve_etiology_category("Late Blight") == "Fungal"
+
+    for non_healthy in (None, "", "Bacterial Spot", "Early Blight", "Out of Distribution / Non-Target Foliage"):
+        assert is_healthy_condition(non_healthy) is False
+
+    # Corpus accessors for Ticket 02 web artifact sync
+    corpus = AdvisoryCorpus("advisories.json")
+    taxonomies = corpus.get_all_class_taxonomies()
+    assert len(taxonomies) == 24
+    assert [t["classId"] for t in taxonomies] == list(range(24))
+
+    # Cercospora Leaf Spot disambiguation between Eggplant (1) and Okra (9)
+    eggplant_cls = corpus.get_class_taxonomy(1)
+    okra_cls = corpus.get_class_taxonomy(9)
+    assert eggplant_cls is not None and okra_cls is not None
+    assert eggplant_cls["slug"] == "eggplant-cercospora-leaf-spot"
+    assert okra_cls["slug"] == "okra-cercospora-leaf-spot"
+    assert eggplant_cls["scientific_name"] == "Cercospora melongenae Welles"
+    assert okra_cls["scientific_name"] == "Cercospora abelmoschi / Cercospora malayensis"
+    assert "remediation" not in eggplant_cls
+    assert "references" not in eggplant_cls
+
+    # Healthy classes carry isHealthy=True and crop-specific scientific_name
+    assert taxonomies[3]["isHealthy"] is True
+    assert taxonomies[11]["isHealthy"] is True
+    assert taxonomies[16]["isHealthy"] is True
+    assert taxonomies[16]["scientific_name"] == "Solanum lycopersicum L. (Healthy)"
+
+    # Full catalog entries
+    catalog = corpus.get_all_catalog_entries()
+    assert len(catalog) == 24
+    assert catalog[0]["imagePath"] == "/classes/class-00.jpg"
+    assert catalog[23]["imagePath"] == "/classes/class-23.jpg"
+    assert "standardAdvisory" in catalog[0]
+    assert "chemical_allowlist" in catalog[0]
+
+    # OOD metadata accessors
+    ood_tax = corpus.get_ood_taxonomy()
+    assert ood_tax["crop"] == "Unknown"
+    assert "remediation" not in ood_tax
+    assert "references" not in ood_tax
+
+    ood_fallback = corpus.build_ood_fallback_advisory()
+    assert isinstance(ood_fallback["en"]["remediation"]["cultural"], list)
+    assert len(ood_fallback["en"]["remediation"]["cultural"]) > 0
+    assert isinstance(ood_fallback["fil"]["remediation"]["chemical"], list)
+    assert len(ood_fallback["fil"]["remediation"]["chemical"]) > 0
+
+
+
+

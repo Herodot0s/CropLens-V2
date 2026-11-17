@@ -278,6 +278,23 @@ def test_server_rejects_corrupted_or_unsupported_crop_context(tomato_image_bytes
         )
         assert response.status_code == 422, f"Expected 422 for bad crop {bad_crop!r}, got {response.status_code}"
 
+    # Taglish & auto aliases normalize cleanly through shared strict normalizer
+    res_kamatis = client.post(
+        "/api/predict",
+        files={"file": ("leaf.jpg", tomato_image_bytes, "image/jpeg")},
+        data={"crop": "kamatis"},
+    )
+    assert res_kamatis.status_code == 200
+    assert res_kamatis.json()["crop"] == "Tomato"
+
+    res_auto = client.post(
+        "/api/predict",
+        files={"file": ("leaf.jpg", tomato_image_bytes, "image/jpeg")},
+        data={"crop": "awtomatiko"},
+    )
+    assert res_auto.status_code == 200
+    assert res_auto.json()["crop"] in ("Tomato", "Eggplant", "Okra")
+
 
 def test_matching_crops_diagnose_without_false_mismatch(engine):
     """
