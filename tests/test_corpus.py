@@ -199,6 +199,10 @@ def test_corpus_build_standard_advisory_unknown_fallback():
     assert fallback["claim_references"] == {}
     assert fallback["reviewed_by"] is None
     assert fallback["reviewed_at"] is None
+    assert fallback == corpus.build_ood_fallback_advisory(
+        crop="UnknownCrop",
+        condition="UnknownCondition",
+    )
     for key in ("remediation_references", "symptom_references", "clinical_references", "claim_references"):
         assert key not in fallback["en"]
         assert key not in fallback["fil"]

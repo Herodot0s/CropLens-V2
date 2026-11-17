@@ -845,7 +845,13 @@ export function getVernacularTitle(
     return condition;
   }
 
-  // Condition-only fallback when crop is omitted: check scoped dictionaries, then taxonomy
+  // Resolve via corpus-backed taxonomy first when crop is omitted
+  const taxon = getTaxon(crop, condition);
+  if (taxon) {
+    return lang === "fil" ? taxon.condition_fil : taxon.condition_en;
+  }
+
+  // Legacy/non-corpus fallback to scoped dictionaries only when not in taxonomy.ts
   const conditionKey = `condition.${condition}` as TranslationKey;
   if (lang === "fil" && fil[conditionKey]) {
     return fil[conditionKey]!;

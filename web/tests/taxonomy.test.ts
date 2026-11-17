@@ -217,6 +217,12 @@ describe("i18n.ts delegation to taxonomy.ts", () => {
     expect(i18n.getVernacularTitle("Cercospora Leaf Spot", "fil", "Okra")).toBe(
       "Cercospora Leaf Spot sa Okra (Itim na Patse)"
     );
+    expect(i18n.getVernacularTitle("Cercospora Leaf Spot", "fil", "Eggplant")).toBe(
+      "Cercospora Leaf Spot sa Talong (Batik sa Dahon)"
+    );
+    expect(i18n.getVernacularTitle("Cercospora Leaf Spot", "fil", "Tomato")).toBe(
+      "Cercospora Leaf Spot"
+    );
     expect(i18n.getVernacularTitle("Healthy", "fil", "Tomato")).toBe(
       "Healthy na Dahon ng Kamatis"
     );
@@ -227,10 +233,16 @@ describe("i18n.ts delegation to taxonomy.ts", () => {
       "Solanum lycopersicum L. (Healthy)"
     );
 
-    // Condition-only fallback when crop is omitted
+    // Condition-only corpus lookup when crop is omitted (resolves via taxonomy before i18n dictionaries)
     expect(i18n.getScientificName("Early Blight")).toBe("Alternaria solani Sorauer");
     expect(i18n.getVernacularTitle("Early Blight", "fil")).toBe("Early Blight sa Kamatis");
-    expect(i18n.getVernacularTitle("Healthy", "fil")).toBe("Healthy na Dahon (Walang Sakit)");
+    expect(i18n.getVernacularTitle("Healthy", "en")).toBe("Fresh Healthy Okra Leaf");
+    expect(i18n.getVernacularTitle("Healthy", "fil")).toBe("Healthy na Dahon ng Okra");
+    // Legacy/non-corpus conditions fall back cleanly without matching stale corpus overrides
+    expect(i18n.getVernacularTitle("Fresh Healthy Leaf", "en")).toBe("Fresh Healthy Leaf");
+    expect(i18n.getVernacularTitle("Unknown Legacy Condition", "fil")).toBe(
+      "Unknown Legacy Condition"
+    );
     expect(i18n.getCropDisplayName("kamatis", "en")).toBe("Tomato");
     expect(i18n.getCropDisplayName("tomato", "fil")).toBe("Kamatis");
   });

@@ -757,56 +757,6 @@ class AdvisoryCorpus:
         """
         entry = self.find_entry(crop, condition)
         if entry is None:
-            # Fallback advisory
-            return {
-                "crop": crop,
-                "crop_fil": crop,
-                "condition": condition,
-                "condition_en": condition,
-                "condition_fil": condition,
-                "vernacular_name": f"{crop} - {condition}",
-                "scientific_name": f"{crop} sp.",
-                "en": {
-                    "title": condition,
-                    "scientific_name": f"{crop} sp.",
-                    "clinical_description": "General foliar condition. Monitor foliage for progression.",
-                    "symptom_profile": {
-                        "spot_diameter": "Variable",
-                        "chlorotic_halo": "Present or absent",
-                        "concentric_rings": "Absent",
-                        "sporulation": "None observed",
-                        "leaf_texture": "Normal to slightly wilted",
-                    },
-                    "remediation": {
-                        "cultural": ["Inspect foliage regularly, sanitize tools, and prune diseased leaves."],
-                        "organic": ["Apply botanical extract or bio-fungicide preventively."],
-                        "chemical": ["Consult DA guidelines and follow product label for registered treatments."],
-                    },
-                },
-                "fil": {
-                    "title": condition,
-                    "scientific_name": f"{crop} sp.",
-                    "clinical_description": "General na kondisyon ng dahon. I-check ang halaman regularly.",
-                    "symptom_profile": {
-                        "spot_diameter": "Iba-iba",
-                        "chlorotic_halo": "Pwedeng meron o wala",
-                        "concentric_rings": "Wala",
-                        "sporulation": "Walang nakitang amag o spores",
-                        "leaf_texture": "Normal hanggang medyo nalalanta",
-                    },
-                    "remediation": {
-                        "cultural": ["I-check ang mga dahon, linisin ang mga tools, at tanggalin ang infected na dahon."],
-                        "organic": ["Mag-spray ng organic botanical extract o bio-fungicide bilang proteksyon."],
-                        "chemical": ["Magtanong sa DA o municipal agriculturist at sundin ang label ng produkto para sa tamang sukat."],
-                    },
-                },
-                "references": [],
-                "remediation_references": {"cultural": [], "organic": [], "chemical": []},
-                "symptom_references": {},
-                "clinical_references": [],
-                "claim_references": {},
-                "reviewed_by": None,
-                "reviewed_at": None,
-            }
+            return self.build_ood_fallback_advisory(crop=crop, condition=condition)
 
         return self._build_standard_advisory_from_entry(entry, crop, condition)
