@@ -11,80 +11,26 @@ import logging
 import re
 from typing import Any, Dict, List, Optional, Set, Tuple
 
-from corpus import AdvisoryCorpus, ensure_dosage_guidance, split_remediation_directives
+from corpus import (
+    AdvisoryCorpus,
+    DOSE_PATTERNS,
+    ensure_dosage_guidance,
+    split_remediation_directives,
+    strip_dose_from_text,
+)
 
 logger = logging.getLogger(__name__)
 
-# ============================================================================
-# Dose and Concentration Expression Regular Expressions
-# ============================================================================
-
-DOSE_PATTERNS: List[re.Pattern] = [
-    # 1. Parenthesized dose expressions: e.g. (5ml/L), (10 g/L), (2 tbsp/gal), (500 ppm)
-    re.compile(
-        r"\(\s*\b\d+(?:\.\d+)?(?:\s*-\s*\d+(?:\.\d+)?)?\s*"
-        r"(?:ml|mL|l|L|g|kg|tbsp|tsp|tablespoons?|teaspoons?|ppm|%)\s*"
-        r"(?:(?:/|per|bawat|kada)\s*(?:l|L|liter|litro|gal|gallon|galon|ha|hectare|ektarya|(?:16\s*(?:l|L|liter)\s*)?knapsack(?:\s*sprayer)?))?\s*\)",
-        re.IGNORECASE,
-    ),
-    # 2. Rate expressions with slash or per/bawat/kada:
-    # e.g. 5ml/L, 5 ml/L, 10 g/L, 2.5 mL per liter, 2 tbsp/gal, 2-3 tbsp per gallon, 2 L/ha, 500 g/ha, 5 ml bawat litro
-    re.compile(
-        r"\b\d+(?:\.\d+)?(?:\s*-\s*\d+(?:\.\d+)?)?\s*"
-        r"(?:ml|mL|l|L|g|kg|tbsp|tsp|tablespoons?|teaspoons?)\s*"
-        r"(?:/|per|bawat|kada)\s*"
-        r"(?:l|L|liter|litro|gal|gallon|galon|ha|hectare|ektarya|(?:16\s*(?:l|L|liter)\s*)?knapsack(?:\s*sprayer)?)",
-        re.IGNORECASE,
-    ),
-    # 3. Knapsack rates: e.g. 10 ml / 16L knapsack sprayer, 10 ml per 16 L knapsack
-    re.compile(
-        r"\b\d+(?:\.\d+)?\s*(?:ml|mL|g|tbsp|tsp)\s*(?:/|per|bawat|kada)?\s*16\s*(?:l|L|liter)?\s*knapsack(?:\s*sprayer)?\b",
-        re.IGNORECASE,
-    ),
-    # 4. Standalone ppm rate: e.g. 500 ppm
-    re.compile(
-        r"\b\d+(?:\.\d+)?\s*ppm\b",
-        re.IGNORECASE,
-    ),
+__all__ = [
+    "DOSE_PATTERNS",
+    "strip_dose_from_text",
+    "KNOWN_CHEMICAL_ACTIVE_INGREDIENTS",
+    "GENERIC_PESTICIDE_TERMS",
+    "NEGATIVE_GUIDANCE_TERMS",
+    "SAFETY_REMINDER_TERMS",
+    "AdvisoryValidator",
+    "validate_specimen_advisory",
 ]
-
-
-def strip_dose_from_text(text: str) -> Tuple[str, int]:
-    """
-    Strips numeric dose/concentration/rate expressions from a single directive string.
-    Returns (cleaned_text, match_count).
-    """
-    if not text:
-        return "", 0
-
-    cleaned = text
-    total_matches = 0
-
-    for pattern in DOSE_PATTERNS:
-        matches = pattern.findall(cleaned)
-        if matches:
-            total_matches += len(matches)
-            cleaned = pattern.sub("", cleaned)
-
-    # Post-stripping cleanup
-    # Remove empty parentheses: (), ( ), etc.
-    cleaned = re.sub(r"\(\s*\)", "", cleaned)
-    # Remove spaces before punctuation
-    cleaned = re.sub(r"\s+([,.;])", r"\1", cleaned)
-    # Remove orphaned prepositions immediately preceding punctuation
-    cleaned = re.sub(r"\b(?:at|ng|sa|of|na|for)\s+([,.;])", r"\1", cleaned, flags=re.IGNORECASE)
-    # Collapse multiple whitespaces
-    cleaned = re.sub(r"[ \t]+", " ", cleaned).strip()
-
-    # Clean redundant punctuation like '..' or '.,'
-    cleaned = re.sub(r"[,;]+\s*\.", ".", cleaned)
-    cleaned = re.sub(r"\.{2,}", ".", cleaned)
-
-    # If the remaining string is only punctuation or whitespace, empty it
-    if cleaned in ("", ".", ",", ";", "-", "/"):
-        return "", total_matches
-
-    return cleaned, total_matches
 
 
 # ============================================================================

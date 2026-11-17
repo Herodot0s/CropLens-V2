@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from fastapi import FastAPI, UploadFile, File, Form, Request, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
+from corpus import normalize_crop_name
 from diagnostic_engine import FoliarDiagnosticEngine, resolve_inference_device
 from verifier import CloudVisionVerifier, GeminiVisionVerifier
 
@@ -166,28 +167,13 @@ def create_app(
 
         # Extract crop from multipart form-data or query string (Ticket 11)
         raw_crop = crop if (crop is not None and crop.strip() != "") else request.query_params.get("crop")
-        selected_crop: Optional[str] = None
-        if raw_crop:
-            c_clean = raw_crop.strip().lower()
-            if c_clean in ("", "auto", "none", "awtomatiko"):
-                selected_crop = "auto"
-            else:
-                crop_alias = {
-                    "tomato": "Tomato",
-                    "kamatis": "Tomato",
-                    "eggplant": "Eggplant",
-                    "talong": "Eggplant",
-                    "okra": "Okra",
-                }
-                if c_clean not in crop_alias:
-                    raise HTTPException(
-                        status_code=422,
-                        detail=(
-                            f"Unsupported crop context '{raw_crop.strip()}'. "
-                            "Allowed values: tomato, eggplant, okra, auto."
-                        ),
-                    )
-                selected_crop = crop_alias[c_clean]
+        try:
+            selected_crop = normalize_crop_name(raw_crop, strict=True)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=str(exc),
+            )
 
         # Extract generate_advisory boolean flag from multipart form-data or query string (Ticket 04)
         raw_gen_adv = (
