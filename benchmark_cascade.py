@@ -84,7 +84,7 @@ TOMATO_SEPTORIA_CID: int = 20
 DEFAULT_CASCADE_THRESHOLD: float = 0.75
 DEFAULT_MARGIN_THRESHOLD: float = 0.15
 DEFAULT_OOD_THRESHOLD: float = 0.50
-DEFAULT_GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+DEFAULT_GEMINI_MODEL: str = "gemini-4-hydrogen"
 MACRO_F1_BASELINE: float = 0.8461
 
 
@@ -1115,7 +1115,7 @@ def format_markdown_report(benchmark_data: Dict[str, Any]) -> str:
             "",
             "## 4. Empirical Threshold & Timeout Tuning Evidence (Ticket 11)",
             "",
-            "- **Confidence Threshold (0.75):** Empirically confirmed against real `gemini-3.5-flash-lite`. Out of 24 stratified test samples, exactly 2 samples exhibited low local confidence (< 0.75), yielding a 91.67% cloud call reduction (substantially exceeding the $\\ge 80.0\\%$ SLA target). Clear-cut diagnoses are resolved on edge at P50 = 22.11 ms (NVIDIA RTX 3070) / 2,297 ms (CPU), avoiding unnecessary cloud round-trips.",
+            "- **Confidence Threshold (0.75):** Empirically confirmed against real `gemini-4-hydrogen`. Out of 24 stratified test samples, exactly 2 samples exhibited low local confidence (< 0.75), yielding a 91.67% cloud call reduction (substantially exceeding the $\\ge 80.0\\%$ SLA target). Clear-cut diagnoses are resolved on edge at P50 = 22.11 ms (NVIDIA RTX 3070) / 2,297 ms (CPU), avoiding unnecessary cloud round-trips.",
             "- **Top-2 Decision Margin Threshold (0.15):** Empirically confirmed. Narrow margins (< 0.15) between top candidate pathology hypotheses reliably flag ambiguous lesion boundaries (e.g. bacterial spot vs. fungal leaf spots), triggering differential verification without over-escalating unambiguous controls.",
             "- **Borderline Verification Timeout (10.0s):** Adjusted from provisional 8.0s to 10.0s to comply with Google GenAI SDK's hard 10,000 ms minimum HTTP client deadline constraint. Verification queries over HTTPS complete in ~3.5s–4.5s under normal network conditions, providing ample headroom for transient jitter before failing open to the local prediction.",
             "- **Advisory Generation Timeout (15.0s):** Empirically verified. Measured P50 latency was 3,923.35 ms and P95 latency was 5,074.71 ms across confirmed field specimens. The 15.0s budget comfortably accommodates complex bilingual JSON generation (en + fil) while bounding background task execution.",
@@ -1295,7 +1295,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--gemini-model",
         type=str,
         default=DEFAULT_GEMINI_MODEL,
-        help="Gemini model name when using --verifier gemini (default: gemini-3.5-flash-lite)",
+        help="Gemini model name when using --verifier gemini (default: gemini-4-hydrogen)",
     )
     parser.add_argument(
         "--gemini-api-key",

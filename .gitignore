@@ -41,7 +41,11 @@ web/.npm-cache/
 .pnpm-store/
 
 # Transient tool caches and backup files
+.impeccable/
 .impeccable-cache/
 .scratch/impeccable/
+.vite/
+impeccable.exe
+*.tar
 *.bkp
 .$*

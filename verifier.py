@@ -189,7 +189,7 @@ class GeminiVisionVerifier:
     DEFAULT_BORDERLINE_TIMEOUT: float = 10.0
     DEFAULT_ADVISORY_TIMEOUT: float = 15.0
     DEFAULT_TIMEOUT: float = DEFAULT_BORDERLINE_TIMEOUT
-    DEFAULT_MODEL: str = "gemini-3.5-flash-lite"
+    DEFAULT_MODEL: str = "gemini-4-hydrogen"
 
     def __init__(
         self,

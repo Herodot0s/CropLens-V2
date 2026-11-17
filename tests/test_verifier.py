@@ -51,11 +51,11 @@ def sample_candidates():
 # ============================================================================
 
 def test_default_model_and_env_override(monkeypatch):
-    """Verifies default model is gemini-3.5-flash-lite and env/arg overrides work."""
-    assert GeminiVisionVerifier.DEFAULT_MODEL == "gemini-3.5-flash-lite"
+    """Verifies default model is gemini-4-hydrogen and env/arg overrides work."""
+    assert GeminiVisionVerifier.DEFAULT_MODEL == "gemini-4-hydrogen"
 
     verifier_default = GeminiVisionVerifier(client=MagicMock())
-    assert verifier_default.model_name == "gemini-3.5-flash-lite"
+    assert verifier_default.model_name == "gemini-4-hydrogen"
 
     monkeypatch.setenv("GEMINI_MODEL", "gemini-test-custom")
     verifier_env = GeminiVisionVerifier(client=MagicMock())
@@ -126,7 +126,7 @@ def test_cloud_verification_result_structure():
         confidence=0.92,
         differential_rationale="Small circular water-soaked lesions with chlorotic halo.",
         verification_status="cloud_verified",
-        raw_response={"model": "gemini-3.5-flash-lite"},
+        raw_response={"model": "gemini-4-hydrogen"},
         fallback_to_standard=False,
         specimen_advisory={"foliar_severity_pct": 25.0},
         verifier_dissent={"suggested_condition": "Septoria"},
@@ -137,7 +137,7 @@ def test_cloud_verification_result_structure():
     assert res.confidence == 0.92
     assert res.verification_status == "cloud_verified"
     assert "chlorotic halo" in res.differential_rationale
-    assert res.raw_response == {"model": "gemini-3.5-flash-lite"}
+    assert res.raw_response == {"model": "gemini-4-hydrogen"}
     assert res.fallback_to_standard is False
     assert res.specimen_advisory == {"foliar_severity_pct": 25.0}
     assert res.verifier_dissent == {"suggested_condition": "Septoria"}
@@ -581,7 +581,7 @@ def test_gemini_assess_borderline_path_sdk_call(sample_jpeg_bytes, sample_candid
     # 1. Verify SDK call arguments
     assert mock_client.models.generate_content.called
     _, call_kwargs = mock_client.models.generate_content.call_args
-    assert call_kwargs["model"] == "gemini-3.5-flash-lite"
+    assert call_kwargs["model"] == "gemini-4-hydrogen"
     config = call_kwargs["config"]
     assert config.response_mime_type == "application/json"
     assert config.response_schema is UnifiedAssessmentSchema
