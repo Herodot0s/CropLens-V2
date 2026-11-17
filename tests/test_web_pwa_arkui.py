@@ -1142,7 +1142,7 @@ class TestArcMarginDifferentialAndSymptomMatrixContract:
         assert "0.15" in code  # Moderate threshold (0.15-0.25 rad)
         assert "high" in code and "moderate" in code and "borderline" in code
 
-    def test_differential_bars_contract(self):
+    def test_differential_bars_contract(self, advisories_data: dict[str, Any]):
         """Verifies Top-3 differential bars render calibrated horizontal bars with binomials and Tagalog names."""
         meter_path = COMPONENTS_DIR / "arcmargin-meter.tsx"
         code = meter_path.read_text(encoding="utf-8")
@@ -1154,11 +1154,33 @@ class TestArcMarginDifferentialAndSymptomMatrixContract:
         # Taxonomy and nomenclature integration
         assert "scientific_name" in code or "getScientificName" in code
         assert "vernacular_name" in code or "getVernacularTitle" in code
-        assert "BOTANICAL_TAXONOMY" in code
+        assert "getScientificName" in code
+        assert "getVernacularTitle" in code
 
         # Calibrated horizontal comparison progress bar
         assert "<Progress" in code
         assert "confidence" in code
+
+        # Generated taxonomy JSON parity against advisories.json
+        taxonomy_path = WEB_DIR / "src" / "generated" / "corpus-taxonomy.json"
+        assert taxonomy_path.exists(), f"corpus-taxonomy.json missing at {taxonomy_path}"
+        taxonomy = json.loads(taxonomy_path.read_text(encoding="utf-8"))
+        tax_classes = taxonomy.get("classes", {})
+        assert len(tax_classes) == 24
+
+        for idx in range(24):
+            adv_entry = advisories_data["classes"][str(idx)]
+            composite_key = f"{adv_entry['crop']}::{adv_entry['condition']}"
+            assert composite_key in tax_classes, f"Missing {composite_key} in corpus-taxonomy.json"
+            taxon = tax_classes[composite_key]
+            assert taxon["scientific_name"] == adv_entry["scientific_name"]
+            assert taxon["vernacular_name"] == adv_entry["vernacular_name"]
+            assert taxon["condition_fil"] == adv_entry["condition_fil"]
+
+        assert (
+            tax_classes["Eggplant::Cercospora Leaf Spot"]["scientific_name"]
+            != tax_classes["Okra::Cercospora Leaf Spot"]["scientific_name"]
+        )
 
     def test_symptom_contrast_matrix_contract(self):
         """Verifies symptom-contrast-matrix.tsx renders structured comparison table for 5 physical symptoms."""

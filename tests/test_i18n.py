@@ -1,6 +1,9 @@
+import json
 import re
 from pathlib import Path
 import pytest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def parse_typescript_object(ts_text: str, object_name: str) -> dict[str, str]:
@@ -26,9 +29,23 @@ def parse_typescript_object(ts_text: str, object_name: str) -> dict[str, str]:
 
 @pytest.fixture(scope="module")
 def i18n_source():
-    path = Path("web/src/lib/i18n.ts")
+    path = REPO_ROOT / "web" / "src" / "lib" / "i18n.ts"
     assert path.exists(), f"i18n file missing at {path}"
     return path.read_text(encoding="utf-8")
+
+
+@pytest.fixture(scope="module")
+def advisories_data():
+    path = REPO_ROOT / "advisories.json"
+    assert path.exists(), f"advisories.json missing at {path}"
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="module")
+def corpus_taxonomy_data():
+    path = REPO_ROOT / "web" / "src" / "generated" / "corpus-taxonomy.json"
+    assert path.exists(), f"corpus-taxonomy.json missing at {path}"
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def test_i18n_scoped_key_contracts(i18n_source):
@@ -158,10 +175,69 @@ def test_i18n_required_prescription_card_keys(i18n_source):
         assert key in en_dict, f"Missing required Prescription Card key: {key}"
 
 
-def test_botanical_taxonomy_present_and_complete(i18n_source):
-    assert "BOTANICAL_TAXONOMY" in i18n_source
-    assert "getVernacularTitle" in i18n_source
-    assert "getScientificName" in i18n_source
-    assert "Solanum melongena" in i18n_source
-    assert "Abelmoschus esculentus" in i18n_source
-    assert "Solanum lycopersicum" in i18n_source
+def test_botanical_taxonomy_present_and_complete(i18n_source, advisories_data, corpus_taxonomy_data):
+    assert "export function getVernacularTitle" in i18n_source
+    assert "export function getScientificName" in i18n_source
+
+    assert corpus_taxonomy_data["canonicalCrops"] == ["Tomato", "Eggplant", "Okra"]
+    assert corpus_taxonomy_data["cropAliases"] == {
+        "tomato": "Tomato",
+        "kamatis": "Tomato",
+        "eggplant": "Eggplant",
+        "talong": "Eggplant",
+        "okra": "Okra",
+    }
+    assert set(corpus_taxonomy_data["autoCropAliases"]) >= {"", "auto", "none", "awtomatiko"}
+    assert corpus_taxonomy_data["legacyHealthyAliases"] == [
+        "Fresh Healthy Leaf",
+        "Fresh Tomato Leaf",
+    ]
+
+    classes = corpus_taxonomy_data["classes"]
+    assert len(classes) == 24
+
+    expected_classes = advisories_data["classes"]
+    for idx in range(24):
+        entry = expected_classes[str(idx)]
+        composite_key = f"{entry['crop']}::{entry['condition']}"
+        assert composite_key in classes, f"Missing {composite_key} in corpus-taxonomy.json"
+        taxon = classes[composite_key]
+        assert taxon["classId"] == idx
+        for field in (
+            "crop",
+            "crop_fil",
+            "condition",
+            "condition_en",
+            "condition_fil",
+            "vernacular_name",
+            "scientific_name",
+        ):
+            assert taxon[field] == entry[field]
+        assert isinstance(taxon["isHealthy"], bool)
+
+    all_scientific = " ".join(t["scientific_name"] for t in classes.values())
+    assert "Solanum melongena" in all_scientific
+    assert "Abelmoschus esculentus" in all_scientific
+    assert "Solanum lycopersicum" in all_scientific
+
+    # (crop, condition) disambiguation for shared condition names
+    eggplant_cls = classes["Eggplant::Cercospora Leaf Spot"]
+    okra_cls = classes["Okra::Cercospora Leaf Spot"]
+    assert eggplant_cls["scientific_name"] == "Cercospora melongenae Welles"
+    assert okra_cls["scientific_name"] == "Cercospora abelmoschi / Cercospora malayensis"
+    assert eggplant_cls["vernacular_name"] != okra_cls["vernacular_name"]
+    assert eggplant_cls["classId"] != okra_cls["classId"]
+
+    ood_expected = advisories_data["ood_recapture"]
+    ood_actual = corpus_taxonomy_data["oodRecapture"]
+    for field in (
+        "crop",
+        "crop_fil",
+        "condition",
+        "condition_en",
+        "condition_fil",
+        "vernacular_name",
+        "scientific_name",
+    ):
+        assert ood_actual[field] == ood_expected[field]
+    assert ood_actual["isHealthy"] is False
