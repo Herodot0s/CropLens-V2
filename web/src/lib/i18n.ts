@@ -5,190 +5,17 @@
  * IPM remediation tiers, and vernacular condition maps with 100% key parity.
  */
 
+import {
+  CROP_FIL_NAMES,
+  getScientificName as getTaxonomyScientificName,
+  getTaxon,
+  getVernacularTitle as getTaxonomyVernacularTitle,
+  isAutoCropAlias,
+  isOodCondition,
+  normalizeCropName,
+} from "./taxonomy";
+
 export type Language = "en" | "fil";
-
-export interface BotanicalTaxon {
-  condition: string;
-  crop: "Tomato" | "Eggplant" | "Okra" | "All" | "Unknown";
-  scientificName: string;
-  englishTitle: string;
-  tagalogVernacular: string;
-}
-
-/**
- * Authoritative Botanical Condition Vernacular Dictionary
- * Maps scientific binomial taxonomy to canonical English and Tagalog vernacular descriptions.
- */
-export const BOTANICAL_TAXONOMY: Record<string, BotanicalTaxon> = {
-  // Eggplant (Talong - Solanum melongena)
-  "Aphids": {
-    condition: "Aphids",
-    crop: "Eggplant",
-    scientificName: "Aphis gossypii Glover",
-    englishTitle: "Cotton / Melon Aphids",
-    tagalogVernacular: "Aphids sa Talong (Kuto sa Halaman)",
-  },
-  "Cercospora Leaf Spot": {
-    condition: "Cercospora Leaf Spot",
-    crop: "Eggplant",
-    scientificName: "Cercospora melongenae Welles",
-    englishTitle: "Cercospora Leaf Spot",
-    tagalogVernacular: "Cercospora Leaf Spot sa Talong (Batik sa Dahon)",
-  },
-  "Flea Beetles": {
-    condition: "Flea Beetles",
-    crop: "Eggplant",
-    scientificName: "Phyllotreta striolata Fabricius",
-    englishTitle: "Flea Beetles",
-    tagalogVernacular: "Flea Beetles sa Talong (Butas-butas na Dahon)",
-  },
-  "Fresh Eggplant Leaf": {
-    condition: "Fresh Eggplant Leaf",
-    crop: "Eggplant",
-    scientificName: "Solanum melongena L. (Healthy)",
-    englishTitle: "Fresh Eggplant Leaf (Healthy)",
-    tagalogVernacular: "Healthy na Dahon ng Talong",
-  },
-  "Leaf Wilt": {
-    condition: "Leaf Wilt",
-    crop: "Eggplant",
-    scientificName: "Ralstonia solanacearum",
-    englishTitle: "Bacterial Leaf Wilt",
-    tagalogVernacular: "Bacterial Wilt sa Talong (Pagkalanta ng Dahon)",
-  },
-  "Phytophthora Blight": {
-    condition: "Phytophthora Blight",
-    crop: "Eggplant",
-    scientificName: "Phytophthora capsici Leonian",
-    englishTitle: "Phytophthora Blight",
-    tagalogVernacular: "Phytophthora Blight sa Talong",
-  },
-  "Powdery Mildew": {
-    condition: "Powdery Mildew",
-    crop: "Eggplant",
-    scientificName: "Leveillula taurica",
-    englishTitle: "Powdery Mildew",
-    tagalogVernacular: "Powdery Mildew sa Talong (Puting Amag)",
-  },
-  "Tobacco Mosaic Virus": {
-    condition: "Tobacco Mosaic Virus",
-    crop: "Eggplant",
-    scientificName: "Tobacco mosaic virus (TMV)",
-    englishTitle: "Tobacco Mosaic Virus (TMV)",
-    tagalogVernacular: "Tobacco Mosaic Virus sa Talong (TMV)",
-  },
-
-  // Okra (Abelmoschus esculentus)
-  "Alternaria Leaf Spot": {
-    condition: "Alternaria Leaf Spot",
-    crop: "Okra",
-    scientificName: "Alternaria alternata (Fr.) Keissl.",
-    englishTitle: "Alternaria Leaf Spot",
-    tagalogVernacular: "Alternaria Leaf Spot sa Okra",
-  },
-  "Downy Mildew": {
-    condition: "Downy Mildew",
-    crop: "Okra",
-    scientificName: "Pseudoperonospora cubensis",
-    englishTitle: "Downy Mildew",
-    tagalogVernacular: "Downy Mildew sa Okra (Amag sa Ilalim ng Dahon)",
-  },
-  "Healthy": {
-    condition: "Healthy",
-    crop: "Okra",
-    scientificName: "Abelmoschus esculentus (Healthy)",
-    englishTitle: "Fresh Healthy Leaf",
-    tagalogVernacular: "Healthy na Dahon (Walang Sakit)",
-  },
-  "Leaf Curly Virus": {
-    condition: "Leaf Curly Virus",
-    crop: "Okra",
-    scientificName: "Okra leaf curl virus (OLCV)",
-    englishTitle: "Okra Leaf Curl Virus",
-    tagalogVernacular: "Leaf Curl Virus sa Okra (Kulot na Dahon)",
-  },
-  "Phyllosticta Leaf Spot": {
-    condition: "Phyllosticta Leaf Spot",
-    crop: "Okra",
-    scientificName: "Phyllosticta hibiscina Ellis & Everh.",
-    englishTitle: "Phyllosticta Leaf Spot",
-    tagalogVernacular: "Phyllosticta Leaf Spot sa Okra",
-  },
-
-  // Tomato (Kamatis - Solanum lycopersicum)
-  "Bacterial Spot": {
-    condition: "Bacterial Spot",
-    crop: "Tomato",
-    scientificName: "Xanthomonas perforans Jones et al.",
-    englishTitle: "Bacterial Leaf Spot",
-    tagalogVernacular: "Bacterial Spot sa Kamatis",
-  },
-  "Early Blight": {
-    condition: "Early Blight",
-    crop: "Tomato",
-    scientificName: "Alternaria solani Sorauer",
-    englishTitle: "Early Blight",
-    tagalogVernacular: "Early Blight sa Kamatis",
-  },
-  "Late Blight": {
-    condition: "Late Blight",
-    crop: "Tomato",
-    scientificName: "Phytophthora infestans (Mont.) de Bary",
-    englishTitle: "Late Blight",
-    tagalogVernacular: "Late Blight sa Kamatis",
-  },
-  "Leaf Mold": {
-    condition: "Leaf Mold",
-    crop: "Tomato",
-    scientificName: "Passalora fulva (Cooke) U. Braun",
-    englishTitle: "Leaf Mold",
-    tagalogVernacular: "Leaf Mold sa Kamatis (Amag sa Dahon)",
-  },
-  "Mosaic Virus": {
-    condition: "Mosaic Virus",
-    crop: "Tomato",
-    scientificName: "Tomato mosaic virus (ToMV)",
-    englishTitle: "Tomato Mosaic Virus (ToMV)",
-    tagalogVernacular: "Tomato Mosaic Virus sa Kamatis (ToMV)",
-  },
-  "Septoria Leaf Spot": {
-    condition: "Septoria Leaf Spot",
-    crop: "Tomato",
-    scientificName: "Septoria lycopersici Speg.",
-    englishTitle: "Septoria Leaf Spot",
-    tagalogVernacular: "Septoria Leaf Spot sa Kamatis",
-  },
-  "Spider Mites": {
-    condition: "Spider Mites",
-    crop: "Tomato",
-    scientificName: "Tetranychus urticae Koch",
-    englishTitle: "Two-Spotted Spider Mites",
-    tagalogVernacular: "Spider Mites sa Kamatis",
-  },
-  "Target Spot": {
-    condition: "Target Spot",
-    crop: "Tomato",
-    scientificName: "Corynespora cassiicola (Berk. & M.A. Curtis) C.T. Wei",
-    englishTitle: "Target Spot",
-    tagalogVernacular: "Target Spot sa Kamatis",
-  },
-  "Yellow Leaf Curl Virus": {
-    condition: "Yellow Leaf Curl Virus",
-    crop: "Tomato",
-    scientificName: "Tomato yellow leaf curl virus (TYLCV)",
-    englishTitle: "Yellow Leaf Curl Virus (TYLCV)",
-    tagalogVernacular: "Yellow Leaf Curl Virus sa Kamatis (TYLCV / Kulot)",
-  },
-
-  // Out of Distribution / Non-Target Foliage
-  "Out of Distribution / Non-Target Foliage": {
-    condition: "Out of Distribution / Non-Target Foliage",
-    crop: "Unknown",
-    scientificName: "Non-target specimen / Unrecognized foliage",
-    englishTitle: "Unrecognized Foliage / Out of Distribution",
-    tagalogVernacular: "Hindi Ma-recognize na Dahon o Bagay",
-  },
-};
 
 /**
  * English Dictionary (Authoritative Base)
@@ -991,11 +818,34 @@ export function translate(
 }
 
 /**
- * Retrieve botanical vernacular title based on condition name and selected language.
- * Always preserves scientific taxonomy while presenting Tagalog or English vernacular.
+ * Retrieve botanical vernacular title based on condition name, selected language, and optional crop.
+ * Checks (crop, condition) via unified taxonomy first when crop is provided so shared condition
+ * names (e.g. Cercospora Leaf Spot, Healthy) never collide across crops.
  */
-export function getVernacularTitle(condition: string, lang: Language = "fil"): string {
-  // Direct dictionary lookup first
+export function getVernacularTitle(
+  condition: string,
+  lang: Language = "fil",
+  crop?: string | null
+): string {
+  if (isOodCondition(condition)) {
+    return getTaxonomyVernacularTitle(condition, lang, crop);
+  }
+
+  const hasExplicitCrop =
+    typeof crop === "string" &&
+    crop.trim().length > 0 &&
+    !isAutoCropAlias(crop) &&
+    crop.trim().toLowerCase() !== "unknown";
+
+  if (hasExplicitCrop) {
+    const taxon = getTaxon(crop, condition);
+    if (taxon) {
+      return lang === "fil" ? taxon.condition_fil : taxon.condition_en;
+    }
+    return condition;
+  }
+
+  // Condition-only fallback when crop is omitted: check scoped dictionaries, then taxonomy
   const conditionKey = `condition.${condition}` as TranslationKey;
   if (lang === "fil" && fil[conditionKey]) {
     return fil[conditionKey]!;
@@ -1004,22 +854,15 @@ export function getVernacularTitle(condition: string, lang: Language = "fil"): s
     return (en as Record<string, string>)[conditionKey];
   }
 
-  // Fallback to BOTANICAL_TAXONOMY
-  const taxon = BOTANICAL_TAXONOMY[condition];
-  if (taxon) {
-    return lang === "fil" ? taxon.tagalogVernacular : taxon.englishTitle;
-  }
-
-  return condition;
+  return getTaxonomyVernacularTitle(condition, lang);
 }
 
 
 /**
- * Retrieve scientific binomial taxon name for a recognized condition.
+ * Retrieve scientific binomial taxon name for a recognized condition (and optional crop).
  */
-export function getScientificName(condition: string): string {
-  const taxon = BOTANICAL_TAXONOMY[condition];
-  return taxon?.scientificName || "Taxon unverified";
+export function getScientificName(condition: string, crop?: string | null): string {
+  return getTaxonomyScientificName(condition, crop);
 }
 
 /**
@@ -1032,18 +875,13 @@ export function getCropDisplayName(
   lang: Language | string = "en",
   cropFil?: string | null
 ): string {
-  const lower = (crop || "").toLowerCase().trim();
-  if (lang === "fil") {
-    if (cropFil && cropFil.trim().length > 0) {
-      return cropFil;
-    }
-    if (lower === "tomato") return "Kamatis";
-    if (lower === "eggplant") return "Talong";
-    if (lower === "okra") return "Okra";
+  if (lang === "fil" && cropFil && cropFil.trim().length > 0) {
+    return cropFil;
   }
-  if (lower === "tomato") return "Tomato";
-  if (lower === "eggplant") return "Eggplant";
-  if (lower === "okra") return "Okra";
+  const canonical = normalizeCropName(crop);
+  if (canonical) {
+    return lang === "fil" ? CROP_FIL_NAMES[canonical] : canonical;
+  }
   return crop || "";
 }
 

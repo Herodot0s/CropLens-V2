@@ -1,3 +1,12 @@
+import {
+  type EtiologyCategory,
+  isHealthyCondition,
+  resolveEtiologyCategory,
+} from "./taxonomy";
+
+export type { EtiologyCategory };
+export { resolveEtiologyCategory };
+
 export type AdvisorySource = "specimen" | "standard" | "pending" | "none";
 
 export type AdvisoryReferenceTier = 1 | 2;
@@ -133,8 +142,6 @@ export interface StandardAdvisory {
 
 export type StandardAdvisoryPayload = StandardAdvisory;
 
-export type EtiologyCategory = "Fungal" | "Bacterial" | "Viral & Pests" | "Healthy";
-
 export interface ChemicalAllowlistItem {
   id: string;
   name_en: string;
@@ -157,35 +164,6 @@ export interface DiagnosticClassCatalogEntry {
   allowlist_reviewed: boolean;
   chemical_allowlist: ChemicalAllowlistItem[];
   standardAdvisory: StandardAdvisory;
-}
-
-const HEALTHY_CONDITIONS = new Set(["fresh eggplant leaf", "healthy"]);
-const BACTERIAL_CONDITIONS = new Set(["leaf wilt", "bacterial spot"]);
-const VIRAL_PEST_CONDITIONS = new Set([
-  "aphids",
-  "flea beetles",
-  "tobacco mosaic virus",
-  "leaf curly virus",
-  "mosaic virus",
-  "spider mites",
-  "yellow leaf curl virus",
-]);
-
-/**
- * Resolves the canonical botanical etiology category for a Diagnostic Class condition.
- */
-export function resolveEtiologyCategory(condition: string): EtiologyCategory {
-  const normalized = (condition || "").trim().toLowerCase();
-  if (HEALTHY_CONDITIONS.has(normalized)) {
-    return "Healthy";
-  }
-  if (BACTERIAL_CONDITIONS.has(normalized)) {
-    return "Bacterial";
-  }
-  if (VIRAL_PEST_CONDITIONS.has(normalized)) {
-    return "Viral & Pests";
-  }
-  return "Fungal";
 }
 
 export interface ClassCatalogFilterOptions {
@@ -530,55 +508,6 @@ export function parseSymptomProfile(
   }
 
   return { symptomRows, absentTraits };
-}
-
-const DOSE_PATTERN = /\s*\(?\b\d+(?:\.\d+)?\s*(?:ml|g|tbsp|tsp|kg|ppm)\s*\/\s*(?:L|ha|gal|liter|litro)\b\)?/gi;
-
-export function stripDoseExpressions(text: string): string {
-  let cleaned = text.replace(DOSE_PATTERN, "");
-  cleaned = cleaned.replace(/\s+/g, " ");
-  cleaned = cleaned.replace(/\s+([,.;])/g, "$1");
-  return cleaned.trim();
-}
-
-export function splitRemediationDirectives(
-  text: string,
-  isChemical = false,
-  isFil = false,
-  hasActiveChemicals = true
-): string[] {
-  if (!text) return [];
-  const cleanedText = stripDoseExpressions(text);
-  const rawParts = cleanedText
-    .split(";")
-    .map((p) => capitalizeDirective(p))
-    .filter((p) => p.length > 0);
-  if (rawParts.length === 0) return [];
-
-  const directives = [...rawParts];
-  if (isChemical && hasActiveChemicals) {
-    const combinedLower = directives.join(" ").toLowerCase();
-    if (isFil) {
-      const hasGuidance = ["label", "agriculturist", "sukat"].some((term) =>
-        combinedLower.includes(term)
-      );
-      if (!hasGuidance) {
-        const last = directives[directives.length - 1].replace(/[.\s]+$/, "");
-        directives[directives.length - 1] =
-          `${last}. Sundin ang label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat.`;
-      }
-    } else {
-      const hasGuidance = ["label", "agriculturist"].some((term) =>
-        combinedLower.includes(term)
-      );
-      if (!hasGuidance) {
-        const last = directives[directives.length - 1].replace(/[.\s]+$/, "");
-        directives[directives.length - 1] =
-          `${last}. Follow the product label or consult your municipal agriculturist for dosage.`;
-      }
-    }
-  }
-  return directives.map(capitalizeDirective);
 }
 
 const SHORT_PUBLISHER_RULES: ReadonlyArray<{
@@ -979,13 +908,21 @@ export function resolveActiveAdvisory(
       : 1.0;
   const confidenceBand = resolveConfidenceBand(resolvedConfidence);
 
+  const resolvedCrop =
+    (typeof record.predicted_crop === "string" && record.predicted_crop.trim()) ||
+    (typeof record.predictedCrop === "string" && record.predictedCrop.trim()) ||
+    (typeof record.crop === "string" && record.crop.trim()) ||
+    (typeof standardAdvisory?.crop === "string" && standardAdvisory.crop.trim()) ||
+    undefined;
   const resolvedCondition =
     (typeof record.condition === "string" && record.condition.trim()) ||
     (typeof record.predictedCondition === "string" && record.predictedCondition.trim()) ||
     (typeof record.predicted_condition === "string" && record.predicted_condition.trim()) ||
     (typeof standardAdvisory?.condition === "string" && standardAdvisory.condition.trim()) ||
     "";
-  const isHealthy = resolveEtiologyCategory(resolvedCondition) === "Healthy";
+  const isHealthy =
+    isHealthyCondition(resolvedCondition) ||
+    resolveEtiologyCategory(resolvedCondition, resolvedCrop) === "Healthy";
   const provenance: ProvenanceKind = isSpecimen ? "specimen" : "standard";
 
   const chemicalWithheldReason: ChemicalWithheldReason = isHealthy

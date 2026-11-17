@@ -1,11 +1,12 @@
 import { describe, it, expect } from "vitest";
+import * as advisoryModule from "@/lib/advisory";
 import {
   resolveAdvisorySource,
   resolveActiveAdvisory,
+  resolveEtiologyCategory,
   parseDirectives,
   parseSymptomProfile,
   capitalizeDirective,
-  splitRemediationDirectives,
   formatShortPublisher,
   resolveCitationChips,
   type AdvisoryReference,
@@ -72,7 +73,7 @@ describe("buildStandardAdvisory", () => {
     expect(Array.isArray(adv.fil.remediation.chemical)).toBe(true);
   });
 
-  it("returns safe fallback advisory when condition is not found", () => {
+    it("returns safe fallback advisory when condition is not found", () => {
     const adv = buildStandardAdvisory("Dragonfruit", "Mysterious Wilt");
 
     expect(adv.crop).toBe("Dragonfruit");
@@ -84,6 +85,31 @@ describe("buildStandardAdvisory", () => {
     expect(adv.en.remediation.cultural.length).toBeGreaterThan(0);
     expect(adv.fil.title).toBe("Mysterious Wilt");
     expect(adv.fil.remediation.cultural.length).toBeGreaterThan(0);
+  });
+
+  it("disambiguates (crop, condition) and supports bilingual crop aliases and healthy aliases", () => {
+    const eggplantCercospora = buildStandardAdvisory("talong", "Cercospora Leaf Spot");
+    const okraCercospora = buildStandardAdvisory("Okra", "Cercospora Leaf Spot");
+    expect(eggplantCercospora.crop).toBe("Eggplant");
+    expect(eggplantCercospora.scientific_name).toContain("melongenae");
+    expect(okraCercospora.crop).toBe("Okra");
+    expect(okraCercospora.scientific_name).toContain("abelmoschi");
+
+    const tomatoHealthy = buildStandardAdvisory("kamatis", "Healthy");
+    const okraHealthy = buildStandardAdvisory("Okra", "Healthy");
+    const tomatoLegacyHealthy = buildStandardAdvisory("Tomato", "Fresh Tomato Leaf");
+    const eggplantHealthyAlias = buildStandardAdvisory("Eggplant", "Healthy");
+    expect(tomatoHealthy.scientific_name).toContain("Solanum lycopersicum");
+    expect(okraHealthy.scientific_name).toContain("Abelmoschus esculentus");
+    expect(tomatoLegacyHealthy.scientific_name).toContain("Solanum lycopersicum");
+    expect(eggplantHealthyAlias.condition).toBe("Fresh Eggplant Leaf");
+    expect(eggplantHealthyAlias.scientific_name).toContain("Solanum melongena");
+
+    const canonicalFallback = buildStandardAdvisory("Tomato", "Unknown Leaf Spot");
+    expect(canonicalFallback.crop).toBe("Tomato");
+    expect(canonicalFallback.crop_fil).toBe("Kamatis");
+    expect(canonicalFallback.scientific_name).toBe("Tomato sp.");
+    expect(canonicalFallback.en.remediation.cultural.length).toBeGreaterThan(0);
   });
 });
 
@@ -424,7 +450,7 @@ describe("resolveActiveAdvisory", () => {
       expect(unannotated.review).toEqual({ reviewedBy: null, reviewedAt: null });
     });
 
-    it("resolves isHealthy across condition, predictedCondition, and standardAdvisory.condition", () => {
+    it("resolves isHealthy across condition, predictedCondition, predicted_crop, legacy healthy aliases, and standardAdvisory.condition", () => {
       expect(
         resolveActiveAdvisory({ confidence: 0.95, condition: "Healthy" }).isHealthy
       ).toBe(true);
@@ -435,12 +461,27 @@ describe("resolveActiveAdvisory", () => {
       expect(
         resolveActiveAdvisory({
           confidence: 0.95,
+          predicted_crop: "Tomato",
+          condition: "Fresh Tomato Leaf",
+        }).isHealthy
+      ).toBe(true);
+      expect(
+        resolveActiveAdvisory({
+          confidence: 0.95,
+          condition: "Fresh Healthy Leaf",
+        }).isHealthy
+      ).toBe(true);
+      expect(
+        resolveActiveAdvisory({
+          confidence: 0.95,
           standard_advisory: { ...mockStandardAdvisory, condition: "Healthy" },
         }).isHealthy
       ).toBe(true);
       expect(
         resolveActiveAdvisory({ confidence: 0.95, condition: "Bacterial Spot" }).isHealthy
       ).toBe(false);
+      expect(resolveEtiologyCategory("Cercospora Leaf Spot", "Okra")).toBe("Fungal");
+      expect(resolveEtiologyCategory("Leaf Wilt", "Eggplant")).toBe("Bacterial");
     });
 
     it.each([
@@ -588,7 +629,10 @@ describe("resolveActiveAdvisory", () => {
       expect(capitalizeDirective("")).toBe("");
     });
 
-    it("capitalizes every directive returned by parseDirectives and splitRemediationDirectives", () => {
+    it("capitalizes every directive returned by parseDirectives and retires client dose-stripping helpers", () => {
+      expect("splitRemediationDirectives" in advisoryModule).toBe(false);
+      expect("stripDoseExpressions" in advisoryModule).toBe(false);
+
       expect(parseDirectives("prune lower leaves; wash foliage; 50-mesh screen.")).toEqual([
         "Prune lower leaves",
         "Wash foliage",
@@ -602,37 +646,14 @@ describe("resolveActiveAdvisory", () => {
         "Prune lower leaves",
         "Apply neem",
       ]);
-
       expect(
-        splitRemediationDirectives("inspect undersides weekly; wash foliage; prune infested leaves")
+        parseDirectives(
+          "inspect undersides weekly; wash foliage; prune infested leaves"
+        )
       ).toEqual([
         "Inspect undersides weekly",
         "Wash foliage",
         "Prune infested leaves",
-      ]);
-
-      expect(
-        splitRemediationDirectives(
-          "apply mancozeb (2g/L); rotate actives",
-          true,
-          false,
-          true
-        )
-      ).toEqual([
-        "Apply mancozeb",
-        "Rotate actives. Follow the product label or consult your municipal agriculturist for dosage.",
-      ]);
-
-      expect(
-        splitRemediationDirectives(
-          "gumamit ng FPA-registered spray; sundin ang label",
-          true,
-          true,
-          true
-        )
-      ).toEqual([
-        "Gumamit ng FPA-registered spray",
-        "Sundin ang label",
       ]);
     });
 
