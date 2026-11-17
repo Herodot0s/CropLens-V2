@@ -1,165 +1,129 @@
-import fs from "fs";
-import path from "path";
+import corpusAdvisories from "../generated/corpus-advisories.json";
 import type {
   StandardAdvisory,
   AdvisoryRemediation,
   AdvisoryReference,
   CanonicalSymptomKey,
   DiagnosticClassCatalogEntry,
-  ChemicalAllowlistItem,
   RemediationDirectiveReferences,
   SymptomTraitReferences,
 } from "./advisory";
 import {
   CANONICAL_SYMPTOM_TRAITS,
-  splitRemediationDirectives,
-  resolveEtiologyCategory,
+  filterDiagnosticClasses,
+  parseDirectives,
 } from "./advisory";
+import {
+  CROP_FIL_NAMES,
+  getScientificName,
+  isHealthyCondition,
+  isOodCondition,
+  normalizeCropName,
+} from "./taxonomy";
 
-let cachedAdvisories: { classes: Record<string, any>; ood_recapture?: any } | null = null;
+export { filterDiagnosticClasses };
 
-function loadAdvisoriesData(): { classes: Record<string, any>; ood_recapture?: any } | null {
-  if (cachedAdvisories) {
-    return cachedAdvisories;
-  }
-  const possiblePaths = [
-    path.resolve(process.cwd(), "advisories.json"),
-    path.resolve(process.cwd(), "../advisories.json"),
-    path.resolve(__dirname, "../../../advisories.json"),
-    path.resolve(__dirname, "../../../../advisories.json"),
-  ];
+const PREBUILT_CLASSES = corpusAdvisories.classes as unknown as DiagnosticClassCatalogEntry[];
+const PREBUILT_OOD_RECAPTURE = corpusAdvisories.oodRecapture as unknown as StandardAdvisory;
 
-  for (const p of possiblePaths) {
-    try {
-      if (fs.existsSync(p)) {
-        const content = fs.readFileSync(p, "utf-8");
-        cachedAdvisories = JSON.parse(content);
-        return cachedAdvisories;
-      }
-    } catch {
-      // try next path
-    }
-  }
-  return null;
-}
+const CANONICAL_SYMPTOM_KEY_SET = new Set<string>(
+  CANONICAL_SYMPTOM_TRAITS.map((trait) => trait.key)
+);
 
-function findEntry(classes: Record<string, any>, crop: string, condition: string): any | null {
-  const cropClean = crop.trim().toLowerCase();
-  const condClean = condition.trim().toLowerCase();
-
-  // 1. Exact match on crop and condition
-  for (const adv of Object.values(classes)) {
-    if (
-      adv?.crop?.trim().toLowerCase() === cropClean &&
-      adv?.condition?.trim().toLowerCase() === condClean
-    ) {
-      return adv;
-    }
-  }
-
-  // 2. Relaxed matching within the same crop
-  for (const adv of Object.values(classes)) {
-    if (adv?.crop?.trim().toLowerCase() === cropClean) {
-      const advCond = adv?.condition?.trim().toLowerCase() || "";
-      if (condClean.includes(advCond) || advCond.includes(condClean)) {
-        return adv;
-      }
-      const isTargetHealthy = condClean.includes("healthy") || condClean.includes("fresh");
-      const isAdvHealthy = advCond.includes("healthy") || advCond.includes("fresh");
-      if (isTargetHealthy && isAdvHealthy) {
-        return adv;
-      }
-    }
-  }
-
-  // 3. Match across any crop by condition name
-  for (const adv of Object.values(classes)) {
-    if (adv?.condition?.trim().toLowerCase() === condClean) {
-      return adv;
-    }
-  }
-
-  return null;
-}
-
-function buildFallbackAdvisory(
-  data: { classes?: Record<string, any>; ood_recapture?: any } | null,
+function findPrebuiltClassEntry(
   crop: string,
   condition: string
-): StandardAdvisory {
-  const ood = data?.ood_recapture || (data?.classes ? Object.values(data.classes)[0] : null);
-  const remEn = ood?.remediation ?? {};
-  const remFil = ood?.remediation_fil ?? {};
+): DiagnosticClassCatalogEntry | null {
+  const condClean = (condition || "").trim().toLowerCase();
+  if (!condClean) {
+    return null;
+  }
 
-  const enRemediation: AdvisoryRemediation = {
-    cultural: splitRemediationDirectives(
-      remEn.cultural || "Inspect foliage regularly, sanitize tools, and prune diseased leaves."
-    ),
-    organic: splitRemediationDirectives(
-      remEn.organic || "Apply botanical extract or bio-fungicide preventively."
-    ),
-    chemical: splitRemediationDirectives(
-      remEn.chemical || "Consult DA guidelines and follow product label for registered treatments.",
-      true,
-      false,
-      false
-    ),
-  };
+  const canonicalCrop = normalizeCropName(crop);
+  const cropClean = (canonicalCrop ?? (crop || "")).trim().toLowerCase();
 
-  const filRemediation: AdvisoryRemediation = {
-    cultural: splitRemediationDirectives(
-      remFil.cultural || "I-check ang mga dahon, linisin ang mga tools, at tanggalin ang infected na dahon.",
-      false,
-      true
-    ),
-    organic: splitRemediationDirectives(
-      remFil.organic || "Mag-spray ng organic botanical extract o bio-fungicide bilang proteksyon.",
-      false,
-      true
-    ),
-    chemical: splitRemediationDirectives(
-      remFil.chemical || "Magtanong sa DA o municipal agriculturist at sundin ang label ng produkto para sa tamang sukat.",
-      true,
-      true,
-      false
-    ),
-  };
+  // 1. Exact match on normalized crop and condition
+  if (cropClean) {
+    for (const entry of PREBUILT_CLASSES) {
+      if (
+        entry.crop.trim().toLowerCase() === cropClean &&
+        entry.condition.trim().toLowerCase() === condClean
+      ) {
+        return entry;
+      }
+    }
+
+    // 2. Relaxed matching within the same crop (including healthy aliases)
+    const isTargetHealthy =
+      isHealthyCondition(condition) ||
+      condClean.includes("healthy") ||
+      condClean.includes("fresh");
+
+    for (const entry of PREBUILT_CLASSES) {
+      if (entry.crop.trim().toLowerCase() === cropClean) {
+        const entryCond = entry.condition.trim().toLowerCase();
+        if (condClean.includes(entryCond) || entryCond.includes(condClean)) {
+          return entry;
+        }
+        const isEntryHealthy =
+          isHealthyCondition(entry.condition) ||
+          entryCond.includes("healthy") ||
+          entryCond.includes("fresh");
+        if (isTargetHealthy && isEntryHealthy) {
+          return entry;
+        }
+      }
+    }
+  }
+
+  // 3. Cross-crop fallback by exact condition name
+  for (const entry of PREBUILT_CLASSES) {
+    if (entry.condition.trim().toLowerCase() === condClean) {
+      return entry;
+    }
+  }
+
+  return null;
+}
+
+function buildFallbackAdvisory(crop: string, condition: string): StandardAdvisory {
+  const ood = PREBUILT_OOD_RECAPTURE;
+  const rawCrop = (crop || "").trim();
+  const rawCond = (condition || "").trim();
+  const canonicalCrop = normalizeCropName(rawCrop);
+  const resolvedCrop = canonicalCrop ?? (rawCrop || ood.crop);
+  const resolvedCropFil = canonicalCrop
+    ? CROP_FIL_NAMES[canonicalCrop]
+    : rawCrop || ood.crop_fil;
+
+  if (!rawCond || isOodCondition(rawCond)) {
+    return {
+      ...ood,
+      crop: resolvedCrop,
+      crop_fil: resolvedCropFil,
+    };
+  }
+
+  const taxSci = getScientificName(rawCond, resolvedCrop);
+  const scientificName = taxSci !== "Taxon unverified" ? taxSci : `${resolvedCrop} sp.`;
 
   return {
-    crop,
-    crop_fil: crop,
-    condition,
-    condition_en: condition,
-    condition_fil: condition,
-    vernacular_name: `${crop} - ${condition}`,
-    scientific_name: `${crop} sp.`,
+    crop: resolvedCrop,
+    crop_fil: resolvedCropFil,
+    condition: rawCond,
+    condition_en: rawCond,
+    condition_fil: rawCond,
+    vernacular_name: `${resolvedCrop} - ${rawCond}`,
+    scientific_name: scientificName,
     en: {
-      title: condition,
-      scientific_name: `${crop} sp.`,
-      clinical_description:
-        ood?.clinical_description_en || "General foliar condition. Monitor foliage for progression.",
-      symptom_profile: ood?.symptoms_en || {
-        spot_diameter: "Variable",
-        chlorotic_halo: "Present or absent",
-        concentric_rings: "Absent",
-        sporulation: "None observed",
-        leaf_texture: "Normal to slightly wilted",
-      },
-      remediation: enRemediation,
+      ...ood.en,
+      title: rawCond,
+      scientific_name: scientificName,
     },
     fil: {
-      title: condition,
-      scientific_name: `${crop} sp.`,
-      clinical_description:
-        ood?.clinical_description_fil || "General na kondisyon ng dahon. I-check ang halaman regularly.",
-      symptom_profile: ood?.symptoms_fil || {
-        spot_diameter: "Iba-iba",
-        chlorotic_halo: "Pwedeng meron o wala",
-        concentric_rings: "Wala",
-        sporulation: "Walang nakitang amag o spores",
-        leaf_texture: "Normal hanggang medyo nalalanta",
-      },
-      remediation: filRemediation,
+      ...ood.fil,
+      title: rawCond,
+      scientific_name: scientificName,
     },
     references: [],
     remediation_references: { cultural: [], organic: [], chemical: [] },
@@ -170,10 +134,6 @@ function buildFallbackAdvisory(
     reviewed_at: null,
   };
 }
-
-const CANONICAL_SYMPTOM_KEY_SET = new Set<string>(
-  CANONICAL_SYMPTOM_TRAITS.map((trait) => trait.key)
-);
 
 function normalizeStringArray(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
@@ -222,9 +182,6 @@ function normalizeSymptomReferences(raw: unknown): SymptomTraitReferences {
   return result;
 }
 
-/**
- * Normalizes raw Advisory Reference objects from advisories.json without translating titles.
- */
 function normalizeReferences(raw: unknown): AdvisoryReference[] {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -246,8 +203,17 @@ function normalizeOptionalReviewField(value: unknown): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+function normalizeRemediationBlock(raw: any): AdvisoryRemediation {
+  const block = raw && typeof raw === "object" ? raw : {};
+  return {
+    cultural: parseDirectives(block.cultural),
+    organic: parseDirectives(block.organic),
+    chemical: parseDirectives(block.chemical),
+  };
+}
+
 /**
- * Normalizes a single advisories.json class entry into a canonical StandardAdvisory.
+ * Normalizes a single pre-built or legacy advisory entry into a canonical StandardAdvisory.
  */
 export function buildStandardAdvisoryFromEntry(
   entry: Record<string, any>,
@@ -262,32 +228,8 @@ export function buildStandardAdvisoryFromEntry(
   const vernacularName = entry.vernacular_name ?? resolvedCondFil;
   const scientificName = entry.scientific_name ?? "";
 
-  const hasActiveChemicals =
-    Array.isArray(entry.chemical_allowlist) && entry.chemical_allowlist.length > 0;
-  const remEn = entry.remediation ?? {};
-  const remFil = entry.remediation_fil ?? {};
-
-  const enRemediation: AdvisoryRemediation = {
-    cultural: splitRemediationDirectives(remEn.cultural || ""),
-    organic: splitRemediationDirectives(remEn.organic || ""),
-    chemical: splitRemediationDirectives(
-      remEn.chemical || "",
-      true,
-      false,
-      hasActiveChemicals
-    ),
-  };
-
-  const filRemediation: AdvisoryRemediation = {
-    cultural: splitRemediationDirectives(remFil.cultural || "", false, true),
-    organic: splitRemediationDirectives(remFil.organic || "", false, true),
-    chemical: splitRemediationDirectives(
-      remFil.chemical || "",
-      true,
-      true,
-      hasActiveChemicals
-    ),
-  };
+  const enBlock = entry.en && typeof entry.en === "object" ? entry.en : null;
+  const filBlock = entry.fil && typeof entry.fil === "object" ? entry.fil : null;
 
   return {
     crop: resolvedCrop,
@@ -297,20 +239,36 @@ export function buildStandardAdvisoryFromEntry(
     condition_fil: resolvedCondFil,
     vernacular_name: vernacularName,
     scientific_name: scientificName,
-    en: {
-      title: resolvedCondEn,
-      scientific_name: scientificName,
-      clinical_description: entry.clinical_description_en ?? "",
-      symptom_profile: entry.symptoms_en ?? {},
-      remediation: enRemediation,
-    },
-    fil: {
-      title: resolvedCondFil,
-      scientific_name: scientificName,
-      clinical_description: entry.clinical_description_fil ?? "",
-      symptom_profile: entry.symptoms_fil ?? {},
-      remediation: filRemediation,
-    },
+    en: enBlock
+      ? {
+          title: enBlock.title ?? resolvedCondEn,
+          scientific_name: enBlock.scientific_name ?? scientificName,
+          clinical_description: enBlock.clinical_description ?? "",
+          symptom_profile: enBlock.symptom_profile ?? {},
+          remediation: normalizeRemediationBlock(enBlock.remediation),
+        }
+      : {
+          title: resolvedCondEn,
+          scientific_name: scientificName,
+          clinical_description: entry.clinical_description_en ?? "",
+          symptom_profile: entry.symptoms_en ?? {},
+          remediation: normalizeRemediationBlock(entry.remediation),
+        },
+    fil: filBlock
+      ? {
+          title: filBlock.title ?? resolvedCondFil,
+          scientific_name: filBlock.scientific_name ?? scientificName,
+          clinical_description: filBlock.clinical_description ?? "",
+          symptom_profile: filBlock.symptom_profile ?? {},
+          remediation: normalizeRemediationBlock(filBlock.remediation),
+        }
+      : {
+          title: resolvedCondFil,
+          scientific_name: scientificName,
+          clinical_description: entry.clinical_description_fil ?? "",
+          symptom_profile: entry.symptoms_fil ?? {},
+          remediation: normalizeRemediationBlock(entry.remediation_fil),
+        },
     references: normalizeReferences(entry.references),
     remediation_references: normalizeRemediationReferences(entry.remediation_references),
     symptom_references: normalizeSymptomReferences(entry.symptom_references),
@@ -322,17 +280,15 @@ export function buildStandardAdvisoryFromEntry(
 }
 
 /**
- * Builds the canonical Standard Advisory for any in-distribution crop and condition.
- * Reads advisories.json from repo root and falls back safely if condition is not found.
+ * Builds the canonical Standard Advisory for any in-distribution crop and condition
+ * from the pre-built generated corpus artifact, falling back safely to OOD recapture copy.
  */
 export function buildStandardAdvisory(crop: string, condition: string): StandardAdvisory {
-  const data = loadAdvisoriesData();
-  const entry = data?.classes ? findEntry(data.classes, crop, condition) : null;
+  const entry = findPrebuiltClassEntry(crop, condition);
   if (!entry) {
-    return buildFallbackAdvisory(data, crop, condition);
+    return buildFallbackAdvisory(crop, condition);
   }
-
-  return buildStandardAdvisoryFromEntry(entry, crop, condition);
+  return entry.standardAdvisory;
 }
 
 /**
@@ -391,61 +347,10 @@ export function enrichStandardAdvisory(
   };
 }
 
-function toClassSlug(crop: string, condition: string): string {
-  return `${crop}-${condition}`
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
 /**
- * Loads and normalizes all 24 Diagnostic Classes from advisories.json in classId order (0..23).
- * Builds each StandardAdvisory directly from its exact class index to preserve crop-specific
- * distinctions (e.g., Eggplant vs. Okra Cercospora Leaf Spot and Healthy baselines).
+ * Returns all 24 pre-built Diagnostic Classes in classId order (0..23)
+ * from the synchronized corpus-advisories artifact.
  */
 export function getAllDiagnosticClasses(): DiagnosticClassCatalogEntry[] {
-  const data = loadAdvisoriesData();
-  const classesMap = data?.classes;
-  if (!classesMap) {
-    return [];
-  }
-
-  const catalog: DiagnosticClassCatalogEntry[] = [];
-  for (let i = 0; i < 24; i++) {
-    const entry = classesMap[String(i)];
-    if (!entry) continue;
-
-    const standardAdvisory = buildStandardAdvisoryFromEntry(entry);
-    const crop = standardAdvisory.crop as "Eggplant" | "Okra" | "Tomato";
-    const condition = standardAdvisory.condition;
-    const allowlist: ChemicalAllowlistItem[] = Array.isArray(entry.chemical_allowlist)
-      ? entry.chemical_allowlist.map((item: any) => ({
-          id: String(item.id ?? ""),
-          name_en: String(item.name_en ?? ""),
-          name_fil: String(item.name_fil ?? item.name_en ?? ""),
-          ...(Array.isArray(item.reference_ids)
-            ? { reference_ids: item.reference_ids.map((id: any) => String(id)) }
-            : {}),
-        }))
-      : [];
-
-    catalog.push({
-      classId: i,
-      slug: toClassSlug(crop, condition),
-      crop,
-      crop_fil: standardAdvisory.crop_fil,
-      condition,
-      condition_en: standardAdvisory.condition_en,
-      condition_fil: standardAdvisory.condition_fil,
-      vernacular_name: standardAdvisory.vernacular_name,
-      scientific_name: standardAdvisory.scientific_name,
-      category: resolveEtiologyCategory(condition),
-      imagePath: `/classes/class-${String(i).padStart(2, "0")}.jpg`,
-      allowlist_reviewed: Boolean(entry.allowlist_reviewed),
-      chemical_allowlist: allowlist,
-      standardAdvisory,
-    });
-  }
-
-  return catalog;
+  return [...PREBUILT_CLASSES];
 }
