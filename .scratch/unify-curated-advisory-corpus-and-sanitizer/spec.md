@@ -1,7 +1,7 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Unify the Curated Advisory Corpus, Taxonomic Aliases, and Dose Sanitizer Across Python and Web -->
-<!-- DSH-STATUS: ready-for-agent -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-STATUS: closed -->
+<!-- DSH-LABELS: resolved -->
 <!-- DSH-IDEMPOTENCY-KEY: spec-unify-curated-advisory-corpus-and-sanitizer-20261117 -->
 <!-- DSH-CREATED: 2026-11-17T16:25:00.000Z -->
 
