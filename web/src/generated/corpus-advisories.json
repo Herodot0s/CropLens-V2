@@ -1,0 +1,4526 @@
+{
+  "classes": [
+    {
+      "classId": 0,
+      "slug": "eggplant-aphids",
+      "crop": "Eggplant",
+      "crop_fil": "Talong",
+      "condition": "Aphids",
+      "condition_en": "Cotton / Melon Aphids",
+      "condition_fil": "Aphids sa Talong (Kuto sa Halaman)",
+      "vernacular_name": "Aphids sa Talong (Kuto sa Halaman)",
+      "scientific_name": "Aphis gossypii Glover",
+      "category": "Viral & Pests",
+      "isHealthy": false,
+      "imagePath": "/classes/class-00.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [
+        {
+          "id": "imidacloprid",
+          "name_en": "Imidacloprid",
+          "name_fil": "Imidacloprid",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        },
+        {
+          "id": "acetamiprid",
+          "name_en": "Acetamiprid",
+          "name_fil": "Acetamiprid",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        }
+      ],
+      "standardAdvisory": {
+        "crop": "Eggplant",
+        "crop_fil": "Talong",
+        "condition": "Aphids",
+        "condition_en": "Cotton / Melon Aphids",
+        "condition_fil": "Aphids sa Talong (Kuto sa Halaman)",
+        "vernacular_name": "Aphids sa Talong (Kuto sa Halaman)",
+        "scientific_name": "Aphis gossypii Glover",
+        "en": {
+          "title": "Cotton / Melon Aphids",
+          "scientific_name": "Aphis gossypii Glover",
+          "clinical_description": "Clusters of small pear-shaped soft-bodied insects colonizing leaf undersides and tender growing tips; excretes sticky honeydew fostering black sooty mold and causing downward leaf curling and severe stunting.",
+          "symptom_profile": {
+            "spot_diameter": "Colonies along midribs and major veins (1-2mm insects)",
+            "chlorotic_halo": "Generalized mottling and mottled yellow stunting",
+            "concentric_rings": "Absent",
+            "sporulation": "Sticky honeydew with superficial black sooty mold fungus",
+            "leaf_texture": "Downward cupped, crinkled, puckered, and sticky"
+          },
+          "remediation": {
+            "cultural": [
+              "Inspect undersides of leaves weekly",
+              "Wash foliage with strong water jets",
+              "Prune heavily infested leaves."
+            ],
+            "organic": [
+              "Spray neem oil solution or botanical chili-garlic extract during early morning",
+              "Conserve predatory ladybird beetles."
+            ],
+            "chemical": [
+              "Apply DA-registered selective systemic insecticides (e.g., imidacloprid or acetamiprid) only when dense colonies, sticky honeydew, or shoot curling threaten crop growth, following product label instructions or municipal agriculturist advice."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Aphids sa Talong (Kuto sa Halaman)",
+          "scientific_name": "Aphis gossypii Glover",
+          "clinical_description": "Kumpol-kumpol na maliliit na green o black na aphids na sumisipsip ng dagta sa ilalim ng dahon at talbos; nagiging cause ng paninilaw, pagkulot ng dahon, at maitim na sooty mold dahil sa malagkit nilang honeydew.",
+          "symptom_profile": {
+            "spot_diameter": "Kumpol ng aphids sa ugat ng dahon (1-2mm na insekto)",
+            "chlorotic_halo": "Kalat na paninilaw at pagkabansot ng dahon",
+            "concentric_rings": "Wala",
+            "sporulation": "Malagkit na honeydew na may maitim na sooty mold sa ibabaw",
+            "leaf_texture": "Nakatikom pababa, kulubot, at malagkit hawakan"
+          },
+          "remediation": {
+            "cultural": [
+              "I-check ang ilalim ng mga dahon every week",
+              "Hugasan ang dahon gamit ang malakas na spray ng tubig",
+              "I-prune o gupitin ang mga dahon na sobrang dami nang aphids."
+            ],
+            "organic": [
+              "Mag-spray ng neem oil solution o chili-garlic extract sa umaga",
+              "Huwag patayin ang mga friendly insects tulad ng ladybugs."
+            ],
+            "chemical": [
+              "Mag-apply ng DA-registered systemic insecticide (tulad ng imidacloprid o acetamiprid) kapag makapal na ang kumpol ng aphids, may malagkit na honeydew, o nangungulot na ang talbos, at sundin ang tamang sukat sa label o kumonsulta sa municipal agriculturist."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "fpa-registered-pesticides-2026",
+            "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+            "publisher": "Fertilizer and Pesticide Authority (FPA)",
+            "year": 2026,
+            "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-ati7-eggplant-2020",
+            "title": "Techno Guide on Organic Eggplant Production",
+            "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+            "year": 2020,
+            "url": "https://ati2.da.gov.ph/ati-7/content/sites/default/files/users/user16/eggplant_final.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "dost-pcaarrd-eggplant-2018",
+            "title": "Eggplant varieties with increased resistance against insect pests being developed",
+            "publisher": "DOST-PCAARRD",
+            "year": 2018,
+            "url": "https://www.pcaarrd.dost.gov.ph/index.php/quick-information-dispatch-qid-articles/eggplant-varieties-with-increased-resistance-against-insect-pests-being-developed",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "ucanr-eggplant-aphids",
+            "title": "Aphids / Eggplant / Agriculture: Pest Management Guidelines",
+            "publisher": "UC IPM",
+            "year": 2022,
+            "url": "https://ipm.ucanr.edu/agriculture/eggplant/aphids/",
+            "tier": 2,
+            "kind": "extension"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "ucanr-eggplant-aphids",
+              "da-ati7-eggplant-2020"
+            ],
+            [
+              "ucanr-eggplant-aphids"
+            ],
+            [
+              "ucanr-eggplant-aphids",
+              "da-ati7-eggplant-2020"
+            ]
+          ],
+          "organic": [
+            [
+              "da-ati7-eggplant-2020",
+              "ucanr-eggplant-aphids"
+            ],
+            [
+              "ucanr-eggplant-aphids",
+              "da-ati7-eggplant-2020"
+            ]
+          ],
+          "chemical": [
+            [
+              "fpa-registered-pesticides-2026",
+              "ucanr-eggplant-aphids"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "ucanr-eggplant-aphids"
+          ],
+          "chlorotic_halo": [
+            "ucanr-eggplant-aphids",
+            "dost-pcaarrd-eggplant-2018"
+          ],
+          "concentric_rings": [
+            "ucanr-eggplant-aphids"
+          ],
+          "sporulation": [
+            "ucanr-eggplant-aphids"
+          ],
+          "leaf_texture": [
+            "ucanr-eggplant-aphids"
+          ]
+        },
+        "clinical_references": [
+          "ucanr-eggplant-aphids",
+          "da-ati7-eggplant-2020",
+          "dost-pcaarrd-eggplant-2018"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 1,
+      "slug": "eggplant-cercospora-leaf-spot",
+      "crop": "Eggplant",
+      "crop_fil": "Talong",
+      "condition": "Cercospora Leaf Spot",
+      "condition_en": "Cercospora Leaf Spot",
+      "condition_fil": "Cercospora Leaf Spot sa Talong (Batik sa Dahon)",
+      "vernacular_name": "Cercospora Leaf Spot sa Talong (Batik sa Dahon)",
+      "scientific_name": "Cercospora melongenae Welles",
+      "category": "Fungal",
+      "isHealthy": false,
+      "imagePath": "/classes/class-01.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [
+        {
+          "id": "mancozeb",
+          "name_en": "Mancozeb",
+          "name_fil": "Mancozeb",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        },
+        {
+          "id": "chlorothalonil",
+          "name_en": "Chlorothalonil",
+          "name_fil": "Chlorothalonil",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        }
+      ],
+      "standardAdvisory": {
+        "crop": "Eggplant",
+        "crop_fil": "Talong",
+        "condition": "Cercospora Leaf Spot",
+        "condition_en": "Cercospora Leaf Spot",
+        "condition_fil": "Cercospora Leaf Spot sa Talong (Batik sa Dahon)",
+        "vernacular_name": "Cercospora Leaf Spot sa Talong (Batik sa Dahon)",
+        "scientific_name": "Cercospora melongenae Welles",
+        "en": {
+          "title": "Cercospora Leaf Spot",
+          "scientific_name": "Cercospora melongenae Welles",
+          "clinical_description": "Abundant circular to irregular necrotic lesions with grayish tan centers and dark brown margins; heavily infected leaves turn chlorotic and drop prematurely under humid tropical conditions.",
+          "symptom_profile": {
+            "spot_diameter": "3-8mm circular to subcircular necrotic lesions",
+            "chlorotic_halo": "Chlorotic halo surrounding mature necrotic centers",
+            "concentric_rings": "Faint concentric zonation in older spots",
+            "sporulation": "Dark olivaceous conidiophores visible under hand lens",
+            "leaf_texture": "Dry, brittle, paper-like necrotic centers"
+          },
+          "remediation": {
+            "cultural": [
+              "Practice crop rotation with non-solanaceous crops",
+              "Maintain wide plant spacing for airflow",
+              "Burn crop residues after harvest."
+            ],
+            "organic": [
+              "Apply copper fungicide or sulfur dusting preventively during cloudy, humid weather",
+              "Drench root zones with compost tea."
+            ],
+            "chemical": [
+              "Spray DA-registered fungicides containing mancozeb or chlorothalonil",
+              "Follow the product label or consult your municipal agriculturist for exact dosage."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Cercospora Leaf Spot sa Talong (Batik sa Dahon)",
+          "scientific_name": "Cercospora melongenae Welles",
+          "clinical_description": "Maraming bilog o irregular na brown spots na may grayish-tan na gitna at dark brown na border; mabilis manilaw at malagas ang dahon kapag humid at maulan.",
+          "symptom_profile": {
+            "spot_diameter": "3-8mm na bilog na brown spots",
+            "chlorotic_halo": "May dilaw na halo sa paligid ng spot",
+            "concentric_rings": "Medyo may bilog-bilog na guhit sa matatandang spots",
+            "sporulation": "Dark spores na makikita kapag ginamitan ng magnifying lens",
+            "leaf_texture": "Tuyot, malutong, at parang papel ang gitna ng spot"
+          },
+          "remediation": {
+            "cultural": [
+              "Mag-crop rotation gamit ang hindi solanaceous na tanim",
+              "Bigyan ng sapat na spacing ang mga halaman para sa airflow",
+              "Sunugin o ibaon ang mga tuyong dahon after harvest."
+            ],
+            "organic": [
+              "Mag-spray ng copper fungicide o sulfur powder bilang pang-agap kapag maulap at humid",
+              "Diligan ng compost tea ang paligid ng ugat."
+            ],
+            "chemical": [
+              "Mag-spray ng DA-registered fungicide tulad ng mancozeb o chlorothalonil",
+              "Sundin ang label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "fpa-registered-pesticides-2026",
+            "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+            "publisher": "Fertilizer and Pesticide Authority (FPA)",
+            "year": 2026,
+            "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-rfo2-eggplant-2017",
+            "title": "Eggplant Production Guide",
+            "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+            "year": 2017,
+            "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "ppq-eggplant-diseases-2024",
+            "title": "Diseases of Eggplant (Solanum melongena L.) and Sustainable Management in Asia",
+            "publisher": "Plant Pathology & Quarantine",
+            "year": 2024,
+            "url": "https://plantpathologyquarantine.org/pdf/PPQ_14_1_9.pdf",
+            "tier": 2,
+            "kind": "journal"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "da-rfo2-eggplant-2017",
+              "ppq-eggplant-diseases-2024"
+            ],
+            [
+              "da-rfo2-eggplant-2017",
+              "ppq-eggplant-diseases-2024"
+            ],
+            [
+              "da-rfo2-eggplant-2017",
+              "ppq-eggplant-diseases-2024"
+            ]
+          ],
+          "organic": [
+            [
+              "ppq-eggplant-diseases-2024",
+              "da-rfo2-eggplant-2017"
+            ],
+            [
+              "da-rfo2-eggplant-2017",
+              "ppq-eggplant-diseases-2024"
+            ]
+          ],
+          "chemical": [
+            [
+              "fpa-registered-pesticides-2026",
+              "ppq-eggplant-diseases-2024"
+            ],
+            [
+              "fpa-registered-pesticides-2026",
+              "da-rfo2-eggplant-2017"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "ppq-eggplant-diseases-2024"
+          ],
+          "chlorotic_halo": [
+            "ppq-eggplant-diseases-2024",
+            "da-rfo2-eggplant-2017"
+          ],
+          "concentric_rings": [
+            "ppq-eggplant-diseases-2024"
+          ],
+          "sporulation": [
+            "ppq-eggplant-diseases-2024"
+          ],
+          "leaf_texture": [
+            "ppq-eggplant-diseases-2024",
+            "da-rfo2-eggplant-2017"
+          ]
+        },
+        "clinical_references": [
+          "ppq-eggplant-diseases-2024",
+          "da-rfo2-eggplant-2017"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 2,
+      "slug": "eggplant-flea-beetles",
+      "crop": "Eggplant",
+      "crop_fil": "Talong",
+      "condition": "Flea Beetles",
+      "condition_en": "Flea Beetles",
+      "condition_fil": "Flea Beetles sa Talong (Butas-butas na Dahon)",
+      "vernacular_name": "Flea Beetles sa Talong (Butas-butas na Dahon)",
+      "scientific_name": "Phyllotreta striolata Fabricius",
+      "category": "Viral & Pests",
+      "isHealthy": false,
+      "imagePath": "/classes/class-02.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [
+        {
+          "id": "cypermethrin",
+          "name_en": "Cypermethrin",
+          "name_fil": "Cypermethrin",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        },
+        {
+          "id": "deltamethrin",
+          "name_en": "Deltamethrin",
+          "name_fil": "Deltamethrin",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        }
+      ],
+      "standardAdvisory": {
+        "crop": "Eggplant",
+        "crop_fil": "Talong",
+        "condition": "Flea Beetles",
+        "condition_en": "Flea Beetles",
+        "condition_fil": "Flea Beetles sa Talong (Butas-butas na Dahon)",
+        "vernacular_name": "Flea Beetles sa Talong (Butas-butas na Dahon)",
+        "scientific_name": "Phyllotreta striolata Fabricius",
+        "en": {
+          "title": "Flea Beetles",
+          "scientific_name": "Phyllotreta striolata Fabricius",
+          "clinical_description": "Small, shiny jumping beetles that chew numerous distinctive round 'shot-hole' perforations into the lamina; severe foliar skeletonization stunts young transplants and reduces photosynthetic capacity.",
+          "symptom_profile": {
+            "spot_diameter": "1-2mm punctured circular perforations ('shot-holes')",
+            "chlorotic_halo": "Narrow necrotic margin around individual perforations",
+            "concentric_rings": "Absent",
+            "sporulation": "Absent (chewing insect damage)",
+            "leaf_texture": "Sieve-like, perforated, ragged lamina"
+          },
+          "remediation": {
+            "cultural": [
+              "Use row covers during seedling stage",
+              "Clear weeds and solanaceous wild hosts around field margins",
+              "Deploy yellow sticky cards."
+            ],
+            "organic": [
+              "Apply diatomaceous earth around plant bases or spray pyrethrum extract",
+              "Apply botanical neem formulations late afternoon."
+            ],
+            "chemical": [
+              "Use DA-registered contact insecticides such as cypermethrin or deltamethrin according to product label instructions if foliar shot-hole damage threatens seedling establishment or yield."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Flea Beetles sa Talong (Butas-butas na Dahon)",
+          "scientific_name": "Phyllotreta striolata Fabricius",
+          "clinical_description": "Maliliit at makintab na tumatalon na beetles na ngumangatngat sa dahon; nag-iiwan ng maraming maliliit na bilog na butas (parang shot-hole), lalo na sa mga bagong lipat na punla.",
+          "symptom_profile": {
+            "spot_diameter": "1-2mm na maliliit na bilog na butas (shot-holes)",
+            "chlorotic_halo": "Manipis na tuyong border sa paligid ng bawat butas",
+            "concentric_rings": "Wala",
+            "sporulation": "Wala (kagat ng insekto ang sira)",
+            "leaf_texture": "Tadtad ng maliliit na butas na parang salaan"
+          },
+          "remediation": {
+            "cultural": [
+              "Takpan ng fine net o row cover habang punla pa",
+              "Bunutin ang mga ligaw na damo sa paligid",
+              "Maglagay ng yellow sticky traps."
+            ],
+            "organic": [
+              "Magbudbod ng diatomaceous earth sa puno o mag-spray ng pyrethrum extract",
+              "Mag-apply ng neem oil sa bandang hapon."
+            ],
+            "chemical": [
+              "Gumamit ng DA-registered contact insecticide tulad ng cypermethrin o deltamethrin at sundin ang tamang sukat sa label kung sobrang dami na ng butas at apektado na ang tubo."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "fpa-registered-pesticides-2026",
+            "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+            "publisher": "Fertilizer and Pesticide Authority (FPA)",
+            "year": 2026,
+            "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-rfo2-eggplant-2017",
+            "title": "Eggplant Production Guide",
+            "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+            "year": 2017,
+            "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "uplb-ukdr-eggplant-ipm-2011",
+            "title": "Insect pest control practices and perceptions of eggplant farmers in Camarines Sur",
+            "publisher": "University of the Philippines Los Baños UKDR",
+            "year": 2011,
+            "url": "https://www.ukdr.uplb.edu.ph/journal-articles/5243/",
+            "tier": 1,
+            "kind": "academic"
+          },
+          {
+            "id": "ucanr-eggplant-flea-beetle",
+            "title": "Flea Beetles / Eggplant / Agriculture: Pest Management Guidelines",
+            "publisher": "UC IPM",
+            "year": 2022,
+            "url": "https://ipm.ucanr.edu/agriculture/eggplant/flea-beetle/",
+            "tier": 2,
+            "kind": "extension"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "ucanr-eggplant-flea-beetle",
+              "da-rfo2-eggplant-2017"
+            ],
+            [
+              "ucanr-eggplant-flea-beetle",
+              "da-rfo2-eggplant-2017"
+            ],
+            [
+              "ucanr-eggplant-flea-beetle",
+              "uplb-ukdr-eggplant-ipm-2011"
+            ]
+          ],
+          "organic": [
+            [
+              "ucanr-eggplant-flea-beetle"
+            ],
+            [
+              "da-rfo2-eggplant-2017",
+              "uplb-ukdr-eggplant-ipm-2011"
+            ]
+          ],
+          "chemical": [
+            [
+              "fpa-registered-pesticides-2026",
+              "ucanr-eggplant-flea-beetle",
+              "uplb-ukdr-eggplant-ipm-2011"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "ucanr-eggplant-flea-beetle"
+          ],
+          "chlorotic_halo": [
+            "ucanr-eggplant-flea-beetle"
+          ],
+          "concentric_rings": [
+            "ucanr-eggplant-flea-beetle"
+          ],
+          "sporulation": [
+            "ucanr-eggplant-flea-beetle"
+          ],
+          "leaf_texture": [
+            "ucanr-eggplant-flea-beetle",
+            "da-rfo2-eggplant-2017"
+          ]
+        },
+        "clinical_references": [
+          "ucanr-eggplant-flea-beetle",
+          "da-rfo2-eggplant-2017",
+          "uplb-ukdr-eggplant-ipm-2011"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 3,
+      "slug": "eggplant-fresh-eggplant-leaf",
+      "crop": "Eggplant",
+      "crop_fil": "Talong",
+      "condition": "Fresh Eggplant Leaf",
+      "condition_en": "Fresh Eggplant Leaf (Healthy)",
+      "condition_fil": "Healthy na Dahon ng Talong",
+      "vernacular_name": "Healthy na Dahon ng Talong",
+      "scientific_name": "Solanum melongena L. (Healthy)",
+      "category": "Healthy",
+      "isHealthy": true,
+      "imagePath": "/classes/class-03.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [],
+      "standardAdvisory": {
+        "crop": "Eggplant",
+        "crop_fil": "Talong",
+        "condition": "Fresh Eggplant Leaf",
+        "condition_en": "Fresh Eggplant Leaf (Healthy)",
+        "condition_fil": "Healthy na Dahon ng Talong",
+        "vernacular_name": "Healthy na Dahon ng Talong",
+        "scientific_name": "Solanum melongena L. (Healthy)",
+        "en": {
+          "title": "Fresh Eggplant Leaf (Healthy)",
+          "scientific_name": "Solanum melongena L. (Healthy)",
+          "clinical_description": "Turgid, broad, uniformly deep green foliar blade with intact venation, soft glandular pubescence, and complete absence of pathogenic lesions, necrotic flecking, or insect chewing.",
+          "symptom_profile": {
+            "spot_diameter": "None (zero lesions present)",
+            "chlorotic_halo": "None (uniform healthy green pigmentation)",
+            "concentric_rings": "None",
+            "sporulation": "None",
+            "leaf_texture": "Soft, velvet-textured pubescent lamina with high turgor"
+          },
+          "remediation": {
+            "cultural": [
+              "Maintain regular irrigation, balanced basal fertilization, and weekly field sanitation",
+              "Keep beds weed-free."
+            ],
+            "organic": [
+              "Apply fermented plant juice (FPJ) or compost tea to sustain vigorous foliar immunity and photosynthetic efficiency."
+            ],
+            "chemical": [
+              "No chemical application required. Continue routine IPM monitoring and beneficial insect conservation."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Healthy na Dahon ng Talong",
+          "scientific_name": "Solanum melongena L. (Healthy)",
+          "clinical_description": "Healthy, makapal, at pantay ang pagka-green ng dahon ng talong; buo ang mga ugat, malambot ang fine hairs, at walang kahit anong spots, amag, o kagat ng peste.",
+          "symptom_profile": {
+            "spot_diameter": "Wala (walang spots o sira)",
+            "chlorotic_halo": "Wala (pantay at healthy na green)",
+            "concentric_rings": "Wala",
+            "sporulation": "Wala",
+            "leaf_texture": "Malambot, may fine hairs, at firm ang dahon"
+          },
+          "remediation": {
+            "cultural": [
+              "I-maintain ang regular na dilig, tamang abono, at weekly na paglilinis ng plot",
+              "Panatilihing walang damo ang paligid."
+            ],
+            "organic": [
+              "Mag-apply ng Fermented Plant Juice (FPJ) o compost tea para manatiling malakas ang resistensya ng halaman."
+            ],
+            "chemical": [
+              "Walang kailangang chemical spray. Ituloy lang ang regular na pag-check sa taniman at pag-iingat sa mga friendly insects."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "da-rfo2-eggplant-2017",
+            "title": "Eggplant Production Guide",
+            "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+            "year": 2017,
+            "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-ati7-eggplant-2020",
+            "title": "Techno Guide on Organic Eggplant Production",
+            "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+            "year": 2020,
+            "url": "https://ati2.da.gov.ph/ati-7/content/sites/default/files/users/user16/eggplant_final.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "ucanr-eggplant-guidelines",
+            "title": "Eggplant / Agriculture: Pest Management Guidelines",
+            "publisher": "UC IPM",
+            "year": 2022,
+            "url": "https://ipm.ucanr.edu/agriculture/eggplant/",
+            "tier": 2,
+            "kind": "extension"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "da-rfo2-eggplant-2017",
+              "ucanr-eggplant-guidelines"
+            ],
+            [
+              "da-rfo2-eggplant-2017",
+              "da-ati7-eggplant-2020"
+            ]
+          ],
+          "organic": [
+            [
+              "da-ati7-eggplant-2020"
+            ]
+          ],
+          "chemical": [
+            [
+              "da-rfo2-eggplant-2017",
+              "ucanr-eggplant-guidelines"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "da-rfo2-eggplant-2017",
+            "ucanr-eggplant-guidelines"
+          ],
+          "chlorotic_halo": [
+            "da-rfo2-eggplant-2017",
+            "ucanr-eggplant-guidelines"
+          ],
+          "concentric_rings": [
+            "da-rfo2-eggplant-2017",
+            "ucanr-eggplant-guidelines"
+          ],
+          "sporulation": [
+            "da-rfo2-eggplant-2017",
+            "ucanr-eggplant-guidelines"
+          ],
+          "leaf_texture": [
+            "da-rfo2-eggplant-2017",
+            "ucanr-eggplant-guidelines"
+          ]
+        },
+        "clinical_references": [
+          "da-rfo2-eggplant-2017",
+          "da-ati7-eggplant-2020",
+          "ucanr-eggplant-guidelines"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 4,
+      "slug": "eggplant-leaf-wilt",
+      "crop": "Eggplant",
+      "crop_fil": "Talong",
+      "condition": "Leaf Wilt",
+      "condition_en": "Bacterial Leaf Wilt",
+      "condition_fil": "Bacterial Wilt sa Talong (Pagkalanta ng Dahon)",
+      "vernacular_name": "Bacterial Wilt sa Talong (Pagkalanta ng Dahon)",
+      "scientific_name": "Ralstonia solanacearum",
+      "category": "Bacterial",
+      "isHealthy": false,
+      "imagePath": "/classes/class-04.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [],
+      "standardAdvisory": {
+        "crop": "Eggplant",
+        "crop_fil": "Talong",
+        "condition": "Leaf Wilt",
+        "condition_en": "Bacterial Leaf Wilt",
+        "condition_fil": "Bacterial Wilt sa Talong (Pagkalanta ng Dahon)",
+        "vernacular_name": "Bacterial Wilt sa Talong (Pagkalanta ng Dahon)",
+        "scientific_name": "Ralstonia solanacearum",
+        "en": {
+          "title": "Bacterial Leaf Wilt",
+          "scientific_name": "Ralstonia solanacearum",
+          "clinical_description": "Rapid systemic vascular wilting beginning on younger leaves during sunny hours; foliage collapses while often remaining green, with internal vascular browning and streaming of milky bacterial ooze in clear water.",
+          "symptom_profile": {
+            "spot_diameter": "Systemic vascular flaccidity (entire leaf blade)",
+            "chlorotic_halo": "Minimal initial chlorosis; rapid wilting while green",
+            "concentric_rings": "Absent",
+            "sporulation": "Milky white bacterial streams from cut stem vascular bundles",
+            "leaf_texture": "Limp, desiccated, flaccid, permanently drooping"
+          },
+          "remediation": {
+            "cultural": [
+              "Rogue out and destroy wilted plants immediately",
+              "Avoid waterlogging",
+              "Solarize beds before transplanting",
+              "Rotate with corn or paddy rice."
+            ],
+            "organic": [
+              "Drench root zones with beneficial Trichoderma harzianum or Bacillus subtilis inoculants before field transplanting."
+            ],
+            "chemical": [
+              "No curative chemical spray exists for vascular wilt",
+              "Use DA-certified resistant varieties and sanitize tools with bleach."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Bacterial Wilt sa Talong (Pagkalanta ng Dahon)",
+          "scientific_name": "Ralstonia solanacearum",
+          "clinical_description": "Mabilis na pagkalanta ng buong halaman simula sa mga bagong dahon kapag tirik ang araw; nananatiling green ang dahon habang nalalanta, at may milky white na bacterial ooze kapag hiniwa at ibinabad ang tangkay sa tubig.",
+          "symptom_profile": {
+            "spot_diameter": "Nalalanta ang buong dahon at sanga",
+            "chlorotic_halo": "Halos walang paninilaw sa una; biglang lumalaylay kahit green pa",
+            "concentric_rings": "Wala",
+            "sporulation": "May puting malabong katas ng bacteria kapag ibinabad sa tubig ang putol na tangkay",
+            "leaf_texture": "Malambot, laylay, tuyot, at hindi na nakaka-recover"
+          },
+          "remediation": {
+            "cultural": [
+              "Bunutin at sunugin o ibaon agad ang nalantang halaman",
+              "Iwasan ang naiipong tubig sa plot",
+              "I-solarize ang lupa bago magtanim",
+              "Mag-crop rotation gamit ang mais o palay."
+            ],
+            "organic": [
+              "Diligan ang root zone ng Trichoderma harzianum o Bacillus subtilis bago mag-transplant."
+            ],
+            "chemical": [
+              "Walang chemical spray na gamot sa bacterial wilt",
+              "Gumamit ng DA-certified wilt-resistant varieties at i-disinfect ang tools gamit ang bleach."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "da-rfo2-eggplant-2017",
+            "title": "Eggplant Production Guide",
+            "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+            "year": 2017,
+            "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-ati7-eggplant-2020",
+            "title": "Techno Guide on Organic Eggplant Production",
+            "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+            "year": 2020,
+            "url": "https://ati2.da.gov.ph/ati-7/content/sites/default/files/users/user16/eggplant_final.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "ppq-eggplant-diseases-2024",
+            "title": "Diseases of Eggplant (Solanum melongena L.) and Sustainable Management in Asia",
+            "publisher": "Plant Pathology & Quarantine",
+            "year": 2024,
+            "url": "https://plantpathologyquarantine.org/pdf/PPQ_14_1_9.pdf",
+            "tier": 2,
+            "kind": "journal"
+          },
+          {
+            "id": "frontiers-eggplant-bw-2017",
+            "title": "Eggplant Resistance to the Ralstonia solanacearum Species Complex Involves Both Broad-Spectrum and Strain-Specific Quantitative Trait Loci",
+            "publisher": "Frontiers in Plant Science",
+            "year": 2017,
+            "url": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2017.00828/full",
+            "tier": 2,
+            "kind": "journal"
+          },
+          {
+            "id": "frontiers-eggplant-trichoderma-2024",
+            "title": "Demonstration of the synergistic effect of biochar and Trichoderma harzianum on the development of Ralstonia solanacearum in eggplant",
+            "publisher": "Frontiers in Microbiology",
+            "year": 2024,
+            "url": "https://www.frontiersin.org/journals/microbiology/articles/10.3389/fmicb.2024.1360703/full",
+            "tier": 2,
+            "kind": "journal"
+          },
+          {
+            "id": "ncsu-bacterial-wilt-tomato",
+            "title": "Bacterial Wilt of Tomato",
+            "publisher": "NC State Extension",
+            "year": 2025,
+            "url": "https://content.ces.ncsu.edu/bacterial-wilt-of-tomatoes",
+            "tier": 2,
+            "kind": "extension"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "ncsu-bacterial-wilt-tomato",
+              "ppq-eggplant-diseases-2024"
+            ],
+            [
+              "da-rfo2-eggplant-2017",
+              "ncsu-bacterial-wilt-tomato"
+            ],
+            [
+              "ppq-eggplant-diseases-2024",
+              "da-ati7-eggplant-2020"
+            ],
+            [
+              "da-rfo2-eggplant-2017",
+              "ppq-eggplant-diseases-2024"
+            ]
+          ],
+          "organic": [
+            [
+              "frontiers-eggplant-trichoderma-2024",
+              "da-ati7-eggplant-2020"
+            ]
+          ],
+          "chemical": [
+            [
+              "ncsu-bacterial-wilt-tomato",
+              "ppq-eggplant-diseases-2024"
+            ],
+            [
+              "da-rfo2-eggplant-2017",
+              "frontiers-eggplant-bw-2017",
+              "ncsu-bacterial-wilt-tomato"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "ppq-eggplant-diseases-2024",
+            "ncsu-bacterial-wilt-tomato"
+          ],
+          "chlorotic_halo": [
+            "ncsu-bacterial-wilt-tomato",
+            "ppq-eggplant-diseases-2024"
+          ],
+          "concentric_rings": [
+            "ppq-eggplant-diseases-2024"
+          ],
+          "sporulation": [
+            "ncsu-bacterial-wilt-tomato",
+            "ppq-eggplant-diseases-2024"
+          ],
+          "leaf_texture": [
+            "ppq-eggplant-diseases-2024",
+            "da-rfo2-eggplant-2017"
+          ]
+        },
+        "clinical_references": [
+          "ppq-eggplant-diseases-2024",
+          "ncsu-bacterial-wilt-tomato",
+          "da-rfo2-eggplant-2017"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 5,
+      "slug": "eggplant-phytophthora-blight",
+      "crop": "Eggplant",
+      "crop_fil": "Talong",
+      "condition": "Phytophthora Blight",
+      "condition_en": "Phytophthora Blight",
+      "condition_fil": "Phytophthora Blight sa Talong",
+      "vernacular_name": "Phytophthora Blight sa Talong",
+      "scientific_name": "Phytophthora capsici Leonian",
+      "category": "Fungal",
+      "isHealthy": false,
+      "imagePath": "/classes/class-05.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [
+        {
+          "id": "mancozeb",
+          "name_en": "Mancozeb",
+          "name_fil": "Mancozeb",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        }
+      ],
+      "standardAdvisory": {
+        "crop": "Eggplant",
+        "crop_fil": "Talong",
+        "condition": "Phytophthora Blight",
+        "condition_en": "Phytophthora Blight",
+        "condition_fil": "Phytophthora Blight sa Talong",
+        "vernacular_name": "Phytophthora Blight sa Talong",
+        "scientific_name": "Phytophthora capsici Leonian",
+        "en": {
+          "title": "Phytophthora Blight",
+          "scientific_name": "Phytophthora capsici Leonian",
+          "clinical_description": "Rapidly coalescing dark water-soaked lesions on leaves and stems; infected tissues collapse into dark brown or black necrosis; accompanied by stem girdling and severe fruit mummification during heavy rains.",
+          "symptom_profile": {
+            "spot_diameter": "Large irregular spreading patches (>20mm)",
+            "chlorotic_halo": "Pale water-soaked expanding margin",
+            "concentric_rings": "Absent",
+            "sporulation": "White sporangial downy growth on abaxial surface under 95%+ RH",
+            "leaf_texture": "Water-soaked, greasy, collapsing into slimy necrosis"
+          },
+          "remediation": {
+            "cultural": [
+              "Raise planting beds",
+              "Avoid furrow flooding",
+              "Mulch with dry rice straw to prevent rain-splash transmission."
+            ],
+            "organic": [
+              "Spray Bordeaux mixture or copper octanoate at the first sign of dark water-soaked lesions",
+              "Improve drainage."
+            ],
+            "chemical": [
+              "Apply DA-registered protective fungicides containing mancozeb according to product label instructions or consult your municipal agriculturist to help limit foliar spread."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Phytophthora Blight sa Talong",
+          "scientific_name": "Phytophthora capsici Leonian",
+          "clinical_description": "Mabilis kumalat na dark, parang basang patse (water-soaked lesions) sa dahon at tangkay na nagiging dark brown o black; madalas mabulok ang sanga at bunga kapag malakas ang ulan.",
+          "symptom_profile": {
+            "spot_diameter": "Malalaki at kalat na basang patse (>20mm)",
+            "chlorotic_halo": "Maputla at parang basang gilid sa palibot ng spot",
+            "concentric_rings": "Wala",
+            "sporulation": "Manipis na puting amag sa ilalim ng dahon kapag sobrang humid",
+            "leaf_texture": "Parang basa at mamantika na mabilis mabulok"
+          },
+          "remediation": {
+            "cultural": [
+              "Itaas ang garden beds (raised beds)",
+              "Iwasan ang pagbaha sa plot",
+              "Lagyan ng rice straw mulch para hindi tumalsik ang lupa kapag umuulan."
+            ],
+            "organic": [
+              "Mag-spray ng Bordeaux mixture o copper octanoate pagkakita pa lang ng basang patse",
+              "Ayusin agad ang drainage."
+            ],
+            "chemical": [
+              "Mag-spray ng DA-registered protective fungicide na may mancozeb at sundin ang tamang sukat sa label o kumonsulta sa municipal agriculturist para makatulong na pigilan ang pagkalat."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "fpa-registered-pesticides-2026",
+            "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+            "publisher": "Fertilizer and Pesticide Authority (FPA)",
+            "year": 2026,
+            "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-ati7-eggplant-2020",
+            "title": "Techno Guide on Organic Eggplant Production",
+            "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+            "year": 2020,
+            "url": "https://ati2.da.gov.ph/ati-7/content/sites/default/files/users/user16/eggplant_final.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "ppq-eggplant-diseases-2024",
+            "title": "Diseases of Eggplant (Solanum melongena L.) and Sustainable Management in Asia",
+            "publisher": "Plant Pathology & Quarantine",
+            "year": 2024,
+            "url": "https://plantpathologyquarantine.org/pdf/PPQ_14_1_9.pdf",
+            "tier": 2,
+            "kind": "journal"
+          },
+          {
+            "id": "cornell-eggplant-phytophthora",
+            "title": "Phytophthora Blight (Eggplant)",
+            "publisher": "Cornell Vegetables / Cornell Cooperative Extension",
+            "year": 2022,
+            "url": "https://www.vegetables.cornell.edu/crops/eggplant/phytophthora-blight/",
+            "tier": 2,
+            "kind": "extension"
+          },
+          {
+            "id": "psu-phytophthora-vegetables",
+            "title": "Phytophthora Blight in Vegetable Crops",
+            "publisher": "Penn State Extension",
+            "year": 2026,
+            "url": "https://extension.psu.edu/phytophthora-blight-in-vegetable-crops",
+            "tier": 2,
+            "kind": "extension"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "cornell-eggplant-phytophthora",
+              "psu-phytophthora-vegetables"
+            ],
+            [
+              "cornell-eggplant-phytophthora",
+              "psu-phytophthora-vegetables"
+            ],
+            [
+              "da-ati7-eggplant-2020",
+              "ppq-eggplant-diseases-2024"
+            ]
+          ],
+          "organic": [
+            [
+              "ppq-eggplant-diseases-2024",
+              "da-ati7-eggplant-2020"
+            ],
+            [
+              "cornell-eggplant-phytophthora",
+              "psu-phytophthora-vegetables"
+            ]
+          ],
+          "chemical": [
+            [
+              "fpa-registered-pesticides-2026",
+              "ppq-eggplant-diseases-2024",
+              "cornell-eggplant-phytophthora"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "cornell-eggplant-phytophthora",
+            "ppq-eggplant-diseases-2024"
+          ],
+          "chlorotic_halo": [
+            "cornell-eggplant-phytophthora",
+            "psu-phytophthora-vegetables"
+          ],
+          "concentric_rings": [
+            "cornell-eggplant-phytophthora"
+          ],
+          "sporulation": [
+            "cornell-eggplant-phytophthora",
+            "psu-phytophthora-vegetables"
+          ],
+          "leaf_texture": [
+            "cornell-eggplant-phytophthora",
+            "ppq-eggplant-diseases-2024"
+          ]
+        },
+        "clinical_references": [
+          "cornell-eggplant-phytophthora",
+          "ppq-eggplant-diseases-2024",
+          "psu-phytophthora-vegetables"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 6,
+      "slug": "eggplant-powdery-mildew",
+      "crop": "Eggplant",
+      "crop_fil": "Talong",
+      "condition": "Powdery Mildew",
+      "condition_en": "Powdery Mildew",
+      "condition_fil": "Powdery Mildew sa Talong (Puting Amag)",
+      "vernacular_name": "Powdery Mildew sa Talong (Puting Amag)",
+      "scientific_name": "Leveillula taurica",
+      "category": "Fungal",
+      "isHealthy": false,
+      "imagePath": "/classes/class-06.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [
+        {
+          "id": "tebuconazole",
+          "name_en": "Tebuconazole",
+          "name_fil": "Tebuconazole",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        },
+        {
+          "id": "sulfur",
+          "name_en": "Sulfur",
+          "name_fil": "Sulfur",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        }
+      ],
+      "standardAdvisory": {
+        "crop": "Eggplant",
+        "crop_fil": "Talong",
+        "condition": "Powdery Mildew",
+        "condition_en": "Powdery Mildew",
+        "condition_fil": "Powdery Mildew sa Talong (Puting Amag)",
+        "vernacular_name": "Powdery Mildew sa Talong (Puting Amag)",
+        "scientific_name": "Leveillula taurica",
+        "en": {
+          "title": "Powdery Mildew",
+          "scientific_name": "Leveillula taurica",
+          "clinical_description": "Bright yellow chlorotic angular patches on the adaxial leaf surface with corresponding fine white powdery fungal sporulation on the abaxial surface; leads to leaf curling, drying, and extensive defoliation.",
+          "symptom_profile": {
+            "spot_diameter": "5-15mm angular chlorotic patches bounded by veins",
+            "chlorotic_halo": "Diffuse yellowing covering upper leaf surface",
+            "concentric_rings": "Absent",
+            "sporulation": "Dense white powdery conidiophores on abaxial lamina",
+            "leaf_texture": "Dry, upwardly curled margins, papery necrosis"
+          },
+          "remediation": {
+            "cultural": [
+              "Thin out dense canopy for sun penetration",
+              "Avoid excessive high-nitrogen fertilizers that promote lush susceptible growth."
+            ],
+            "organic": [
+              "Spray potassium bicarbonate or baking soda solution mixed with horticultural oil",
+              "Dust with wettable sulfur."
+            ],
+            "chemical": [
+              "Apply DA-registered tebuconazole or sulfur-based fungicides when white powdery patches first appear, following product label rates or municipal agriculturist guidance."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Powdery Mildew sa Talong (Puting Amag)",
+          "scientific_name": "Leveillula taurica",
+          "clinical_description": "Dilaw na patse sa ibabaw ng dahon na may katapat na puting parang pulbos na amag sa ilalim; nagiging cause ng pagkulot, pagkatuyo, at pagkalagas ng dahon.",
+          "symptom_profile": {
+            "spot_diameter": "5-15mm na dilaw na patse sa pagitan ng mga ugat",
+            "chlorotic_halo": "Kalat na paninilaw sa ibabaw ng dahon",
+            "concentric_rings": "Wala",
+            "sporulation": "Makapal na puting parang pulbos na amag sa ilalim ng dahon",
+            "leaf_texture": "Tuyot, nakatikom pataas ang gilid, at parang papel"
+          },
+          "remediation": {
+            "cultural": [
+              "Mag-prune ng sobrang kapal na sanga para makapasok ang araw at hangin",
+              "Iwasan ang sobrang nitrogen (urea) fertilizer."
+            ],
+            "organic": [
+              "Mag-spray ng potassium bicarbonate o baking soda solution na may konting horticultural oil",
+              "Maglagay ng wettable sulfur."
+            ],
+            "chemical": [
+              "Mag-spray ng DA-registered tebuconazole o sulfur-based fungicide pagkakita pa lang ng puting pulbos sa dahon at sundin ang tamang sukat sa label o payo ng municipal agriculturist."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "fpa-registered-pesticides-2026",
+            "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+            "publisher": "Fertilizer and Pesticide Authority (FPA)",
+            "year": 2026,
+            "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-rfo2-eggplant-2017",
+            "title": "Eggplant Production Guide",
+            "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+            "year": 2017,
+            "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "ppq-eggplant-diseases-2024",
+            "title": "Diseases of Eggplant (Solanum melongena L.) and Sustainable Management in Asia",
+            "publisher": "Plant Pathology & Quarantine",
+            "year": 2024,
+            "url": "https://plantpathologyquarantine.org/pdf/PPQ_14_1_9.pdf",
+            "tier": 2,
+            "kind": "journal"
+          },
+          {
+            "id": "ucanr-powdery-mildew-vegetables",
+            "title": "Powdery Mildew on Vegetables (Pest Notes)",
+            "publisher": "UC IPM",
+            "year": 2008,
+            "url": "https://ipm.ucanr.edu/legacy_assets/PDF/PESTNOTES/pnpowderymildewvegetables.pdf",
+            "tier": 2,
+            "kind": "extension"
+          },
+          {
+            "id": "cornell-pepper-powdery-mildew",
+            "title": "Powdery Mildew of Pepper (Leveillula taurica)",
+            "publisher": "Cornell Vegetables / Cornell Cooperative Extension",
+            "year": 2022,
+            "url": "https://www.vegetables.cornell.edu/pest-management/disease-factsheets/powdery-mildew-of-pepper/",
+            "tier": 2,
+            "kind": "extension"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "ucanr-powdery-mildew-vegetables",
+              "da-rfo2-eggplant-2017"
+            ],
+            [
+              "ucanr-powdery-mildew-vegetables",
+              "cornell-pepper-powdery-mildew"
+            ]
+          ],
+          "organic": [
+            [
+              "ucanr-powdery-mildew-vegetables"
+            ],
+            [
+              "ucanr-powdery-mildew-vegetables",
+              "ppq-eggplant-diseases-2024"
+            ]
+          ],
+          "chemical": [
+            [
+              "fpa-registered-pesticides-2026",
+              "ppq-eggplant-diseases-2024",
+              "ucanr-powdery-mildew-vegetables"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "cornell-pepper-powdery-mildew",
+            "ppq-eggplant-diseases-2024"
+          ],
+          "chlorotic_halo": [
+            "cornell-pepper-powdery-mildew",
+            "ucanr-powdery-mildew-vegetables"
+          ],
+          "concentric_rings": [
+            "cornell-pepper-powdery-mildew"
+          ],
+          "sporulation": [
+            "cornell-pepper-powdery-mildew",
+            "ucanr-powdery-mildew-vegetables"
+          ],
+          "leaf_texture": [
+            "cornell-pepper-powdery-mildew",
+            "ppq-eggplant-diseases-2024"
+          ]
+        },
+        "clinical_references": [
+          "cornell-pepper-powdery-mildew",
+          "ppq-eggplant-diseases-2024",
+          "ucanr-powdery-mildew-vegetables"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 7,
+      "slug": "eggplant-tobacco-mosaic-virus",
+      "crop": "Eggplant",
+      "crop_fil": "Talong",
+      "condition": "Tobacco Mosaic Virus",
+      "condition_en": "Tobacco Mosaic Virus (TMV)",
+      "condition_fil": "Tobacco Mosaic Virus sa Talong (TMV)",
+      "vernacular_name": "Tobacco Mosaic Virus sa Talong (TMV)",
+      "scientific_name": "Tobacco mosaic virus (TMV)",
+      "category": "Viral & Pests",
+      "isHealthy": false,
+      "imagePath": "/classes/class-07.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [],
+      "standardAdvisory": {
+        "crop": "Eggplant",
+        "crop_fil": "Talong",
+        "condition": "Tobacco Mosaic Virus",
+        "condition_en": "Tobacco Mosaic Virus (TMV)",
+        "condition_fil": "Tobacco Mosaic Virus sa Talong (TMV)",
+        "vernacular_name": "Tobacco Mosaic Virus sa Talong (TMV)",
+        "scientific_name": "Tobacco mosaic virus (TMV)",
+        "en": {
+          "title": "Tobacco Mosaic Virus (TMV)",
+          "scientific_name": "Tobacco mosaic virus (TMV)",
+          "clinical_description": "Prominent mosaic mottling of alternating dark and light green patches, blistering lamina distortion, filiform leaf narrowing, and severe bushiness readily transmitted through mechanical handling.",
+          "symptom_profile": {
+            "spot_diameter": "Systemic variegated mosaic patchwork",
+            "chlorotic_halo": "Interveinal mosaic chlorosis",
+            "concentric_rings": "Absent",
+            "sporulation": "Absent (viral pathogen)",
+            "leaf_texture": "Blistered, puckered, rugose, and leathery"
+          },
+          "remediation": {
+            "cultural": [
+              "Disinfect pruning shears and hands with milk or soap",
+              "Strictly prohibit smoking near crops",
+              "Rogue infected plants."
+            ],
+            "organic": [
+              "Apply reflective silver mulches to repel potential sap-feeding vectors",
+              "Spray skim milk solution during field work."
+            ],
+            "chemical": [
+              "No chemical cure for viral infections",
+              "Manage vector populations and plant certified virus-free seeds."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Tobacco Mosaic Virus sa Talong (TMV)",
+          "scientific_name": "Tobacco mosaic virus (TMV)",
+          "clinical_description": "Batik-batik na salitang light at dark green (mosaic pattern) sa dahon, may kulubot at paltos-paltos na texture, at nagiging bansot ang halaman; mabilis makahawa sa paghawak at tools.",
+          "symptom_profile": {
+            "spot_diameter": "Kalat na light at dark green mosaic pattern sa buong dahon",
+            "chlorotic_halo": "Paninilaw sa pagitan ng mga ugat",
+            "concentric_rings": "Wala",
+            "sporulation": "Wala (virus ang cause)",
+            "leaf_texture": "Kulubot, may bukol-bukol, makunat, at bansot"
+          },
+          "remediation": {
+            "cultural": [
+              "Hugasan ang kamay at pruning shears gamit ang sabon o gatas",
+              "Bawal manigarilyo malapit sa taniman",
+              "Bunutin at ibaon agad ang infected na halaman."
+            ],
+            "organic": [
+              "Maglagay ng silver reflective mulch para itaboy ang mga insektong nagkakalat ng virus",
+              "Mag-spray ng skim milk solution habang nagtatrabaho sa plot."
+            ],
+            "chemical": [
+              "Walang chemical cure sa virus",
+              "Kontrolin ang mga insect vectors at gumamit ng certified virus-free seeds."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "da-rfo2-eggplant-2017",
+            "title": "Eggplant Production Guide",
+            "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+            "year": 2017,
+            "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "ucanr-eggplant-tmv",
+            "title": "Tobacco Mosaic Tobamoviruses / Eggplant / Agriculture: Pest Management Guidelines",
+            "publisher": "UC IPM",
+            "year": 2022,
+            "url": "https://ipm.ucanr.edu/agriculture/eggplant/tobacco-mosaic/",
+            "tier": 2,
+            "kind": "extension"
+          },
+          {
+            "id": "psu-tmv",
+            "title": "Tobacco Mosaic Virus (TMV)",
+            "publisher": "Penn State Extension",
+            "year": 2023,
+            "url": "https://extension.psu.edu/tobacco-mosaic-virus-tmv",
+            "tier": 2,
+            "kind": "extension"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "ucanr-eggplant-tmv",
+              "psu-tmv"
+            ],
+            [
+              "ucanr-eggplant-tmv",
+              "psu-tmv"
+            ],
+            [
+              "ucanr-eggplant-tmv",
+              "da-rfo2-eggplant-2017"
+            ]
+          ],
+          "organic": [
+            [
+              "da-rfo2-eggplant-2017",
+              "ucanr-eggplant-tmv"
+            ],
+            [
+              "psu-tmv",
+              "ucanr-eggplant-tmv"
+            ]
+          ],
+          "chemical": [
+            [
+              "ucanr-eggplant-tmv",
+              "psu-tmv"
+            ],
+            [
+              "da-rfo2-eggplant-2017",
+              "ucanr-eggplant-tmv"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "ucanr-eggplant-tmv",
+            "psu-tmv"
+          ],
+          "chlorotic_halo": [
+            "ucanr-eggplant-tmv",
+            "psu-tmv"
+          ],
+          "concentric_rings": [
+            "ucanr-eggplant-tmv",
+            "psu-tmv"
+          ],
+          "sporulation": [
+            "ucanr-eggplant-tmv",
+            "psu-tmv"
+          ],
+          "leaf_texture": [
+            "ucanr-eggplant-tmv",
+            "psu-tmv"
+          ]
+        },
+        "clinical_references": [
+          "ucanr-eggplant-tmv",
+          "psu-tmv",
+          "da-rfo2-eggplant-2017"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 8,
+      "slug": "okra-alternaria-leaf-spot",
+      "crop": "Okra",
+      "crop_fil": "Okra",
+      "condition": "Alternaria Leaf Spot",
+      "condition_en": "Alternaria Leaf Spot",
+      "condition_fil": "Alternaria Leaf Spot sa Okra",
+      "vernacular_name": "Alternaria Leaf Spot sa Okra",
+      "scientific_name": "Alternaria alternata (Fr.) Keissl.",
+      "category": "Fungal",
+      "isHealthy": false,
+      "imagePath": "/classes/class-08.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [
+        {
+          "id": "chlorothalonil",
+          "name_en": "Chlorothalonil",
+          "name_fil": "Chlorothalonil",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        }
+      ],
+      "standardAdvisory": {
+        "crop": "Okra",
+        "crop_fil": "Okra",
+        "condition": "Alternaria Leaf Spot",
+        "condition_en": "Alternaria Leaf Spot",
+        "condition_fil": "Alternaria Leaf Spot sa Okra",
+        "vernacular_name": "Alternaria Leaf Spot sa Okra",
+        "scientific_name": "Alternaria alternata (Fr.) Keissl.",
+        "en": {
+          "title": "Alternaria Leaf Spot",
+          "scientific_name": "Alternaria alternata (Fr.) Keissl.",
+          "clinical_description": "Brown to black circular or irregular lesions marked by sharp concentric ridges ('target-board' bullseye), often fringed by a yellow chlorotic margin; centers dry out, crack, and tear.",
+          "symptom_profile": {
+            "spot_diameter": "4-12mm circular target-shaped lesions",
+            "chlorotic_halo": "Definite yellow chlorotic border around dark rim",
+            "concentric_rings": "Prominent concentric zonation rings",
+            "sporulation": "Dark olivaceous-black conidial dusting in center",
+            "leaf_texture": "Brittle, cracked, papery centers dropping out"
+          },
+          "remediation": {
+            "cultural": [
+              "Remove lower diseased foliage",
+              "Avoid overhead watering",
+              "Rotate with legumes or sweet corn."
+            ],
+            "organic": [
+              "Spray copper oxychloride or bio-fungicide Bacillus amyloliquefaciens",
+              "Drench with aerated compost tea."
+            ],
+            "chemical": [
+              "Use DA-registered chlorothalonil according to product label rates and pre-harvest intervals, or consult your municipal agriculturist."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Alternaria Leaf Spot sa Okra",
+          "scientific_name": "Alternaria alternata (Fr.) Keissl.",
+          "clinical_description": "Brown hanggang black na bilog na spots na may malinaw na bilog-bilog na guhit sa loob (parang bullseye o target) at dilaw na gilid; natutuyo, nabibiyak, at nabubutas ang gitna ng spot.",
+          "symptom_profile": {
+            "spot_diameter": "4-12mm na bilog na target-like spots",
+            "chlorotic_halo": "Malinaw na dilaw na halo sa paligid ng dark border",
+            "concentric_rings": "Kitang-kita ang bilog-bilog na target rings",
+            "sporulation": "Maitim at parang pulbos na amag sa gitna ng spot",
+            "leaf_texture": "Malutong, nabibiyak, at parang papel na nabubutas sa gitna"
+          },
+          "remediation": {
+            "cultural": [
+              "Tanggalin ang mga infected na dahon sa ibaba",
+              "Iwasang basain ang dahon kapag nagdidilig",
+              "Mag-crop rotation gamit ang sitaw, munggo, o mais."
+            ],
+            "organic": [
+              "Mag-spray ng copper oxychloride o bio-fungicide na Bacillus amyloliquefaciens",
+              "Diligan ng compost tea."
+            ],
+            "chemical": [
+              "Gumamit ng DA-registered chlorothalonil at sundin ang tamang sukat at pre-harvest interval sa label, o kumonsulta sa municipal agriculturist."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "fpa-registered-pesticides-2026",
+            "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+            "publisher": "Fertilizer and Pesticide Authority (FPA)",
+            "year": 2026,
+            "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-rfo2-okra-2017",
+            "title": "Okra Production Guide",
+            "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+            "year": 2017,
+            "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Okra.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "frontiers-okra-multi-stress-2026",
+            "title": "Advancing okra (Abelmoschus esculentus L. Moench) breeding to unlock inherent multi-stress resistance for efficiency and sustainability in agriculture",
+            "publisher": "Frontiers in Plant Science",
+            "year": 2026,
+            "url": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2026.1728617/full",
+            "tier": 2,
+            "kind": "journal"
+          },
+          {
+            "id": "frontiers-trichoderma-alternaria-2026",
+            "title": "In vitro antagonistic potential of Trichoderma species against phytopathogenic fungi isolated from selected vegetable crops",
+            "publisher": "Frontiers in Microbiology",
+            "year": 2026,
+            "url": "https://www.frontiersin.org/journals/microbiology/articles/10.3389/fmicb.2026.1845088/full",
+            "tier": 2,
+            "kind": "journal"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "da-rfo2-okra-2017"
+            ],
+            [
+              "da-rfo2-okra-2017",
+              "frontiers-okra-multi-stress-2026"
+            ],
+            [
+              "da-rfo2-okra-2017"
+            ]
+          ],
+          "organic": [
+            [
+              "frontiers-trichoderma-alternaria-2026",
+              "da-rfo2-okra-2017"
+            ],
+            [
+              "da-rfo2-okra-2017"
+            ]
+          ],
+          "chemical": [
+            [
+              "fpa-registered-pesticides-2026",
+              "da-rfo2-okra-2017"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "frontiers-okra-multi-stress-2026",
+            "frontiers-trichoderma-alternaria-2026"
+          ],
+          "chlorotic_halo": [
+            "frontiers-okra-multi-stress-2026",
+            "da-rfo2-okra-2017"
+          ],
+          "concentric_rings": [
+            "frontiers-okra-multi-stress-2026",
+            "frontiers-trichoderma-alternaria-2026"
+          ],
+          "sporulation": [
+            "frontiers-trichoderma-alternaria-2026",
+            "frontiers-okra-multi-stress-2026"
+          ],
+          "leaf_texture": [
+            "frontiers-okra-multi-stress-2026",
+            "da-rfo2-okra-2017"
+          ]
+        },
+        "clinical_references": [
+          "da-rfo2-okra-2017",
+          "frontiers-okra-multi-stress-2026",
+          "frontiers-trichoderma-alternaria-2026"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 9,
+      "slug": "okra-cercospora-leaf-spot",
+      "crop": "Okra",
+      "crop_fil": "Okra",
+      "condition": "Cercospora Leaf Spot",
+      "condition_en": "Cercospora Leaf Spot",
+      "condition_fil": "Cercospora Leaf Spot sa Okra (Itim na Patse)",
+      "vernacular_name": "Cercospora Leaf Spot sa Okra (Itim na Patse)",
+      "scientific_name": "Cercospora abelmoschi / Cercospora malayensis",
+      "category": "Fungal",
+      "isHealthy": false,
+      "imagePath": "/classes/class-09.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [],
+      "standardAdvisory": {
+        "crop": "Okra",
+        "crop_fil": "Okra",
+        "condition": "Cercospora Leaf Spot",
+        "condition_en": "Cercospora Leaf Spot",
+        "condition_fil": "Cercospora Leaf Spot sa Okra (Itim na Patse)",
+        "vernacular_name": "Cercospora Leaf Spot sa Okra (Itim na Patse)",
+        "scientific_name": "Cercospora abelmoschi / Cercospora malayensis",
+        "en": {
+          "title": "Cercospora Leaf Spot",
+          "scientific_name": "Cercospora abelmoschi / Cercospora malayensis",
+          "clinical_description": "Sooty, olivaceous-black smoky patches predominantly on the undersides of mature leaves, with corresponding yellowish brown chlorotic discoloration on the upper surface; causes heavy premature defoliation.",
+          "symptom_profile": {
+            "spot_diameter": "5-15mm irregular spreading velvety patches",
+            "chlorotic_halo": "Upper leaf surface chlorosis directly above sooty spots",
+            "concentric_rings": "Absent",
+            "sporulation": "Dense smoky-black or olivaceous spore mats on lower surface",
+            "leaf_texture": "Velvety on underside, scorched and crumbling on upper"
+          },
+          "remediation": {
+            "cultural": [
+              "Collect and compost or burn fallen infected leaves",
+              "Optimize plant density for morning dew drying."
+            ],
+            "organic": [
+              "Apply neem seed extract or preventive copper hydroxide at initial signs of abaxial sooty mold."
+            ],
+            "chemical": [
+              "No synthetic chemical fungicide on CropLens curated allowlist is FPA-registered for Okra Cercospora leaf spot (no chemical intervention recommended)",
+              "Rely on sanitation or consult your municipal agriculturist or DA Regional Field Office."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Cercospora Leaf Spot sa Okra (Itim na Patse)",
+          "scientific_name": "Cercospora abelmoschi / Cercospora malayensis",
+          "clinical_description": "Maitim at parang uling o agiw na patse sa ilalim ng matatandang dahon ng okra, na may katapat na dilaw-brown na patse sa ibabaw; mabilis makapagpalagas ng dahon.",
+          "symptom_profile": {
+            "spot_diameter": "5-15mm na irregular at parang agiw na patse",
+            "chlorotic_halo": "Naninilaw ang ibabaw ng dahon katapat ng maitim na patse sa ilalim",
+            "concentric_rings": "Wala",
+            "sporulation": "Makapal na parang uling o agiw na amag sa ilalim ng dahon",
+            "leaf_texture": "Parang velvet sa ilalim, tuyot at malutong naman sa ibabaw"
+          },
+          "remediation": {
+            "cultural": [
+              "Ipunin at ibaon o sunugin ang mga nalagas na infected na dahon",
+              "Bigyan ng tamang agwat ang tanim para mabilis matuyo ang hamog sa umaga."
+            ],
+            "organic": [
+              "Mag-spray ng neem extract o copper hydroxide pagkakita pa lang ng maitim na amag sa ilalim ng dahon."
+            ],
+            "chemical": [
+              "Walang synthetic chemical fungicide sa curated allowlist na FPA-registered para sa Cercospora leaf spot sa Okra (walang chemical treatment na nakatala)",
+              "Umasa sa kalinisan ng taniman o kumonsulta sa municipal agriculturist o DA Regional Field Office."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "da-rfo2-okra-2017",
+            "title": "Okra Production Guide",
+            "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+            "year": 2017,
+            "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Okra.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-aticar-okra-2022",
+            "title": "Okra Production Guide",
+            "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+            "year": 2022,
+            "url": "https://ati2.da.gov.ph/ati-car/content/sites/default/files/2022-12/okra_production_flyer_.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "frontiers-okra-agronomy-2026",
+            "title": "Agronomic practices for climate-resilient okra production in agroecological systems: a review",
+            "publisher": "Frontiers in Agronomy",
+            "year": 2026,
+            "url": "https://www.frontiersin.org/journals/agronomy/articles/10.3389/fagro.2026.1771721/full",
+            "tier": 2,
+            "kind": "journal"
+          },
+          {
+            "id": "frontiers-okra-africa-2025",
+            "title": "Tapping into the potential of okra (Abelmoschus spp.) in Africa: integrating value-added traits into breeding",
+            "publisher": "Frontiers in Plant Science",
+            "year": 2025,
+            "url": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2025.1631221/full",
+            "tier": 2,
+            "kind": "journal"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "da-rfo2-okra-2017",
+              "da-aticar-okra-2022"
+            ],
+            [
+              "da-rfo2-okra-2017",
+              "frontiers-okra-agronomy-2026"
+            ]
+          ],
+          "organic": [
+            [
+              "da-aticar-okra-2022",
+              "frontiers-okra-agronomy-2026"
+            ]
+          ],
+          "chemical": [
+            [
+              "da-rfo2-okra-2017",
+              "da-aticar-okra-2022"
+            ],
+            [
+              "da-rfo2-okra-2017",
+              "da-aticar-okra-2022"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "frontiers-okra-africa-2025",
+            "da-rfo2-okra-2017"
+          ],
+          "chlorotic_halo": [
+            "frontiers-okra-africa-2025",
+            "da-rfo2-okra-2017"
+          ],
+          "concentric_rings": [
+            "frontiers-okra-africa-2025"
+          ],
+          "sporulation": [
+            "frontiers-okra-africa-2025",
+            "da-rfo2-okra-2017"
+          ],
+          "leaf_texture": [
+            "frontiers-okra-africa-2025",
+            "da-rfo2-okra-2017"
+          ]
+        },
+        "clinical_references": [
+          "da-rfo2-okra-2017",
+          "frontiers-okra-africa-2025",
+          "frontiers-okra-agronomy-2026"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 10,
+      "slug": "okra-downy-mildew",
+      "crop": "Okra",
+      "crop_fil": "Okra",
+      "condition": "Downy Mildew",
+      "condition_en": "Downy Mildew",
+      "condition_fil": "Downy Mildew sa Okra (Amag sa Ilalim ng Dahon)",
+      "vernacular_name": "Downy Mildew sa Okra (Amag sa Ilalim ng Dahon)",
+      "scientific_name": "Pseudoperonospora cubensis",
+      "category": "Fungal",
+      "isHealthy": false,
+      "imagePath": "/classes/class-10.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [],
+      "standardAdvisory": {
+        "crop": "Okra",
+        "crop_fil": "Okra",
+        "condition": "Downy Mildew",
+        "condition_en": "Downy Mildew",
+        "condition_fil": "Downy Mildew sa Okra (Amag sa Ilalim ng Dahon)",
+        "vernacular_name": "Downy Mildew sa Okra (Amag sa Ilalim ng Dahon)",
+        "scientific_name": "Pseudoperonospora cubensis",
+        "en": {
+          "title": "Downy Mildew",
+          "scientific_name": "Pseudoperonospora cubensis",
+          "clinical_description": "Angular, vein-delimited bright yellow patches on the upper leaf surface accompanied by purplish-gray downy felt on the abaxial side in cool, humid conditions; leaves rapidly brown and desiccate.",
+          "symptom_profile": {
+            "spot_diameter": "5-10mm angular lesions strictly bounded by major leaf veins",
+            "chlorotic_halo": "Bright lemon-yellow polygonal chlorosis",
+            "concentric_rings": "Absent",
+            "sporulation": "Purplish-gray to violet downy felt on lower surface",
+            "leaf_texture": "Crisp, scorched, paper-like necrotic tissue"
+          },
+          "remediation": {
+            "cultural": [
+              "Ensure well-drained soil",
+              "Orient crop rows with prevailing wind",
+              "Eliminate volunteer okra and malvaceous weeds."
+            ],
+            "organic": [
+              "Spray bio-fungicides or aerated compost tea",
+              "Prune lower branches touching wet soil."
+            ],
+            "chemical": [
+              "No synthetic chemical fungicide on CropLens curated allowlist is FPA-registered for Okra downy mildew (no chemical intervention recommended)",
+              "Prioritize field drainage and sanitation or consult your municipal agriculturist or DA Regional Field Office."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Downy Mildew sa Okra (Amag sa Ilalim ng Dahon)",
+          "scientific_name": "Pseudoperonospora cubensis",
+          "clinical_description": "May kanto-kantong bright yellow na patse sa ibabaw ng dahon na naka-border sa mga ugat, at may grayish-purple na parang bulak na amag sa ilalim kapag malamig at humid.",
+          "symptom_profile": {
+            "spot_diameter": "5-10mm na angular spots na naka-kulong sa pagitan ng mga ugat",
+            "chlorotic_halo": "Matingkad na yellow angular patches",
+            "concentric_rings": "Wala",
+            "sporulation": "Grayish-purple na parang bulak na amag sa ilalim ng dahon",
+            "leaf_texture": "Tuyot, parang sunog, at malutong na parang papel"
+          },
+          "remediation": {
+            "cultural": [
+              "Siguraduhing maayos ang drainage ng lupa",
+              "Itanim nang naka-align sa daanan ng hangin",
+              "Bunutin ang mga ligaw na damo sa paligid."
+            ],
+            "organic": [
+              "Mag-spray ng bio-fungicide o aerated compost tea",
+              "I-prune ang mga sanga sa ibaba na sumasayad sa basang lupa."
+            ],
+            "chemical": [
+              "Walang synthetic chemical fungicide sa curated allowlist na FPA-registered para sa downy mildew sa Okra (walang chemical treatment na nakatala)",
+              "Unahin ang maayos na drainage at kalinisan o kumonsulta sa municipal agriculturist o DA Regional Field Office."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "da-rfo2-okra-2017",
+            "title": "Okra Production Guide",
+            "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+            "year": 2017,
+            "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Okra.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "frontiers-okra-agronomy-2026",
+            "title": "Agronomic practices for climate-resilient okra production in agroecological systems: a review",
+            "publisher": "Frontiers in Agronomy",
+            "year": 2026,
+            "url": "https://www.frontiersin.org/journals/agronomy/articles/10.3389/fagro.2026.1771721/full",
+            "tier": 2,
+            "kind": "journal"
+          },
+          {
+            "id": "ncsu-cucurbit-downy-mildew",
+            "title": "Cucurbit Downy Mildew",
+            "publisher": "NC State Extension",
+            "year": 2023,
+            "url": "https://content.ces.ncsu.edu/cucurbit-downy-mildew",
+            "tier": 2,
+            "kind": "extension"
+          },
+          {
+            "id": "cornell-cucurbit-downy-mildew",
+            "title": "Downy Mildew",
+            "publisher": "Cornell Vegetables / Cornell Cooperative Extension",
+            "year": 2022,
+            "url": "https://www.vegetables.cornell.edu/crops/cucurbits/downy-mildew/",
+            "tier": 2,
+            "kind": "extension"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "da-rfo2-okra-2017",
+              "frontiers-okra-agronomy-2026"
+            ],
+            [
+              "frontiers-okra-agronomy-2026",
+              "cornell-cucurbit-downy-mildew"
+            ],
+            [
+              "da-rfo2-okra-2017",
+              "ncsu-cucurbit-downy-mildew"
+            ]
+          ],
+          "organic": [
+            [
+              "frontiers-okra-agronomy-2026",
+              "da-rfo2-okra-2017"
+            ],
+            [
+              "da-rfo2-okra-2017",
+              "cornell-cucurbit-downy-mildew"
+            ]
+          ],
+          "chemical": [
+            [
+              "da-rfo2-okra-2017",
+              "ncsu-cucurbit-downy-mildew"
+            ],
+            [
+              "da-rfo2-okra-2017",
+              "frontiers-okra-agronomy-2026"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "ncsu-cucurbit-downy-mildew",
+            "cornell-cucurbit-downy-mildew"
+          ],
+          "chlorotic_halo": [
+            "ncsu-cucurbit-downy-mildew",
+            "cornell-cucurbit-downy-mildew"
+          ],
+          "concentric_rings": [
+            "ncsu-cucurbit-downy-mildew",
+            "cornell-cucurbit-downy-mildew"
+          ],
+          "sporulation": [
+            "ncsu-cucurbit-downy-mildew",
+            "cornell-cucurbit-downy-mildew"
+          ],
+          "leaf_texture": [
+            "ncsu-cucurbit-downy-mildew",
+            "cornell-cucurbit-downy-mildew"
+          ]
+        },
+        "clinical_references": [
+          "ncsu-cucurbit-downy-mildew",
+          "cornell-cucurbit-downy-mildew",
+          "da-rfo2-okra-2017"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 11,
+      "slug": "okra-healthy",
+      "crop": "Okra",
+      "crop_fil": "Okra",
+      "condition": "Healthy",
+      "condition_en": "Fresh Healthy Okra Leaf",
+      "condition_fil": "Healthy na Dahon ng Okra",
+      "vernacular_name": "Healthy na Dahon ng Okra",
+      "scientific_name": "Abelmoschus esculentus (Healthy)",
+      "category": "Healthy",
+      "isHealthy": true,
+      "imagePath": "/classes/class-11.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [],
+      "standardAdvisory": {
+        "crop": "Okra",
+        "crop_fil": "Okra",
+        "condition": "Healthy",
+        "condition_en": "Fresh Healthy Okra Leaf",
+        "condition_fil": "Healthy na Dahon ng Okra",
+        "vernacular_name": "Healthy na Dahon ng Okra",
+        "scientific_name": "Abelmoschus esculentus (Healthy)",
+        "en": {
+          "title": "Fresh Healthy Okra Leaf",
+          "scientific_name": "Abelmoschus esculentus (Healthy)",
+          "clinical_description": "Vigorous, deeply palmate green lamina with robust vascular ribs, erect petioles, and completely pristine surfaces devoid of fungal sporulation, chlorosis, or insect feeding scars.",
+          "symptom_profile": {
+            "spot_diameter": "None (zero lesions)",
+            "chlorotic_halo": "None (uniform rich green lamina)",
+            "concentric_rings": "None",
+            "sporulation": "None",
+            "leaf_texture": "Firm, lightly hirsute, erect, high turgor"
+          },
+          "remediation": {
+            "cultural": [
+              "Provide balanced 14-14-14 NPK nutrition, deep root watering, and clean cultivation."
+            ],
+            "organic": [
+              "Apply vermicompost and indigenous microorganism (IMO) soil amendments."
+            ],
+            "chemical": [
+              "No chemical treatment required",
+              "Sustain preventive IPM scouting."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Healthy na Dahon ng Okra",
+          "scientific_name": "Abelmoschus esculentus (Healthy)",
+          "clinical_description": "Healthy, malapad, at matingkad na green ang dahon ng okra; matibay ang tangkay at ugat, at walang kahit anong butas, spots, amag, o paninilaw.",
+          "symptom_profile": {
+            "spot_diameter": "Wala (walang spots o sira)",
+            "chlorotic_halo": "Wala (pantay at healthy na green)",
+            "concentric_rings": "Wala",
+            "sporulation": "Wala",
+            "leaf_texture": "Firm, may normal na fine hairs, at maganda ang tayo"
+          },
+          "remediation": {
+            "cultural": [
+              "Bigyan ng balanced fertilizer (tulad ng 14-14-14 NPK), regular na dilig sa ugat, at panatilihing malinis ang plot."
+            ],
+            "organic": [
+              "Maglagay ng vermicompost at Indigenous Microorganisms (IMO) para manatiling mataba ang lupa at malakas ang halaman."
+            ],
+            "chemical": [
+              "Walang kailangang chemical treatment",
+              "Ituloy lang ang regular na pag-check sa mga dahon."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "da-rfo2-okra-2017",
+            "title": "Okra Production Guide",
+            "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+            "year": 2017,
+            "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Okra.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-aticar-okra-2022",
+            "title": "Okra Production Guide",
+            "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+            "year": 2022,
+            "url": "https://ati2.da.gov.ph/ati-car/content/sites/default/files/2022-12/okra_production_flyer_.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "frontiers-okra-agronomy-2026",
+            "title": "Agronomic practices for climate-resilient okra production in agroecological systems: a review",
+            "publisher": "Frontiers in Agronomy",
+            "year": 2026,
+            "url": "https://www.frontiersin.org/journals/agronomy/articles/10.3389/fagro.2026.1771721/full",
+            "tier": 2,
+            "kind": "journal"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "da-rfo2-okra-2017",
+              "da-aticar-okra-2022"
+            ]
+          ],
+          "organic": [
+            [
+              "da-aticar-okra-2022",
+              "frontiers-okra-agronomy-2026"
+            ]
+          ],
+          "chemical": [
+            [
+              "da-rfo2-okra-2017",
+              "da-aticar-okra-2022"
+            ],
+            [
+              "da-rfo2-okra-2017",
+              "frontiers-okra-agronomy-2026"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "da-rfo2-okra-2017",
+            "da-aticar-okra-2022"
+          ],
+          "chlorotic_halo": [
+            "da-rfo2-okra-2017",
+            "da-aticar-okra-2022"
+          ],
+          "concentric_rings": [
+            "da-rfo2-okra-2017",
+            "da-aticar-okra-2022"
+          ],
+          "sporulation": [
+            "da-rfo2-okra-2017",
+            "da-aticar-okra-2022"
+          ],
+          "leaf_texture": [
+            "da-rfo2-okra-2017",
+            "da-aticar-okra-2022"
+          ]
+        },
+        "clinical_references": [
+          "da-rfo2-okra-2017",
+          "da-aticar-okra-2022",
+          "frontiers-okra-agronomy-2026"
+        ],
+        "claim_references": {
+          "14-14-14": [
+            "da-rfo2-okra-2017",
+            "da-aticar-okra-2022"
+          ]
+        },
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 12,
+      "slug": "okra-leaf-curly-virus",
+      "crop": "Okra",
+      "crop_fil": "Okra",
+      "condition": "Leaf Curly Virus",
+      "condition_en": "Okra Leaf Curl Virus",
+      "condition_fil": "Leaf Curl Virus sa Okra (Kulot na Dahon)",
+      "vernacular_name": "Leaf Curl Virus sa Okra (Kulot na Dahon)",
+      "scientific_name": "Okra leaf curl virus (OLCV)",
+      "category": "Viral & Pests",
+      "isHealthy": false,
+      "imagePath": "/classes/class-12.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [
+        {
+          "id": "imidacloprid",
+          "name_en": "Imidacloprid",
+          "name_fil": "Imidacloprid",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        }
+      ],
+      "standardAdvisory": {
+        "crop": "Okra",
+        "crop_fil": "Okra",
+        "condition": "Leaf Curly Virus",
+        "condition_en": "Okra Leaf Curl Virus",
+        "condition_fil": "Leaf Curl Virus sa Okra (Kulot na Dahon)",
+        "vernacular_name": "Leaf Curl Virus sa Okra (Kulot na Dahon)",
+        "scientific_name": "Okra leaf curl virus (OLCV)",
+        "en": {
+          "title": "Okra Leaf Curl Virus",
+          "scientific_name": "Okra leaf curl virus (OLCV)",
+          "clinical_description": "Upward or downward rolling and curling of leaves accompanied by pronounced vein thickening, vein enations on the undersides, bright interveinal chlorosis, and dwarfed, bushy growth transmitted by whiteflies.",
+          "symptom_profile": {
+            "spot_diameter": "Systemic curling and twisting of entire blade",
+            "chlorotic_halo": "Intense vein clearing and interveinal yellowing",
+            "concentric_rings": "Absent",
+            "sporulation": "Absent (viral pathogen)",
+            "leaf_texture": "Thickened, leathery, cupped, stiff, and brittle"
+          },
+          "remediation": {
+            "cultural": [
+              "Erect yellow sticky traps around perimeter to monitor whiteflies",
+              "Promptly rogue and bury diseased plants."
+            ],
+            "organic": [
+              "Spray botanical soap or neem oil to suppress Bemisia tabaci whitefly vector colonies."
+            ],
+            "chemical": [
+              "Apply DA-registered imidacloprid during early vegetative growth to suppress sucking insect vectors, following product label instructions or municipal agriculturist guidance."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Leaf Curl Virus sa Okra (Kulot na Dahon)",
+          "scientific_name": "Okra leaf curl virus (OLCV)",
+          "clinical_description": "Matinding pagkulot ng dahon pataas o pababa, kumakapal at namamaga ang mga ugat sa ilalim, naninilaw, at nagiging bansot ang okra; kinakalat ito ng whiteflies.",
+          "symptom_profile": {
+            "spot_diameter": "Kumukulot at pumipilipit ang buong dahon",
+            "chlorotic_halo": "Matinding paninilaw sa pagitan ng mga ugat",
+            "concentric_rings": "Wala",
+            "sporulation": "Wala (virus ang cause)",
+            "leaf_texture": "Makapal, makunat, nakatikom, at malutong"
+          },
+          "remediation": {
+            "cultural": [
+              "Maglagay ng yellow sticky traps sa paligid para mahuli ang whiteflies",
+              "Bunutin at ibaon agad ang infected na halaman."
+            ],
+            "organic": [
+              "Mag-spray ng insecticidal soap o neem oil sa ilalim ng dahon para mabawasan ang whiteflies."
+            ],
+            "chemical": [
+              "Mag-apply ng DA-registered imidacloprid habang bata pa ang tanim para makontrol ang mga insektong nagkakalat ng virus, at sundin ang tamang sukat sa label o payo ng municipal agriculturist."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "fpa-registered-pesticides-2026",
+            "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+            "publisher": "Fertilizer and Pesticide Authority (FPA)",
+            "year": 2026,
+            "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-rfo2-okra-2017",
+            "title": "Okra Production Guide",
+            "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+            "year": 2017,
+            "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Okra.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "frontiers-okra-begomovirus-2017",
+            "title": "Biotechnological Advancements and Begomovirus Management in Okra (Abelmoschus esculentus L.): Status and Perspectives",
+            "publisher": "Frontiers in Plant Science",
+            "year": 2017,
+            "url": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2017.00360/full",
+            "tier": 2,
+            "kind": "journal"
+          },
+          {
+            "id": "frontiers-okra-multi-stress-2026",
+            "title": "Advancing okra (Abelmoschus esculentus L. Moench) breeding to unlock inherent multi-stress resistance for efficiency and sustainability in agriculture",
+            "publisher": "Frontiers in Plant Science",
+            "year": 2026,
+            "url": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2026.1728617/full",
+            "tier": 2,
+            "kind": "journal"
+          },
+          {
+            "id": "psu-cotton-leafhopper-2025",
+            "title": "Invasive Insect: Two-Spotted Cotton Leafhopper",
+            "publisher": "Penn State Extension",
+            "year": 2025,
+            "url": "https://extension.psu.edu/invasive-insect-two-spotted-cotton-leafhopper",
+            "tier": 2,
+            "kind": "extension"
+          },
+          {
+            "id": "worldveg-okra-begomovirus",
+            "title": "Developing new markets with better okra genetics: WorldVeg begomovirus resistant lines with improved horticultural traits",
+            "publisher": "World Vegetable Center",
+            "year": 2025,
+            "url": "https://www.worldveg.org/what-we-do/projects/developing-new-markets-with-better-okra-genetics-worldveg-begomovirus-resistant-lines-with-improved-horticultural-traits-to-breed-breakthrough-f1-hybrids/",
+            "tier": 2,
+            "kind": "academic"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "da-rfo2-okra-2017",
+              "frontiers-okra-begomovirus-2017"
+            ],
+            [
+              "frontiers-okra-begomovirus-2017",
+              "da-rfo2-okra-2017"
+            ]
+          ],
+          "organic": [
+            [
+              "da-rfo2-okra-2017",
+              "frontiers-okra-begomovirus-2017"
+            ]
+          ],
+          "chemical": [
+            [
+              "fpa-registered-pesticides-2026",
+              "da-rfo2-okra-2017",
+              "frontiers-okra-begomovirus-2017"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "frontiers-okra-begomovirus-2017",
+            "worldveg-okra-begomovirus"
+          ],
+          "chlorotic_halo": [
+            "frontiers-okra-begomovirus-2017",
+            "worldveg-okra-begomovirus"
+          ],
+          "concentric_rings": [
+            "frontiers-okra-begomovirus-2017"
+          ],
+          "sporulation": [
+            "frontiers-okra-begomovirus-2017"
+          ],
+          "leaf_texture": [
+            "frontiers-okra-begomovirus-2017",
+            "frontiers-okra-multi-stress-2026"
+          ]
+        },
+        "clinical_references": [
+          "frontiers-okra-begomovirus-2017",
+          "worldveg-okra-begomovirus",
+          "da-rfo2-okra-2017"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 13,
+      "slug": "okra-phyllosticta-leaf-spot",
+      "crop": "Okra",
+      "crop_fil": "Okra",
+      "condition": "Phyllosticta Leaf Spot",
+      "condition_en": "Phyllosticta Leaf Spot",
+      "condition_fil": "Phyllosticta Leaf Spot sa Okra",
+      "vernacular_name": "Phyllosticta Leaf Spot sa Okra",
+      "scientific_name": "Phyllosticta hibiscina Ellis & Everh.",
+      "category": "Fungal",
+      "isHealthy": false,
+      "imagePath": "/classes/class-13.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [],
+      "standardAdvisory": {
+        "crop": "Okra",
+        "crop_fil": "Okra",
+        "condition": "Phyllosticta Leaf Spot",
+        "condition_en": "Phyllosticta Leaf Spot",
+        "condition_fil": "Phyllosticta Leaf Spot sa Okra",
+        "vernacular_name": "Phyllosticta Leaf Spot sa Okra",
+        "scientific_name": "Phyllosticta hibiscina Ellis & Everh.",
+        "en": {
+          "title": "Phyllosticta Leaf Spot",
+          "scientific_name": "Phyllosticta hibiscina Ellis & Everh.",
+          "clinical_description": "Small circular to oval tan or bleached lesions surrounded by a sharp narrow reddish-purple to dark brown margin; minute black punctate pycnidia dot the necrotic center, which may fall out into shot-holes.",
+          "symptom_profile": {
+            "spot_diameter": "2-6mm circular to subcircular bleached spots",
+            "chlorotic_halo": "Narrow yellowish halo around dark purple boundary",
+            "concentric_rings": "Faint concentric banding in older lesions",
+            "sporulation": "Black pinpoint pycnidia scattered in center of spot",
+            "leaf_texture": "Thin, papery, brittle centers that may drop out"
+          },
+          "remediation": {
+            "cultural": [
+              "Maintain adequate field aeration",
+              "Sanitize farm implements",
+              "Practice non-host crop rotation."
+            ],
+            "organic": [
+              "Spray copper-based organic formulations before monsoon rains",
+              "Collect and compost fallen leaves."
+            ],
+            "chemical": [
+              "No synthetic chemical fungicide is FPA-registered or recommended for Okra Phyllosticta leaf spot (no chemical control recommended)",
+              "Prioritize sanitation or consult your municipal agriculturist or DA Regional Field Office for severe outbreaks."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Phyllosticta Leaf Spot sa Okra",
+          "scientific_name": "Phyllosticta hibiscina Ellis & Everh.",
+          "clinical_description": "Maliliit na bilog na kulay tan o kupas na spots na may dark brown o reddish-purple na border; may maliliit na black dots (pycnidia) sa gitna na pwedeng mabutas.",
+          "symptom_profile": {
+            "spot_diameter": "2-6mm na bilog at mapusyaw na spots",
+            "chlorotic_halo": "Manipis na dilaw na halo sa paligid ng dark purple na border",
+            "concentric_rings": "Medyo may malabong bilog na guhit sa matatandang spots",
+            "sporulation": "Maliliit na black dots (pycnidia) na kalat sa gitna ng spot",
+            "leaf_texture": "Manipis, parang papel, at malutong na pwedeng mabutas sa gitna"
+          },
+          "remediation": {
+            "cultural": [
+              "Panatilihing maaliwalas at may airflow ang plot",
+              "Linisin at i-sanitize ang garden tools",
+              "Mag-crop rotation gamit ang hindi host na pananim."
+            ],
+            "organic": [
+              "Mag-spray ng organic copper formulation bago magtuloy-tuloy ang ulan",
+              "Ipunin at i-compost o ibaon ang mga nalagas na dahon."
+            ],
+            "chemical": [
+              "Walang synthetic chemical fungicide na FPA-registered o inirerekomenda para sa Phyllosticta leaf spot sa Okra (hindi inirerekomenda ang chemical spray)",
+              "Unahin ang kalinisan ng taniman o kumonsulta sa municipal agriculturist o DA Regional Field Office."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "da-rfo2-okra-2017",
+            "title": "Okra Production Guide",
+            "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+            "year": 2017,
+            "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Okra.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-aticar-okra-2022",
+            "title": "Okra Production Guide",
+            "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+            "year": 2022,
+            "url": "https://ati2.da.gov.ph/ati-car/content/sites/default/files/2022-12/okra_production_flyer_.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "frontiers-okra-agronomy-2026",
+            "title": "Agronomic practices for climate-resilient okra production in agroecological systems: a review",
+            "publisher": "Frontiers in Agronomy",
+            "year": 2026,
+            "url": "https://www.frontiersin.org/journals/agronomy/articles/10.3389/fagro.2026.1771721/full",
+            "tier": 2,
+            "kind": "journal"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "da-rfo2-okra-2017",
+              "frontiers-okra-agronomy-2026"
+            ],
+            [
+              "da-rfo2-okra-2017",
+              "da-aticar-okra-2022"
+            ],
+            [
+              "da-rfo2-okra-2017",
+              "frontiers-okra-agronomy-2026"
+            ]
+          ],
+          "organic": [
+            [
+              "da-aticar-okra-2022",
+              "frontiers-okra-agronomy-2026"
+            ],
+            [
+              "da-rfo2-okra-2017",
+              "da-aticar-okra-2022"
+            ]
+          ],
+          "chemical": [
+            [
+              "da-rfo2-okra-2017",
+              "da-aticar-okra-2022"
+            ],
+            [
+              "da-rfo2-okra-2017",
+              "da-aticar-okra-2022"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "da-rfo2-okra-2017",
+            "frontiers-okra-agronomy-2026"
+          ],
+          "chlorotic_halo": [
+            "da-rfo2-okra-2017",
+            "frontiers-okra-agronomy-2026"
+          ],
+          "concentric_rings": [
+            "frontiers-okra-agronomy-2026",
+            "da-rfo2-okra-2017"
+          ],
+          "sporulation": [
+            "frontiers-okra-agronomy-2026",
+            "da-rfo2-okra-2017"
+          ],
+          "leaf_texture": [
+            "da-rfo2-okra-2017",
+            "frontiers-okra-agronomy-2026"
+          ]
+        },
+        "clinical_references": [
+          "da-rfo2-okra-2017",
+          "da-aticar-okra-2022",
+          "frontiers-okra-agronomy-2026"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 14,
+      "slug": "tomato-bacterial-spot",
+      "crop": "Tomato",
+      "crop_fil": "Kamatis",
+      "condition": "Bacterial Spot",
+      "condition_en": "Bacterial Leaf Spot",
+      "condition_fil": "Bacterial Spot sa Kamatis",
+      "vernacular_name": "Bacterial Spot sa Kamatis",
+      "scientific_name": "Xanthomonas perforans Jones et al.",
+      "category": "Bacterial",
+      "isHealthy": false,
+      "imagePath": "/classes/class-14.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [
+        {
+          "id": "copper_hydroxide",
+          "name_en": "Copper hydroxide",
+          "name_fil": "Copper hydroxide",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        },
+        {
+          "id": "copper_sulfate",
+          "name_en": "Copper sulfate",
+          "name_fil": "Copper sulfate",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        },
+        {
+          "id": "mancozeb",
+          "name_en": "Mancozeb",
+          "name_fil": "Mancozeb",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        }
+      ],
+      "standardAdvisory": {
+        "crop": "Tomato",
+        "crop_fil": "Kamatis",
+        "condition": "Bacterial Spot",
+        "condition_en": "Bacterial Leaf Spot",
+        "condition_fil": "Bacterial Spot sa Kamatis",
+        "vernacular_name": "Bacterial Spot sa Kamatis",
+        "scientific_name": "Xanthomonas perforans Jones et al.",
+        "en": {
+          "title": "Bacterial Leaf Spot",
+          "scientific_name": "Xanthomonas perforans Jones et al.",
+          "clinical_description": "Small (1-3mm), dark brown, water-soaked angular lesions with prominent bright yellow halos; lesions turn black, scab-like, greasy, and tear easily under heavy rain-splashing.",
+          "symptom_profile": {
+            "spot_diameter": "1-3mm angular water-soaked lesions",
+            "chlorotic_halo": "Prominent bright yellow chlorotic halo",
+            "concentric_rings": "Absent",
+            "sporulation": "Water-soaked greasy bacterial exudate under damp conditions",
+            "leaf_texture": "Scab-like, raised, rough, greasy, and ragged"
+          },
+          "remediation": {
+            "cultural": [
+              "Prune and bury severely infected lower leaves",
+              "Avoid overhead sprinkler irrigation",
+              "Sanitize trellises."
+            ],
+            "organic": [
+              "Apply copper hydroxide / copper sulfate sprays early in the morning",
+              "Spray Bacillus subtilis inoculants."
+            ],
+            "chemical": [
+              "Use DA-registered copper + mancozeb combination sprays or bactericides if canopy infection exceeds threshold. Follow the product label or consult your municipal agriculturist for dosage."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Bacterial Spot sa Kamatis",
+          "scientific_name": "Xanthomonas perforans Jones et al.",
+          "clinical_description": "Maliliit (1-3mm) na dark brown at parang basang angular spots na may matingkad na dilaw na halo; nagiging black, parang langib (scab-like), at madaling mapunit kapag malakas ang ulan.",
+          "symptom_profile": {
+            "spot_diameter": "1-3mm na may kanto-kantong basang spots",
+            "chlorotic_halo": "Kitang-kitang matingkad na yellow halo sa paligid",
+            "concentric_rings": "Wala",
+            "sporulation": "Parang basa at mamantikang bacterial ooze kapag maulan",
+            "leaf_texture": "Parang langib, medyo nakaumbok, at magaspang"
+          },
+          "remediation": {
+            "cultural": [
+              "I-prune at ibaon ang mga malalang dahon sa ibaba",
+              "Iwasan ang overhead sprinkler",
+              "I-sanitize ang mga trellis at tulos."
+            ],
+            "organic": [
+              "Mag-spray ng copper hydroxide o copper sulfate sa umaga",
+              "Pwede ring mag-spray ng Bacillus subtilis."
+            ],
+            "chemical": [
+              "Gumamit ng DA-registered copper + mancozeb spray kung mabilis nang kumakalat sa mga dahon. Sundin ang label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "fpa-registered-pesticides-2026",
+            "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+            "publisher": "Fertilizer and Pesticide Authority (FPA)",
+            "year": 2026,
+            "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-bpi-tomato-2024",
+            "title": "Tomato Production Guide",
+            "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+            "year": 2024,
+            "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "ucanr-tomato-bacterial-spot",
+            "title": "Bacterial Spot / Tomato / Agriculture: Pest Management Guidelines",
+            "publisher": "University of California Statewide IPM Program (UC IPM)",
+            "year": 2025,
+            "url": "https://ipm.ucanr.edu/agriculture/tomato/bacterial-spot/",
+            "tier": 2,
+            "kind": "extension"
+          },
+          {
+            "id": "ncsu-tomato-bacterial-spot",
+            "title": "Bacterial Spot of Pepper and Tomato",
+            "publisher": "NC State Extension",
+            "year": 2019,
+            "url": "https://content.ces.ncsu.edu/bacterial-spot-of-pepper-and-tomato",
+            "tier": 2,
+            "kind": "extension"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "da-bpi-tomato-2024",
+              "ncsu-tomato-bacterial-spot"
+            ],
+            [
+              "ucanr-tomato-bacterial-spot",
+              "ncsu-tomato-bacterial-spot"
+            ],
+            [
+              "ucanr-tomato-bacterial-spot",
+              "da-bpi-tomato-2024"
+            ]
+          ],
+          "organic": [
+            [
+              "ucanr-tomato-bacterial-spot",
+              "da-bpi-tomato-2024"
+            ],
+            [
+              "ucanr-tomato-bacterial-spot",
+              "ncsu-tomato-bacterial-spot"
+            ]
+          ],
+          "chemical": [
+            [
+              "fpa-registered-pesticides-2026",
+              "da-bpi-tomato-2024",
+              "ucanr-tomato-bacterial-spot"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "ucanr-tomato-bacterial-spot",
+            "ncsu-tomato-bacterial-spot"
+          ],
+          "chlorotic_halo": [
+            "ucanr-tomato-bacterial-spot",
+            "ncsu-tomato-bacterial-spot"
+          ],
+          "concentric_rings": [
+            "ucanr-tomato-bacterial-spot",
+            "ncsu-tomato-bacterial-spot"
+          ],
+          "sporulation": [
+            "ucanr-tomato-bacterial-spot",
+            "ncsu-tomato-bacterial-spot"
+          ],
+          "leaf_texture": [
+            "ucanr-tomato-bacterial-spot",
+            "ncsu-tomato-bacterial-spot"
+          ]
+        },
+        "clinical_references": [
+          "ucanr-tomato-bacterial-spot",
+          "ncsu-tomato-bacterial-spot",
+          "da-bpi-tomato-2024"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 15,
+      "slug": "tomato-early-blight",
+      "crop": "Tomato",
+      "crop_fil": "Kamatis",
+      "condition": "Early Blight",
+      "condition_en": "Early Blight",
+      "condition_fil": "Early Blight sa Kamatis",
+      "vernacular_name": "Early Blight sa Kamatis",
+      "scientific_name": "Alternaria solani Sorauer",
+      "category": "Fungal",
+      "isHealthy": false,
+      "imagePath": "/classes/class-15.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [
+        {
+          "id": "azoxystrobin",
+          "name_en": "Azoxystrobin",
+          "name_fil": "Azoxystrobin",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        },
+        {
+          "id": "difenoconazole",
+          "name_en": "Difenoconazole",
+          "name_fil": "Difenoconazole",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        },
+        {
+          "id": "mancozeb",
+          "name_en": "Mancozeb",
+          "name_fil": "Mancozeb",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        }
+      ],
+      "standardAdvisory": {
+        "crop": "Tomato",
+        "crop_fil": "Kamatis",
+        "condition": "Early Blight",
+        "condition_en": "Early Blight",
+        "condition_fil": "Early Blight sa Kamatis",
+        "vernacular_name": "Early Blight sa Kamatis",
+        "scientific_name": "Alternaria solani Sorauer",
+        "en": {
+          "title": "Early Blight",
+          "scientific_name": "Alternaria solani Sorauer",
+          "clinical_description": "Circular brown to black lesions showing distinctive dark concentric rings forming a classic 'bullseye' target-board pattern, surrounded by an extensive yellow chlorotic halo on older foliage.",
+          "symptom_profile": {
+            "spot_diameter": "5-15mm expanding circular lesions",
+            "chlorotic_halo": "Broad diffuse yellow chlorotic halo surrounding lesions",
+            "concentric_rings": "Conspicuous concentric target-board rings",
+            "sporulation": "Dark velvety fungal spore masses in lesion centers",
+            "leaf_texture": "Dry, papery, brittle necrotic tissue prone to cracking"
+          },
+          "remediation": {
+            "cultural": [
+              "Stake tomato vines off the ground",
+              "Mulch bed surface with rice straw",
+              "Strip lower infected foliage."
+            ],
+            "organic": [
+              "Apply preventive Bacillus subtilis or copper soap sprays",
+              "Remove diseased lower leaves."
+            ],
+            "chemical": [
+              "Rotate azoxystrobin, difenoconazole, and mancozeb to prevent fungal resistance. Follow the product label or consult your municipal agriculturist for dosage."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Early Blight sa Kamatis",
+          "scientific_name": "Alternaria solani Sorauer",
+          "clinical_description": "Bilog na brown hanggang black spots na may malinaw na concentric rings sa loob (parang bullseye o target) at malapad na dilaw na halo sa paligid, lalo na sa matatandang dahon sa ibaba.",
+          "symptom_profile": {
+            "spot_diameter": "5-15mm na lumalaking bilog na spots",
+            "chlorotic_halo": "Malapad na dilaw na halo sa palibot ng spot",
+            "concentric_rings": "Kitang-kita ang bilog-bilog na target rings (bullseye)",
+            "sporulation": "Maitim at parang velvet na spores sa gitna ng spot",
+            "leaf_texture": "Tuyot, parang papel, malutong, at madaling mabiyak"
+          },
+          "remediation": {
+            "cultural": [
+              "Lagyan ng tulos o trellis ang kamatis para hindi sumayad sa lupa",
+              "Lagyan ng rice straw mulch",
+              "Tanggalin ang mga may sakit na dahon sa ibaba."
+            ],
+            "organic": [
+              "Mag-spray ng Bacillus subtilis o copper soap bilang pang-agap",
+              "Tanggalin agad ang mga may sakit na dahon sa ibaba."
+            ],
+            "chemical": [
+              "Salit-salitang i-spray ang azoxystrobin, difenoconazole, at mancozeb para hindi magka-fungal resistance. Sundin ang label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "fpa-registered-pesticides-2026",
+            "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+            "publisher": "Fertilizer and Pesticide Authority (FPA)",
+            "year": 2026,
+            "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-bpi-tomato-2024",
+            "title": "Tomato Production Guide",
+            "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+            "year": 2024,
+            "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "ncsu-tomato-early-blight",
+            "title": "Early Blight of Tomato",
+            "publisher": "NC State Extension",
+            "year": 2025,
+            "url": "https://content.ces.ncsu.edu/early-blight-of-tomato",
+            "tier": 2,
+            "kind": "extension"
+          },
+          {
+            "id": "psu-tomato-diseases",
+            "title": "Tomato Diseases and Disorders in the Home Garden",
+            "publisher": "Penn State Extension",
+            "year": 2025,
+            "url": "https://extension.psu.edu/tomato-diseases-and-disorders-in-the-home-garden",
+            "tier": 2,
+            "kind": "extension"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "da-bpi-tomato-2024",
+              "ncsu-tomato-early-blight"
+            ],
+            [
+              "da-bpi-tomato-2024",
+              "psu-tomato-diseases"
+            ],
+            [
+              "ncsu-tomato-early-blight",
+              "psu-tomato-diseases"
+            ]
+          ],
+          "organic": [
+            [
+              "ncsu-tomato-early-blight",
+              "psu-tomato-diseases"
+            ],
+            [
+              "ncsu-tomato-early-blight",
+              "da-bpi-tomato-2024"
+            ]
+          ],
+          "chemical": [
+            [
+              "fpa-registered-pesticides-2026",
+              "da-bpi-tomato-2024",
+              "ncsu-tomato-early-blight"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "ncsu-tomato-early-blight",
+            "psu-tomato-diseases"
+          ],
+          "chlorotic_halo": [
+            "ncsu-tomato-early-blight",
+            "psu-tomato-diseases"
+          ],
+          "concentric_rings": [
+            "ncsu-tomato-early-blight",
+            "psu-tomato-diseases"
+          ],
+          "sporulation": [
+            "ncsu-tomato-early-blight",
+            "psu-tomato-diseases"
+          ],
+          "leaf_texture": [
+            "ncsu-tomato-early-blight",
+            "psu-tomato-diseases"
+          ]
+        },
+        "clinical_references": [
+          "ncsu-tomato-early-blight",
+          "psu-tomato-diseases",
+          "da-bpi-tomato-2024"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 16,
+      "slug": "tomato-healthy",
+      "crop": "Tomato",
+      "crop_fil": "Kamatis",
+      "condition": "Healthy",
+      "condition_en": "Fresh Healthy Tomato Leaf",
+      "condition_fil": "Healthy na Dahon ng Kamatis",
+      "vernacular_name": "Healthy na Dahon ng Kamatis",
+      "scientific_name": "Solanum lycopersicum L. (Healthy)",
+      "category": "Healthy",
+      "isHealthy": true,
+      "imagePath": "/classes/class-16.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [],
+      "standardAdvisory": {
+        "crop": "Tomato",
+        "crop_fil": "Kamatis",
+        "condition": "Healthy",
+        "condition_en": "Fresh Healthy Tomato Leaf",
+        "condition_fil": "Healthy na Dahon ng Kamatis",
+        "vernacular_name": "Healthy na Dahon ng Kamatis",
+        "scientific_name": "Solanum lycopersicum L. (Healthy)",
+        "en": {
+          "title": "Fresh Healthy Tomato Leaf",
+          "scientific_name": "Solanum lycopersicum L. (Healthy)",
+          "clinical_description": "Deeply pinnatisect, vibrant emerald-green compound foliage possessing robust glandular hairs, crisp non-chlorotic margins, and total freedom from leaf spots, vascular wilts, or insect damage.",
+          "symptom_profile": {
+            "spot_diameter": "None (zero lesions)",
+            "chlorotic_halo": "None (uniform rich green coloration)",
+            "concentric_rings": "None",
+            "sporulation": "None",
+            "leaf_texture": "Turgid, velvety aromatic glandular hairs, crisp margins"
+          },
+          "remediation": {
+            "cultural": [
+              "Maintain drip irrigation, calcium-rich fertilizing to avoid blossom end issues, and staking."
+            ],
+            "organic": [
+              "Apply seaweed foliar sprays and fermented fruit juice (FFJ) as supplemental organic nutrition."
+            ],
+            "chemical": [
+              "No chemical intervention needed. Monitor regularly and maintain balanced nutrition."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Healthy na Dahon ng Kamatis",
+          "scientific_name": "Solanum lycopersicum L. (Healthy)",
+          "clinical_description": "Healthy, matingkad na green, at buong dahon ng kamatis na matikas ang tangkay, malinis ang edges, at walang anumang signs ng sakit o peste.",
+          "symptom_profile": {
+            "spot_diameter": "Wala (zero spots)",
+            "chlorotic_halo": "Wala (pantay na matingkad na green)",
+            "concentric_rings": "Wala",
+            "sporulation": "Wala",
+            "leaf_texture": "Firm at matikas, may mabangong fine hairs, malinis ang gilid"
+          },
+          "remediation": {
+            "cultural": [
+              "I-maintain ang drip irrigation, maglagay ng calcium-rich fertilizer iwas sa blossom end rot, at lagyan ng tulos ang halaman."
+            ],
+            "organic": [
+              "Mag-spray ng seaweed foliar spray at Fermented Fruit Juice (FFJ) bilang dagdag na organic nutrition."
+            ],
+            "chemical": [
+              "Walang kailangang chemical. Mag-monitor lang regularly at panatilihing balanced ang nutrition."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "da-bpi-tomato-2024",
+            "title": "Tomato Production Guide",
+            "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+            "year": 2024,
+            "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-ati-tomato-car-2022",
+            "title": "Tomato Production (For Urban and Home Gardening)",
+            "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+            "year": 2022,
+            "url": "https://ati2.da.gov.ph/ati-car/content/sites/default/files/2022-12/tomato_production_guide_leaflet.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-ati-ffj-2024",
+            "title": "Fermented Fruit Juice (FFJ) Production and Application Guide",
+            "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+            "year": 2024,
+            "url": "https://ati2.da.gov.ph/ati-4b/content/sites/default/files/2024-06/FFJ.pdf",
+            "tier": 1,
+            "kind": "government"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "da-bpi-tomato-2024",
+              "da-ati-tomato-car-2022"
+            ]
+          ],
+          "organic": [
+            [
+              "da-ati-ffj-2024",
+              "da-ati-tomato-car-2022"
+            ]
+          ],
+          "chemical": [
+            [
+              "da-bpi-tomato-2024",
+              "da-ati-tomato-car-2022"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "da-bpi-tomato-2024",
+            "da-ati-tomato-car-2022"
+          ],
+          "chlorotic_halo": [
+            "da-bpi-tomato-2024",
+            "da-ati-tomato-car-2022"
+          ],
+          "concentric_rings": [
+            "da-bpi-tomato-2024",
+            "da-ati-tomato-car-2022"
+          ],
+          "sporulation": [
+            "da-bpi-tomato-2024",
+            "da-ati-tomato-car-2022"
+          ],
+          "leaf_texture": [
+            "da-bpi-tomato-2024",
+            "da-ati-tomato-car-2022"
+          ]
+        },
+        "clinical_references": [
+          "da-bpi-tomato-2024",
+          "da-ati-tomato-car-2022"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 17,
+      "slug": "tomato-late-blight",
+      "crop": "Tomato",
+      "crop_fil": "Kamatis",
+      "condition": "Late Blight",
+      "condition_en": "Late Blight",
+      "condition_fil": "Late Blight sa Kamatis",
+      "vernacular_name": "Late Blight sa Kamatis",
+      "scientific_name": "Phytophthora infestans (Mont.) de Bary",
+      "category": "Fungal",
+      "isHealthy": false,
+      "imagePath": "/classes/class-17.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [
+        {
+          "id": "cymoxanil",
+          "name_en": "Cymoxanil",
+          "name_fil": "Cymoxanil",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        },
+        {
+          "id": "dimethomorph",
+          "name_en": "Dimethomorph",
+          "name_fil": "Dimethomorph",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        },
+        {
+          "id": "metalaxyl",
+          "name_en": "Metalaxyl",
+          "name_fil": "Metalaxyl",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        }
+      ],
+      "standardAdvisory": {
+        "crop": "Tomato",
+        "crop_fil": "Kamatis",
+        "condition": "Late Blight",
+        "condition_en": "Late Blight",
+        "condition_fil": "Late Blight sa Kamatis",
+        "vernacular_name": "Late Blight sa Kamatis",
+        "scientific_name": "Phytophthora infestans (Mont.) de Bary",
+        "en": {
+          "title": "Late Blight",
+          "scientific_name": "Phytophthora infestans (Mont.) de Bary",
+          "clinical_description": "Rapidly expanding irregular water-soaked pale-to-dark brown greasy lesions; under cool humid conditions, delicate white downy sporulation erupts along lesion margins on leaf undersides, followed by plant collapse.",
+          "symptom_profile": {
+            "spot_diameter": "Large rapidly expanding lesions (>25mm)",
+            "chlorotic_halo": "Pale green to yellow border surrounding water-soaked center",
+            "concentric_rings": "Absent",
+            "sporulation": "Delicate white frost-like downy growth on abaxial margin",
+            "leaf_texture": "Greasy, water-soaked, limp, rapid total collapse"
+          },
+          "remediation": {
+            "cultural": [
+              "Avoid planting adjacent to potato fields",
+              "Destroy infected tomato culls",
+              "Provide maximum ventilation in wet weather."
+            ],
+            "organic": [
+              "Apply copper sulfate or copper octanoate preventively before cool foggy mornings."
+            ],
+            "chemical": [
+              "Immediately apply systemic fungicides like cymoxanil, dimethomorph, or metalaxyl upon symptom detection. Follow the product label or consult your municipal agriculturist for dosage."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Late Blight sa Kamatis",
+          "scientific_name": "Phytophthora infestans (Mont.) de Bary",
+          "clinical_description": "Mabilis kumalat na basang-basa at dark brown na spots na parang greasy tingnan; kapag malamig at mataas ang humidity, may lumalabas na manipis na puting amag sa ilalim ng dahon bago tuluyang mabulok ang halaman.",
+          "symptom_profile": {
+            "spot_diameter": "Malalaking spots na mabilis lumaki (>25mm)",
+            "chlorotic_halo": "Maputlang green hanggang yellow border sa paligid ng basang spot",
+            "concentric_rings": "Wala",
+            "sporulation": "Manipis na puting amag na parang frost sa gilid ng ilalim ng dahon",
+            "leaf_texture": "Greasy, basang-basa, malata, at mabilis mabulok"
+          },
+          "remediation": {
+            "cultural": [
+              "Iwasang magtanim malapit sa taniman ng patatas",
+              "Tanggalin at i-dispose agad ang infected tomato plants",
+              "Siguraduhin na maganda ang airflow lalo na kapag tag-ulan."
+            ],
+            "organic": [
+              "Mag-spray ng copper sulfate o copper octanoate bago pa maging malamig at foggy ang umaga."
+            ],
+            "chemical": [
+              "Mag-spray agad ng systemic fungicide tulad ng cymoxanil, dimethomorph, o metalaxyl pagkakita pa lang ng unang symptoms, at sundin ang label ng produkto."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "fpa-registered-pesticides-2026",
+            "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+            "publisher": "Fertilizer and Pesticide Authority (FPA)",
+            "year": 2026,
+            "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-bpi-tomato-2024",
+            "title": "Tomato Production Guide",
+            "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+            "year": 2024,
+            "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "ucanr-tomato-late-blight",
+            "title": "Late Blight / Tomato / Agriculture: Pest Management Guidelines",
+            "publisher": "University of California Statewide IPM Program (UC IPM)",
+            "year": 2025,
+            "url": "https://ipm.ucanr.edu/agriculture/tomato/late-blight/",
+            "tier": 2,
+            "kind": "extension"
+          },
+          {
+            "id": "cornell-tomato-late-blight",
+            "title": "Late Blight",
+            "publisher": "Cornell Vegetables / Cornell Cooperative Extension",
+            "year": 2022,
+            "url": "https://www.vegetables.cornell.edu/crops/tomatoes/late-blight/",
+            "tier": 2,
+            "kind": "extension"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "ucanr-tomato-late-blight",
+              "cornell-tomato-late-blight"
+            ],
+            [
+              "cornell-tomato-late-blight",
+              "da-bpi-tomato-2024"
+            ],
+            [
+              "da-bpi-tomato-2024",
+              "ucanr-tomato-late-blight"
+            ]
+          ],
+          "organic": [
+            [
+              "ucanr-tomato-late-blight",
+              "cornell-tomato-late-blight"
+            ]
+          ],
+          "chemical": [
+            [
+              "fpa-registered-pesticides-2026",
+              "da-bpi-tomato-2024",
+              "ucanr-tomato-late-blight"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "ucanr-tomato-late-blight",
+            "cornell-tomato-late-blight"
+          ],
+          "chlorotic_halo": [
+            "ucanr-tomato-late-blight",
+            "cornell-tomato-late-blight"
+          ],
+          "concentric_rings": [
+            "ucanr-tomato-late-blight",
+            "cornell-tomato-late-blight"
+          ],
+          "sporulation": [
+            "ucanr-tomato-late-blight",
+            "cornell-tomato-late-blight"
+          ],
+          "leaf_texture": [
+            "ucanr-tomato-late-blight",
+            "cornell-tomato-late-blight"
+          ]
+        },
+        "clinical_references": [
+          "ucanr-tomato-late-blight",
+          "cornell-tomato-late-blight",
+          "da-bpi-tomato-2024"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 18,
+      "slug": "tomato-leaf-mold",
+      "crop": "Tomato",
+      "crop_fil": "Kamatis",
+      "condition": "Leaf Mold",
+      "condition_en": "Leaf Mold",
+      "condition_fil": "Leaf Mold sa Kamatis (Amag sa Dahon)",
+      "vernacular_name": "Leaf Mold sa Kamatis (Amag sa Dahon)",
+      "scientific_name": "Passalora fulva (Cooke) U. Braun",
+      "category": "Fungal",
+      "isHealthy": false,
+      "imagePath": "/classes/class-18.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [
+        {
+          "id": "chlorothalonil",
+          "name_en": "Chlorothalonil",
+          "name_fil": "Chlorothalonil",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        },
+        {
+          "id": "thiophanate_methyl",
+          "name_en": "Thiophanate-methyl",
+          "name_fil": "Thiophanate-methyl",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        }
+      ],
+      "standardAdvisory": {
+        "crop": "Tomato",
+        "crop_fil": "Kamatis",
+        "condition": "Leaf Mold",
+        "condition_en": "Leaf Mold",
+        "condition_fil": "Leaf Mold sa Kamatis (Amag sa Dahon)",
+        "vernacular_name": "Leaf Mold sa Kamatis (Amag sa Dahon)",
+        "scientific_name": "Passalora fulva (Cooke) U. Braun",
+        "en": {
+          "title": "Leaf Mold",
+          "scientific_name": "Passalora fulva (Cooke) U. Braun",
+          "clinical_description": "Indefinite pale green to yellowish chlorotic patches on the upper leaf surface matched by olive-green to grayish brown velvety fungal sporulation on the corresponding leaf undersides in high humidity.",
+          "symptom_profile": {
+            "spot_diameter": "5-20mm diffuse chlorotic patches",
+            "chlorotic_halo": "Diffuse yellowing covering upper lesion surface",
+            "concentric_rings": "Absent",
+            "sporulation": "Dense olive-green to brownish velvety mold on lower surface",
+            "leaf_texture": "Soft velvety underside, upper surface wilts and dies"
+          },
+          "remediation": {
+            "cultural": [
+              "Ventilate greenhouses and open field rows",
+              "Keep relative humidity below 85%",
+              "Drip-irrigate."
+            ],
+            "organic": [
+              "Spray potassium bicarbonate or sulfur sprays on both upper and lower leaf surfaces."
+            ],
+            "chemical": [
+              "Apply DA-registered fungicides like chlorothalonil or thiophanate-methyl. Follow the product label or consult your municipal agriculturist for dosage."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Leaf Mold sa Kamatis (Amag sa Dahon)",
+          "scientific_name": "Passalora fulva (Cooke) U. Braun",
+          "clinical_description": "Naninilaw na patches sa ibabaw ng dahon na may kasamang olive-green hanggang grayish brown na parang velvet na amag sa ilalim ng dahon kapag mataas ang humidity.",
+          "symptom_profile": {
+            "spot_diameter": "5-20mm kalat na naninilaw na patches",
+            "chlorotic_halo": "Kalat na paninilaw sa ibabaw ng spot",
+            "concentric_rings": "Wala",
+            "sporulation": "Makapal na olive-green hanggang brownish na velvety amag sa ilalim",
+            "leaf_texture": "Malambot at parang velvet sa ilalim, nalalanta at natutuyo sa ibabaw"
+          },
+          "remediation": {
+            "cultural": [
+              "Ayusin ang airflow sa greenhouse o taniman",
+              "Panatilihing below 85% ang humidity",
+              "Gumamit ng drip irrigation."
+            ],
+            "organic": [
+              "Mag-spray ng potassium bicarbonate o sulfur spray sa ibabaw at ilalim ng dahon."
+            ],
+            "chemical": [
+              "Mag-spray ng DA-registered fungicide tulad ng chlorothalonil o thiophanate-methyl ayon sa tamang sukat sa label."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "fpa-registered-pesticides-2026",
+            "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+            "publisher": "Fertilizer and Pesticide Authority (FPA)",
+            "year": 2026,
+            "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-bpi-tomato-2024",
+            "title": "Tomato Production Guide",
+            "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+            "year": 2024,
+            "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "cornell-tomato-leaf-mold",
+            "title": "Tomato Leaf Mold",
+            "publisher": "Cornell Vegetables / Cornell Cooperative Extension",
+            "year": 2022,
+            "url": "https://www.vegetables.cornell.edu/pest-management/disease-factsheets/tomato-leaf-mold/",
+            "tier": 2,
+            "kind": "extension"
+          },
+          {
+            "id": "psu-leaf-mold-high-tunnels",
+            "title": "Managing Leaf Mold in High Tunnels",
+            "publisher": "Penn State Extension",
+            "year": 2025,
+            "url": "https://extension.psu.edu/managing-leaf-mold-in-high-tunnels",
+            "tier": 2,
+            "kind": "extension"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "cornell-tomato-leaf-mold",
+              "psu-leaf-mold-high-tunnels"
+            ],
+            [
+              "cornell-tomato-leaf-mold",
+              "psu-leaf-mold-high-tunnels"
+            ],
+            [
+              "psu-leaf-mold-high-tunnels",
+              "da-bpi-tomato-2024"
+            ]
+          ],
+          "organic": [
+            [
+              "psu-leaf-mold-high-tunnels",
+              "cornell-tomato-leaf-mold"
+            ]
+          ],
+          "chemical": [
+            [
+              "fpa-registered-pesticides-2026",
+              "da-bpi-tomato-2024",
+              "psu-leaf-mold-high-tunnels"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "cornell-tomato-leaf-mold",
+            "psu-leaf-mold-high-tunnels"
+          ],
+          "chlorotic_halo": [
+            "cornell-tomato-leaf-mold",
+            "psu-leaf-mold-high-tunnels"
+          ],
+          "concentric_rings": [
+            "cornell-tomato-leaf-mold",
+            "psu-leaf-mold-high-tunnels"
+          ],
+          "sporulation": [
+            "cornell-tomato-leaf-mold",
+            "psu-leaf-mold-high-tunnels"
+          ],
+          "leaf_texture": [
+            "cornell-tomato-leaf-mold",
+            "psu-leaf-mold-high-tunnels"
+          ]
+        },
+        "clinical_references": [
+          "cornell-tomato-leaf-mold",
+          "psu-leaf-mold-high-tunnels",
+          "da-bpi-tomato-2024"
+        ],
+        "claim_references": {
+          "85%": [
+            "cornell-tomato-leaf-mold",
+            "psu-leaf-mold-high-tunnels"
+          ]
+        },
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 19,
+      "slug": "tomato-mosaic-virus",
+      "crop": "Tomato",
+      "crop_fil": "Kamatis",
+      "condition": "Mosaic Virus",
+      "condition_en": "Tomato Mosaic Virus (ToMV)",
+      "condition_fil": "Tomato Mosaic Virus sa Kamatis (ToMV)",
+      "vernacular_name": "Tomato Mosaic Virus sa Kamatis (ToMV)",
+      "scientific_name": "Tomato mosaic virus (ToMV)",
+      "category": "Viral & Pests",
+      "isHealthy": false,
+      "imagePath": "/classes/class-19.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [],
+      "standardAdvisory": {
+        "crop": "Tomato",
+        "crop_fil": "Kamatis",
+        "condition": "Mosaic Virus",
+        "condition_en": "Tomato Mosaic Virus (ToMV)",
+        "condition_fil": "Tomato Mosaic Virus sa Kamatis (ToMV)",
+        "vernacular_name": "Tomato Mosaic Virus sa Kamatis (ToMV)",
+        "scientific_name": "Tomato mosaic virus (ToMV)",
+        "en": {
+          "title": "Tomato Mosaic Virus (ToMV)",
+          "scientific_name": "Tomato mosaic virus (ToMV)",
+          "clinical_description": "Contrasting light and dark green mosaic patterns, foliar blistering, distortion, and severe 'fern-leaf' or 'shoestring' narrowing of leaflets spread mechanically via handling and implements.",
+          "symptom_profile": {
+            "spot_diameter": "Systemic mosaic and shoestring foliar deformity",
+            "chlorotic_halo": "Interveinal light green chlorosis",
+            "concentric_rings": "Absent",
+            "sporulation": "Absent (viral pathogen)",
+            "leaf_texture": "Blistered, rugose, puckered, leathery, and narrowed"
+          },
+          "remediation": {
+            "cultural": [
+              "Wash hands and tools in skim milk or trisodium phosphate",
+              "Destroy infected plants",
+              "Isolate from tobacco."
+            ],
+            "organic": [
+              "Maintain reflective mulches to deter aphid vectors",
+              "Apply mycorrhizal root inoculants."
+            ],
+            "chemical": [
+              "No curative chemical treatment exists",
+              "Control insect vectors with registered insecticides."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Tomato Mosaic Virus sa Kamatis (ToMV)",
+          "scientific_name": "Tomato mosaic virus (ToMV)",
+          "clinical_description": "Halo-halong light at dark green na mosaic patterns sa dahon, kulubot o may bukol-bukol, at kumikitid na parang sintas (shoestring) ang mga dahon na mabilis kumalat sa paghawak at paggamit ng tools.",
+          "symptom_profile": {
+            "spot_diameter": "Mosaic pattern sa buong dahon at pagkitid na parang sintas",
+            "chlorotic_halo": "Maputlang green na paninilaw sa pagitan ng mga ugat",
+            "concentric_rings": "Wala",
+            "sporulation": "Wala (viral ang sakit)",
+            "leaf_texture": "May bukol-bukol, kulubot, makunat, at makitid"
+          },
+          "remediation": {
+            "cultural": [
+              "Hugasan ang kamay at gamit sa skim milk o trisodium phosphate",
+              "Bunutin agad ang may sakit na halaman",
+              "Ihiwalay sa tabako o sigarilyo."
+            ],
+            "organic": [
+              "Gumamit ng reflective mulch para itaboy ang aphids",
+              "Maglagay ng mycorrhiza sa ugat."
+            ],
+            "chemical": [
+              "Walang gamot na chemical sa virus",
+              "I-control na lang ang mga insektong nagdadala nito gamit ang registered insecticide."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "da-ati-tomato-car-2022",
+            "title": "Tomato Production (For Urban and Home Gardening)",
+            "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
+            "year": 2022,
+            "url": "https://ati2.da.gov.ph/ati-car/content/sites/default/files/2022-12/tomato_production_guide_leaflet.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "ucanr-tomato-tobacco-mosaic",
+            "title": "Tobacco Mosaic / Tomato / Agriculture: Pest Management Guidelines",
+            "publisher": "University of California Statewide IPM Program (UC IPM)",
+            "year": 2025,
+            "url": "https://ipm.ucanr.edu/agriculture/tomato/tobacco-mosaic/",
+            "tier": 2,
+            "kind": "extension"
+          },
+          {
+            "id": "ncsu-tomato-tobamoviruses",
+            "title": "Tobamoviruses that affect tomato (TMV, ToMV, ToBRFV)",
+            "publisher": "NC State Extension",
+            "year": 2023,
+            "url": "https://content.ces.ncsu.edu/tobamoviruses-that-affect-tomato-tmv-tomv-tobrfv",
+            "tier": 2,
+            "kind": "extension"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "ucanr-tomato-tobacco-mosaic",
+              "ncsu-tomato-tobamoviruses"
+            ],
+            [
+              "ncsu-tomato-tobamoviruses",
+              "da-ati-tomato-car-2022"
+            ],
+            [
+              "ucanr-tomato-tobacco-mosaic",
+              "ncsu-tomato-tobamoviruses"
+            ]
+          ],
+          "organic": [
+            [
+              "da-ati-tomato-car-2022",
+              "ucanr-tomato-tobacco-mosaic"
+            ],
+            [
+              "da-ati-tomato-car-2022"
+            ]
+          ],
+          "chemical": [
+            [
+              "ucanr-tomato-tobacco-mosaic",
+              "ncsu-tomato-tobamoviruses"
+            ],
+            [
+              "da-ati-tomato-car-2022",
+              "ucanr-tomato-tobacco-mosaic"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "ucanr-tomato-tobacco-mosaic",
+            "ncsu-tomato-tobamoviruses"
+          ],
+          "chlorotic_halo": [
+            "ucanr-tomato-tobacco-mosaic",
+            "ncsu-tomato-tobamoviruses"
+          ],
+          "concentric_rings": [
+            "ucanr-tomato-tobacco-mosaic",
+            "ncsu-tomato-tobamoviruses"
+          ],
+          "sporulation": [
+            "ucanr-tomato-tobacco-mosaic",
+            "ncsu-tomato-tobamoviruses"
+          ],
+          "leaf_texture": [
+            "ucanr-tomato-tobacco-mosaic",
+            "ncsu-tomato-tobamoviruses"
+          ]
+        },
+        "clinical_references": [
+          "ucanr-tomato-tobacco-mosaic",
+          "ncsu-tomato-tobamoviruses",
+          "da-ati-tomato-car-2022"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 20,
+      "slug": "tomato-septoria-leaf-spot",
+      "crop": "Tomato",
+      "crop_fil": "Kamatis",
+      "condition": "Septoria Leaf Spot",
+      "condition_en": "Septoria Leaf Spot",
+      "condition_fil": "Septoria Leaf Spot sa Kamatis",
+      "vernacular_name": "Septoria Leaf Spot sa Kamatis",
+      "scientific_name": "Septoria lycopersici Speg.",
+      "category": "Fungal",
+      "isHealthy": false,
+      "imagePath": "/classes/class-20.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [
+        {
+          "id": "chlorothalonil",
+          "name_en": "Chlorothalonil",
+          "name_fil": "Chlorothalonil",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        },
+        {
+          "id": "tebuconazole",
+          "name_en": "Tebuconazole",
+          "name_fil": "Tebuconazole",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        },
+        {
+          "id": "mancozeb",
+          "name_en": "Mancozeb",
+          "name_fil": "Mancozeb",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        }
+      ],
+      "standardAdvisory": {
+        "crop": "Tomato",
+        "crop_fil": "Kamatis",
+        "condition": "Septoria Leaf Spot",
+        "condition_en": "Septoria Leaf Spot",
+        "condition_fil": "Septoria Leaf Spot sa Kamatis",
+        "vernacular_name": "Septoria Leaf Spot sa Kamatis",
+        "scientific_name": "Septoria lycopersici Speg.",
+        "en": {
+          "title": "Septoria Leaf Spot",
+          "scientific_name": "Septoria lycopersici Speg.",
+          "clinical_description": "Numerous small (2-5mm) circular spots with light gray or tan centers and sharp dark brown margins; distinct black speck-like pycnidia fruiting bodies embedded within lesion centers on lower foliage.",
+          "symptom_profile": {
+            "spot_diameter": "2-5mm distinct circular spots",
+            "chlorotic_halo": "Narrow chlorotic yellow margin around dark brown border",
+            "concentric_rings": "Absent or very faint ring",
+            "sporulation": "Visible black pepper-like pycnidia specks in center",
+            "leaf_texture": "Brittle, paper-like centers, premature chlorotic drop"
+          },
+          "remediation": {
+            "cultural": [
+              "Never work in wet tomato plots",
+              "Pick off bottom infected leaves promptly",
+              "Rotate fields for at least 2 years."
+            ],
+            "organic": [
+              "Apply bio-rational copper fungicides or bio-fungicide Serenade (Bacillus subtilis)."
+            ],
+            "chemical": [
+              "Spray chlorothalonil, tebuconazole, or mancozeb immediately after spotting circular lesions with dark pycnidia centers. Follow the product label or consult your municipal agriculturist for dosage."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Septoria Leaf Spot sa Kamatis",
+          "scientific_name": "Septoria lycopersici Speg.",
+          "clinical_description": "Maraming maliliit (2-5mm) at bilog na spots na light gray o tan ang gitna at dark brown ang gilid; may maliliit na itim na tuldok (parang paminta) sa loob ng spots sa ibabang mga dahon.",
+          "symptom_profile": {
+            "spot_diameter": "2-5mm na bilog na spots",
+            "chlorotic_halo": "Manipis na yellow halo sa paligid ng dark brown na gilid",
+            "concentric_rings": "Wala o sobrang labo ng guhit",
+            "sporulation": "Kitang-kitang maliliit na itim na tuldok na parang paminta sa gitna",
+            "leaf_texture": "Malutong, parang papel ang gitna, at maagang naninilaw at nalalagas"
+          },
+          "remediation": {
+            "cultural": [
+              "Huwag magtrabaho sa taniman kapag basa ang mga dahon",
+              "Tanggalin agad ang infected na dahon sa ibaba",
+              "Mag-crop rotation ng at least 2 taon."
+            ],
+            "organic": [
+              "Mag-spray ng copper fungicide o bio-fungicide na may Bacillus subtilis."
+            ],
+            "chemical": [
+              "Mag-spray ng chlorothalonil, tebuconazole, o mancozeb agad kapag nakita na ang bilog na spots na may itim na tuldok sa gitna, ayon sa label ng produkto."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "fpa-registered-pesticides-2026",
+            "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+            "publisher": "Fertilizer and Pesticide Authority (FPA)",
+            "year": 2026,
+            "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-bpi-tomato-2024",
+            "title": "Tomato Production Guide",
+            "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+            "year": 2024,
+            "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "ncsu-tomato-septoria",
+            "title": "Septoria Leaf Spot of Tomato",
+            "publisher": "NC State Extension",
+            "year": 2021,
+            "url": "https://content.ces.ncsu.edu/septoria-leaf-spot-of-tomato",
+            "tier": 2,
+            "kind": "extension"
+          },
+          {
+            "id": "psu-tomato-diseases",
+            "title": "Tomato Diseases and Disorders in the Home Garden",
+            "publisher": "Penn State Extension",
+            "year": 2025,
+            "url": "https://extension.psu.edu/tomato-diseases-and-disorders-in-the-home-garden",
+            "tier": 2,
+            "kind": "extension"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "ncsu-tomato-septoria",
+              "psu-tomato-diseases"
+            ],
+            [
+              "ncsu-tomato-septoria",
+              "psu-tomato-diseases"
+            ],
+            [
+              "ncsu-tomato-septoria",
+              "psu-tomato-diseases"
+            ]
+          ],
+          "organic": [
+            [
+              "ncsu-tomato-septoria",
+              "psu-tomato-diseases"
+            ]
+          ],
+          "chemical": [
+            [
+              "fpa-registered-pesticides-2026",
+              "da-bpi-tomato-2024",
+              "ncsu-tomato-septoria"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "ncsu-tomato-septoria",
+            "psu-tomato-diseases"
+          ],
+          "chlorotic_halo": [
+            "ncsu-tomato-septoria",
+            "psu-tomato-diseases"
+          ],
+          "concentric_rings": [
+            "ncsu-tomato-septoria",
+            "psu-tomato-diseases"
+          ],
+          "sporulation": [
+            "ncsu-tomato-septoria",
+            "psu-tomato-diseases"
+          ],
+          "leaf_texture": [
+            "ncsu-tomato-septoria",
+            "psu-tomato-diseases"
+          ]
+        },
+        "clinical_references": [
+          "ncsu-tomato-septoria",
+          "psu-tomato-diseases",
+          "da-bpi-tomato-2024"
+        ],
+        "claim_references": {
+          "2 years": [
+            "ncsu-tomato-septoria"
+          ]
+        },
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 21,
+      "slug": "tomato-spider-mites",
+      "crop": "Tomato",
+      "crop_fil": "Kamatis",
+      "condition": "Spider Mites",
+      "condition_en": "Two-Spotted Spider Mites",
+      "condition_fil": "Spider Mites sa Kamatis",
+      "vernacular_name": "Spider Mites sa Kamatis",
+      "scientific_name": "Tetranychus urticae Koch",
+      "category": "Viral & Pests",
+      "isHealthy": false,
+      "imagePath": "/classes/class-21.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [
+        {
+          "id": "abamectin",
+          "name_en": "Abamectin",
+          "name_fil": "Abamectin",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        },
+        {
+          "id": "spirotetramat",
+          "name_en": "Spirotetramat",
+          "name_fil": "Spirotetramat",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        }
+      ],
+      "standardAdvisory": {
+        "crop": "Tomato",
+        "crop_fil": "Kamatis",
+        "condition": "Spider Mites",
+        "condition_en": "Two-Spotted Spider Mites",
+        "condition_fil": "Spider Mites sa Kamatis",
+        "vernacular_name": "Spider Mites sa Kamatis",
+        "scientific_name": "Tetranychus urticae Koch",
+        "en": {
+          "title": "Two-Spotted Spider Mites",
+          "scientific_name": "Tetranychus urticae Koch",
+          "clinical_description": "Fine yellow or white stippling and speckled chlorosis on upper leaf blades accompanied by delicate silken webbing, bronzing, and parched, brittle desiccation on the leaf undersides in hot dry spells.",
+          "symptom_profile": {
+            "spot_diameter": "Dense pinpoint stippling chlorosis (0.5-1mm)",
+            "chlorotic_halo": "Diffuse speckling coalescing into golden bronzing",
+            "concentric_rings": "Absent",
+            "sporulation": "Fine silken webbing with crawling microscopic mites on abaxial side",
+            "leaf_texture": "Sandpaper-like, bronzed, parched, brittle, and desiccated"
+          },
+          "remediation": {
+            "cultural": [
+              "Keep roads and field borders moist to reduce dust",
+              "Preserve natural predatory mites",
+              "Remove heavily webbed leaves."
+            ],
+            "organic": [
+              "Spray insecticidal soap, mineral horticultural oil, or rosemary-based miticide."
+            ],
+            "chemical": [
+              "Apply DA-registered acaricides such as abamectin or spirotetramat targeting undersides of foliage. Follow the product label or consult your municipal agriculturist for dosage."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Spider Mites sa Kamatis",
+          "scientific_name": "Tetranychus urticae Koch",
+          "clinical_description": "Pinong puti o dilaw na tuldok-tuldok (stippling) sa ibabaw ng dahon, may manipis na sapot ng gagamba sa ilalim, at nagiging kulay tanso o natutuyo ang dahon kapag sobrang init at tag-init.",
+          "symptom_profile": {
+            "spot_diameter": "Pinong tuldok-tuldok na paninilaw (0.5-1mm)",
+            "chlorotic_halo": "Kumakalat na tuldok hanggang maging golden bronze ang kulay",
+            "concentric_rings": "Wala",
+            "sporulation": "Manipis na sapot na may maliliit na gumagapang na mites sa ilalim ng dahon",
+            "leaf_texture": "Parang liha, kulay tanso, tuyot, at madaling mabiyak"
+          },
+          "remediation": {
+            "cultural": [
+              "Basain ang daanan at paligid ng taniman para bawas alikabok",
+              "Alagaan ang natural predatory mites",
+              "Tanggalin ang mga dahong maraming sapot."
+            ],
+            "organic": [
+              "Mag-spray ng insecticidal soap, mineral horticultural oil, o neem-based spray sa ilalim ng dahon."
+            ],
+            "chemical": [
+              "Mag-spray ng DA-registered acaricide tulad ng abamectin o spirotetramat na nakatutok sa ilalim ng dahon, at sundin ang tamang sukat sa label."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "fpa-registered-pesticides-2026",
+            "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+            "publisher": "Fertilizer and Pesticide Authority (FPA)",
+            "year": 2026,
+            "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-bpi-tomato-2024",
+            "title": "Tomato Production Guide",
+            "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+            "year": 2024,
+            "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "wisc-twospotted-spider-mite",
+            "title": "Twospotted Spider Mite, Tetranychus urticae",
+            "publisher": "University of Wisconsin-Madison Horticulture Extension",
+            "year": 2026,
+            "url": "https://hort.extension.wisc.edu/articles/twospotted-spider-mite-tetranychus-urticae/",
+            "tier": 2,
+            "kind": "extension"
+          },
+          {
+            "id": "kstate-twospotted-spider-mites",
+            "title": "Twospotted Spider Mites",
+            "publisher": "Kansas State University Research and Extension",
+            "year": 2019,
+            "url": "https://www.k-state.edu/news/kansasbugs/articles/2019/08/twospotted-spider-mites-2.html",
+            "tier": 2,
+            "kind": "extension"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "wisc-twospotted-spider-mite",
+              "kstate-twospotted-spider-mites"
+            ],
+            [
+              "wisc-twospotted-spider-mite",
+              "kstate-twospotted-spider-mites"
+            ],
+            [
+              "wisc-twospotted-spider-mite",
+              "da-bpi-tomato-2024"
+            ]
+          ],
+          "organic": [
+            [
+              "wisc-twospotted-spider-mite",
+              "kstate-twospotted-spider-mites"
+            ]
+          ],
+          "chemical": [
+            [
+              "fpa-registered-pesticides-2026",
+              "da-bpi-tomato-2024",
+              "wisc-twospotted-spider-mite"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "wisc-twospotted-spider-mite",
+            "kstate-twospotted-spider-mites"
+          ],
+          "chlorotic_halo": [
+            "wisc-twospotted-spider-mite",
+            "kstate-twospotted-spider-mites"
+          ],
+          "concentric_rings": [
+            "wisc-twospotted-spider-mite",
+            "kstate-twospotted-spider-mites"
+          ],
+          "sporulation": [
+            "wisc-twospotted-spider-mite",
+            "kstate-twospotted-spider-mites"
+          ],
+          "leaf_texture": [
+            "wisc-twospotted-spider-mite",
+            "kstate-twospotted-spider-mites"
+          ]
+        },
+        "clinical_references": [
+          "wisc-twospotted-spider-mite",
+          "kstate-twospotted-spider-mites",
+          "da-bpi-tomato-2024"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 22,
+      "slug": "tomato-target-spot",
+      "crop": "Tomato",
+      "crop_fil": "Kamatis",
+      "condition": "Target Spot",
+      "condition_en": "Target Spot",
+      "condition_fil": "Target Spot sa Kamatis",
+      "vernacular_name": "Target Spot sa Kamatis",
+      "scientific_name": "Corynespora cassiicola (Berk. & M.A. Curtis) C.T. Wei",
+      "category": "Fungal",
+      "isHealthy": false,
+      "imagePath": "/classes/class-22.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [
+        {
+          "id": "pyraclostrobin",
+          "name_en": "Pyraclostrobin",
+          "name_fil": "Pyraclostrobin",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        },
+        {
+          "id": "fluopyram",
+          "name_en": "Fluopyram",
+          "name_fil": "Fluopyram",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        }
+      ],
+      "standardAdvisory": {
+        "crop": "Tomato",
+        "crop_fil": "Kamatis",
+        "condition": "Target Spot",
+        "condition_en": "Target Spot",
+        "condition_fil": "Target Spot sa Kamatis",
+        "vernacular_name": "Target Spot sa Kamatis",
+        "scientific_name": "Corynespora cassiicola (Berk. & M.A. Curtis) C.T. Wei",
+        "en": {
+          "title": "Target Spot",
+          "scientific_name": "Corynespora cassiicola (Berk. & M.A. Curtis) C.T. Wei",
+          "clinical_description": "Circular brown to dark brown necrotic lesions with pale tan centers and defined concentric rings resembling target-boards, often surrounded by chlorosis; leaves turn yellow and drop prematurely.",
+          "symptom_profile": {
+            "spot_diameter": "4-10mm circular necrotic lesions",
+            "chlorotic_halo": "Pronounced yellow chlorotic ring around outer margin",
+            "concentric_rings": "Distinct concentric target-board rings",
+            "sporulation": "Dark brown conidiophores within lesion centers",
+            "leaf_texture": "Dry, papery, brittle necrotic areas that tear easily"
+          },
+          "remediation": {
+            "cultural": [
+              "Ensure good row spacing",
+              "Prune suckers to promote air circulation",
+              "Avoid excessive overhead nitrogen."
+            ],
+            "organic": [
+              "Apply copper-based fungicides or Trichoderma foliar sprays preventively per product guidance."
+            ],
+            "chemical": [
+              "Spray FPA-registered pyraclostrobin or fluopyram fungicides according to recommended label intervals."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Target Spot sa Kamatis",
+          "scientific_name": "Corynespora cassiicola (Berk. & M.A. Curtis) C.T. Wei",
+          "clinical_description": "Bilog na brown hanggang dark brown na spots na may maputlang gitna at malinaw na pabilog na guhit na parang target-board; naninilaw at maagang nalalagas ang mga dahon.",
+          "symptom_profile": {
+            "spot_diameter": "4-10mm na bilog na patay na spots",
+            "chlorotic_halo": "Malinaw na yellow ring sa labas ng gilid",
+            "concentric_rings": "Malinaw na pabilog na target-board rings",
+            "sporulation": "Dark brown spores sa gitna ng spots",
+            "leaf_texture": "Tuyot, parang papel, marupok, at madaling mapunit"
+          },
+          "remediation": {
+            "cultural": [
+              "Bigyan ng magandang spacing ang mga tanim",
+              "Bawasan ang mga suwi para gumanda ang airflow",
+              "Iwasan ang sobrang nitrogen."
+            ],
+            "organic": [
+              "Mag-spray ng copper-based fungicide o Trichoderma foliar spray bilang pang-agap ayon sa gabay ng produkto."
+            ],
+            "chemical": [
+              "Mag-spray ng FPA-registered pyraclostrobin o fluopyram fungicide at sundin ang recommended interval sa label ng produkto."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "fpa-registered-pesticides-2026",
+            "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+            "publisher": "Fertilizer and Pesticide Authority (FPA)",
+            "year": 2026,
+            "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-bpi-tomato-2024",
+            "title": "Tomato Production Guide",
+            "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+            "year": 2024,
+            "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "frontiers-target-spot-2022",
+            "title": "Comparative genomics of host-specialized populations of Corynespora cassiicola causing target spot epidemics in the southeastern United States",
+            "publisher": "Frontiers in Fungal Biology",
+            "year": 2022,
+            "url": "https://www.frontiersin.org/journals/fungal-biology/articles/10.3389/ffunb.2022.910232/full",
+            "tier": 2,
+            "kind": "journal"
+          },
+          {
+            "id": "cornell-tomato-circular-spots",
+            "title": "Tomato Diagnostic Key: Circular Spots",
+            "publisher": "Cornell Vegetables / Cornell Cooperative Extension",
+            "year": 2022,
+            "url": "https://www.vegetables.cornell.edu/pest-management/keys-for-identifying-vegetable-diseases/tomato-diagnostic-key/symptoms-on-leaves/circular-spots/",
+            "tier": 2,
+            "kind": "extension"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "da-bpi-tomato-2024",
+              "cornell-tomato-circular-spots"
+            ],
+            [
+              "da-bpi-tomato-2024",
+              "cornell-tomato-circular-spots"
+            ],
+            [
+              "da-bpi-tomato-2024",
+              "frontiers-target-spot-2022"
+            ]
+          ],
+          "organic": [
+            [
+              "da-bpi-tomato-2024",
+              "cornell-tomato-circular-spots"
+            ]
+          ],
+          "chemical": [
+            [
+              "fpa-registered-pesticides-2026",
+              "da-bpi-tomato-2024",
+              "frontiers-target-spot-2022"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "cornell-tomato-circular-spots",
+            "frontiers-target-spot-2022"
+          ],
+          "chlorotic_halo": [
+            "cornell-tomato-circular-spots",
+            "frontiers-target-spot-2022"
+          ],
+          "concentric_rings": [
+            "cornell-tomato-circular-spots",
+            "frontiers-target-spot-2022"
+          ],
+          "sporulation": [
+            "cornell-tomato-circular-spots",
+            "frontiers-target-spot-2022"
+          ],
+          "leaf_texture": [
+            "cornell-tomato-circular-spots",
+            "frontiers-target-spot-2022"
+          ]
+        },
+        "clinical_references": [
+          "cornell-tomato-circular-spots",
+          "frontiers-target-spot-2022",
+          "da-bpi-tomato-2024"
+        ],
+        "claim_references": {},
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    },
+    {
+      "classId": 23,
+      "slug": "tomato-yellow-leaf-curl-virus",
+      "crop": "Tomato",
+      "crop_fil": "Kamatis",
+      "condition": "Yellow Leaf Curl Virus",
+      "condition_en": "Yellow Leaf Curl Virus (TYLCV)",
+      "condition_fil": "Yellow Leaf Curl Virus sa Kamatis (TYLCV / Kulot)",
+      "vernacular_name": "Yellow Leaf Curl Virus sa Kamatis (TYLCV / Kulot)",
+      "scientific_name": "Tomato yellow leaf curl virus (TYLCV)",
+      "category": "Viral & Pests",
+      "isHealthy": false,
+      "imagePath": "/classes/class-23.jpg",
+      "allowlist_reviewed": true,
+      "chemical_allowlist": [
+        {
+          "id": "dinotefuran",
+          "name_en": "Dinotefuran",
+          "name_fil": "Dinotefuran",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        },
+        {
+          "id": "cyantraniliprole",
+          "name_en": "Cyantraniliprole",
+          "name_fil": "Cyantraniliprole",
+          "reference_ids": [
+            "fpa-registered-pesticides-2026"
+          ]
+        }
+      ],
+      "standardAdvisory": {
+        "crop": "Tomato",
+        "crop_fil": "Kamatis",
+        "condition": "Yellow Leaf Curl Virus",
+        "condition_en": "Yellow Leaf Curl Virus (TYLCV)",
+        "condition_fil": "Yellow Leaf Curl Virus sa Kamatis (TYLCV / Kulot)",
+        "vernacular_name": "Yellow Leaf Curl Virus sa Kamatis (TYLCV / Kulot)",
+        "scientific_name": "Tomato yellow leaf curl virus (TYLCV)",
+        "en": {
+          "title": "Yellow Leaf Curl Virus (TYLCV)",
+          "scientific_name": "Tomato yellow leaf curl virus (TYLCV)",
+          "clinical_description": "Severe upward cupping, curling, and puckering of leaves, accompanied by bright golden-yellow chlorosis along margins and interveinal areas, dramatic reduction in leaf size, and severe plant stunting.",
+          "symptom_profile": {
+            "spot_diameter": "Systemic upward cupping and severe leaf size reduction",
+            "chlorotic_halo": "Intense marginal and interveinal golden-yellow chlorosis",
+            "concentric_rings": "Absent",
+            "sporulation": "Absent (viral pathogen)",
+            "leaf_texture": "Leathery, thick, brittle, and puckered upward into cups"
+          },
+          "remediation": {
+            "cultural": [
+              "Install 50-mesh insect-proof netting in seedling nurseries",
+              "Eliminate weed hosts",
+              "Rogue infected plants."
+            ],
+            "organic": [
+              "Apply neem-based formulations and yellow sticky cards to control whitefly vector (Bemisia tabaci)."
+            ],
+            "chemical": [
+              "Apply systemic insecticides (e.g. dinotefuran, cyantraniliprole) during initial transplanting. Follow the product label or consult your municipal agriculturist for dosage."
+            ]
+          }
+        },
+        "fil": {
+          "title": "Yellow Leaf Curl Virus sa Kamatis (TYLCV / Kulot)",
+          "scientific_name": "Tomato yellow leaf curl virus (TYLCV)",
+          "clinical_description": "Matinding pagkulot at pagtiklop pataas ng mga dahon ng kamatis, matingkad na paninilaw sa gilid at pagitan ng ugat, pagliit ng dahon, at pagkabansot ng halaman dahil sa whitefly.",
+          "symptom_profile": {
+            "spot_diameter": "Pagtiklop pataas at sobrang pagliit ng buong dahon",
+            "chlorotic_halo": "Matingkad na golden-yellow sa gilid at pagitan ng mga ugat",
+            "concentric_rings": "Wala",
+            "sporulation": "Wala (viral ang sakit)",
+            "leaf_texture": "Makunat, makapal, malutong, at nakatiklop pataas na parang tasa"
+          },
+          "remediation": {
+            "cultural": [
+              "Maglagay ng 50-mesh insect net sa punlaan",
+              "Tanggalin ang mga ligaw na damo",
+              "Bunutin agad ang may sakit na halaman."
+            ],
+            "organic": [
+              "Mag-spray ng neem-based formula at maglagay ng yellow sticky traps laban sa whitefly (Bemisia tabaci)."
+            ],
+            "chemical": [
+              "Mag-apply ng systemic insecticide tulad ng dinotefuran o cyantraniliprole pagka-transplant ng punla, ayon sa tamang sukat sa label."
+            ]
+          }
+        },
+        "references": [
+          {
+            "id": "fpa-registered-pesticides-2026",
+            "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+            "publisher": "Fertilizer and Pesticide Authority (FPA)",
+            "year": 2026,
+            "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "dost-pcaarrd-tomato-2021",
+            "title": "DOST-PCAARRD webinar features technologies to increase tomato yield",
+            "publisher": "DOST-PCAARRD",
+            "year": 2021,
+            "url": "https://pcaarrd.dost.gov.ph/index.php/quick-information-dispatch-qid-articles/dost-pcaarrd-webinar-features-technologies-to-increase-tomato-yield",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "da-bpi-tomato-2024",
+            "title": "Tomato Production Guide",
+            "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+            "year": 2024,
+            "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
+            "tier": 1,
+            "kind": "government"
+          },
+          {
+            "id": "ucanr-tomato-tylcv",
+            "title": "Tomato Yellow Leaf Curl / Tomato / Agriculture: Pest Management Guidelines",
+            "publisher": "University of California Statewide IPM Program (UC IPM)",
+            "year": 2025,
+            "url": "https://ipm.ucanr.edu/agriculture/tomato/tomato-yellow-leaf-curl/",
+            "tier": 2,
+            "kind": "extension"
+          },
+          {
+            "id": "worldveg-protected-cultivation-2021",
+            "title": "Evaluating the Potential of Protected Cultivation for Off-Season Leafy Vegetable Production: Prospects for Crop Productivity and Nutritional Improvement",
+            "publisher": "World Vegetable Center / Frontiers in Sustainable Food Systems",
+            "year": 2021,
+            "url": "https://www.frontiersin.org/journals/sustainable-food-systems/articles/10.3389/fsufs.2021.731181/full",
+            "tier": 2,
+            "kind": "journal"
+          },
+          {
+            "id": "worldveg-tomato-resistance-2022",
+            "title": "Triple tomato breakthrough: WorldVeg pioneers insect resistance, virus tolerance, and market-ready traits",
+            "publisher": "World Vegetable Center",
+            "year": 2022,
+            "url": "https://www.worldveg.org/tomato-insect-and-virus-resistance/",
+            "tier": 2,
+            "kind": "academic"
+          }
+        ],
+        "remediation_references": {
+          "cultural": [
+            [
+              "worldveg-protected-cultivation-2021",
+              "ucanr-tomato-tylcv"
+            ],
+            [
+              "ucanr-tomato-tylcv",
+              "da-bpi-tomato-2024"
+            ],
+            [
+              "ucanr-tomato-tylcv",
+              "da-bpi-tomato-2024"
+            ]
+          ],
+          "organic": [
+            [
+              "da-bpi-tomato-2024",
+              "ucanr-tomato-tylcv"
+            ]
+          ],
+          "chemical": [
+            [
+              "fpa-registered-pesticides-2026",
+              "da-bpi-tomato-2024",
+              "ucanr-tomato-tylcv"
+            ]
+          ]
+        },
+        "symptom_references": {
+          "spot_diameter": [
+            "ucanr-tomato-tylcv",
+            "worldveg-tomato-resistance-2022"
+          ],
+          "chlorotic_halo": [
+            "ucanr-tomato-tylcv",
+            "worldveg-tomato-resistance-2022"
+          ],
+          "concentric_rings": [
+            "ucanr-tomato-tylcv"
+          ],
+          "sporulation": [
+            "ucanr-tomato-tylcv"
+          ],
+          "leaf_texture": [
+            "ucanr-tomato-tylcv",
+            "worldveg-tomato-resistance-2022"
+          ]
+        },
+        "clinical_references": [
+          "ucanr-tomato-tylcv",
+          "da-bpi-tomato-2024",
+          "dost-pcaarrd-tomato-2021"
+        ],
+        "claim_references": {
+          "50-mesh": [
+            "worldveg-protected-cultivation-2021"
+          ]
+        },
+        "reviewed_by": null,
+        "reviewed_at": null
+      }
+    }
+  ],
+  "oodRecapture": {
+    "crop": "Unknown",
+    "crop_fil": "Hindi Ma-identify",
+    "condition": "Out of Distribution / Non-Target Foliage",
+    "condition_en": "Unrecognized Foliage / Out of Distribution",
+    "condition_fil": "Hindi Ma-recognize na Dahon o Bagay",
+    "vernacular_name": "Hindi Ma-recognize na Dahon o Bagay",
+    "scientific_name": "Non-target specimen / Unrecognized foliage",
+    "en": {
+      "title": "Unrecognized Foliage / Out of Distribution",
+      "scientific_name": "Non-target specimen / Unrecognized foliage",
+      "clinical_description": "The captured specimen falls outside the foliar morphological distribution of target Tomato, Eggplant, or Okra crops, or displays severe non-foliar occlusions (e.g. fruits, stems, soil, finger shadows).",
+      "symptom_profile": {
+        "spot_diameter": "Unrecognized / Out of Distribution",
+        "chlorotic_halo": "Uncalibrated foliar pattern",
+        "concentric_rings": "N/A",
+        "sporulation": "N/A",
+        "leaf_texture": "Non-target specimen or unclassified background object"
+      },
+      "remediation": {
+        "cultural": [
+          "Ensure the camera is focused directly on a single leaf of Okra, Tomato, or Eggplant in good daylight."
+        ],
+        "organic": [
+          "Recapture photo filling at least 60% of the frame with the leaf blade without finger or tool occlusions."
+        ],
+        "chemical": [
+          "Avoid photographing soil, weeds, background flora, or heavily shadowed foliage."
+        ]
+      }
+    },
+    "fil": {
+      "title": "Hindi Ma-recognize na Dahon o Bagay",
+      "scientific_name": "Non-target specimen / Unrecognized foliage",
+      "clinical_description": "Hindi tugma ang photo sa dahon ng Kamatis, Talong, o Okra, o baka may nakaharang gaya ng bunga, tangkay, lupa, o anino ng daliri.",
+      "symptom_profile": {
+        "spot_diameter": "Hindi ma-identify / Out of Distribution",
+        "chlorotic_halo": "Hindi standard ang pattern ng dahon",
+        "concentric_rings": "Hindi applicable",
+        "sporulation": "Hindi applicable",
+        "leaf_texture": "Hindi target na halaman o ibang bagay sa background"
+      },
+      "remediation": {
+        "cultural": [
+          "Siguraduhin na naka-focus ang camera sa iisang dahon lang ng Okra, Kamatis, o Talong sa maliwanag na lugar."
+        ],
+        "organic": [
+          "Kumuha ulit ng photo na sakop ng dahon ang at least 60% ng frame nang walang nakaharang na daliri o gamit."
+        ],
+        "chemical": [
+          "Iwasang makuhanan ang lupa, damo, ibang halaman, o mga dahong sobrang madilim sa anino."
+        ]
+      }
+    },
+    "references": [],
+    "remediation_references": {
+      "cultural": [],
+      "organic": [],
+      "chemical": []
+    },
+    "symptom_references": {},
+    "clinical_references": [],
+    "claim_references": {},
+    "reviewed_by": null,
+    "reviewed_at": null
+  }
+}
