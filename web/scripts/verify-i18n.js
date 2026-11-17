@@ -7,6 +7,9 @@ const source = fs.readFileSync(i18nPath, "utf-8");
 const advisoriesPath = path.join(__dirname, "../../advisories.json");
 const advisories = JSON.parse(fs.readFileSync(advisoriesPath, "utf-8"));
 
+const corpusTaxonomyPath = path.join(__dirname, "../src/generated/corpus-taxonomy.json");
+const corpusAdvisoriesPath = path.join(__dirname, "../src/generated/corpus-advisories.json");
+
 function parseTsObject(tsText, objectName) {
   const regex = new RegExp(`export const ${objectName}\\s*(?::\\s*[^=]+)?\\s*=\\s*\\{([^}]+)\\}`, "s");
   const match = tsText.match(regex);
@@ -95,6 +98,16 @@ if (matrixCode.includes("BOTANICAL_SYMPTOM_CATALOG") || matrixCode.includes("get
   process.exit(1);
 }
 console.log("✔ Confirmed BOTANICAL_SYMPTOM_CATALOG and getBotanicalSymptoms removed from symptom-contrast-matrix.tsx.");
+
+if (source.includes("BOTANICAL_TAXONOMY")) {
+  console.error("BOTANICAL_TAXONOMY must be deleted from web/src/lib/i18n.ts; corpus-taxonomy.json via taxonomy.ts is the single source of truth!");
+  process.exit(1);
+}
+if (!source.includes("export function getVernacularTitle") || !source.includes("export function getScientificName")) {
+  console.error("web/src/lib/i18n.ts must export getVernacularTitle and getScientificName.");
+  process.exit(1);
+}
+console.log("✔ Confirmed BOTANICAL_TAXONOMY removed from i18n.ts and taxonomy helpers remain exported.");
 
 // -------------------------------------------------------------
 // 3. Verify Complete Phased Directives in advisories.json
@@ -197,6 +210,151 @@ for (const tier of requiredTiers) {
 }
 
 console.log("✔ All 24 classes + OOD verified with complete, non-empty, actionable English & Filipino directives across all 3 IPM tiers!");
+
+// -------------------------------------------------------------
+// 4. Verify Generated Web Corpus Artifacts Parity
+// -------------------------------------------------------------
+console.log("\n=== Checking Generated Web Taxonomy & Advisory Artifacts ===");
+
+if (!fs.existsSync(corpusTaxonomyPath)) {
+  console.error(`Missing generated taxonomy artifact: ${corpusTaxonomyPath}`);
+  process.exit(1);
+}
+if (!fs.existsSync(corpusAdvisoriesPath)) {
+  console.error(`Missing generated advisories artifact: ${corpusAdvisoriesPath}`);
+  process.exit(1);
+}
+
+const corpusTaxonomy = JSON.parse(fs.readFileSync(corpusTaxonomyPath, "utf-8"));
+const corpusAdvisories = JSON.parse(fs.readFileSync(corpusAdvisoriesPath, "utf-8"));
+
+const expectedCropAliases = {
+  tomato: "Tomato",
+  kamatis: "Tomato",
+  eggplant: "Eggplant",
+  talong: "Eggplant",
+  okra: "Okra",
+};
+if (JSON.stringify(corpusTaxonomy.canonicalCrops) !== JSON.stringify(["Tomato", "Eggplant", "Okra"])) {
+  console.error("corpus-taxonomy.json canonicalCrops mismatch:", corpusTaxonomy.canonicalCrops);
+  process.exit(1);
+}
+for (const [alias, canonical] of Object.entries(expectedCropAliases)) {
+  if (corpusTaxonomy.cropAliases?.[alias] !== canonical) {
+    console.error(`corpus-taxonomy.json missing or invalid cropAlias '${alias}' -> '${canonical}'`);
+    process.exit(1);
+  }
+}
+for (const autoAlias of ["", "auto", "none", "awtomatiko"]) {
+  if (!Array.isArray(corpusTaxonomy.autoCropAliases) || !corpusTaxonomy.autoCropAliases.includes(autoAlias)) {
+    console.error(`corpus-taxonomy.json missing autoCropAlias '${autoAlias}'`);
+    process.exit(1);
+  }
+}
+for (const legacyHealthy of ["Fresh Healthy Leaf", "Fresh Tomato Leaf"]) {
+  if (!Array.isArray(corpusTaxonomy.legacyHealthyAliases) || !corpusTaxonomy.legacyHealthyAliases.includes(legacyHealthy)) {
+    console.error(`corpus-taxonomy.json missing legacyHealthyAlias '${legacyHealthy}'`);
+    process.exit(1);
+  }
+}
+
+const taxClasses = corpusTaxonomy.classes || {};
+const taxClassKeys = Object.keys(taxClasses);
+if (taxClassKeys.length !== 24) {
+  console.error(`Expected 24 keyed classes in corpus-taxonomy.json, found ${taxClassKeys.length}`);
+  process.exit(1);
+}
+
+const advCatalogClasses = corpusAdvisories.classes || [];
+if (!Array.isArray(advCatalogClasses) || advCatalogClasses.length !== 24) {
+  console.error(`Expected 24 catalog entries in corpus-advisories.json, found ${advCatalogClasses.length}`);
+  process.exit(1);
+}
+
+for (let i = 0; i < 24; i++) {
+  const sourceEntry = classes[String(i)];
+  const compositeKey = `${sourceEntry.crop}::${sourceEntry.condition}`;
+  const taxEntry = taxClasses[compositeKey];
+  if (!taxEntry) {
+    console.error(`corpus-taxonomy.json missing composite key '${compositeKey}'`);
+    process.exit(1);
+  }
+  for (const field of ["crop", "crop_fil", "condition", "condition_en", "condition_fil", "vernacular_name", "scientific_name"]) {
+    if (taxEntry[field] !== sourceEntry[field]) {
+      console.error(`corpus-taxonomy.json field '${field}' mismatch for '${compositeKey}'`);
+      process.exit(1);
+    }
+  }
+  if (taxEntry.classId !== i || typeof taxEntry.isHealthy !== "boolean" || !taxEntry.category) {
+    console.error(`corpus-taxonomy.json invalid classId/isHealthy/category for '${compositeKey}'`);
+    process.exit(1);
+  }
+
+  const catalogEntry = advCatalogClasses[i];
+  if (!catalogEntry || catalogEntry.classId !== i || catalogEntry.crop !== sourceEntry.crop || catalogEntry.condition !== sourceEntry.condition) {
+    console.error(`corpus-advisories.json class ${i} identity mismatch`);
+    process.exit(1);
+  }
+  for (const lang of ["en", "fil"]) {
+    const block = catalogEntry.standardAdvisory?.[lang];
+    if (!block || !block.title || !block.clinical_description) {
+      console.error(`corpus-advisories.json class ${i} missing standardAdvisory.${lang} title or clinical_description`);
+      process.exit(1);
+    }
+    for (const sKey of requiredSymptomKeys) {
+      if (!block.symptom_profile?.[sKey]) {
+        console.error(`corpus-advisories.json class ${i} missing standardAdvisory.${lang}.symptom_profile.${sKey}`);
+        process.exit(1);
+      }
+    }
+    for (const tier of requiredTiers) {
+      const directives = block.remediation?.[tier];
+      if (!Array.isArray(directives) || directives.length < 1) {
+        console.error(`corpus-advisories.json class ${i} missing standardAdvisory.${lang}.remediation.${tier} array`);
+        process.exit(1);
+      }
+    }
+  }
+}
+
+const allScientificNames = Object.values(taxClasses).map((t) => t.scientific_name).join(" ");
+for (const binomial of ["Solanum melongena", "Abelmoschus esculentus", "Solanum lycopersicum"]) {
+  if (!allScientificNames.includes(binomial)) {
+    console.error(`corpus-taxonomy.json missing host binomial '${binomial}'`);
+    process.exit(1);
+  }
+}
+if (
+  taxClasses["Eggplant::Cercospora Leaf Spot"].scientific_name ===
+  taxClasses["Okra::Cercospora Leaf Spot"].scientific_name
+) {
+  console.error("Eggplant and Okra Cercospora Leaf Spot must be disambiguated in corpus-taxonomy.json");
+  process.exit(1);
+}
+
+const taxOod = corpusTaxonomy.oodRecapture;
+for (const field of ["crop", "crop_fil", "condition", "condition_en", "condition_fil", "vernacular_name", "scientific_name"]) {
+  if (!taxOod || taxOod[field] !== ood[field]) {
+    console.error(`corpus-taxonomy.json oodRecapture.${field} mismatch`);
+    process.exit(1);
+  }
+}
+if (taxOod.isHealthy !== false) {
+  console.error("corpus-taxonomy.json oodRecapture.isHealthy must be false");
+  process.exit(1);
+}
+
+const advOod = corpusAdvisories.oodRecapture;
+for (const lang of ["en", "fil"]) {
+  for (const tier of requiredTiers) {
+    if (!Array.isArray(advOod?.[lang]?.remediation?.[tier]) || advOod[lang].remediation[tier].length < 1) {
+      console.error(`corpus-advisories.json oodRecapture.${lang}.remediation.${tier} missing`);
+      process.exit(1);
+    }
+  }
+}
+
+console.log("✔ Generated corpus-taxonomy.json and corpus-advisories.json verified (24 keyed classes, aliases, disambiguation, OOD)!");
 console.log("\n=======================================================");
 console.log("ALL I18N AND REMEDIATION CONTRACT VERIFICATIONS PASSED!");
 console.log("=======================================================");

@@ -112,6 +112,14 @@ def advisories_data() -> dict[str, Any]:
 
 
 @pytest.fixture(scope="module")
+def corpus_taxonomy_data() -> dict[str, Any]:
+    path = WEB_DIR / "src" / "generated" / "corpus-taxonomy.json"
+    assert path.exists(), f"corpus-taxonomy.json missing at {path}"
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+@pytest.fixture(scope="module")
 def scan_page_source() -> str:
     from tests.test_web_pwa_arkui import read_scan_page_composite_source
     return read_scan_page_composite_source()
@@ -415,43 +423,94 @@ class TestDiagnosticFindingsAndClassCoverage:
     """
 
     # The 21 pathology conditions + 3 healthy controls = 24 dataset classes
-    EXPECTED_CONDITIONS = [
+    EXPECTED_CROP_CONDITIONS = [
         # Eggplant (8 classes: 7 diseases + 1 healthy)
-        "Aphids",
-        "Cercospora Leaf Spot",
-        "Flea Beetles",
-        "Fresh Eggplant Leaf",
-        "Leaf Wilt",
-        "Phytophthora Blight",
-        "Powdery Mildew",
-        "Tobacco Mosaic Virus",
+        ("Eggplant", "Aphids"),
+        ("Eggplant", "Cercospora Leaf Spot"),
+        ("Eggplant", "Flea Beetles"),
+        ("Eggplant", "Fresh Eggplant Leaf"),
+        ("Eggplant", "Leaf Wilt"),
+        ("Eggplant", "Phytophthora Blight"),
+        ("Eggplant", "Powdery Mildew"),
+        ("Eggplant", "Tobacco Mosaic Virus"),
         # Okra (6 classes: 5 diseases + 1 healthy)
-        "Alternaria Leaf Spot",
-        "Downy Mildew",
-        "Healthy",
-        "Leaf Curly Virus",
-        "Phyllosticta Leaf Spot",
+        ("Okra", "Alternaria Leaf Spot"),
+        ("Okra", "Cercospora Leaf Spot"),
+        ("Okra", "Downy Mildew"),
+        ("Okra", "Healthy"),
+        ("Okra", "Leaf Curly Virus"),
+        ("Okra", "Phyllosticta Leaf Spot"),
         # Tomato (10 classes: 9 diseases + 1 healthy)
-        "Bacterial Spot",
-        "Early Blight",
-        "Healthy",
-        "Late Blight",
-        "Leaf Mold",
-        "Mosaic Virus",
-        "Septoria Leaf Spot",
-        "Spider Mites",
-        "Target Spot",
-        "Yellow Leaf Curl Virus",
+        ("Tomato", "Bacterial Spot"),
+        ("Tomato", "Early Blight"),
+        ("Tomato", "Healthy"),
+        ("Tomato", "Late Blight"),
+        ("Tomato", "Leaf Mold"),
+        ("Tomato", "Mosaic Virus"),
+        ("Tomato", "Septoria Leaf Spot"),
+        ("Tomato", "Spider Mites"),
+        ("Tomato", "Target Spot"),
+        ("Tomato", "Yellow Leaf Curl Virus"),
     ]
 
-    def test_botanical_taxonomy_covers_all_crops(self, i18n_source: str):
+    def test_botanical_taxonomy_covers_all_crops(
+        self,
+        i18n_source: str,
+        corpus_taxonomy_data: dict[str, Any],
+        advisories_data: dict[str, Any],
+    ):
         """
-        BOTANICAL_TAXONOMY in i18n.ts must contain taxonomy for Tomato, Eggplant, Okra.
+        Generated corpus-taxonomy.json must match advisories.json across all 24 (crop, condition)
+        classes, aliases, and OOD metadata, while i18n.ts exposes getVernacularTitle and getScientificName.
         """
-        assert "export const BOTANICAL_TAXONOMY" in i18n_source
-        assert "Solanum melongena" in i18n_source  # Eggplant
-        assert "Abelmoschus esculentus" in i18n_source  # Okra
-        assert "Solanum lycopersicum" in i18n_source  # Tomato
+        assert "export function getVernacularTitle" in i18n_source
+        assert "export function getScientificName" in i18n_source
+
+        classes = corpus_taxonomy_data.get("classes", {})
+        assert len(classes) == 24
+        actual_pairs = {(entry["crop"], entry["condition"]) for entry in classes.values()}
+        assert actual_pairs == set(self.EXPECTED_CROP_CONDITIONS)
+
+        expected_classes = advisories_data["classes"]
+        for idx in range(24):
+            adv_entry = expected_classes[str(idx)]
+            composite_key = f"{adv_entry['crop']}::{adv_entry['condition']}"
+            assert composite_key in classes, f"Missing {composite_key} in corpus-taxonomy.json"
+            tax_entry = classes[composite_key]
+            assert tax_entry["classId"] == idx
+            assert tax_entry["scientific_name"] == adv_entry["scientific_name"]
+            assert tax_entry["vernacular_name"] == adv_entry["vernacular_name"]
+            assert tax_entry["condition_fil"] == adv_entry["condition_fil"]
+            assert tax_entry["condition_en"] == adv_entry["condition_en"]
+            assert tax_entry["crop_fil"] == adv_entry["crop_fil"]
+
+        scientific_blob = " ".join(entry["scientific_name"] for entry in classes.values())
+        assert "Solanum melongena" in scientific_blob  # Eggplant
+        assert "Abelmoschus esculentus" in scientific_blob  # Okra
+        assert "Solanum lycopersicum" in scientific_blob  # Tomato
+
+        assert classes["Eggplant::Cercospora Leaf Spot"]["scientific_name"] != (
+            classes["Okra::Cercospora Leaf Spot"]["scientific_name"]
+        )
+        assert classes["Tomato::Healthy"]["scientific_name"] != (
+            classes["Okra::Healthy"]["scientific_name"]
+        )
+
+        assert corpus_taxonomy_data["cropAliases"] == {
+            "tomato": "Tomato",
+            "kamatis": "Tomato",
+            "eggplant": "Eggplant",
+            "talong": "Eggplant",
+            "okra": "Okra",
+        }
+        assert corpus_taxonomy_data["legacyHealthyAliases"] == [
+            "Fresh Healthy Leaf",
+            "Fresh Tomato Leaf",
+        ]
+        ood = corpus_taxonomy_data["oodRecapture"]
+        assert ood["condition"] == advisories_data["ood_recapture"]["condition"]
+        assert ood["scientific_name"] == advisories_data["ood_recapture"]["scientific_name"]
+        assert ood["vernacular_name"] == advisories_data["ood_recapture"]["vernacular_name"]
 
     def test_advisories_json_24_classes_coverage(self, advisories_data: dict[str, Any]):
         """
