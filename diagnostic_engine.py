@@ -598,16 +598,22 @@ class FoliarDiagnosticEngine:
                         verified_condition = local_condition
 
                 found_entry = self.corpus.find_entry(verified_crop, verified_condition)
-                matched_adv = found_entry or {
-                    "crop": verified_crop,
-                    "condition": verified_condition,
-                    "vernacular_name": f"{verified_crop} - {verified_condition}",
-                    "remediation": {
-                        "cultural": "Inspect foliage regularly, sanitize tools, and prune diseased leaves.",
-                        "organic": "Apply botanical extract (e.g. neem oil) or bio-fungicide preventively.",
-                        "chemical": "Consult DA guidelines for registered selective treatments labeled for this crop condition.",
-                    },
-                }
+                standard_adv = self.corpus.build_standard_advisory(verified_crop, verified_condition)
+                if found_entry is not None:
+                    matched_adv = found_entry
+                else:
+                    ood_remediation = self.corpus.ood_advisory.get("remediation") or {
+                        tier: " ".join(directives)
+                        for tier, directives in standard_adv["en"]["remediation"].items()
+                    }
+                    matched_adv = {
+                        "crop": verified_crop,
+                        "condition": verified_condition,
+                        "vernacular_name": standard_adv.get(
+                            "vernacular_name", f"{verified_crop} - {verified_condition}"
+                        ),
+                        "remediation": dict(ood_remediation),
+                    }
 
                 verified_candidate = {
                     "crop": verified_crop,
@@ -620,8 +626,6 @@ class FoliarDiagnosticEngine:
                     c for c in top_diagnoses
                     if not (c["crop"].lower() == verified_crop.lower() and c["condition"].lower() == verified_condition.lower())
                 ]
-
-                standard_adv = self.corpus.build_standard_advisory(verified_crop, verified_condition)
 
                 if generate_advisory and getattr(res, "specimen_advisory", None) is not None:
                     corpus_entry = found_entry or {}

@@ -877,6 +877,7 @@ def test_find_advisory_removed_and_unknown_correction_uses_safe_fallback(mock_ar
     assert result["condition"] == "Unknown Novel Leaf Condition"
     assert result["vernacular_name"] == "Tomato - Unknown Novel Leaf Condition"
     assert isinstance(result["remediation"], dict)
+    assert result["remediation"] == engine.ood_advisory["remediation"]
     assert "cultural" in result["remediation"]
     assert "organic" in result["remediation"]
     assert "chemical" in result["remediation"]

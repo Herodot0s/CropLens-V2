@@ -15,7 +15,6 @@ import {
 } from "@/lib/advisory";
 import {
   buildStandardAdvisory,
-  buildStandardAdvisoryFromEntry,
   enrichStandardAdvisory,
   getAllDiagnosticClasses,
 } from "@/lib/advisory-server";
@@ -110,6 +109,25 @@ describe("buildStandardAdvisory", () => {
     expect(canonicalFallback.crop_fil).toBe("Kamatis");
     expect(canonicalFallback.scientific_name).toBe("Tomato sp.");
     expect(canonicalFallback.en.remediation.cultural.length).toBeGreaterThan(0);
+
+    // Explicit canonical crop must NOT fall back across crops to another crop's class
+    const crossCropRejected = buildStandardAdvisory("Tomato", "Cercospora Leaf Spot");
+    expect(crossCropRejected.crop).toBe("Tomato");
+    expect(crossCropRejected.crop_fil).toBe("Kamatis");
+    expect(crossCropRejected.condition).toBe("Cercospora Leaf Spot");
+    expect(crossCropRejected.scientific_name).toBe("Tomato sp.");
+    expect(crossCropRejected.references).toEqual([]);
+    expect(crossCropRejected.en.remediation.cultural).toEqual(
+      canonicalFallback.en.remediation.cultural
+    );
+
+    // Condition-only lookup applies only when crop is omitted/empty/auto
+    const autoConditionLookup = buildStandardAdvisory("auto", "Early Blight");
+    expect(autoConditionLookup.crop).toBe("Tomato");
+    expect(autoConditionLookup.scientific_name).toBe("Alternaria solani Sorauer");
+    const emptyConditionLookup = buildStandardAdvisory("", "Early Blight");
+    expect(emptyConditionLookup.crop).toBe("Tomato");
+    expect(emptyConditionLookup.scientific_name).toBe("Alternaria solani Sorauer");
   });
 });
 
@@ -1472,75 +1490,25 @@ describe("resolveActiveAdvisory", () => {
       expect(fallback.claim_references).toEqual({});
     });
 
-    it("buildStandardAdvisoryFromEntry normalizes remediation_references, symptom_references, clinical_references, and claim_references", () => {
-      const built = buildStandardAdvisoryFromEntry({
-        crop: "Tomato",
-        crop_fil: "Kamatis",
-        condition: "Early Blight",
-        condition_en: "Early Blight",
-        condition_fil: "Early Blight sa Kamatis",
-        vernacular_name: "Early Blight sa Kamatis",
-        scientific_name: "Alternaria solani",
-        remediation: {
-          cultural: "prune lower leaves; mulch beds",
-          organic: "apply copper soap",
-          chemical: "apply mancozeb",
-        },
-        remediation_fil: {
-          cultural: "alisin ang dahon; mag-mulch",
-          organic: "mag-spray ng copper soap",
-          chemical: "mag-spray ng mancozeb",
-        },
-        chemical_allowlist: [{ id: "mancozeb" }],
-        references: [
-          {
-            id: "da-bpi-tomato-2024",
-            title: "Tomato Production Guide",
-            publisher: "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
-            year: 2024,
-            url: "https://bpi.da.gov.ph/tomato-guide",
-            tier: 1,
-            kind: "government",
-          },
-          {
-            id: "fpa-registered-pesticides-2026",
-            title: "FPA Registered Pesticides",
-            publisher: "Fertilizer and Pesticide Authority (FPA)",
-            year: 2026,
-            url: "https://fpa.da.gov.ph/resources/reports/registered-products/",
-            tier: 1,
-            kind: "government",
-          },
-        ],
-        remediation_references: {
-          cultural: [[" da-bpi-tomato-2024 ", ""], ["da-bpi-tomato-2024"]],
-          organic: [["da-bpi-tomato-2024"]],
-          chemical: [["fpa-registered-pesticides-2026"]],
-        },
-        symptom_references: {
-          spot_diameter: ["da-bpi-tomato-2024"],
-          non_canonical_key: ["da-bpi-tomato-2024"],
-        },
-        clinical_references: [" da-bpi-tomato-2024 "],
-        claim_references: {
-          "2-5mm": ["da-bpi-tomato-2024"],
-        },
-      });
+    it("buildStandardAdvisory serves pre-built corpus-backed remediation arrays and citation metadata without runtime normalization", () => {
+      const earlyBlight = buildStandardAdvisory("Tomato", "Early Blight");
 
-      expect(built.en.remediation.cultural).toEqual(["Prune lower leaves", "Mulch beds"]);
-      expect(built.fil.remediation.cultural).toEqual(["Alisin ang dahon", "Mag-mulch"]);
-      expect(built.remediation_references).toEqual({
-        cultural: [["da-bpi-tomato-2024"], ["da-bpi-tomato-2024"]],
-        organic: [["da-bpi-tomato-2024"]],
-        chemical: [["fpa-registered-pesticides-2026"]],
-      });
-      expect(built.symptom_references).toEqual({
-        spot_diameter: ["da-bpi-tomato-2024"],
-      });
-      expect(built.clinical_references).toEqual(["da-bpi-tomato-2024"]);
-      expect(built.claim_references).toEqual({
-        "2-5mm": ["da-bpi-tomato-2024"],
-      });
+      expect(earlyBlight.en.remediation.cultural.length).toBeGreaterThan(0);
+      expect(earlyBlight.fil.remediation.cultural.length).toBeGreaterThan(0);
+      expect(earlyBlight.remediation_references).toBeDefined();
+      expect(earlyBlight.remediation_references?.cultural?.length).toBe(
+        earlyBlight.en.remediation.cultural.length
+      );
+      expect(earlyBlight.symptom_references).toBeDefined();
+      expect(Object.keys(earlyBlight.symptom_references ?? {})).toEqual([
+        "spot_diameter",
+        "chlorotic_halo",
+        "concentric_rings",
+        "sporulation",
+        "leaf_texture",
+      ]);
+      expect(earlyBlight.clinical_references?.length).toBeGreaterThan(0);
+      expect(earlyBlight.claim_references).toBeDefined();
     });
 
     it("enrichStandardAdvisory returns complete existing advisory untouched and backfills missing citation metadata on older saved scans", () => {
