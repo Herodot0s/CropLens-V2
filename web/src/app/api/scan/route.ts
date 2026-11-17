@@ -3,19 +3,9 @@ import { getAuthenticatedUser, supabase, getAdminClient } from "@/lib/supabase";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { enrichStandardAdvisory } from "@/lib/advisory-server";
+import { parseScanCropInput } from "@/lib/taxonomy";
 
 const FASTAPI_URL = process.env.FASTAPI_BACKEND_URL || "http://127.0.0.1:8000";
-
-const ALLOWED_SCAN_CROPS = new Set([
-  "tomato",
-  "kamatis",
-  "eggplant",
-  "talong",
-  "okra",
-  "auto",
-  "awtomatiko",
-  "none",
-]);
 
 export async function POST(request: Request) {
   try {
@@ -45,8 +35,9 @@ export async function POST(request: Request) {
     const file = formData.get("file") as File | null;
     const rawCrop = formData.get("crop");
     const crop = typeof rawCrop === "string" ? rawCrop.trim() : null;
+    const parsedCrop = parseScanCropInput(rawCrop);
 
-    if (crop && !ALLOWED_SCAN_CROPS.has(crop.toLowerCase())) {
+    if (rawCrop !== null && !parsedCrop.isValid) {
       return NextResponse.json(
         {
           error: "Invalid target crop selected.",
@@ -64,8 +55,9 @@ export async function POST(request: Request) {
     const fastApiFormData = new FormData();
     fastApiFormData.append("file", file, file.name);
     fastApiFormData.append("generate_advisory", user ? "true" : "false");
-    if (crop && crop !== "") {
-      fastApiFormData.append("crop", crop);
+    const forwardedCrop = parsedCrop.canonicalCrop ?? crop;
+    if (forwardedCrop && forwardedCrop !== "") {
+      fastApiFormData.append("crop", forwardedCrop);
     }
 
     let fastApiResponse: Response;
@@ -177,7 +169,7 @@ export async function POST(request: Request) {
             userId: user.id,
             imageUrl: storedImageUrl || "",
             storagePath: storagePath,
-            cropContext: crop || "auto",
+            cropContext: parsedCrop.canonicalCrop ?? (crop || "auto"),
             predictedCrop: diagnosis.crop,
             predictedCondition: diagnosis.condition,
             vernacularName: diagnosis.vernacular_name || null,

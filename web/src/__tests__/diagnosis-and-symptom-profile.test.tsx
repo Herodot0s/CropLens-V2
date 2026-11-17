@@ -576,5 +576,31 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
       expect(resolvedHtml).not.toContain('data-testid="citation-chip-list"');
       expect(resolvedHtml).not.toContain("citation-chip-");
     });
+
+    it("passes crop to getScientificName and getVernacularTitle in DiagnosisWorkstation for Okra Cercospora Leaf Spot", () => {
+      const okraResult: DiagnosisResultData = {
+        crop: "Okra",
+        condition: "Cercospora Leaf Spot",
+        vernacular_name: "",
+        confidence: 0.89,
+        is_ood: false,
+        remediation: {
+          cultural: "Remove infected leaves.",
+          organic: "Apply copper spray.",
+          chemical: "None",
+        },
+        advisory_source: "standard",
+      };
+
+      const html = renderWithLang(
+        <DiagnosisWorkstation result={okraResult} onOpenPrescription={() => {}} />,
+        "fil"
+      );
+
+      expect(html).toContain("Cercospora abelmoschi / Cercospora malayensis");
+      expect(html).toContain("Cercospora Leaf Spot sa Okra (Itim na Patse)");
+      expect(html).not.toContain("Cercospora melongenae Welles");
+      expect(html).not.toContain("sa Talong");
+    });
   });
 });

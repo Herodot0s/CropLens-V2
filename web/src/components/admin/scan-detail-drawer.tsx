@@ -9,6 +9,7 @@ import {
   formatLatencyDisplay,
   getResolutionStageMeta,
 } from "@/lib/admin-domain";
+import { normalizeCropName } from "@/lib/taxonomy";
 import { resolveActiveAdvisory } from "@/lib/advisory";
 import {
   DialogRoot,
@@ -99,13 +100,6 @@ interface ScanDetailDrawerProps {
   onReviewSaved: (scanId: string, review: AdminScanReviewRecord) => void;
 }
 
-function normalizeCanonicalCrop(crop: string | null | undefined): CanonicalCrop {
-  const lower = (crop || "").toLowerCase();
-  if (lower.includes("eggplant")) return "Eggplant";
-  if (lower.includes("okra")) return "Okra";
-  return "Tomato";
-}
-
 export function ScanDetailDrawer({
   scan,
   open,
@@ -128,9 +122,9 @@ export function ScanDetailDrawer({
 
     if (scan.review) {
       setVerdict(scan.review.verdict);
-      const crop = normalizeCanonicalCrop(
-        scan.review.correctedCrop || scan.predictedCrop
-      );
+      const crop =
+        normalizeCropName(scan.review.correctedCrop || scan.predictedCrop) ??
+        "Tomato";
       setCorrectedCrop(crop);
       const cropOptions = CANONICAL_CROP_CONDITIONS[crop];
       setCorrectedCondition(
@@ -142,7 +136,7 @@ export function ScanDetailDrawer({
       setNotes(scan.review.notes || "");
     } else {
       setVerdict("confirmed");
-      const crop = normalizeCanonicalCrop(scan.predictedCrop);
+      const crop = normalizeCropName(scan.predictedCrop) ?? "Tomato";
       setCorrectedCrop(crop);
       const cropOptions = CANONICAL_CROP_CONDITIONS[crop];
       setCorrectedCondition(

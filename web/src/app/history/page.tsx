@@ -358,10 +358,10 @@ export default function HistoryPage(props: any = {}) {
               const vernacular =
                 (diagnosticLanguage === "fil" ? (standardAdv?.vernacular_name || scan.vernacularName) : null) ||
                 scan.vernacularName ||
-                getVernacularTitle(scan.predictedCondition, diagnosticLanguage);
+                getVernacularTitle(scan.predictedCondition, diagnosticLanguage, scan.predictedCrop);
               const scientific =
                 standardAdv?.scientific_name ||
-                getScientificName(scan.predictedCondition);
+                getScientificName(scan.predictedCondition, scan.predictedCrop);
               const cropDisplay = getCropDisplayName(
                 scan.predictedCrop,
                 diagnosticLanguage,
@@ -567,14 +567,18 @@ export default function HistoryPage(props: any = {}) {
             (modalActiveLangBlock && "scientific_name" in modalActiveLangBlock
               ? (modalActiveLangBlock as any).scientific_name
               : null) ||
-            getScientificName(activeModalScan.predictedCondition);
+            getScientificName(activeModalScan.predictedCondition, activeModalScan.predictedCrop);
 
           const vernacularTitle =
             (diagnosticLanguage === "fil"
               ? modalStandardAdv?.vernacular_name || activeModalScan.vernacularName
               : null) ||
             activeModalScan.vernacularName ||
-            getVernacularTitle(activeModalScan.predictedCondition, diagnosticLanguage);
+            getVernacularTitle(
+              activeModalScan.predictedCondition,
+              diagnosticLanguage,
+              activeModalScan.predictedCrop
+            );
 
           const cropDisplay = getCropDisplayName(
             activeModalScan.predictedCrop,

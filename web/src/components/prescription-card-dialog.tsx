@@ -174,6 +174,7 @@ export function PrescriptionCardDialog({
 
   // Primary candidate or top candidate
   const primaryCandidate = candidates[0];
+  const primaryCrop = crop || primaryCandidate?.crop;
   const primaryCondition = condition || primaryCandidate?.condition || "Diagnosed Foliar Condition";
   const resolvedConfidence =
     typeof confidence === "number" && Number.isFinite(confidence)
@@ -211,6 +212,7 @@ export function PrescriptionCardDialog({
       specimenAdvisory,
       standardAdvisory,
       confidence: resolvedConfidence,
+      crop: primaryCrop,
       condition: primaryCondition,
       remediation: effectiveRemediation,
     },
@@ -229,12 +231,12 @@ export function PrescriptionCardDialog({
   const scientificTitle =
     standardAdv?.scientific_name ||
     (activeLangBlock && "scientific_name" in activeLangBlock ? (activeLangBlock as any).scientific_name : null) ||
-    getScientificName(primaryCondition);
+    getScientificName(primaryCondition, primaryCrop);
 
   const vernacularTitle =
     (diagnosticLanguage === "fil" ? (standardAdv?.vernacular_name || primaryCandidate?.vernacular_name) : null) ||
     primaryCandidate?.vernacular_name ||
-    getVernacularTitle(primaryCondition, diagnosticLanguage);
+    getVernacularTitle(primaryCondition, diagnosticLanguage, primaryCrop);
 
   const cropLocalized = getCropDisplayName(
     crop,

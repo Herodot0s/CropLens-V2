@@ -5,59 +5,21 @@
  * inference latency percentiles, and cascade stage metadata.
  */
 
-export const HEALTHY_CONDITIONS = [
-  "Healthy",
-  "Fresh Eggplant Leaf",
-  "Fresh Healthy Leaf",
-  "Fresh Tomato Leaf",
-] as const;
+import {
+  ALL_CANONICAL_CROPS,
+  CANONICAL_CROP_CONDITIONS,
+  HEALTHY_CONDITIONS,
+  isHealthyCondition,
+  type CanonicalCrop,
+} from "@/lib/taxonomy";
 
-export type CanonicalCrop = "Tomato" | "Eggplant" | "Okra";
-
-export const ALL_CANONICAL_CROPS: readonly CanonicalCrop[] = [
-  "Tomato",
-  "Eggplant",
-  "Okra",
-] as const;
-
-export const CANONICAL_CROP_CONDITIONS: Record<CanonicalCrop, string[]> = {
-  Tomato: [
-    "Healthy",
-    "Bacterial Spot",
-    "Early Blight",
-    "Late Blight",
-    "Leaf Mold",
-    "Mosaic Virus",
-    "Septoria Leaf Spot",
-    "Spider Mites",
-    "Target Spot",
-    "Yellow Leaf Curl Virus",
-  ],
-  Eggplant: [
-    "Fresh Eggplant Leaf",
-    "Aphids",
-    "Cercospora Leaf Spot",
-    "Flea Beetles",
-    "Leaf Wilt",
-    "Phytophthora Blight",
-    "Powdery Mildew",
-    "Tobacco Mosaic Virus",
-  ],
-  Okra: [
-    "Healthy",
-    "Alternaria Leaf Spot",
-    "Cercospora Leaf Spot",
-    "Downy Mildew",
-    "Leaf Curly Virus",
-    "Phyllosticta Leaf Spot",
-  ],
+export type { CanonicalCrop };
+export {
+  ALL_CANONICAL_CROPS,
+  CANONICAL_CROP_CONDITIONS,
+  HEALTHY_CONDITIONS,
+  isHealthyCondition,
 };
-
-export function isHealthyCondition(condition: string | null | undefined): boolean {
-  if (!condition) return false;
-  const normalized = condition.trim().toLowerCase();
-  return HEALTHY_CONDITIONS.some((h) => h.toLowerCase() === normalized);
-}
 
 export function isNonDiagnosticCondition(condition: string | null | undefined): boolean {
   if (!condition) return true;

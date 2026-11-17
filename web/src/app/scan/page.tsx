@@ -32,21 +32,10 @@ import {
   type SpecimenAdvisoryPayload,
   type StandardAdvisoryPayload,
 } from "@/lib/advisory";
+import { toCropChoice } from "@/lib/taxonomy";
 
 export type { CropChoice };
 export type DiagnosisResult = DiagnosisResultData;
-
-const VALID_CROP_CHOICES: readonly CropChoice[] = ["tomato", "eggplant", "okra"];
-
-function normalizeCropChoice(value: unknown): CropChoice | null {
-  if (typeof value !== "string") return null;
-  const normalized = value.trim().toLowerCase();
-  if (normalized === "kamatis") return "tomato";
-  if (normalized === "talong") return "eggplant";
-  return VALID_CROP_CHOICES.includes(normalized as CropChoice)
-    ? (normalized as CropChoice)
-    : null;
-}
 
 interface ScanPageInputProps {
   initialResult?: DiagnosisResultData | null;
@@ -95,7 +84,7 @@ export default function ScanPage(props: any = {}) {
       const cropQuery = searchParams.get("crop");
       if (cropQuery) {
         sessionStorage.removeItem("croplens_demo_session");
-        const parsedCrop = normalizeCropChoice(cropQuery);
+        const parsedCrop = toCropChoice(cropQuery);
         if (parsedCrop) setSelectedCrop(parsedCrop);
       }
       const demoRaw = sessionStorage.getItem("croplens_demo_session");
@@ -104,7 +93,7 @@ export default function ScanPage(props: any = {}) {
         if (parsed?.crop && parsed?.condition) {
           setResult(parsed);
           if (parsed.image_url) setImagePreview(parsed.image_url);
-          const parsedCrop = normalizeCropChoice(parsed.crop);
+          const parsedCrop = toCropChoice(parsed.crop);
           if (parsedCrop) setSelectedCrop(parsedCrop);
           return;
         }
@@ -136,14 +125,14 @@ export default function ScanPage(props: any = {}) {
           sessionStorage.setItem("croplens_demo_session", JSON.stringify(sampleData));
           setResult(sampleData);
           if (localSpecimen.image_url) setImagePreview(localSpecimen.image_url);
-          const parsedCrop = normalizeCropChoice(localSpecimen.crop);
+          const parsedCrop = toCropChoice(localSpecimen.crop);
           if (parsedCrop) setSelectedCrop(parsedCrop);
         } else {
           fetch(`/samples/${demoId}.json`).then((r) => (r.ok ? r.json() : null)).then((data) => {
             if (data?.crop && data?.condition) {
               setResult(data);
               if (data.image_url) setImagePreview(data.image_url);
-              const parsedCrop = normalizeCropChoice(data.crop);
+              const parsedCrop = toCropChoice(data.crop);
               if (parsedCrop) setSelectedCrop(parsedCrop);
             }
           }).catch(() => {});
@@ -188,7 +177,7 @@ export default function ScanPage(props: any = {}) {
   };
 
   const executeDiagnosis = async (cropOverride?: CropChoice) => {
-    const effectiveCrop = normalizeCropChoice(cropOverride) ?? normalizeCropChoice(selectedCrop);
+    const effectiveCrop = toCropChoice(cropOverride) ?? toCropChoice(selectedCrop);
     let activeFile = imageFile;
     if (!activeFile && imagePreview) {
       try {
@@ -373,7 +362,7 @@ export default function ScanPage(props: any = {}) {
     setBackendErrorCode(null);
     setLoading(false);
     setLongWait(false);
-    const parsedCrop = normalizeCropChoice(voucher.crop);
+    const parsedCrop = toCropChoice(voucher.crop);
     if (parsedCrop) {
       setSelectedCrop(parsedCrop);
     }
@@ -388,7 +377,7 @@ export default function ScanPage(props: any = {}) {
   };
 
   const handleSwitchAndDiagnose = async (targetCrop?: string) => {
-    const newCrop = normalizeCropChoice(targetCrop) ?? normalizeCropChoice(result?.detected_crop);
+    const newCrop = toCropChoice(targetCrop) ?? toCropChoice(result?.detected_crop);
     if (newCrop) {
       setSelectedCrop(newCrop);
       setIsOodDialogOpen(false);

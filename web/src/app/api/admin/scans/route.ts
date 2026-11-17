@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAdminUser } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
 import { HEALTHY_CONDITIONS } from "@/lib/admin-domain";
+import { OOD_RECAPTURE_METADATA, normalizeCropName } from "@/lib/taxonomy";
 import { resolveAdvisorySource } from "@/lib/advisory";
 import { buildStandardAdvisory } from "@/lib/advisory-server";
 
@@ -33,8 +34,9 @@ export async function GET(request: Request) {
     const andFilters: any[] = [];
 
     if (crop !== "all" && crop !== "") {
+      const normalizedCrop = normalizeCropName(crop) ?? crop;
       andFilters.push({
-        predictedCrop: { equals: crop, mode: "insensitive" },
+        predictedCrop: { equals: normalizedCrop, mode: "insensitive" },
       });
     }
 
@@ -60,7 +62,7 @@ export async function GET(request: Request) {
           notIn: [
             ...HEALTHY_CONDITIONS,
             "Out of Distribution",
-            "Out of Distribution / Non-Target Foliage",
+            OOD_RECAPTURE_METADATA.condition,
             "Crop Mismatch",
           ],
         },
