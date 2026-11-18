@@ -203,13 +203,12 @@ def test_prescription_dialog_verifier_rationale_and_phased_ipm(prescription_dial
     # Verifier rationale
     assert "verifierRationale" in prescription_dialog_source or "modelVerifier" in prescription_dialog_source
 
-    # Shared read-only PhasedRemediation, SymptomContrastMatrix, and print-visible Sources & Review
+    # Shared read-only PhasedRemediation, SymptomContrastMatrix, and print-visible AdvisorySourcesSection
+    assert "resolveActiveAdvisory" in prescription_dialog_source
     assert "<PhasedRemediation" in prescription_dialog_source
-    assert "visibleTiers" in prescription_dialog_source
-    assert "chemicalWithheldReason" in prescription_dialog_source
     assert "<SymptomContrastMatrix" in prescription_dialog_source
-    assert "summary-sources-review" in prescription_dialog_source
-    assert "sources.title" in prescription_dialog_source
+    assert "<AdvisorySourcesSection" in prescription_dialog_source
+    assert 'variant="static"' in prescription_dialog_source
 
     # Removed legacy hard-coded fallback directives & Prescription wording
     assert "5ml/L" not in prescription_dialog_source
@@ -223,13 +222,22 @@ def test_prescription_dialog_verifier_rationale_and_phased_ipm(prescription_dial
 def test_prescription_dialog_persisted_advisory_contract(prescription_dialog_source: str):
     """
     PrescriptionCardDialog must consume persisted specimenAdvisory / standardAdvisory,
-    render Foliar Severity and Disease Stage, and not import remediation-bilingual.
+    render Foliar Severity and Disease Stage via resolveActiveAdvisory, and not import remediation-bilingual.
     """
     assert "advisorySource" in prescription_dialog_source
     assert "specimenAdvisory" in prescription_dialog_source
     assert "standardAdvisory" in prescription_dialog_source
-    assert "Foliar Severity" in prescription_dialog_source or "foliar_severity_pct" in prescription_dialog_source
-    assert "Disease Stage" in prescription_dialog_source or "disease_stage" in prescription_dialog_source
+    assert "resolveActiveAdvisory" in prescription_dialog_source
+    assert (
+        "Foliar Severity" in prescription_dialog_source
+        or "foliarSeverityDisplay" in prescription_dialog_source
+        or "foliar_severity_pct" in prescription_dialog_source
+    )
+    assert (
+        "Disease Stage" in prescription_dialog_source
+        or "diseaseStageDisplay" in prescription_dialog_source
+        or "disease_stage" in prescription_dialog_source
+    )
     assert "remediation-bilingual" not in prescription_dialog_source
 
 

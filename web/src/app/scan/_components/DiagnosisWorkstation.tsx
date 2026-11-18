@@ -6,43 +6,13 @@ import { Button } from "@/components/ui/button";
 import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
 import { CitationChipList } from "@/components/advisory-sources-section";
 import { useLanguage } from "@/components/language-provider";
-import { getVernacularTitle, getScientificName, getCropDisplayName } from "@/lib/i18n";
 import { formatPercent } from "@/lib/utils";
 import {
+  ActiveAdvisoryResolution,
   AdvisoryRecord,
-  ConfidenceBand,
   resolveActiveAdvisory,
 } from "@/lib/advisory";
 import { CropMismatchAlertCard } from "./OodWarningDialog";
-
-const CONFIDENCE_BAND_COPY: Record<
-  ConfidenceBand,
-  {
-    labelKey: string;
-    labelDefault: string;
-    guidanceKey: string;
-    guidanceDefault: string;
-  }
-> = {
-  high: {
-    labelKey: "rx.confidenceBandHigh",
-    labelDefault: "High Confidence",
-    guidanceKey: "rx.confidenceGuidanceHigh",
-    guidanceDefault: "Clear match with reference profile.",
-  },
-  moderate: {
-    labelKey: "rx.confidenceBandModerate",
-    labelDefault: "Moderate Confidence",
-    guidanceKey: "rx.confidenceGuidanceModerate",
-    guidanceDefault: "Consider retaking the photo in better light for a clearer result.",
-  },
-  low: {
-    labelKey: "rx.confidenceBandLow",
-    labelDefault: "Low Confidence",
-    guidanceKey: "rx.confidenceGuidanceLow",
-    guidanceDefault: "Low certainty — retake the photo or consult your municipal agriculturist.",
-  },
-};
 
 export interface RemediationTier {
   cultural: string;
@@ -93,6 +63,7 @@ export interface DiagnosisResultData extends AdvisoryRecord {
 
 export interface DiagnosisWorkstationProps {
   result: DiagnosisResultData;
+  advisory?: ActiveAdvisoryResolution | null;
   onOpenPrescription: () => void;
   isAdvisoryLoading?: boolean;
   onSwitchAndDiagnose?: () => void;
@@ -101,6 +72,7 @@ export interface DiagnosisWorkstationProps {
 
 export function DiagnosisWorkstation({
   result,
+  advisory,
   onOpenPrescription,
   isAdvisoryLoading,
   onSwitchAndDiagnose,
@@ -121,48 +93,10 @@ export function DiagnosisWorkstation({
     );
   }
 
-  const {
-    isSpecimen,
-    isStandard,
-    isPending,
-    specimenAdvisory: specimenAdv,
-    standardAdvisory: standardAdv,
-    activeLangBlock,
-    displayTitle,
-    foliarSeverityPct,
-    diseaseStage,
-    confidenceBand,
-    provenance,
-    clinicalCitations,
-  } = resolveActiveAdvisory({ ...result, isAdvisoryLoading }, diagnosticLanguage);
-
-  const bandCopy = CONFIDENCE_BAND_COPY[confidenceBand];
-
-  const diseaseStageDisplay =
-    diseaseStage === "early"
-      ? t("rx.stageEarly", "Early")
-      : diseaseStage === "mid"
-      ? t("rx.stageMid", "Mid")
-      : diseaseStage === "late"
-      ? t("rx.stageLate", "Late")
-      : diseaseStage;
-
-  const conditionTitle = displayTitle || result.condition;
-  const scientificName =
-    standardAdv?.scientific_name ||
-    (activeLangBlock && "scientific_name" in activeLangBlock ? (activeLangBlock as any).scientific_name : null) ||
-    getScientificName(result.condition, result.crop);
-  const vernacularName =
-    (diagnosticLanguage === "fil" ? (standardAdv?.vernacular_name || result.vernacular_name) : null) ||
-    result.vernacular_name ||
-    getVernacularTitle(result.condition, diagnosticLanguage, result.crop);
-  const clinicalDescription =
-    activeLangBlock?.clinical_description || "";
-  const cropDisplay = getCropDisplayName(
-    result.crop,
-    diagnosticLanguage,
-    standardAdv?.crop_fil
-  );
+  const adv =
+    advisory && advisory.lang === diagnosticLanguage
+      ? advisory
+      : resolveActiveAdvisory({ ...result, isAdvisoryLoading }, diagnosticLanguage);
 
   return (
     <div
@@ -174,14 +108,14 @@ export function DiagnosisWorkstation({
         <div className="space-y-1.5 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center px-2.5 py-0.5 rounded-xs text-xs font-mono font-bold border border-hairline/30 bg-white/10 text-on-primary">
-              {cropDisplay}
+              {adv.cropDisplay}
             </span>
             {result.verifier_used && (
               <span className="inline-flex items-center px-2 py-0.5 rounded-xs text-[10px] font-mono font-medium border border-hairline/20 bg-white/5 text-on-primary/90">
                 Cloud Verified
               </span>
             )}
-            {isStandard && (
+            {adv.isStandard && (
               <span
                 data-testid="standard-advisory-badge"
                 className="inline-flex items-center px-2 py-0.5 rounded-xs text-[10px] font-mono font-bold border border-hairline/30 bg-white/10 text-on-primary"
@@ -189,7 +123,7 @@ export function DiagnosisWorkstation({
                 {t("rx.standardAdvisory", "Standard advisory")}
               </span>
             )}
-            {isPending && (
+            {adv.isPending && (
               <span
                 data-testid="advisory-loading-skeleton"
                 className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-xs text-[10px] font-mono font-medium border border-accent-gold/40 bg-accent-gold/20 text-accent-gold-soft animate-pulse"
@@ -212,28 +146,28 @@ export function DiagnosisWorkstation({
             {t("rx.mostLikelyCondition", "Most Likely Condition")}
           </p>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-on-primary tracking-tight font-serif">
-            {conditionTitle}
+            {adv.conditionTitle}
           </h2>
-          {scientificName && (
+          {adv.scientificName && (
             <p className="text-xs sm:text-sm text-on-primary/80 italic font-serif">
-              {scientificName}
+              {adv.scientificName}
             </p>
           )}
-          {vernacularName && (
+          {adv.vernacularName && (
             <p className="text-xs sm:text-sm text-accent-gold-soft font-medium italic">
-              Tagalog: {vernacularName}
+              Tagalog: {adv.vernacularName}
             </p>
           )}
-          {clinicalDescription && (
+          {adv.clinicalDescription && (
             <div>
               <p className="text-xs sm:text-sm text-on-primary/90 leading-relaxed pt-1 max-w-xl">
-                {clinicalDescription}
+                {adv.clinicalDescription}
               </p>
-              <CitationChipList chips={clinicalCitations} variant="dark" className="pt-1.5" />
+              <CitationChipList chips={adv.clinicalCitations} variant="dark" className="pt-1.5" />
             </div>
           )}
 
-          {provenance === "specimen" && isSpecimen && specimenAdv ? (
+          {adv.provenance === "specimen" && adv.isSpecimen && adv.specimenAdvisory ? (
             <div
               data-testid="specimen-observations"
               className="pt-3 space-y-2 border-t border-white/10"
@@ -242,42 +176,39 @@ export function DiagnosisWorkstation({
                 data-testid="diagnosis-provenance-label"
                 className="text-[11px] font-mono uppercase tracking-wider text-accent-gold-soft font-bold"
               >
-                {t("rx.provenanceSpecimen", "Seen on your leaf · AI estimate")}
+                {adv.provenanceLabel}
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                {foliarSeverityPct !== null && (
+                {adv.foliarSeverityDisplay && (
                   <div
                     data-testid="foliar-severity"
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs bg-black/25 border border-white/15 text-xs font-mono"
                   >
                     <span className="text-accent-gold-soft font-bold">{t("rx.severityLabel", "Severity:")}</span>
                     <span className="font-extrabold text-white">
-                      {`~${Math.round(foliarSeverityPct)}${t(
-                        "rx.leafBladeAffected",
-                        "% of leaf blade (visual estimate)"
-                      )}`}
+                      {adv.foliarSeverityDisplay}
                     </span>
                   </div>
                 )}
-                {diseaseStageDisplay && (
+                {adv.diseaseStageDisplay && (
                   <div
                     data-testid="disease-stage"
                     className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs bg-black/25 border border-white/15 text-xs font-mono capitalize"
                   >
                     <span className="text-accent-gold-soft font-bold">{t("rx.stageLabel", "Stage:")}</span>
                     <span className="font-extrabold text-white">
-                      {diseaseStageDisplay}
+                      {adv.diseaseStageDisplay}
                     </span>
                   </div>
                 )}
               </div>
-              {activeLangBlock && "lesion_distribution" in activeLangBlock && activeLangBlock.lesion_distribution && (
+              {adv.lesionDistribution && (
                 <div
                   data-testid="lesion-distribution"
                   className="text-xs text-on-primary/90 italic pt-0.5"
                 >
                   <span className="font-semibold text-accent-gold-soft">{t("rx.lesionDistributionLabel", "Lesion distribution:")} </span>
-                  {activeLangBlock.lesion_distribution}
+                  {adv.lesionDistribution}
                 </div>
               )}
             </div>
@@ -287,7 +218,7 @@ export function DiagnosisWorkstation({
                 data-testid="diagnosis-provenance-label"
                 className="text-[11px] font-mono uppercase tracking-wider text-on-primary/80 font-semibold"
               >
-                {t("rx.provenanceStandard", "Typical for this disease · Curated reference")}
+                {adv.provenanceLabel}
               </p>
             </div>
           )}
@@ -306,7 +237,7 @@ export function DiagnosisWorkstation({
               data-testid="confidence-band-label"
               className="text-lg sm:text-xl font-black text-on-primary leading-tight mt-0.5"
             >
-              {t(bandCopy.labelKey, bandCopy.labelDefault)}
+              {adv.confidenceBandCopy.label}
             </span>
             <span
               data-testid="confidence-percentage"
@@ -318,7 +249,7 @@ export function DiagnosisWorkstation({
               data-testid="confidence-guidance"
               className="text-[11px] text-on-primary/85 leading-snug sm:text-right mt-1.5"
             >
-              {t(bandCopy.guidanceKey, bandCopy.guidanceDefault)}
+              {adv.confidenceBandCopy.guidance}
             </p>
           </div>
         </div>

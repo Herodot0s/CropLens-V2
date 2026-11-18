@@ -12,9 +12,6 @@ export type {
   RemediationTier,
 } from "./DiagnosisWorkstation";
 
-export { SymptomMatrixSection } from "./SymptomMatrixSection";
-export type { SymptomMatrixSectionProps } from "./SymptomMatrixSection";
-
 export {
   OodWarningDialog,
   OodAlertCard,

@@ -4,9 +4,14 @@ import React from "react";
 import ReactDOMServer from "react-dom/server";
 import { describe, it, expect, vi } from "vitest";
 import { LanguageProvider } from "@/components/language-provider";
+import { PhasedRemediation } from "@/components/phased-remediation";
 import { PrescriptionCardDialog } from "@/components/prescription-card-dialog";
 import HistoryPage, { type HistoryScanRecord } from "@/app/history/page";
-import type { StandardAdvisory, SpecimenAdvisoryPayload } from "@/lib/advisory";
+import {
+  resolveActiveAdvisory,
+  type StandardAdvisory,
+  type SpecimenAdvisoryPayload,
+} from "@/lib/advisory";
 
 vi.mock("next/link", () => ({
   default: ({ children, href, ...props }: any) => (
@@ -798,6 +803,27 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
       expect(historyHtml).toContain("Cercospora Leaf Spot sa Okra (Itim na Patse)");
       expect(historyHtml).not.toContain("Cercospora melongenae Welles");
       expect(historyHtml).not.toContain("sa Talong");
+    });
+
+    it("renders per-directive citation chips in PhasedRemediation when given a resolved history scan record", () => {
+      const standardScan = makeHistoryScan({
+        id: "scan-hist-citations",
+        advisorySource: "standard",
+        specimenAdvisory: null,
+        standardAdvisory: makeEarlyBlightStandardAdvisory(),
+      });
+      const resolved = resolveActiveAdvisory(standardScan, "en");
+
+      const html = renderWithLang(
+        <PhasedRemediation advisory={resolved} />,
+        "en"
+      );
+
+      expect(html).toContain('data-testid="phased-remediation"');
+      expect(html).toContain('data-testid="citation-chip-uc-ipm-tomato-early-blight"');
+      expect(html).toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
+      expect(html).toContain("[1 ·");
+      expect(html).toContain("[2 · FPA 2026]");
     });
   });
 });

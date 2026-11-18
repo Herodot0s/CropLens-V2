@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { toaster } from "@/components/ui/toast";
 import { PhasedRemediation } from "@/components/phased-remediation";
+import { SymptomContrastMatrix } from "@/components/symptom-contrast-matrix";
 import { AdvisorySourcesSection } from "@/components/advisory-sources-section";
 import { PrescriptionCardDialog } from "@/components/prescription-card-dialog";
 import { LeafSpecimenPreview } from "@/components/leaf-specimen-preview";
@@ -22,16 +23,11 @@ import {
   CropChoice,
   ViewfinderConsole,
   DiagnosisWorkstation,
-  SymptomMatrixSection,
   OodWarningDialog,
   OodAlertCard,
   DiagnosisResultData,
 } from "./_components";
-import {
-  resolveActiveAdvisory,
-  type SpecimenAdvisoryPayload,
-  type StandardAdvisoryPayload,
-} from "@/lib/advisory";
+import { resolveActiveAdvisory } from "@/lib/advisory";
 import { toCropChoice } from "@/lib/taxonomy";
 
 export type { CropChoice };
@@ -391,20 +387,10 @@ export default function ScanPage(props: any = {}) {
     { crop: result.crop, condition: result.condition, vernacular_name: result.vernacular_name, confidence: result.confidence, remediation: result.remediation },
   ]) : [];
 
-  const {
-    activeLangBlock,
-    prioritisedTier,
-    visibleTiers,
-    chemicalWithheldReason,
-    isHealthy,
-    symptomRows,
-    absentTraits,
-    references,
-    review,
-    provenance,
-    directiveCitations,
-    standardAdvisory,
-  } = resolveActiveAdvisory(result, diagnosticLanguage);
+  const advisory = resolveActiveAdvisory(
+    result ? { ...result, isAdvisoryLoading } : null,
+    diagnosticLanguage
+  );
 
   return (
     <div className="min-h-screen bg-canvas-soft text-ink">
@@ -535,6 +521,7 @@ export default function ScanPage(props: any = {}) {
                   <div className="lg:col-span-6 space-y-6">
                     <DiagnosisWorkstation
                       result={result}
+                      advisory={advisory}
                       onOpenPrescription={() => setIsPrescriptionDialogOpen(true)}
                       isAdvisoryLoading={isAdvisoryLoading}
                       onSwitchAndDiagnose={() => handleSwitchAndDiagnose()}
@@ -568,35 +555,11 @@ export default function ScanPage(props: any = {}) {
                       </div>
                     ) : (
                       <>
-                        <SymptomMatrixSection
-                          candidates={candidates}
-                          primaryCondition={result.condition}
-                          crop={result.crop}
-                          symptomProfile={activeLangBlock?.symptom_profile as Record<string, string>}
-                          advisorySource={result.advisorySource ?? result.advisory_source ?? undefined}
-                          symptomRows={symptomRows}
-                          absentTraits={absentTraits}
-                          provenance={provenance}
-                        />
+                        <SymptomContrastMatrix advisory={advisory} />
                         <div id="ipm-remediation" className="border border-hairline rounded-md p-6 bg-canvas shadow-none">
-                          <PhasedRemediation
-                            remediation={result.remediation}
-                            condition={result.condition}
-                            crop={result.crop}
-                            advisoryRemediation={activeLangBlock?.remediation}
-                            prioritisedTier={prioritisedTier}
-                            visibleTiers={visibleTiers}
-                            chemicalWithheldReason={chemicalWithheldReason}
-                            isHealthy={isHealthy}
-                            directiveCitations={directiveCitations}
-                            standardAdvisory={standardAdvisory}
-                          />
+                          <PhasedRemediation advisory={advisory} />
                         </div>
-                        <AdvisorySourcesSection
-                          references={references}
-                          review={review}
-                          provenance={provenance}
-                        />
+                        <AdvisorySourcesSection advisory={advisory} />
                       </>
                     )}
                   </div>
@@ -620,6 +583,7 @@ export default function ScanPage(props: any = {}) {
               confidence={result.confidence}
               imageUrl={imagePreview || result.image_url} candidates={candidates} remediation={result.remediation}
               verifierUsed={result.verifier_used} verifierRationale={result.diagnostic_rationale}
+              advisory={advisory}
               advisorySource={(result.advisorySource ?? result.advisory_source) as any}
               specimenAdvisory={result.specimenAdvisory ?? result.specimen_advisory}
               standardAdvisory={result.standardAdvisory ?? result.standard_advisory}

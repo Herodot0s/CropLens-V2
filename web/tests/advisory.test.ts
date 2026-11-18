@@ -9,6 +9,8 @@ import {
   capitalizeDirective,
   formatShortPublisher,
   resolveCitationChips,
+  sanitizeVerifierRationale,
+  CONFIDENCE_BAND_COPY,
   type AdvisoryReference,
   type StandardAdvisory,
   type ResolvedCitationChip,
@@ -1573,6 +1575,284 @@ describe("resolveActiveAdvisory", () => {
           expect(row.citations && row.citations.length).toBeGreaterThan(0);
         }
       }
+    });
+  });
+
+  describe("deepened resolveActiveAdvisory view-model fields & catalog entry resolution", () => {
+    const mockSpecimen = {
+      foliar_severity_pct: 22.4,
+      disease_stage: "early" as const,
+      prioritised_tier: "cultural" as const,
+      en: {
+        clinical_description: "English specimen description",
+        symptom_profile: { spot_diameter: "2-3mm" },
+        lesion_distribution: "Lower older leaves",
+        remediation: {
+          cultural: ["prune lower leaves."],
+          organic: ["apply neem."],
+          chemical: ["follow label."],
+        },
+      },
+      fil: {
+        clinical_description: "Filipino specimen description",
+        symptom_profile: { spot_diameter: "2-3mm" },
+        lesion_distribution: "Ibabang dahon",
+        remediation: {
+          cultural: ["alisin ang apektadong dahon."],
+          organic: ["mag-neem oil."],
+          chemical: ["sundin ang label."],
+        },
+      },
+    };
+
+    const mockStandard: StandardAdvisory = {
+      crop: "Tomato",
+      crop_fil: "Kamatis",
+      condition: "Bacterial Spot",
+      condition_en: "Bacterial Leaf Spot",
+      condition_fil: "Bakteryal na Batik",
+      vernacular_name: "Bakteryal na Batik sa Kamatis",
+      scientific_name: "Xanthomonas perforans",
+      en: {
+        title: "Bacterial Leaf Spot",
+        scientific_name: "Xanthomonas perforans",
+        clinical_description: "Standard English description",
+        symptom_profile: { spot_diameter: "1-3mm" },
+        remediation: {
+          cultural: ["Standard cultural"],
+          organic: ["Standard organic"],
+          chemical: ["Standard chemical"],
+        },
+      },
+      fil: {
+        title: "Bakteryal na Batik",
+        scientific_name: "Xanthomonas perforans",
+        clinical_description: "Standard Filipino description",
+        symptom_profile: { spot_diameter: "1-3mm" },
+        remediation: {
+          cultural: ["Standard cultural fil"],
+          organic: ["Standard organic fil"],
+          chemical: ["Standard chemical fil"],
+        },
+      },
+    };
+
+    it("returns safe defaults for all deepened view-model fields on null/undefined records in EN and FIL", () => {
+      const nullEn = resolveActiveAdvisory(null, "en");
+      expect(nullEn.lang).toBe("en");
+      expect(nullEn.crop).toBe("");
+      expect(nullEn.cropDisplay).toBe("");
+      expect(nullEn.condition).toBe("");
+      expect(nullEn.conditionTitle).toBe("Diagnosed Foliar Condition");
+      expect(nullEn.scientificName).toBe("");
+      expect(nullEn.vernacularName).toBe("");
+      expect(nullEn.etiologyCategory).toBe("Healthy");
+      expect(nullEn.clinicalDescription).toBe("");
+      expect(nullEn.lesionDistribution).toBeNull();
+      expect(nullEn.foliarSeverityDisplay).toBeNull();
+      expect(nullEn.diseaseStageDisplay).toBeNull();
+      expect(nullEn.provenanceLabel).toBe("Typical for this disease · Curated reference");
+      expect(nullEn.confidence).toBe(0);
+      expect(nullEn.confidencePercent).toBe(0);
+      expect(nullEn.confidenceBandCopy).toEqual({
+        band: "low",
+        ...CONFIDENCE_BAND_COPY.low,
+        label: "Low Confidence",
+        guidance: "Low certainty — retake the photo or consult your municipal agriculturist.",
+      });
+      expect(nullEn.verifierRationaleDisplay).toContain("Diagnosed Foliar Condition");
+      expect(nullEn.directivesByTier).toEqual({ cultural: [], organic: [], chemical: [] });
+
+      const undefFil = resolveActiveAdvisory(undefined, "fil");
+      expect(undefFil.lang).toBe("fil");
+      expect(undefFil.provenanceLabel).toBe("Karaniwang sintomas ng sakit · Curated reference");
+      expect(undefFil.confidenceBandCopy.band).toBe("low");
+      expect(undefFil.confidenceBandCopy.label).toBe("Mababang Kumpiyansa (Low)");
+      expect(undefFil.verifierRationaleDisplay).toContain("Tugma ang nakitang mga pisikal na sintomas");
+    });
+
+    it("resolves all deepened specimen and standard fields in EN and FIL", () => {
+      const specimenRecord = {
+        advisory_source: "specimen",
+        predicted_crop: "Tomato",
+        condition: "Bacterial Spot",
+        confidence: 0.942,
+        verifierRationale:
+          "DINOv3 foliar feature vectors reveal high cosine similarity within the angular margin.",
+        specimen_advisory: mockSpecimen,
+        standard_advisory: mockStandard,
+      };
+
+      const en = resolveActiveAdvisory(specimenRecord, "en");
+      expect(en.lang).toBe("en");
+      expect(en.crop).toBe("Tomato");
+      expect(en.cropDisplay).toBe("Tomato");
+      expect(en.condition).toBe("Bacterial Spot");
+      expect(en.conditionTitle).toBe("Bacterial Leaf Spot");
+      expect(en.scientificName).toBe("Xanthomonas perforans");
+      expect(en.vernacularName).toBe("Bacterial Leaf Spot");
+      expect(en.etiologyCategory).toBe("Bacterial");
+      expect(en.clinicalDescription).toBe("English specimen description");
+      expect(en.lesionDistribution).toBe("Lower older leaves");
+      expect(en.foliarSeverityDisplay).toBe("~22% of leaf blade (visual estimate)");
+      expect(en.diseaseStageDisplay).toBe("Early");
+      expect(en.provenanceLabel).toBe("Seen on your leaf · AI estimate");
+      expect(en.confidence).toBe(0.942);
+      expect(en.confidencePercent).toBe(94);
+      expect(en.confidenceBandCopy.band).toBe("high");
+      expect(en.confidenceBandCopy.label).toBe("High Confidence");
+      expect(en.confidenceBandCopy.guidance).toBe("Clear match with reference profile.");
+      expect(en.verifierRationaleDisplay).toBe(
+        "Physical botanical examination reveals high botanical match quality within the diagnostic certainty."
+      );
+      expect(en.directivesByTier).toEqual({
+        cultural: ["Prune lower leaves."],
+        organic: ["Apply neem."],
+        chemical: ["Follow label."],
+      });
+
+      const fil = resolveActiveAdvisory(specimenRecord, "fil");
+      expect(fil.lang).toBe("fil");
+      expect(fil.cropDisplay).toBe("Kamatis");
+      expect(fil.conditionTitle).toBe("Bakteryal na Batik");
+      expect(fil.vernacularName).toBe("Bakteryal na Batik sa Kamatis");
+      expect(fil.clinicalDescription).toBe("Filipino specimen description");
+      expect(fil.lesionDistribution).toBe("Ibabang dahon");
+      expect(fil.foliarSeverityDisplay).toBe("~22% ng dahon (visual estimate)");
+      expect(fil.diseaseStageDisplay).toBe("Early / Simula");
+      expect(fil.provenanceLabel).toBe("Nakita sa dahon mo · AI estimate");
+      expect(fil.confidenceBandCopy.label).toBe("Mataas na Kumpiyansa (High)");
+      expect(fil.directivesByTier).toEqual({
+        cultural: ["Alisin ang apektadong dahon."],
+        organic: ["Mag-neem oil."],
+        chemical: ["Sundin ang label."],
+      });
+
+      // Mid & Late stage display + standard nulling of specimen-only fields
+      const midFil = resolveActiveAdvisory(
+        {
+          ...specimenRecord,
+          specimen_advisory: { ...mockSpecimen, disease_stage: "mid" as const },
+        },
+        "fil"
+      );
+      expect(midFil.diseaseStageDisplay).toBe("Mid / Katamtaman");
+
+      const lateEn = resolveActiveAdvisory(
+        {
+          ...specimenRecord,
+          specimen_advisory: { ...mockSpecimen, disease_stage: "late" as const },
+        },
+        "en"
+      );
+      expect(lateEn.diseaseStageDisplay).toBe("Late");
+
+      const standardOnly = resolveActiveAdvisory(
+        {
+          advisory_source: "standard",
+          crop: "Tomato",
+          condition: "Bacterial Spot",
+          confidence: 0.63,
+          standard_advisory: mockStandard,
+        },
+        "en"
+      );
+      expect(standardOnly.lesionDistribution).toBeNull();
+      expect(standardOnly.foliarSeverityDisplay).toBeNull();
+      expect(standardOnly.diseaseStageDisplay).toBeNull();
+      expect(standardOnly.provenanceLabel).toBe("Typical for this disease · Curated reference");
+      expect(standardOnly.confidencePercent).toBe(63);
+      expect(standardOnly.confidenceBandCopy.band).toBe("moderate");
+      expect(standardOnly.confidenceBandCopy.label).toBe("Moderate Confidence");
+    });
+
+    it("falls back directivesByTier to top_diagnoses remediation and sanitizes rationale directly", () => {
+      const fromTop = resolveActiveAdvisory(
+        {
+          advisory_source: "none",
+          crop: "Eggplant",
+          condition: "Aphids",
+          confidence: 0.81,
+          top_diagnoses: [
+            {
+              crop: "Eggplant",
+              condition: "Aphids",
+              confidence: 0.81,
+              remediation: {
+                cultural: "wash foliage with water",
+                organic: "spray insecticidal soap",
+                chemical: "check FPA label",
+              },
+            },
+          ],
+        },
+        "en"
+      );
+      expect(fromTop.directivesByTier).toEqual({
+        cultural: ["Wash foliage with water"],
+        organic: ["Spray insecticidal soap"],
+        chemical: ["Check FPA label"],
+      });
+      expect(fromTop.etiologyCategory).toBe("Viral & Pests");
+
+      expect(
+        sanitizeVerifierRationale(
+          "High-resolution deep feature embeddings show strong feature embeddings.",
+          "Early Blight",
+          "en"
+        )
+      ).toBe("foliar physical symptom patterns show strong botanical observations.");
+      expect(sanitizeVerifierRationale(null, "Early Blight", "en")).toBe(
+        "Observed foliar physical symptoms align with reference markers for Early Blight."
+      );
+      expect(sanitizeVerifierRationale(undefined, "Early Blight", "fil")).toBe(
+        "Tugma ang nakitang mga pisikal na sintomas sa dahon sa reference profile para sa Early Blight."
+      );
+    });
+
+    it("resolves DiagnosticClassCatalogEntry directly in both 'en' and 'fil'", () => {
+      const classes = getAllDiagnosticClasses();
+      const eggplantCercospora = classes.find(
+        (c) => c.crop === "Eggplant" && c.condition === "Cercospora Leaf Spot"
+      )!;
+      const okraCercospora = classes.find(
+        (c) => c.crop === "Okra" && c.condition === "Cercospora Leaf Spot"
+      )!;
+
+      const eggplantEn = resolveActiveAdvisory(eggplantCercospora, "en");
+      expect(eggplantEn.lang).toBe("en");
+      expect(eggplantEn.isStandard).toBe(true);
+      expect(eggplantEn.crop).toBe("Eggplant");
+      expect(eggplantEn.cropDisplay).toBe("Eggplant");
+      expect(eggplantEn.condition).toBe("Cercospora Leaf Spot");
+      expect(eggplantEn.conditionTitle).toBe(eggplantCercospora.standardAdvisory.en.title);
+      expect(eggplantEn.scientificName).toBe(eggplantCercospora.scientific_name);
+      expect(eggplantEn.etiologyCategory).toBe("Fungal");
+      expect(eggplantEn.clinicalDescription).toBe(
+        eggplantCercospora.standardAdvisory.en.clinical_description
+      );
+      expect(eggplantEn.lesionDistribution).toBeNull();
+      expect(eggplantEn.foliarSeverityDisplay).toBeNull();
+      expect(eggplantEn.diseaseStageDisplay).toBeNull();
+      expect(eggplantEn.provenanceLabel).toBe("Typical for this disease · Curated reference");
+      expect(eggplantEn.confidence).toBe(1);
+      expect(eggplantEn.confidencePercent).toBe(100);
+      expect(eggplantEn.confidenceBandCopy.band).toBe("high");
+      expect(eggplantEn.directivesByTier.cultural.length).toBeGreaterThan(0);
+
+      const okraFil = resolveActiveAdvisory(okraCercospora, "fil");
+      expect(okraFil.lang).toBe("fil");
+      expect(okraFil.crop).toBe("Okra");
+      expect(okraFil.cropDisplay).toBe("Okra");
+      expect(okraFil.conditionTitle).toBe(okraCercospora.standardAdvisory.fil.title);
+      expect(okraFil.scientificName).toBe(okraCercospora.scientific_name);
+      expect(okraFil.scientificName).not.toBe(eggplantEn.scientificName);
+      expect(okraFil.vernacularName).toBe(okraCercospora.vernacular_name);
+      expect(okraFil.clinicalDescription).toBe(
+        okraCercospora.standardAdvisory.fil.clinical_description
+      );
+      expect(okraFil.provenanceLabel).toBe("Karaniwang sintomas ng sakit · Curated reference");
+      expect(okraFil.directivesByTier.cultural.length).toBeGreaterThan(0);
     });
   });
 });

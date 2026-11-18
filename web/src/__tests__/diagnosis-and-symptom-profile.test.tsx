@@ -9,7 +9,6 @@ import {
   type DiagnosisResultData,
 } from "@/app/scan/_components/DiagnosisWorkstation";
 import { SymptomContrastMatrix } from "@/components/symptom-contrast-matrix";
-import { SymptomMatrixSection } from "@/app/scan/_components/SymptomMatrixSection";
 import ScanPage from "@/app/scan/page";
 import { resolveActiveAdvisory, type SymptomTraitEntry } from "@/lib/advisory";
 
@@ -320,7 +319,7 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
       const pestResult = makeStandardPestResult(0.63);
       const enResolved = resolveActiveAdvisory(pestResult, "en");
       const enHtml = renderWithLang(
-        <SymptomMatrixSection
+        <SymptomContrastMatrix
           candidates={[
             {
               crop: pestResult.crop,
@@ -356,7 +355,7 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
       // In FIL, both table headers/rows and Not present line translate properly
       const filResolved = resolveActiveAdvisory(pestResult, "fil");
       const filHtml = renderWithLang(
-        <SymptomMatrixSection
+        <SymptomContrastMatrix
           candidates={[
             {
               crop: pestResult.crop,
@@ -388,7 +387,7 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
         leaf_texture: "Brittle, paper-like centers, premature chlorotic drop",
       };
       const html = renderWithLang(
-        <SymptomMatrixSection
+        <SymptomContrastMatrix
           candidates={[{ crop: "Tomato", condition: "Septoria Leaf Spot", confidence: 0.89 }]}
           primaryCondition="Septoria Leaf Spot"
           crop="Tomato"
@@ -406,13 +405,13 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
       expect(html).not.toContain("Septoria Leaf Spot");
     });
 
-    it("renders the condition name and scientific binomial exactly once across DiagnosisWorkstation and SymptomMatrixSection", () => {
+    it("renders the condition name and scientific binomial exactly once across DiagnosisWorkstation and SymptomContrastMatrix", () => {
       const pestResult = makeStandardPestResult(0.84);
       const resolved = resolveActiveAdvisory(pestResult, "en");
       const combinedHtml = renderWithLang(
         <div>
           <DiagnosisWorkstation result={pestResult} onOpenPrescription={vi.fn()} />
-          <SymptomMatrixSection
+          <SymptomContrastMatrix
             candidates={[
               {
                 crop: pestResult.crop,
@@ -442,7 +441,7 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
 
       // Passing pre-resolved EN rows while rendering in FIL still translates trait labels cleanly
       const filHtml = renderWithLang(
-        <SymptomMatrixSection
+        <SymptomContrastMatrix
           candidates={[{ crop: pestResult.crop, condition: pestResult.condition, confidence: 0.76 }]}
           primaryCondition={pestResult.condition}
           crop={pestResult.crop}
@@ -460,7 +459,7 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
 
       // Empty profile renders clean fallback row with scope="row"
       const emptyHtml = renderWithLang(
-        <SymptomMatrixSection
+        <SymptomContrastMatrix
           candidates={[{ crop: "Tomato", condition: "Healthy", confidence: 0.9 }]}
           primaryCondition="Healthy"
           crop="Tomato"
@@ -601,6 +600,78 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
       expect(html).toContain("Cercospora Leaf Spot sa Okra (Itim na Patse)");
       expect(html).not.toContain("Cercospora melongenae Welles");
       expect(html).not.toContain("sa Talong");
+    });
+
+    it("renders SymptomContrastMatrix and DiagnosisWorkstation identically through the 1-prop advisory seam", () => {
+      const pestResult = makeStandardPestResult(0.63);
+      const resolvedEn = resolveActiveAdvisory(pestResult, "en");
+      const resolvedFil = resolveActiveAdvisory(pestResult, "fil");
+
+      const seamMatrixEn = renderWithLang(<SymptomContrastMatrix advisory={resolvedEn} />, "en");
+      const granularMatrixEn = renderWithLang(
+        <SymptomContrastMatrix
+          candidates={[
+            {
+              crop: pestResult.crop,
+              condition: pestResult.condition,
+              vernacular_name: pestResult.vernacular_name,
+              confidence: pestResult.confidence,
+            },
+          ]}
+          primaryCondition={pestResult.condition}
+          crop={pestResult.crop}
+          symptomProfile={resolvedEn.activeLangBlock?.symptom_profile as Record<string, string>}
+          advisorySource="standard"
+        />,
+        "en"
+      );
+      expect(seamMatrixEn).toBe(granularMatrixEn);
+      expect(seamMatrixEn).toContain("Spot Diameter");
+      expect(visibleText(seamMatrixEn)).toContain("Not present: Concentric Rings, Sporulation");
+
+      const seamMatrixFil = renderWithLang(<SymptomContrastMatrix advisory={resolvedFil} />, "fil");
+      const granularMatrixFil = renderWithLang(
+        <SymptomContrastMatrix
+          candidates={[
+            {
+              crop: pestResult.crop,
+              condition: pestResult.condition,
+              vernacular_name: pestResult.vernacular_name,
+              confidence: pestResult.confidence,
+            },
+          ]}
+          primaryCondition={pestResult.condition}
+          crop={pestResult.crop}
+          symptomProfile={resolvedFil.activeLangBlock?.symptom_profile as Record<string, string>}
+          advisorySource="standard"
+        />,
+        "fil"
+      );
+      expect(seamMatrixFil).toBe(granularMatrixFil);
+      expect(seamMatrixFil).toContain("Laki ng Spot (Spot Diameter)");
+
+      const seamWorkstationEn = renderWithLang(
+        <DiagnosisWorkstation result={pestResult} advisory={resolvedEn} onOpenPrescription={vi.fn()} />,
+        "en"
+      );
+      const fallbackWorkstationEn = renderWithLang(
+        <DiagnosisWorkstation result={pestResult} onOpenPrescription={vi.fn()} />,
+        "en"
+      );
+      expect(seamWorkstationEn).toBe(fallbackWorkstationEn);
+      expect(seamWorkstationEn).toContain("Flea Beetle Feeding Damage");
+      expect(seamWorkstationEn).toContain("Moderate Confidence");
+
+      const seamWorkstationFil = renderWithLang(
+        <DiagnosisWorkstation result={pestResult} advisory={resolvedFil} onOpenPrescription={vi.fn()} />,
+        "fil"
+      );
+      const fallbackWorkstationFil = renderWithLang(
+        <DiagnosisWorkstation result={pestResult} onOpenPrescription={vi.fn()} />,
+        "fil"
+      );
+      expect(seamWorkstationFil).toBe(fallbackWorkstationFil);
+      expect(seamWorkstationFil).toContain("Sira ng Flea Beetles sa Talong");
     });
   });
 });

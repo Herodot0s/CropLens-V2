@@ -5,7 +5,6 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/components/language-provider";
 import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
-import { getVernacularTitle, getScientificName, getCropDisplayName } from "@/lib/i18n";
 import { formatDate, formatPercent } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -28,13 +27,8 @@ import { AdvisorySourcesSection } from "@/components/advisory-sources-section";
 import {
   resolveActiveAdvisory,
   type AdvisoryRecord,
-  type SpecimenAdvisoryPayload,
-  type StandardAdvisoryPayload,
 } from "@/lib/advisory";
-import {
-  PrescriptionCardDialog,
-  CONFIDENCE_BAND_COPY,
-} from "@/components/prescription-card-dialog";
+import { PrescriptionCardDialog } from "@/components/prescription-card-dialog";
 import {
   Trash2,
   ExternalLink,
@@ -343,30 +337,7 @@ export default function HistoryPage(props: any = {}) {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredScans.map((scan) => {
-              const {
-                isSpecimen,
-                standardAdvisory: standardAdv,
-                displayTitle,
-                confidenceBand,
-              } = resolveActiveAdvisory(
-                { ...scan, confidence: scan.confidence },
-                diagnosticLanguage
-              );
-              const cardBandCopy = CONFIDENCE_BAND_COPY[confidenceBand];
-
-              const displayCondition = displayTitle ?? scan.predictedCondition;
-              const vernacular =
-                (diagnosticLanguage === "fil" ? (standardAdv?.vernacular_name || scan.vernacularName) : null) ||
-                scan.vernacularName ||
-                getVernacularTitle(scan.predictedCondition, diagnosticLanguage, scan.predictedCrop);
-              const scientific =
-                standardAdv?.scientific_name ||
-                getScientificName(scan.predictedCondition, scan.predictedCrop);
-              const cropDisplay = getCropDisplayName(
-                scan.predictedCrop,
-                diagnosticLanguage,
-                standardAdv?.crop_fil
-              );
+              const adv = resolveActiveAdvisory(scan, diagnosticLanguage);
               const isVerified =
                 scan.verifierUsed || scan.verificationStatus === "verified";
 
@@ -384,7 +355,7 @@ export default function HistoryPage(props: any = {}) {
                       {scan.imageUrl ? (
                         <img
                           src={scan.imageUrl}
-                          alt={displayCondition}
+                          alt={adv.conditionTitle}
                           className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                       ) : (
@@ -405,12 +376,12 @@ export default function HistoryPage(props: any = {}) {
                           variant="secondary"
                           className="bg-canvas-warm text-ink border border-hairline rounded-xs font-mono text-[10px] px-2 py-0.5 shadow-none"
                         >
-                          {cropDisplay}
+                          {adv.cropDisplay}
                         </Badge>
                       </div>
 
                       <div className="absolute top-3 right-3 flex items-center gap-1.5">
-                        {isSpecimen ? (
+                        {adv.isSpecimen ? (
                           <Badge
                             variant="outline"
                             className="bg-canvas text-ink border border-hairline rounded-xs font-mono text-[10px] px-2 py-0.5 shadow-none"
@@ -450,26 +421,26 @@ export default function HistoryPage(props: any = {}) {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1 space-y-0.5">
                           <h3 className="font-serif text-base sm:text-lg font-normal text-ink leading-snug truncate">
-                            {displayCondition}
+                            {adv.conditionTitle}
                           </h3>
-                          {vernacular && (
+                          {adv.vernacularName && (
                             <p className="font-sans text-xs text-ink/75 truncate">
-                              {vernacular}
+                              {adv.vernacularName}
                             </p>
                           )}
-                          {scientific && (
+                          {adv.scientificName && (
                             <p className="font-serif italic text-xs text-ink/60 truncate">
-                              {scientific}
+                              {adv.scientificName}
                             </p>
                           )}
                         </div>
 
                         <div className="text-right shrink-0 pt-0.5 space-y-0.5">
                           <span className="font-sans text-xs font-semibold text-ink block">
-                            {tDiag(cardBandCopy.labelKey, cardBandCopy.labelDefault)}
+                            {adv.confidenceBandCopy.label}
                           </span>
                           <span className="font-mono text-xs text-ink/75 tabular-nums block">
-                            {formatPercent(scan.confidence)}
+                            {formatPercent(adv.confidence)}
                           </span>
                         </div>
                       </div>
@@ -477,7 +448,7 @@ export default function HistoryPage(props: any = {}) {
                       {/* Confidence Meter Bar */}
                       <div className="w-full pt-1">
                         <Progress
-                          value={Math.round(scan.confidence * 100)}
+                          value={adv.confidencePercent}
                           indicatorColor="bg-[#2a2e2a]"
                           className="h-1.5 rounded-none bg-canvas-warm"
                         />
@@ -521,80 +492,10 @@ export default function HistoryPage(props: any = {}) {
 
         {/* Ark UI Dialog Modal for High-Resolution Leaf Zoom & Complete Diagnostic Inspection */}
         {activeModalScan && (() => {
-          const activeModalResolution = resolveActiveAdvisory(
-            { ...activeModalScan, confidence: activeModalScan.confidence },
-            diagnosticLanguage
-          );
-          const {
-            advisorySource: modalAdvisorySource,
-            isSpecimen: modalIsSpecimen,
-            standardAdvisory: modalStandardAdv,
-            activeLangBlock: modalActiveLangBlock,
-            displayTitle: modalDisplayTitle,
-            foliarSeverityPct: modalFoliarSeverity,
-            diseaseStage: modalDiseaseStage,
-            prioritisedTier: modalPrioritisedTier,
-            confidenceBand: modalConfidenceBand,
-            isHealthy: modalIsHealthy,
-            provenance: modalProvenance,
-            visibleTiers: modalVisibleTiers,
-            chemicalWithheldReason: modalChemicalWithheldReason,
-            symptomRows: modalSymptomRows,
-            absentTraits: modalAbsentTraits,
-            references: modalReferences,
-            review: modalReview,
-          } = activeModalResolution;
-
-          const modalBandCopy = CONFIDENCE_BAND_COPY[modalConfidenceBand];
-          const modalProvenanceLabel =
-            modalProvenance === "specimen"
-              ? tDiag("rx.provenanceSpecimen", "Seen on your leaf · AI estimate")
-              : tDiag("rx.provenanceStandard", "Typical for this disease · Curated reference");
-
-          const modalStageDisplay =
-            modalDiseaseStage === "early"
-              ? tDiag("rx.stageEarly", "Early")
-              : modalDiseaseStage === "mid"
-              ? tDiag("rx.stageMid", "Mid")
-              : modalDiseaseStage === "late"
-              ? tDiag("rx.stageLate", "Late")
-              : modalDiseaseStage;
-
-          const conditionTitle = modalDisplayTitle ?? activeModalScan.predictedCondition;
-
-          const scientificTitle =
-            modalStandardAdv?.scientific_name ||
-            (modalActiveLangBlock && "scientific_name" in modalActiveLangBlock
-              ? (modalActiveLangBlock as any).scientific_name
-              : null) ||
-            getScientificName(activeModalScan.predictedCondition, activeModalScan.predictedCrop);
-
-          const vernacularTitle =
-            (diagnosticLanguage === "fil"
-              ? modalStandardAdv?.vernacular_name || activeModalScan.vernacularName
-              : null) ||
-            activeModalScan.vernacularName ||
-            getVernacularTitle(
-              activeModalScan.predictedCondition,
-              diagnosticLanguage,
-              activeModalScan.predictedCrop
-            );
-
-          const cropDisplay = getCropDisplayName(
-            activeModalScan.predictedCrop,
-            diagnosticLanguage,
-            modalStandardAdv?.crop_fil
-          );
-
-          const clinicalDescription = modalActiveLangBlock?.clinical_description || "";
-          const lesionDistribution =
-            modalIsSpecimen &&
-            modalActiveLangBlock &&
-            "lesion_distribution" in modalActiveLangBlock
-              ? modalActiveLangBlock.lesion_distribution
-              : null;
+          const modalAdv = resolveActiveAdvisory(activeModalScan, diagnosticLanguage);
 
           return (
+            <>
             <DialogRoot
               open={isModalOpen}
               onOpenChange={(details) => {
@@ -620,10 +521,10 @@ export default function HistoryPage(props: any = {}) {
                             variant="secondary"
                             className="bg-canvas-warm text-ink border border-hairline rounded-xs font-mono text-xs px-2.5 py-0.5 shadow-none"
                           >
-                            {cropDisplay}
+                            {modalAdv.cropDisplay}
                           </Badge>
 
-                          {modalIsSpecimen ? (
+                          {modalAdv.isSpecimen ? (
                             <Badge
                               variant="outline"
                               className="bg-canvas text-ink border border-hairline rounded-xs font-mono text-xs px-2.5 py-0.5 shadow-none"
@@ -678,24 +579,24 @@ export default function HistoryPage(props: any = {}) {
                         </p>
 
                         <DialogTitle className="font-serif text-2xl sm:text-3xl font-normal text-ink leading-tight">
-                          {conditionTitle}
+                          {modalAdv.conditionTitle}
                         </DialogTitle>
 
                         <DialogDescription className="font-sans text-xs sm:text-sm text-ink/75 space-y-1">
-                          <span>{vernacularTitle}</span>
-                          {scientificTitle && (
+                          <span>{modalAdv.vernacularName}</span>
+                          {modalAdv.scientificName && (
                             <>
                               <span className="text-hairline mx-1.5">•</span>
-                              <span className="font-serif italic text-ink/80">{scientificTitle}</span>
+                              <span className="font-serif italic text-ink/80">{modalAdv.scientificName}</span>
                             </>
                           )}
                         </DialogDescription>
 
                         {/* Specimen Leaf Assessment or Standard Provenance */}
-                        {modalIsSpecimen ? (
+                        {modalAdv.isSpecimen ? (
                           <div className="space-y-2 pt-2">
                             <p className="text-[11px] font-mono uppercase tracking-wider text-ink/75 font-semibold">
-                              {modalProvenanceLabel}
+                              {modalAdv.provenanceLabel}
                             </p>
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                               <div className="rounded-xs border border-hairline bg-canvas-soft p-2.5">
@@ -703,12 +604,7 @@ export default function HistoryPage(props: any = {}) {
                                   Foliar Severity
                                 </span>
                                 <span className="font-mono font-bold text-sm text-ink tabular-nums">
-                                  {modalFoliarSeverity !== null
-                                    ? `~${Math.round(modalFoliarSeverity)}${tDiag(
-                                        "rx.leafBladeAffected",
-                                        "% of leaf blade (visual estimate)"
-                                      )}`
-                                    : "N/A"}
+                                  {modalAdv.foliarSeverityDisplay ?? "N/A"}
                                 </span>
                               </div>
                               <div className="rounded-xs border border-hairline bg-canvas-soft p-2.5">
@@ -716,16 +612,16 @@ export default function HistoryPage(props: any = {}) {
                                   Disease Stage
                                 </span>
                                 <span className="font-mono font-bold text-sm text-ink capitalize">
-                                  {modalStageDisplay || "N/A"}
+                                  {modalAdv.diseaseStageDisplay || "N/A"}
                                 </span>
                               </div>
-                              {lesionDistribution && (
+                              {modalAdv.lesionDistribution && (
                                 <div className="col-span-2 sm:col-span-1 rounded-xs border border-hairline bg-canvas-soft p-2.5">
                                   <span className="text-[10px] font-mono uppercase font-semibold text-ink/60 block">
                                     Lesion Distribution
                                   </span>
                                   <span className="font-sans text-xs text-ink line-clamp-2">
-                                    {lesionDistribution}
+                                    {modalAdv.lesionDistribution}
                                   </span>
                                 </div>
                               )}
@@ -733,14 +629,14 @@ export default function HistoryPage(props: any = {}) {
                           </div>
                         ) : (
                           <p className="text-[11px] font-mono uppercase tracking-wider text-ink/75 font-semibold pt-1">
-                            {modalProvenanceLabel}
+                            {modalAdv.provenanceLabel}
                           </p>
                         )}
 
-                        {clinicalDescription && (
+                        {modalAdv.clinicalDescription && (
                           <div className="rounded-xs border border-hairline bg-canvas-soft p-3 mt-2 shadow-none">
                             <p className="font-sans text-xs sm:text-sm text-ink/85 leading-relaxed">
-                              {clinicalDescription}
+                              {modalAdv.clinicalDescription}
                             </p>
                           </div>
                         )}
@@ -817,20 +713,20 @@ export default function HistoryPage(props: any = {}) {
                         </span>
                         <div className="text-right">
                           <span className="font-sans text-sm font-bold text-ink">
-                            {tDiag(modalBandCopy.labelKey, modalBandCopy.labelDefault)}
+                            {modalAdv.confidenceBandCopy.label}
                           </span>
                           <span className="font-mono text-xs text-ink/70 tabular-nums ml-2">
-                            {formatPercent(activeModalScan.confidence)}
+                            {formatPercent(modalAdv.confidence)}
                           </span>
                         </div>
                       </div>
                       <Progress
-                        value={Math.round(activeModalScan.confidence * 100)}
+                        value={modalAdv.confidencePercent}
                         indicatorColor="bg-[#2a2e2a]"
                         className="h-2 rounded-none bg-canvas-warm"
                       />
                       <p className="text-xs text-ink/80 font-sans">
-                        {tDiag(modalBandCopy.guidanceKey, modalBandCopy.guidanceDefault)}
+                        {modalAdv.confidenceBandCopy.guidance}
                       </p>
                     </div>
 
@@ -852,15 +748,7 @@ export default function HistoryPage(props: any = {}) {
                     </div>
 
                     {/* Botanical Physical Symptom Profile */}
-                    <SymptomContrastMatrix
-                      symptomProfile={modalActiveLangBlock?.symptom_profile as Record<string, string>}
-                      primaryCondition={activeModalScan.predictedCondition}
-                      crop={activeModalScan.predictedCrop}
-                      advisorySource={modalAdvisorySource}
-                      symptomRows={modalSymptomRows}
-                      absentTraits={modalAbsentTraits}
-                      provenance={modalProvenance}
-                    />
+                    <SymptomContrastMatrix advisory={modalAdv} />
 
                     {/* Suggested IPM Actions */}
                     <div className="space-y-3">
@@ -869,24 +757,11 @@ export default function HistoryPage(props: any = {}) {
                         <span>{t("history.phasedIpmSummary", "Suggested IPM Actions")}</span>
                       </h4>
 
-                      <PhasedRemediation
-                        remediation={activeModalScan.remediation}
-                        condition={activeModalScan.predictedCondition}
-                        crop={activeModalScan.predictedCrop}
-                        advisoryRemediation={modalActiveLangBlock?.remediation}
-                        visibleTiers={modalVisibleTiers}
-                        chemicalWithheldReason={modalChemicalWithheldReason}
-                        isHealthy={modalIsHealthy}
-                        prioritisedTier={modalPrioritisedTier}
-                      />
+                      <PhasedRemediation advisory={modalAdv} />
                     </div>
 
                     {/* Sources & Review (Resolved at read time from corpus via /api/scans) */}
-                    <AdvisorySourcesSection
-                      references={modalReferences}
-                      review={modalReview}
-                      provenance={modalProvenance}
-                    />
+                    <AdvisorySourcesSection advisory={modalAdv} />
 
                     {/* Modal Actions Footer */}
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-4 border-t border-hairline">
@@ -915,16 +790,8 @@ export default function HistoryPage(props: any = {}) {
                 </DialogPositioner>
               </Portal>
             </DialogRoot>
-          );
-        })()}
 
-        {/* Official CropLens Diagnostic Summary Card Modal */}
-        {activeModalScan && (() => {
-          const res = resolveActiveAdvisory(
-            { ...activeModalScan, confidence: activeModalScan.confidence },
-            diagnosticLanguage
-          );
-          return (
+            {/* Official CropLens Diagnostic Summary Card Modal */}
             <PrescriptionCardDialog
               open={isPrescriptionOpen}
               onOpenChange={(details) => setIsPrescriptionOpen(details.open)}
@@ -946,10 +813,12 @@ export default function HistoryPage(props: any = {}) {
               remediation={activeModalScan.remediation}
               verifierUsed={activeModalScan.verifierUsed}
               verifierRationale={activeModalScan.diagnosticRationale}
-              advisorySource={res.advisorySource}
-              specimenAdvisory={res.specimenAdvisory}
-              standardAdvisory={res.standardAdvisory}
+              advisory={modalAdv}
+              advisorySource={modalAdv.advisorySource}
+              specimenAdvisory={modalAdv.specimenAdvisory}
+              standardAdvisory={modalAdv.standardAdvisory}
             />
+            </>
           );
         })()}
       </div>

@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import {
   parseDirectives as parseAdvisoryDirectives,
   resolveActiveAdvisory,
+  type ActiveAdvisoryResolution,
   type ChemicalWithheldReason,
   type RemediationTierKey,
   type ResolvedCitationChip,
@@ -30,6 +31,7 @@ export interface RemediationDirectives {
 }
 
 export interface PhasedRemediationProps {
+  advisory?: ActiveAdvisoryResolution | null;
   remediation?:
     | RemediationDirectives
     | {
@@ -142,8 +144,10 @@ export function parseDirectives(
  * when the leaf is healthy or diagnostic confidence is low.
  */
 export function PhasedRemediation({
+  advisory,
   remediation,
   condition,
+  crop,
   className,
   prioritisedTier,
   advisoryRemediation,
@@ -157,6 +161,9 @@ export function PhasedRemediation({
 
   // Derive defaults via the shared advisory resolver when legacy callers omit view-model props.
   const fallbackResolution = useMemo(() => {
+    if (advisory != null) {
+      return advisory;
+    }
     if (
       visibleTiers !== undefined &&
       chemicalWithheldReason !== undefined &&
@@ -168,18 +175,21 @@ export function PhasedRemediation({
     return resolveActiveAdvisory(
       {
         condition: condition ?? null,
+        crop: crop ?? null,
         remediation: advisoryRemediation ?? remediation ?? null,
         standardAdvisory: standardAdvisory ?? null,
       },
       diagnosticLanguage
     );
   }, [
+    advisory,
     visibleTiers,
     chemicalWithheldReason,
     isHealthy,
     directiveCitations,
     standardAdvisory,
     condition,
+    crop,
     advisoryRemediation,
     remediation,
     diagnosticLanguage,
@@ -197,6 +207,10 @@ export function PhasedRemediation({
     isHealthy !== undefined
       ? isHealthy
       : (fallbackResolution?.isHealthy ?? false);
+  const resolvedPrioritisedTier =
+    prioritisedTier !== undefined
+      ? prioritisedTier
+      : (fallbackResolution?.prioritisedTier ?? null);
   const resolvedDirectiveCitations =
     directiveCitations !== undefined
       ? directiveCitations
@@ -211,6 +225,13 @@ export function PhasedRemediation({
       return true;
     })
       .map((phase) => {
+        if (
+          advisoryRemediation === undefined &&
+          remediation === undefined &&
+          fallbackResolution?.directivesByTier?.[phase.id]
+        ) {
+          return { ...phase, items: fallbackResolution.directivesByTier[phase.id] };
+        }
         const rawText =
           advisoryRemediation !== undefined && advisoryRemediation !== null
             ? advisoryRemediation[phase.id]
@@ -286,7 +307,7 @@ export function PhasedRemediation({
             const Icon = phase.icon;
             const phaseTitle = tDiagnostic(phase.titleKey, phase.defaultTitle);
             const badgeLabel = tDiagnostic(phase.badgeKey, phase.defaultBadge);
-            const isPrioritised = prioritisedTier === phase.id;
+            const isPrioritised = resolvedPrioritisedTier === phase.id;
 
             return (
               <div

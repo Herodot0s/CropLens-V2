@@ -758,6 +758,11 @@ class TestScopedUIIntegration:
             "DiagnosisWorkstation.tsx must localize '% of leaf blade affected'"
         )
 
+        advisory_path = LIB_DIR / "advisory.ts"
+        assert advisory_path.exists(), f"advisory.ts missing at {advisory_path}"
+        advisory_source = advisory_path.read_text(encoding="utf-8")
+        combined_diagnostic_source = f"{diagnosis_workstation_source}\n{advisory_source}"
+
         required_rx_keys = [
             "rx.standardAdvisory",
             "rx.advisoryGenerating",
@@ -767,8 +772,8 @@ class TestScopedUIIntegration:
             "rx.lesionDistributionLabel",
         ]
         for key in required_rx_keys:
-            assert key in diagnosis_workstation_source, (
-                f"DiagnosisWorkstation.tsx must use translation key '{key}'"
+            assert key in combined_diagnostic_source, (
+                f"DiagnosisWorkstation.tsx / advisory.ts must use translation key '{key}'"
             )
 
     def test_ipm_headers_and_urgency_in_i18n(self, i18n_source: str):

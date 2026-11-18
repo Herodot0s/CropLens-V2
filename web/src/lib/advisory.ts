@@ -3,8 +3,15 @@ import {
   isHealthyCondition,
   resolveEtiologyCategory,
 } from "./taxonomy";
+import {
+  getVernacularTitle,
+  getScientificName,
+  getCropDisplayName,
+  translate,
+  type Language,
+} from "./i18n";
 
-export type { EtiologyCategory };
+export type { EtiologyCategory, Language };
 export { resolveEtiologyCategory };
 
 export type AdvisorySource = "specimen" | "standard" | "pending" | "none";
@@ -55,6 +62,62 @@ export interface RemediationDirectiveReferences {
 export type SymptomTraitReferences = Partial<Record<CanonicalSymptomKey, string[]>>;
 
 export type ConfidenceBand = "high" | "moderate" | "low";
+
+export interface ConfidenceBandCopy {
+  band: ConfidenceBand;
+  labelKey: string;
+  labelDefault: string;
+  label: string;
+  guidanceKey: string;
+  guidanceDefault: string;
+  guidance: string;
+}
+
+export const CONFIDENCE_BAND_COPY: Record<
+  ConfidenceBand,
+  { labelKey: string; labelDefault: string; guidanceKey: string; guidanceDefault: string }
+> = {
+  high: {
+    labelKey: "rx.confidenceBandHigh",
+    labelDefault: "High Confidence",
+    guidanceKey: "rx.confidenceGuidanceHigh",
+    guidanceDefault: "Clear match with reference profile.",
+  },
+  moderate: {
+    labelKey: "rx.confidenceBandModerate",
+    labelDefault: "Moderate Confidence",
+    guidanceKey: "rx.confidenceGuidanceModerate",
+    guidanceDefault: "Consider retaking the photo in better light for a clearer result.",
+  },
+  low: {
+    labelKey: "rx.confidenceBandLow",
+    labelDefault: "Low Confidence",
+    guidanceKey: "rx.confidenceGuidanceLow",
+    guidanceDefault: "Low certainty — retake the photo or consult your municipal agriculturist.",
+  },
+};
+
+export function sanitizeVerifierRationale(
+  verifierRationale: string | undefined | null,
+  primaryCondition: string,
+  diagnosticLanguage: string = "en"
+): string {
+  if (verifierRationale) {
+    return verifierRationale
+      .replace(/high-resolution deep feature embeddings/gi, "foliar physical symptom patterns")
+      .replace(/deep feature embeddings/gi, "foliar symptom characteristics")
+      .replace(/DINOv3 foliar feature vectors reveal/gi, "Physical botanical examination reveals")
+      .replace(/foliar feature vectors/gi, "foliar physical characteristics")
+      .replace(/feature vectors/gi, "symptom patterns")
+      .replace(/feature embeddings/gi, "botanical observations")
+      .replace(/cosine similarity/gi, "botanical match quality")
+      .replace(/angular margin/gi, "diagnostic certainty");
+  }
+
+  return diagnosticLanguage === "fil"
+    ? `Tugma ang nakitang mga pisikal na sintomas sa dahon sa reference profile para sa ${primaryCondition}.`
+    : `Observed foliar physical symptoms align with reference markers for ${primaryCondition}.`;
+}
 
 export type ProvenanceKind = "specimen" | "standard";
 
@@ -279,21 +342,53 @@ export interface AdvisoryRecord {
   standard_advisory?: StandardAdvisoryPayload | null;
   isAdvisoryLoading?: boolean;
   confidence?: number | null;
+  crop?: string | null;
+  crop_fil?: string | null;
+  predictedCrop?: string | null;
+  predicted_crop?: string | null;
   condition?: string | null;
   predictedCondition?: string | null;
   predicted_condition?: string | null;
+  vernacular_name?: string | null;
+  vernacularName?: string | null;
+  scientific_name?: string | null;
+  scientificName?: string | null;
+  verifierRationale?: string | null;
+  diagnosticRationale?: string | null;
+  diagnostic_rationale?: string | null;
   remediation?: {
     cultural?: string | string[] | null;
     organic?: string | string[] | null;
     chemical?: string | string[] | null;
   } | null;
   symptoms?: AdvisorySymptomProfile | null;
-  top_diagnoses?: Array<{ confidence?: number | null; crop?: string; condition?: string }> | null;
-  topDiagnoses?: Array<{ confidence?: number | null; crop?: string; condition?: string }> | null;
+  top_diagnoses?: Array<{
+    confidence?: number | null;
+    crop?: string;
+    condition?: string;
+    vernacular_name?: string;
+    remediation?: {
+      cultural?: string | string[] | null;
+      organic?: string | string[] | null;
+      chemical?: string | string[] | null;
+    } | null;
+  }> | null;
+  topDiagnoses?: Array<{
+    confidence?: number | null;
+    crop?: string;
+    condition?: string;
+    vernacular_name?: string;
+    remediation?: {
+      cultural?: string | string[] | null;
+      organic?: string | string[] | null;
+      chemical?: string | string[] | null;
+    } | null;
+  }> | null;
   [key: string]: any;
 }
 
 export interface ActiveAdvisoryResolution {
+  lang: Language;
   advisorySource: AdvisorySource;
   isSpecimen: boolean;
   isStandard: boolean;
@@ -301,14 +396,31 @@ export interface ActiveAdvisoryResolution {
   specimenAdvisory: SpecimenAdvisoryPayload | null;
   standardAdvisory: StandardAdvisoryPayload | null;
   activeLangBlock: SpecimenAdvisoryLanguageBlock | AdvisoryLanguageBlock | null;
+  crop: string;
+  cropDisplay: string;
+  condition: string;
   displayTitle: string | null;
+  conditionTitle: string;
+  scientificName: string;
+  vernacularName: string;
+  etiologyCategory: EtiologyCategory;
+  clinicalDescription: string;
+  lesionDistribution: string | null;
   foliarSeverityPct: number | null;
+  foliarSeverityDisplay: string | null;
   diseaseStage: "early" | "mid" | "late" | null;
+  diseaseStageDisplay: string | null;
   prioritisedTier: "cultural" | "organic" | "chemical" | null;
-  confidenceBand: ConfidenceBand;
-  isHealthy: boolean;
   provenance: ProvenanceKind;
+  provenanceLabel: string;
+  confidence: number;
+  confidencePercent: number;
+  confidenceBand: ConfidenceBand;
+  confidenceBandCopy: ConfidenceBandCopy;
+  verifierRationaleDisplay: string;
+  isHealthy: boolean;
   visibleTiers: RemediationTierKey[];
+  directivesByTier: Record<RemediationTierKey, string[]>;
   chemicalWithheldReason: ChemicalWithheldReason;
   symptomRows: SymptomTraitEntry[];
   absentTraits: SymptomTraitEntry[];
@@ -794,6 +906,19 @@ function resolveClinicalCitations(
   );
 }
 
+function buildConfidenceBandCopy(band: ConfidenceBand, lang: Language): ConfidenceBandCopy {
+  const entry = CONFIDENCE_BAND_COPY[band];
+  return {
+    band,
+    labelKey: entry.labelKey,
+    labelDefault: entry.labelDefault,
+    label: translate(entry.labelKey, lang, entry.labelDefault),
+    guidanceKey: entry.guidanceKey,
+    guidanceDefault: entry.guidanceDefault,
+    guidance: translate(entry.guidanceKey, lang, entry.guidanceDefault),
+  };
+}
+
 /**
  * Shared helper that normalizes advisory source and active payload fields
  * across DB scans, BFF responses, and UI components. Client-safe with 0 Node imports.
@@ -802,8 +927,19 @@ export function resolveActiveAdvisory(
   record?: AdvisoryRecord | null,
   lang: string = "en"
 ): ActiveAdvisoryResolution {
+  const isFil = lang === "fil";
+  const normalizedLang: Language = isFil ? "fil" : "en";
+
   if (!record) {
+    const confidenceBand: ConfidenceBand = "low";
+    const confidenceBandCopy = buildConfidenceBandCopy(confidenceBand, normalizedLang);
+    const verifierRationaleDisplay = sanitizeVerifierRationale(
+      undefined,
+      "Diagnosed Foliar Condition",
+      normalizedLang
+    );
     return {
+      lang: normalizedLang,
       advisorySource: "standard",
       isSpecimen: false,
       isStandard: true,
@@ -811,14 +947,35 @@ export function resolveActiveAdvisory(
       specimenAdvisory: null,
       standardAdvisory: null,
       activeLangBlock: null,
+      crop: "",
+      cropDisplay: "",
+      condition: "",
       displayTitle: null,
+      conditionTitle: "Diagnosed Foliar Condition",
+      scientificName: "",
+      vernacularName: "",
+      etiologyCategory: "Healthy",
+      clinicalDescription: "",
+      lesionDistribution: null,
       foliarSeverityPct: null,
+      foliarSeverityDisplay: null,
       diseaseStage: null,
+      diseaseStageDisplay: null,
       prioritisedTier: null,
-      confidenceBand: "low",
-      isHealthy: false,
       provenance: "standard",
+      provenanceLabel: translate(
+        "rx.provenanceStandard",
+        normalizedLang,
+        "Typical for this disease · Curated reference"
+      ),
+      confidence: 0,
+      confidencePercent: 0,
+      confidenceBand,
+      confidenceBandCopy,
+      verifierRationaleDisplay,
+      isHealthy: false,
       visibleTiers: [],
+      directivesByTier: { cultural: [], organic: [], chemical: [] },
       chemicalWithheldReason: null,
       symptomRows: [],
       absentTraits: [],
@@ -855,7 +1012,6 @@ export function resolveActiveAdvisory(
     ? "standard"
     : (rawSource === "none" ? "none" : "standard");
 
-  const isFil = lang === "fil";
   const activeLangBlock = isSpecimen && specimenAdvisory
     ? (isFil ? specimenAdvisory.fil : specimenAdvisory.en)
     : standardAdvisory
@@ -907,23 +1063,132 @@ export function resolveActiveAdvisory(
       ? rawConfidence
       : 1.0;
   const confidenceBand = resolveConfidenceBand(resolvedConfidence);
+  const confidencePercent = Math.round(resolvedConfidence * 100);
+  const confidenceBandCopy = buildConfidenceBandCopy(confidenceBand, normalizedLang);
 
-  const resolvedCrop =
+  const resolvedCrop: string =
     (typeof record.predicted_crop === "string" && record.predicted_crop.trim()) ||
     (typeof record.predictedCrop === "string" && record.predictedCrop.trim()) ||
     (typeof record.crop === "string" && record.crop.trim()) ||
+    (typeof record.top_diagnoses?.[0]?.crop === "string" &&
+      record.top_diagnoses[0].crop.trim()) ||
+    (typeof record.topDiagnoses?.[0]?.crop === "string" &&
+      record.topDiagnoses[0].crop.trim()) ||
     (typeof standardAdvisory?.crop === "string" && standardAdvisory.crop.trim()) ||
-    undefined;
-  const resolvedCondition =
+    "";
+
+  const cropDisplay: string = resolvedCrop
+    ? getCropDisplayName(
+        resolvedCrop,
+        normalizedLang,
+        standardAdvisory?.crop_fil ?? record?.crop_fil
+      )
+    : "";
+
+  const resolvedCondition: string =
     (typeof record.condition === "string" && record.condition.trim()) ||
     (typeof record.predictedCondition === "string" && record.predictedCondition.trim()) ||
     (typeof record.predicted_condition === "string" && record.predicted_condition.trim()) ||
+    (typeof record.top_diagnoses?.[0]?.condition === "string" &&
+      record.top_diagnoses[0].condition.trim()) ||
+    (typeof record.topDiagnoses?.[0]?.condition === "string" &&
+      record.topDiagnoses[0].condition.trim()) ||
     (typeof standardAdvisory?.condition === "string" && standardAdvisory.condition.trim()) ||
     "";
+
+  const conditionTitle: string =
+    displayTitle || resolvedCondition || "Diagnosed Foliar Condition";
+
+  const scientificName: string =
+    standardAdvisory?.scientific_name ||
+    (activeLangBlock &&
+      "scientific_name" in activeLangBlock &&
+      (activeLangBlock as any).scientific_name) ||
+    record?.scientific_name ||
+    record?.scientificName ||
+    (resolvedCondition ? getScientificName(resolvedCondition, resolvedCrop) : "");
+
+  const topCandidate = record.top_diagnoses?.[0] ?? record.topDiagnoses?.[0];
+  const topCandidateMatchesCondition =
+    !resolvedCondition ||
+    !topCandidate?.condition ||
+    topCandidate.condition.trim().toLowerCase() === resolvedCondition.toLowerCase();
+  const matchingTopVernacular = topCandidateMatchesCondition
+    ? topCandidate?.vernacular_name
+    : undefined;
+
+  const vernacularName: string = isFil
+    ? (standardAdvisory?.vernacular_name ||
+        record?.vernacular_name ||
+        record?.vernacularName ||
+        matchingTopVernacular ||
+        (resolvedCondition
+          ? getVernacularTitle(resolvedCondition, "fil", resolvedCrop)
+          : ""))
+    : (record?.vernacular_name ||
+        record?.vernacularName ||
+        matchingTopVernacular ||
+        (resolvedCondition
+          ? getVernacularTitle(resolvedCondition, "en", resolvedCrop)
+          : ""));
+
+  const etiologyCategory: EtiologyCategory = resolveEtiologyCategory(
+    resolvedCondition,
+    resolvedCrop
+  );
+
+  const clinicalDescription: string = activeLangBlock?.clinical_description || "";
+
+  const lesionDistribution: string | null =
+    isSpecimen &&
+    activeLangBlock &&
+    "lesion_distribution" in activeLangBlock &&
+    typeof activeLangBlock.lesion_distribution === "string" &&
+    activeLangBlock.lesion_distribution.trim().length > 0
+      ? activeLangBlock.lesion_distribution
+      : null;
+
+  const foliarSeverityDisplay: string | null =
+    foliarSeverityPct !== null
+      ? `~${Math.round(foliarSeverityPct)}${translate(
+          "rx.leafBladeAffected",
+          normalizedLang,
+          "% of leaf blade (visual estimate)"
+        )}`
+      : null;
+
+  const diseaseStageDisplay: string | null =
+    diseaseStage === "early"
+      ? translate("rx.stageEarly", normalizedLang, "Early")
+      : diseaseStage === "mid"
+      ? translate("rx.stageMid", normalizedLang, "Mid")
+      : diseaseStage === "late"
+      ? translate("rx.stageLate", normalizedLang, "Late")
+      : diseaseStage;
+
   const isHealthy =
-    isHealthyCondition(resolvedCondition) ||
-    resolveEtiologyCategory(resolvedCondition, resolvedCrop) === "Healthy";
+    isHealthyCondition(resolvedCondition) || etiologyCategory === "Healthy";
   const provenance: ProvenanceKind = isSpecimen ? "specimen" : "standard";
+  const provenanceLabel: string =
+    provenance === "specimen"
+      ? translate(
+          "rx.provenanceSpecimen",
+          normalizedLang,
+          "Seen on your leaf · AI estimate"
+        )
+      : translate(
+          "rx.provenanceStandard",
+          normalizedLang,
+          "Typical for this disease · Curated reference"
+        );
+
+  const verifierRationaleDisplay: string = sanitizeVerifierRationale(
+    record?.verifierRationale ??
+      record?.diagnosticRationale ??
+      record?.diagnostic_rationale,
+    resolvedCondition || "Diagnosed Foliar Condition",
+    normalizedLang
+  );
 
   const chemicalWithheldReason: ChemicalWithheldReason = isHealthy
     ? "healthy"
@@ -939,7 +1204,11 @@ export function resolveActiveAdvisory(
 
   const visibleTiers: RemediationTierKey[] = REMEDIATION_TIER_ORDER.filter((tier) => {
     const activeDirectives = parseDirectives(activeLangBlock?.remediation?.[tier]);
-    const recordDirectives = parseDirectives(record.remediation?.[tier]);
+    const recordDirectives = parseDirectives(
+      record.remediation?.[tier] ??
+        record.top_diagnoses?.[0]?.remediation?.[tier] ??
+        record.topDiagnoses?.[0]?.remediation?.[tier]
+    );
     const directives = activeDirectives.length > 0 ? activeDirectives : recordDirectives;
     directivesByTier[tier] = directives;
     if (tier === "chemical" && chemicalWithheldReason !== null) {
@@ -959,7 +1228,7 @@ export function resolveActiveAdvisory(
       : null;
   const { symptomRows: rawSymptomRows, absentTraits } = parseSymptomProfile(
     rawSymptomProfile,
-    lang
+    normalizedLang
   );
 
   const references: AdvisoryReference[] = Array.isArray(standardAdvisory?.references)
@@ -987,6 +1256,7 @@ export function resolveActiveAdvisory(
   const clinicalCitations = resolveClinicalCitations(references, standardAdvisory);
 
   return {
+    lang: normalizedLang,
     advisorySource: normalizedSource,
     isSpecimen,
     isStandard,
@@ -994,14 +1264,31 @@ export function resolveActiveAdvisory(
     specimenAdvisory,
     standardAdvisory,
     activeLangBlock,
+    crop: resolvedCrop,
+    cropDisplay,
+    condition: resolvedCondition,
     displayTitle,
+    conditionTitle,
+    scientificName,
+    vernacularName,
+    etiologyCategory,
+    clinicalDescription,
+    lesionDistribution,
     foliarSeverityPct,
+    foliarSeverityDisplay,
     diseaseStage,
+    diseaseStageDisplay,
     prioritisedTier,
-    confidenceBand,
-    isHealthy,
     provenance,
+    provenanceLabel,
+    confidence: resolvedConfidence,
+    confidencePercent,
+    confidenceBand,
+    confidenceBandCopy,
+    verifierRationaleDisplay,
+    isHealthy,
     visibleTiers,
+    directivesByTier,
     chemicalWithheldReason,
     symptomRows,
     absentTraits,

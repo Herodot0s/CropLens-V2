@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   parseSymptomProfile,
   resolveEtiologyCategory,
+  type ActiveAdvisoryResolution,
   type EtiologyCategory,
   type ProvenanceKind,
   type SymptomTraitEntry,
@@ -97,6 +98,7 @@ export interface CandidateForMatrix {
 }
 
 export interface SymptomContrastMatrixProps {
+  advisory?: ActiveAdvisoryResolution | null;
   candidates?: CandidateForMatrix[];
   primaryCondition?: string;
   className?: string;
@@ -150,6 +152,7 @@ const MATRIX_ETIOLOGY_STYLES: Record<
  * single summary line without duplicating condition identity metadata.
  */
 export function SymptomContrastMatrix({
+  advisory,
   candidates,
   primaryCondition,
   className,
@@ -168,19 +171,25 @@ export function SymptomContrastMatrix({
       return candidates[0];
     }
     return {
-      condition: primaryCondition || "Healthy",
-      confidence: 1.0,
-      crop: crop,
+      condition: primaryCondition || advisory?.condition || "Healthy",
+      confidence: advisory?.confidence ?? 1.0,
+      crop: crop || advisory?.crop || undefined,
     };
-  }, [candidates, primaryCondition, crop]);
+  }, [candidates, primaryCondition, crop, advisory]);
 
   const activeCondition = soleCandidate.condition;
+  const activeCrop = crop || soleCandidate.crop || advisory?.crop || undefined;
   const resolvedProvenance: ProvenanceKind =
-    provenance ?? (advisorySource === "specimen" ? "specimen" : "standard");
+    provenance ??
+    (advisorySource
+      ? advisorySource === "specimen"
+        ? "specimen"
+        : "standard"
+      : (advisory?.provenance ?? "standard"));
   const isStandardAdvisory = resolvedProvenance === "standard";
   const etiologyStyle = useMemo(
-    () => MATRIX_ETIOLOGY_STYLES[resolveEtiologyCategory(activeCondition)],
-    [activeCondition]
+    () => MATRIX_ETIOLOGY_STYLES[resolveEtiologyCategory(activeCondition, activeCrop)],
+    [activeCondition, activeCrop]
   );
 
   const rawProfile = useMemo(() => {
@@ -195,8 +204,16 @@ export function SymptomContrastMatrix({
     [rawProfile, diagnosticLanguage]
   );
 
-  const resolvedSymptomRows = symptomRows ?? parsedProfile.symptomRows;
-  const resolvedAbsentTraits = absentTraits ?? parsedProfile.absentTraits;
+  const resolvedSymptomRows =
+    symptomRows ??
+    (symptomProfile || candidates?.[0]?.symptoms
+      ? parsedProfile.symptomRows
+      : (advisory?.symptomRows ?? []));
+  const resolvedAbsentTraits =
+    absentTraits ??
+    (symptomProfile || candidates?.[0]?.symptoms
+      ? parsedProfile.absentTraits
+      : (advisory?.absentTraits ?? []));
 
   return (
     <div

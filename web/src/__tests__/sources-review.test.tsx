@@ -7,6 +7,7 @@ import { LanguageProvider } from "@/components/language-provider";
 import { AdvisorySourcesSection } from "@/components/advisory-sources-section";
 import ScanPage, { type DiagnosisResult } from "@/app/scan/page";
 import { ClassesCatalogClient } from "@/app/classes/_components/ClassesCatalogClient";
+import { resolveActiveAdvisory } from "@/lib/advisory";
 import { buildStandardAdvisory, getAllDiagnosticClasses } from "@/lib/advisory-server";
 
 vi.mock("next/link", () => ({
@@ -127,6 +128,35 @@ describe("Ticket 02: AdvisorySourcesSection & Tomato Sources End-to-End SSR", ()
       // Reference titles stay in original language (ADR-0030)
       expect(html).toContain("Early Blight of Tomato");
       expect(html).toContain("List of Registered Agricultural Pesticides (as of September 30, 2026)");
+    });
+
+    it("renders always-expanded summary-sources-review and summary-source-item-* when given advisory and variant='static'", () => {
+      const resolved = resolveActiveAdvisory(
+        {
+          advisory_source: "standard",
+          confidence: 0.91,
+          crop: "Tomato",
+          condition: "Early Blight",
+          standard_advisory: earlyBlightAdv,
+        },
+        "en"
+      );
+
+      const html = renderWithLanguage(
+        <AdvisorySourcesSection advisory={resolved} variant="static" />,
+        "en"
+      );
+
+      expect(html).toContain('data-testid="summary-sources-review"');
+      expect(html).not.toContain('data-testid="advisory-sources-section"');
+      expect(html).toContain("Sources & Review");
+      expect(html).toContain("Curated reference");
+      expect(html).toContain("Compiled by the CropLens team — pending agronomist review");
+
+      for (const ref of earlyBlightRefs) {
+        expect(html).toContain(`data-testid="summary-source-item-${ref.id}"`);
+        expect(html).toContain(ref.title);
+      }
     });
   });
 

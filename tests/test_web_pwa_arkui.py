@@ -206,13 +206,11 @@ def read_scan_page_composite_source() -> str:
     crop_file = components_dir / "CropSelectorCard.tsx"
     viewfinder_file = components_dir / "ViewfinderConsole.tsx"
     diagnosis_file = components_dir / "DiagnosisWorkstation.tsx"
-    symptom_file = components_dir / "SymptomMatrixSection.tsx"
     ood_file = components_dir / "OodWarningDialog.tsx"
 
     crop_code = crop_file.read_text(encoding="utf-8") if crop_file.exists() else ""
     viewfinder_code = viewfinder_file.read_text(encoding="utf-8") if viewfinder_file.exists() else ""
     diagnosis_code = diagnosis_file.read_text(encoding="utf-8") if diagnosis_file.exists() else ""
-    symptom_code = symptom_file.read_text(encoding="utf-8") if symptom_file.exists() else ""
     ood_code = ood_file.read_text(encoding="utf-8") if ood_file.exists() else ""
     page_code = page_path.read_text(encoding="utf-8") if page_path.exists() else ""
 
@@ -220,7 +218,6 @@ def read_scan_page_composite_source() -> str:
         crop_code,
         viewfinder_code,
         diagnosis_code,
-        symptom_code,
         ood_code,
     ]
 
@@ -2135,11 +2132,12 @@ class TestDevPerformanceAndCloudResilienceContract:
         assert not diff_file.exists(), "DifferentialList.tsx must be removed per ADR-0024"
         sheet_file = scan_components_dir / "MobileOutcomesSheet.tsx"
         assert not sheet_file.exists(), "MobileOutcomesSheet.tsx must be removed per ADR-0030"
+        symptom_section_file = scan_components_dir / "SymptomMatrixSection.tsx"
+        assert not symptom_section_file.exists(), "SymptomMatrixSection.tsx must be removed; scan/page.tsx renders SymptomContrastMatrix directly"
         for comp in [
             "CropSelectorCard.tsx",
             "ViewfinderConsole.tsx",
             "DiagnosisWorkstation.tsx",
-            "SymptomMatrixSection.tsx",
             "OodWarningDialog.tsx",
         ]:
             comp_path = scan_components_dir / comp

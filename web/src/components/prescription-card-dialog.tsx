@@ -17,7 +17,6 @@ import { Progress } from "@/components/ui/progress";
 import { CropLensLogo } from "@/components/brand-logo";
 import { useLanguage } from "@/components/language-provider";
 import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
-import { getVernacularTitle, getScientificName, getCropDisplayName } from "@/lib/i18n";
 import { formatPercent } from "@/lib/utils";
 import {
   Printer,
@@ -25,73 +24,22 @@ import {
   CheckCircle2,
   Sparkles,
   Sprout,
-  ShieldCheck,
   X,
   Clock,
-  BookOpen,
-  ExternalLink,
 } from "lucide-react";
 import { SymptomContrastMatrix } from "@/components/symptom-contrast-matrix";
 import { PhasedRemediation } from "@/components/phased-remediation";
-import { CitationChipList } from "@/components/advisory-sources-section";
 import {
-  parseDirectives,
+  AdvisorySourcesSection,
+  CitationChipList,
+} from "@/components/advisory-sources-section";
+import {
   resolveActiveAdvisory,
-  type ConfidenceBand,
+  type ActiveAdvisoryResolution,
   type SpecimenAdvisoryPayload,
   type StandardAdvisoryPayload,
 } from "@/lib/advisory";
-
-export const CONFIDENCE_BAND_COPY: Record<
-  ConfidenceBand,
-  {
-    labelKey: string;
-    labelDefault: string;
-    guidanceKey: string;
-    guidanceDefault: string;
-  }
-> = {
-  high: {
-    labelKey: "rx.confidenceBandHigh",
-    labelDefault: "High Confidence",
-    guidanceKey: "rx.confidenceGuidanceHigh",
-    guidanceDefault: "Clear match with reference profile.",
-  },
-  moderate: {
-    labelKey: "rx.confidenceBandModerate",
-    labelDefault: "Moderate Confidence",
-    guidanceKey: "rx.confidenceGuidanceModerate",
-    guidanceDefault: "Consider retaking the photo in better light for a clearer result.",
-  },
-  low: {
-    labelKey: "rx.confidenceBandLow",
-    labelDefault: "Low Confidence",
-    guidanceKey: "rx.confidenceGuidanceLow",
-    guidanceDefault: "Low certainty — retake the photo or consult your municipal agriculturist.",
-  },
-};
-
-export function sanitizeVerifierRationale(
-  verifierRationale: string | undefined,
-  primaryCondition: string,
-  diagnosticLanguage: string
-): string {
-  if (verifierRationale) {
-    return verifierRationale
-      .replace(/high-resolution deep feature embeddings/gi, "foliar physical symptom patterns")
-      .replace(/deep feature embeddings/gi, "foliar symptom characteristics")
-      .replace(/DINOv3 foliar feature vectors reveal/gi, "Physical botanical examination reveals")
-      .replace(/foliar feature vectors/gi, "foliar physical characteristics")
-      .replace(/feature vectors/gi, "symptom patterns")
-      .replace(/feature embeddings/gi, "botanical observations")
-      .replace(/cosine similarity/gi, "botanical match quality")
-      .replace(/angular margin/gi, "diagnostic certainty");
-  }
-
-  return diagnosticLanguage === "fil"
-    ? `Tugma ang nakitang mga pisikal na sintomas sa dahon sa reference profile para sa ${primaryCondition}.`
-    : `Observed foliar physical symptoms align with reference markers for ${primaryCondition}.`;
-}
+export { CONFIDENCE_BAND_COPY, sanitizeVerifierRationale } from "@/lib/advisory";
 
 export interface DiagnosticCandidate {
   crop: string;
@@ -123,6 +71,7 @@ export interface PrescriptionCardDialogProps {
   verifierUsed?: boolean;
   verifierRationale?: string;
   fieldPlot?: string;
+  advisory?: ActiveAdvisoryResolution | null;
   advisorySource?: "specimen" | "standard" | "pending" | "none" | null;
   specimenAdvisory?: SpecimenAdvisoryPayload | null;
   standardAdvisory?: StandardAdvisoryPayload | null;
@@ -142,6 +91,7 @@ export function PrescriptionCardDialog({
   verifierUsed = false,
   verifierRationale,
   fieldPlot = "QCU Campus Urban Farm - San Bartolome",
+  advisory,
   advisorySource,
   specimenAdvisory,
   standardAdvisory,
@@ -186,105 +136,45 @@ export function PrescriptionCardDialog({
   const effectiveRemediation = remediation ?? primaryCandidate?.remediation ?? null;
 
   // Advisory source resolution via shared helper (single source of view-model rules)
+  const resolvedAdvisory =
+    advisory && advisory.lang === diagnosticLanguage
+      ? advisory
+      : resolveActiveAdvisory(
+          {
+            advisorySource,
+            specimenAdvisory,
+            standardAdvisory,
+            confidence: resolvedConfidence,
+            crop: primaryCrop,
+            condition: primaryCondition,
+            vernacular_name: primaryCandidate?.vernacular_name,
+            verifierRationale,
+            remediation: effectiveRemediation,
+          },
+          diagnosticLanguage
+        );
+
   const {
     isSpecimen,
     specimenAdvisory: specimenAdv,
-    standardAdvisory: standardAdv,
-    activeLangBlock,
-    displayTitle,
-    foliarSeverityPct: foliarSeverity,
-    diseaseStage,
-    prioritisedTier,
-    confidenceBand,
-    isHealthy,
+    conditionTitle,
+    scientificName: scientificTitle,
+    vernacularName: vernacularTitle,
+    cropDisplay: cropLocalized,
+    clinicalDescription,
+    lesionDistribution,
+    foliarSeverityDisplay,
+    diseaseStageDisplay,
     provenance,
-    visibleTiers,
-    chemicalWithheldReason,
+    provenanceLabel,
+    confidence: displayConfidence,
+    confidencePercent: percentVal,
+    confidenceBandCopy: bandCopy,
+    verifierRationaleDisplay: cleanRationale,
     symptomRows,
     absentTraits,
-    references,
-    review,
-    directiveCitations,
     clinicalCitations,
-  } = resolveActiveAdvisory(
-    {
-      advisorySource,
-      specimenAdvisory,
-      standardAdvisory,
-      confidence: resolvedConfidence,
-      crop: primaryCrop,
-      condition: primaryCondition,
-      remediation: effectiveRemediation,
-    },
-    diagnosticLanguage
-  );
-
-  const bandCopy = CONFIDENCE_BAND_COPY[confidenceBand];
-  const percentVal = Math.round(resolvedConfidence * 100);
-
-  const conditionTitle =
-    displayTitle ||
-    (activeLangBlock && "title" in activeLangBlock && (activeLangBlock as any).title) ||
-    (standardAdv && (diagnosticLanguage === "fil" ? standardAdv.fil.title : standardAdv.en.title)) ||
-    primaryCondition;
-
-  const scientificTitle =
-    standardAdv?.scientific_name ||
-    (activeLangBlock && "scientific_name" in activeLangBlock ? (activeLangBlock as any).scientific_name : null) ||
-    getScientificName(primaryCondition, primaryCrop);
-
-  const vernacularTitle =
-    (diagnosticLanguage === "fil" ? (standardAdv?.vernacular_name || primaryCandidate?.vernacular_name) : null) ||
-    primaryCandidate?.vernacular_name ||
-    getVernacularTitle(primaryCondition, diagnosticLanguage, primaryCrop);
-
-  const cropLocalized = getCropDisplayName(
-    crop,
-    diagnosticLanguage,
-    standardAdv?.crop_fil
-  );
-
-  const clinicalDescription = activeLangBlock?.clinical_description || "";
-  const lesionDistribution =
-    activeLangBlock && "lesion_distribution" in activeLangBlock ? activeLangBlock.lesion_distribution : null;
-
-  const diseaseStageDisplay =
-    diseaseStage === "early"
-      ? t("rx.stageEarly", "Early")
-      : diseaseStage === "mid"
-      ? t("rx.stageMid", "Mid")
-      : diseaseStage === "late"
-      ? t("rx.stageLate", "Late")
-      : diseaseStage;
-
-  // Merge active language block directives per tier with record fallback without hard-coded text
-  const mergedAdvisoryRemediation = activeLangBlock?.remediation
-    ? {
-        cultural:
-          parseDirectives(activeLangBlock.remediation.cultural).length > 0
-            ? activeLangBlock.remediation.cultural
-            : effectiveRemediation?.cultural ?? null,
-        organic:
-          parseDirectives(activeLangBlock.remediation.organic).length > 0
-            ? activeLangBlock.remediation.organic
-            : effectiveRemediation?.organic ?? null,
-        chemical:
-          parseDirectives(activeLangBlock.remediation.chemical).length > 0
-            ? activeLangBlock.remediation.chemical
-            : effectiveRemediation?.chemical ?? null,
-      }
-    : undefined;
-
-  // Clean, plain-language botanical verifier rationale (purging academic ML telemetry)
-  const cleanRationale = React.useMemo(
-    () => sanitizeVerifierRationale(verifierRationale, primaryCondition, diagnosticLanguage),
-    [verifierRationale, diagnosticLanguage, primaryCondition]
-  );
-
-  const provenanceLabel =
-    provenance === "specimen"
-      ? t("rx.provenanceSpecimen", "Seen on your leaf · AI estimate")
-      : t("rx.provenanceStandard", "Typical for this disease · Curated reference");
+  } = resolvedAdvisory;
 
   return (
     <DialogRoot open={open} onOpenChange={onOpenChange}>
@@ -442,9 +332,7 @@ export function PrescriptionCardDialog({
                             Foliar Severity
                           </span>
                           <span className="font-mono font-bold text-sm text-ink tabular-nums">
-                            {foliarSeverity !== null
-                              ? `~${Math.round(foliarSeverity)}${t("rx.leafBladeAffected", "% of leaf blade (visual estimate)")}`
-                              : "N/A"}
+                            {foliarSeverityDisplay ?? "N/A"}
                           </span>
                         </div>
                         <div className="rounded-xs bg-canvas p-2.5 border border-hairline print:border-black print:bg-transparent text-xs space-y-0.5">
@@ -535,7 +423,7 @@ export function PrescriptionCardDialog({
                     <span>{t("rx.confidenceScore", "Diagnostic Confidence")}</span>
                   </h3>
                   <span className="text-xs font-mono text-ink/70 print:text-black">
-                    {t(bandCopy.labelKey, bandCopy.labelDefault)}
+                    {bandCopy.label}
                   </span>
                 </div>
 
@@ -556,10 +444,10 @@ export function PrescriptionCardDialog({
                     </div>
                     <div className="text-right">
                       <span className="font-semibold text-ink text-xs block">
-                        {t(bandCopy.labelKey, bandCopy.labelDefault)}
+                        {bandCopy.label}
                       </span>
                       <span className="font-mono text-ink/75 tabular-nums text-xs">
-                        {formatPercent(resolvedConfidence)}
+                        {formatPercent(displayConfidence)}
                       </span>
                     </div>
                   </div>
@@ -572,7 +460,7 @@ export function PrescriptionCardDialog({
                   />
 
                   <p className="text-xs text-ink/80 print:text-black font-sans">
-                    {t(bandCopy.guidanceKey, bandCopy.guidanceDefault)}
+                    {bandCopy.guidance}
                   </p>
                 </div>
               </div>
@@ -580,170 +468,20 @@ export function PrescriptionCardDialog({
               {/* 4. Botanical Physical Symptom Profile (Collapsed Absent Traits via Resolver) */}
               {(symptomRows.length > 0 || absentTraits.length > 0) && (
                 <SymptomContrastMatrix
-                  primaryCondition={primaryCondition}
-                  crop={crop}
-                  symptomRows={symptomRows}
-                  absentTraits={absentTraits}
-                  provenance={provenance}
+                  advisory={resolvedAdvisory}
                   className="print:border-black print:bg-transparent"
                 />
               )}
 
               {/* 5. Read-Only Suggested IPM Actions (Withholds Chemical on Healthy / Low Confidence) */}
-              <PhasedRemediation
-                remediation={effectiveRemediation}
-                condition={primaryCondition}
-                crop={crop}
-                advisoryRemediation={mergedAdvisoryRemediation}
-                visibleTiers={visibleTiers}
-                chemicalWithheldReason={chemicalWithheldReason}
-                isHealthy={isHealthy}
-                prioritisedTier={prioritisedTier}
-                directiveCitations={directiveCitations}
-                standardAdvisory={standardAdv}
-              />
+              <PhasedRemediation advisory={resolvedAdvisory} />
 
               {/* 6. Sources & Review (Always Visible on Screen and in @media print) */}
-              <section
-                data-testid="summary-sources-review"
-                aria-label={t("sources.title", "Sources & Review")}
-                className="rounded-md border border-hairline bg-canvas p-4 sm:p-5 space-y-3.5 print:border-black print:bg-transparent"
-              >
-                {(() => {
-                  const safeRefs = Array.isArray(references) ? references : [];
-                  const reviewedBy = review?.reviewedBy?.trim() || null;
-                  const reviewedAt = review?.reviewedAt?.trim() || null;
-                  const countLabel =
-                    safeRefs.length === 1
-                      ? t("sources.countSingular", "1 source")
-                      : t("sources.countPlural", "{count} sources").replace(
-                          "{count}",
-                          String(safeRefs.length)
-                        );
-                  const reviewBadgeLabel = reviewedBy
-                    ? t("sources.reviewedBadge", "Reviewed")
-                    : t("sources.pendingReviewBadge", "Pending review");
-                  const reviewStatusText = reviewedBy
-                    ? reviewedAt
-                      ? t("sources.reviewedByOn", "Reviewed by {reviewedBy} on {reviewedAt}")
-                          .replace("{reviewedBy}", reviewedBy)
-                          .replace("{reviewedAt}", reviewedAt)
-                      : t("sources.reviewedByOnly", "Reviewed by {reviewedBy}").replace(
-                          "{reviewedBy}",
-                          reviewedBy
-                        )
-                    : t(
-                        "sources.pendingReview",
-                        "Compiled by the CropLens team — pending agronomist review"
-                      );
-                  const sourcesProvenanceText =
-                    provenance === "specimen"
-                      ? t("sources.provenanceSpecimen", "AI-generated from the curated corpus")
-                      : t("sources.provenanceStandard", "Curated reference");
-                  const listHeading =
-                    provenance === "specimen"
-                      ? t("sources.referenceBasis", "Reference basis")
-                      : t("sources.curatedReferences", "Curated references");
-
-                  return (
-                    <>
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-2.5 print:border-black">
-                        <h3 className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-ink flex items-center gap-2 print:text-black">
-                          <BookOpen className="h-4 w-4 text-brand-mark print:text-black" aria-hidden="true" />
-                          <span>{t("sources.title", "Sources & Review")}</span>
-                        </h3>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge
-                            variant="outline"
-                            className="rounded-xs font-mono text-xs px-2 py-0.5 bg-canvas text-ink border-hairline print:border-black print:bg-transparent shadow-none tabular-nums"
-                          >
-                            {countLabel}
-                          </Badge>
-                          <Badge
-                            variant={reviewedBy ? "success" : "secondary"}
-                            className="rounded-xs font-mono text-xs px-2 py-0.5 print:border print:border-black print:bg-transparent print:text-black shadow-none"
-                          >
-                            {reviewBadgeLabel}
-                          </Badge>
-                        </div>
-                      </div>
-
-                      <div className="rounded-xs border border-hairline bg-canvas-soft p-3 space-y-1.5 print:border-black print:bg-transparent">
-                        <p className="text-xs font-mono text-ink/80 print:text-black">
-                          {sourcesProvenanceText}
-                        </p>
-                        <p className="text-xs text-ink font-medium inline-flex items-start gap-1.5 print:text-black">
-                          <ShieldCheck
-                            className="h-3.5 w-3.5 text-brand-mark shrink-0 mt-0.5 print:text-black"
-                            aria-hidden="true"
-                          />
-                          <span>{reviewStatusText}</span>
-                        </p>
-                      </div>
-
-                      <div className="space-y-2">
-                        <h4 className="font-mono text-xs font-semibold uppercase tracking-wider text-ink/75 print:text-black">
-                          {listHeading}
-                        </h4>
-                        {safeRefs.length === 0 ? (
-                          <p className="text-xs text-ink/70 italic print:text-black">
-                            {t(
-                              "sources.noReferences",
-                              "No curated references attached yet for this condition."
-                            )}
-                          </p>
-                        ) : (
-                          <ol className="space-y-2 list-decimal list-inside">
-                            {safeRefs.map((ref) => {
-                              const tierLabel =
-                                ref.tier === 1
-                                  ? t("sources.tierPhilippine", "Philippine Authority")
-                                  : t("sources.tierInternational", "International Reference");
-                              const hasSafeUrl =
-                                typeof ref.url === "string" && ref.url.trim().startsWith("https://");
-
-                              return (
-                                <li
-                                  key={ref.id}
-                                  data-testid={`summary-source-item-${ref.id}`}
-                                  className="rounded-xs border border-hairline bg-canvas-soft/60 p-2.5 text-xs leading-relaxed space-y-1 print:border-black print:bg-transparent"
-                                >
-                                  <div className="flex flex-wrap items-start justify-between gap-2">
-                                    {hasSafeUrl ? (
-                                      <a
-                                        href={ref.url}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="font-semibold text-link hover:underline inline-flex items-start gap-1.5 break-words print:text-black"
-                                      >
-                                        <span>{ref.title}</span>
-                                        <ExternalLink className="h-3.5 w-3.5 shrink-0 mt-0.5 print:hidden" aria-hidden="true" />
-                                      </a>
-                                    ) : (
-                                      <span className="font-semibold text-ink print:text-black">
-                                        {ref.title}
-                                      </span>
-                                    )}
-                                    <Badge
-                                      variant="outline"
-                                      className="rounded-xs font-mono text-[11px] px-1.5 py-0.5 bg-canvas text-ink/80 border-hairline print:border-black print:bg-transparent print:text-black shadow-none shrink-0"
-                                    >
-                                      {tierLabel}
-                                    </Badge>
-                                  </div>
-                                  <p className="text-ink/75 font-mono text-[11px] print:text-black">
-                                    {ref.publisher} &bull; {ref.year}
-                                  </p>
-                                </li>
-                              );
-                            })}
-                          </ol>
-                        )}
-                      </div>
-                    </>
-                  );
-                })()}
-              </section>
+              <AdvisorySourcesSection
+                advisory={resolvedAdvisory}
+                variant="static"
+                className="print:border-black print:bg-transparent"
+              />
 
               {/* 6. Field Inspector Sign-Off Line */}
               <div className="border-t border-hairline pt-5 print:pt-4 space-y-4 print:border-black">

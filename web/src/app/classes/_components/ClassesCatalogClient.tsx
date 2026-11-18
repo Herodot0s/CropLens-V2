@@ -346,22 +346,10 @@ export function ClassesCatalogClient({
     router.push(`/scan?crop=${crop.toLowerCase()}`);
   };
 
-  const activeLangBlock = activeClass
-    ? diagnosticLanguage === "fil"
-      ? activeClass.standardAdvisory.fil
-      : activeClass.standardAdvisory.en
-    : null;
   const activeAdvisoryResolution = activeClass
-    ? resolveActiveAdvisory(
-        {
-          advisory_source: "standard",
-          confidence: 1.0,
-          condition: activeClass.condition,
-          standard_advisory: activeClass.standardAdvisory,
-        },
-        diagnosticLanguage
-      )
+    ? resolveActiveAdvisory(activeClass, diagnosticLanguage)
     : null;
+  const activeLangBlock = activeAdvisoryResolution?.activeLangBlock ?? null;
 
   const activeEtiologyTheme = activeClass ? ETIOLOGY_THEME[activeClass.category] : null;
   const activeCropTheme = activeClass ? CROP_THEME[activeClass.crop] : null;
@@ -1015,33 +1003,12 @@ export function ClassesCatalogClient({
                   </div>
 
                   {/* 5-Trait Botanical Physical Symptom Profile */}
-                  <SymptomContrastMatrix
-                    candidates={[
-                      {
-                        condition: activeClass.condition,
-                        crop: activeClass.crop,
-                        scientific_name: activeClass.scientific_name,
-                        vernacular_name: activeLangBlock.title,
-                        symptoms: activeLangBlock.symptom_profile,
-                      },
-                    ]}
-                    primaryCondition={activeClass.condition}
-                    crop={activeClass.crop}
-                    symptomProfile={activeLangBlock.symptom_profile as Record<string, string>}
-                    symptomRows={activeAdvisoryResolution?.symptomRows}
-                    absentTraits={activeAdvisoryResolution?.absentTraits}
-                    provenance="standard"
-                    advisorySource="standard"
-                  />
+                  <SymptomContrastMatrix advisory={activeAdvisoryResolution} />
 
                   {/* 3-Tier IPM Suggested Actions */}
                   <div className="space-y-3">
                     <PhasedRemediation
-                      condition={activeClass.condition}
-                      crop={activeClass.crop}
-                      advisoryRemediation={activeLangBlock.remediation}
-                      directiveCitations={activeAdvisoryResolution?.directiveCitations}
-                      standardAdvisory={activeClass.standardAdvisory}
+                      advisory={activeAdvisoryResolution}
                       showProgressSummary={false}
                     />
                   </div>
@@ -1105,11 +1072,7 @@ export function ClassesCatalogClient({
 
                   {/* Collapsible Sources & Review (ADR-0030) */}
                   {activeAdvisoryResolution && (
-                    <AdvisorySourcesSection
-                      references={activeAdvisoryResolution.references}
-                      review={activeAdvisoryResolution.review}
-                      provenance="standard"
-                    />
+                    <AdvisorySourcesSection advisory={activeAdvisoryResolution} />
                   )}
 
                   {/* Modal Actions Footer (Full-Width Primary CTA on Mobile, No Horizontal Divider) */}
