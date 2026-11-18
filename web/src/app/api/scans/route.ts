@@ -3,6 +3,7 @@ import { getAuthenticatedUser } from "@/lib/supabase";
 import { prisma } from "@/lib/prisma";
 import { resolveAdvisorySource } from "@/lib/advisory";
 import { buildStandardAdvisory } from "@/lib/advisory-server";
+import { normalizeCropName } from "@/lib/taxonomy";
 
 export const dynamic = "force-dynamic";
 
@@ -51,14 +52,19 @@ export async function GET(request: Request) {
     });
 
     const enrichedScans = scans.map((scan) => {
+      const sanitizedCrop =
+        normalizeCropName(scan.predictedCrop) ??
+        normalizeCropName(scan.cropContext) ??
+        "Unknown";
       const source = resolveAdvisorySource(scan);
       const standardAdv = scan.isOod
         ? null
-        : buildStandardAdvisory(scan.predictedCrop, scan.predictedCondition);
+        : buildStandardAdvisory(sanitizedCrop, scan.predictedCondition);
       const specimenAdv = scan.specimenAdvisory ?? null;
 
       return {
         ...scan,
+        predictedCrop: sanitizedCrop,
         advisorySource: source,
         advisory_source: source,
         specimenAdvisory: specimenAdv,

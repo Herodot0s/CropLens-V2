@@ -1,0 +1,781 @@
+import React, { act } from "react";
+(globalThis as any).React = React;
+
+import { createRoot } from "react-dom/client";
+import ReactDOMServer from "react-dom/server";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { GET } from "@/app/api/scans/route";
+import { getAuthenticatedUser, supabase } from "@/lib/supabase";
+import { prisma } from "@/lib/prisma";
+import { LanguageProvider } from "@/components/language-provider";
+import HistoryPage, { type HistoryScanRecord } from "@/app/history/page";
+
+vi.mock("next/link", () => ({
+  default: ({ children, href, ...props }: any) => (
+    <a href={href} {...props}>
+      {children}
+    </a>
+  ),
+}));
+
+vi.mock("@/components/ui/toast", () => ({
+  toaster: { create: vi.fn() },
+}));
+
+vi.mock("@/components/ui/segment-group", () => {
+  const React = require("react");
+  const Ctx = React.createContext({ value: "", onValueChange: undefined });
+  const SegmentGroupRoot = ({ value, onValueChange, children, ...props }: any) => (
+    <Ctx.Provider value={{ value, onValueChange }}>
+      <div data-testid="mock-segment-group" {...props}>
+        {children}
+      </div>
+    </Ctx.Provider>
+  );
+  const SegmentGroupItem = ({ value, children, ...props }: any) => {
+    const ctx = React.useContext(Ctx);
+    return (
+      <label
+        data-part="item"
+        data-value={value}
+        data-state={ctx.value === value ? "checked" : "unchecked"}
+        onClick={() => ctx.onValueChange?.({ value })}
+        {...props}
+      >
+        {children}
+      </label>
+    );
+  };
+  const SegmentGroup = Object.assign(SegmentGroupRoot, {
+    Root: SegmentGroupRoot,
+    Item: SegmentGroupItem,
+    ItemText: ({ children, ...p }: any) => <span {...p}>{children}</span>,
+    ItemControl: () => null,
+    Indicator: () => null,
+    Label: ({ children, ...p }: any) => <span {...p}>{children}</span>,
+  });
+  return { SegmentGroup };
+});
+
+vi.mock("@/components/ui/dialog", () => ({
+  DialogRoot: ({ open, children }: any) => (open ? <div>{children}</div> : null),
+  DialogBackdrop: () => null,
+  DialogPositioner: ({ children }: any) => <div>{children}</div>,
+  DialogContent: ({ children, ...p }: any) => <div {...p}>{children}</div>,
+  DialogTitle: ({ children, ...p }: any) => <h2 {...p}>{children}</h2>,
+  DialogDescription: ({ children, ...p }: any) => <p {...p}>{children}</p>,
+  DialogCloseTrigger: ({ children, ...p }: any) => <button {...p}>{children}</button>,
+  Portal: ({ children }: any) => <>{children}</>,
+}));
+
+function installMinimalDom() {
+  class MiniNode {
+    childNodes: MiniNode[] = [];
+    parentNode: MiniNode | null = null;
+    nodeType: number;
+    nodeName: string;
+    textContentValue = "";
+    style: Record<string, any> = {
+      setProperty(k: string, v: string) {
+        this[k] = v;
+      },
+      removeProperty(k: string) {
+        delete this[k];
+      },
+    };
+    attributes: Record<string, string> = {};
+    listeners: Record<string, Array<(ev: any) => void>> = {};
+    dataset: Record<string, string> = {};
+    className = "";
+    type = "";
+    name = "";
+    value = "";
+    disabled = false;
+    onclick: any = null;
+
+    constructor(nodeType: number, nodeName: string) {
+      this.nodeType = nodeType;
+      this.nodeName = nodeName;
+    }
+
+    get tagName() {
+      return this.nodeName;
+    }
+    get textContent(): string {
+      if (this.nodeType === 3) return this.textContentValue;
+      return this.childNodes.map((c) => c.textContent).join("");
+    }
+    set textContent(v: string) {
+      const str = v == null ? "" : String(v);
+      this.textContentValue = str;
+      if (this.nodeType === 1) {
+        this.childNodes = [];
+        if (str !== "") {
+          const tn = new MiniNode(3, "#text");
+          tn.textContentValue = str;
+          tn.parentNode = this;
+          this.childNodes.push(tn);
+        }
+      }
+    }
+    get nodeValue() {
+      return this.textContentValue;
+    }
+    set nodeValue(v: string) {
+      this.textContentValue = v ?? "";
+    }
+    get firstChild(): MiniNode | null {
+      return this.childNodes[0] || null;
+    }
+    get nextSibling(): MiniNode | null {
+      if (!this.parentNode) return null;
+      const idx = this.parentNode.childNodes.indexOf(this);
+      return idx >= 0 ? this.parentNode.childNodes[idx + 1] || null : null;
+    }
+    get ownerDocument() {
+      return (globalThis as any).document;
+    }
+    appendChild(child: MiniNode) {
+      if (child.parentNode) child.parentNode.removeChild(child);
+      child.parentNode = this;
+      this.childNodes.push(child);
+      return child;
+    }
+    insertBefore(child: MiniNode, ref: MiniNode | null) {
+      if (!ref) return this.appendChild(child);
+      if (child.parentNode) child.parentNode.removeChild(child);
+      const idx = this.childNodes.indexOf(ref);
+      child.parentNode = this;
+      if (idx === -1) this.childNodes.push(child);
+      else this.childNodes.splice(idx, 0, child);
+      return child;
+    }
+    removeChild(child: MiniNode) {
+      const idx = this.childNodes.indexOf(child);
+      if (idx >= 0) this.childNodes.splice(idx, 1);
+      child.parentNode = null;
+      return child;
+    }
+    setAttribute(k: string, v: string) {
+      this.attributes[k] = String(v);
+      if (k === "disabled") this.disabled = true;
+      if (k === "type") this.type = String(v);
+    }
+    removeAttribute(k: string) {
+      delete this.attributes[k];
+      if (k === "disabled") this.disabled = false;
+    }
+    getAttribute(k: string) {
+      return this.attributes[k] ?? null;
+    }
+    addEventListener(type: string, fn: any) {
+      this.listeners[type] = this.listeners[type] || [];
+      this.listeners[type].push(fn);
+    }
+    removeEventListener(type: string, fn: any) {
+      if (!this.listeners[type]) return;
+      this.listeners[type] = this.listeners[type].filter((f) => f !== fn);
+    }
+    dispatchEvent(ev: any) {
+      const eventObj = ev || { type: "unknown" };
+      eventObj.target = eventObj.target || this;
+      eventObj.currentTarget = this;
+      eventObj.preventDefault = eventObj.preventDefault || (() => {});
+      eventObj.stopPropagation = eventObj.stopPropagation || (() => {});
+      for (const fn of this.listeners[eventObj.type] || []) {
+        fn(eventObj);
+      }
+      if (this.parentNode && eventObj.bubbles !== false) {
+        this.parentNode.dispatchEvent(eventObj);
+      }
+      return true;
+    }
+    click() {
+      this.dispatchEvent({ type: "click", bubbles: true });
+    }
+    querySelectorAll(pred: (n: MiniNode) => boolean): MiniNode[] {
+      const out: MiniNode[] = [];
+      for (const c of this.childNodes) {
+        if (pred(c)) out.push(c);
+        out.push(...c.querySelectorAll(pred));
+      }
+      return out;
+    }
+  }
+
+  class MiniElement extends MiniNode {}
+  class MiniHTMLElement extends MiniElement {}
+
+  const body = new MiniHTMLElement(1, "BODY");
+  const docEl = new MiniHTMLElement(1, "HTML");
+  docEl.appendChild(body);
+
+  const doc: any = {
+    nodeType: 9,
+    documentElement: docEl,
+    body,
+    activeElement: body,
+    defaultView: null,
+    createElement(tag: string) {
+      return new MiniHTMLElement(1, tag.toUpperCase());
+    },
+    createElementNS(_ns: string, tag: string) {
+      return new MiniElement(1, tag.toUpperCase());
+    },
+    createTextNode(text: string) {
+      const n = new MiniNode(3, "#text");
+      n.textContentValue = text;
+      return n;
+    },
+    createComment(text: string) {
+      const n = new MiniNode(8, "#comment");
+      n.textContentValue = text;
+      return n;
+    },
+    getElementById: () => null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  };
+
+  const win: any = {
+    document: doc,
+    location: { search: "", href: "http://localhost:3000/history" },
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    getComputedStyle: () => ({}),
+    Node: MiniNode,
+    Element: MiniElement,
+    HTMLElement: MiniHTMLElement,
+    SVGElement: MiniElement,
+    HTMLIFrameElement: class {},
+    localStorage: {
+      getItem: vi.fn(() => null),
+      setItem: vi.fn(),
+      removeItem: vi.fn(),
+    },
+  };
+  doc.defaultView = win;
+
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  (globalThis as any).window = win;
+  (globalThis as any).document = doc;
+  (globalThis as any).localStorage = win.localStorage;
+  (globalThis as any).Node = MiniNode;
+  (globalThis as any).Element = MiniElement;
+  (globalThis as any).HTMLElement = MiniHTMLElement;
+  (globalThis as any).SVGElement = MiniElement;
+  (globalThis as any).HTMLIFrameElement = class {};
+
+  const container = doc.createElement("div");
+  body.appendChild(container);
+  return { container };
+}
+
+function makeDeferred<T>() {
+  let resolve!: (val: T) => void;
+  let reject!: (err: any) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+vi.mock("@/lib/supabase", () => ({
+  getAuthenticatedUser: vi.fn(),
+  getAdminClient: vi.fn(),
+  supabase: {
+    auth: {
+      getSession: vi.fn().mockResolvedValue({ data: { session: null } }),
+      onAuthStateChange: vi.fn(() => ({
+        data: { subscription: { unsubscribe: vi.fn() } },
+      })),
+    },
+  },
+}));
+
+vi.mock("@/lib/prisma", () => ({
+  prisma: {
+    profile: {
+      findUnique: vi.fn(),
+    },
+    diagnosticScan: {
+      findMany: vi.fn(),
+      findUnique: vi.fn(),
+      update: vi.fn(),
+    },
+  },
+}));
+
+describe("Ticket 03 & 06: History Guest Gate, Abort-Safe Filtering, and Crop Sanitization", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  describe("Slice 1: GET /api/scans sanitizes legacy [object object] predictedCrop", () => {
+    it("maps [object object] predictedCrop to canonical cropContext or Unknown before building standardAdvisory", async () => {
+      vi.mocked(getAuthenticatedUser).mockResolvedValue({
+        id: "farmer-1",
+        email: "farmer@qcu.edu.ph",
+      } as any);
+      vi.mocked(prisma.profile.findUnique).mockResolvedValue({
+        id: "farmer-1",
+        role: "urban_farmer",
+        status: "active",
+      } as any);
+
+      vi.mocked(prisma.diagnosticScan.findMany).mockResolvedValue([
+        {
+          id: "scan-legacy-obj-1",
+          userId: "farmer-1",
+          imageUrl: "https://example.com/leaf1.jpg",
+          cropContext: "Tomato",
+          predictedCrop: "[object object]",
+          predictedCondition: "Early Blight",
+          confidence: 0.88,
+          isOod: false,
+          topDiagnoses: [],
+          remediation: { cultural: "Prune lower leaves" },
+          verifierUsed: false,
+          verificationStatus: "crop_mismatch",
+          diagnosticRationale: null,
+          createdAt: "2026-11-18T00:00:00Z",
+          advisorySource: "standard",
+          specimenAdvisory: null,
+        },
+        {
+          id: "scan-legacy-obj-2",
+          userId: "farmer-1",
+          imageUrl: "https://example.com/leaf2.jpg",
+          cropContext: "auto",
+          predictedCrop: "[object Object]",
+          predictedCondition: "Out of Distribution / Non-Target Foliage",
+          confidence: 0.25,
+          isOod: false,
+          topDiagnoses: [],
+          remediation: {},
+          verifierUsed: false,
+          verificationStatus: "ood_rejected",
+          diagnosticRationale: null,
+          createdAt: "2026-11-18T00:01:00Z",
+          advisorySource: "standard",
+          specimenAdvisory: null,
+        },
+      ] as any);
+
+      const req = new Request("http://localhost:3000/api/scans", { method: "GET" });
+      const res = await GET(req);
+      expect(res.status).toBe(200);
+      const body = await res.json();
+
+      expect(body.scans).toHaveLength(2);
+      expect(body.scans[0].predictedCrop).toBe("Tomato");
+      expect(body.scans[0].standardAdvisory.crop).toBe("Tomato");
+      expect(body.scans[0].standardAdvisory.condition).toBe("Early Blight");
+
+      expect(body.scans[1].predictedCrop).toBe("Unknown");
+      expect(body.scans[1].standardAdvisory.crop).toBe("Unknown");
+    });
+  });
+
+  describe("Slice 2: Guest Sign-In Callout vs Authenticated Empty State and Zero Link>Button Nesting", () => {
+    it("renders guest sign-in callout (and never empty-scans copy or nested <a><button>) for signed-out guests", () => {
+      const html = ReactDOMServer.renderToString(
+        <LanguageProvider initialLanguage="en">
+          <HistoryPage initialScans={[]} initialIsAuthenticated={false} />
+        </LanguageProvider>
+      );
+
+      expect(html).toContain('data-testid="history-guest-callout"');
+      expect(html).toContain("ephemeral");
+      expect(html).toContain("Diagnostic Scan Records");
+      expect(html).toContain("Urban Farmer");
+      expect(html).toContain('href="/auth/login?next=/history"');
+      expect(html).toContain("Sign In");
+      expect(html).toContain('href="/scan"');
+      expect(html).toContain("Scan a Leaf");
+      expect(html).not.toContain("You haven't scanned any crop foliage yet");
+      expect(html).not.toContain("You haven&#x27;t scanned any crop foliage yet");
+
+      // Zero <a ...>...<button ...></a> nesting across the page
+      expect(html).not.toMatch(/<a\b[^>]*>(?:(?!<\/a>)[\s\S])*?<button\b/i);
+    });
+
+    it("renders authenticated empty state when signed in with zero scans and zero <a><button> nesting", () => {
+      const html = ReactDOMServer.renderToString(
+        <LanguageProvider initialLanguage="en">
+          <HistoryPage initialScans={[]} initialIsAuthenticated={true} />
+        </LanguageProvider>
+      );
+
+      expect(html).not.toContain('data-testid="history-guest-callout"');
+      expect(html.replace(/&#x27;/g, "'")).toContain(
+        "You haven't scanned any crop foliage yet"
+      );
+      expect(html).not.toMatch(/<a\b[^>]*>(?:(?!<\/a>)[\s\S])*?<button\b/i);
+    });
+  });
+
+  describe("Slice 3: Client Mount Auth Detection & Abort-Safe Rapid Crop Filter Switching", () => {
+    let originalFetch: any;
+
+    beforeEach(() => {
+      originalFetch = globalThis.fetch;
+    });
+
+    afterEach(() => {
+      globalThis.fetch = originalFetch;
+    });
+
+    it("mounts into guest callout when getSession resolves with null session", async () => {
+      const { container } = installMinimalDom();
+      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+        data: { session: null },
+      } as any);
+
+      const root = createRoot(container);
+      await act(async () => {
+        root.render(
+          <LanguageProvider initialLanguage="en">
+            <HistoryPage />
+          </LanguageProvider>
+        );
+      });
+
+      const callouts = container.querySelectorAll(
+        (n: any) => n.attributes?.["data-testid"] === "history-guest-callout"
+      );
+      expect(callouts).toHaveLength(1);
+      expect(container.textContent).not.toContain("You haven't scanned any crop foliage yet");
+
+      await act(async () => {
+        root.unmount();
+      });
+    });
+
+    it("aborts prior in-flight requests and ignores stale/aborted responses during rapid crop-filter switches", async () => {
+      const { container } = installMinimalDom();
+      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+        data: { session: { access_token: "test-token-123" } },
+      } as any);
+
+      const fetchCalls: Array<{
+        url: string;
+        signal?: AbortSignal;
+        deferred: ReturnType<typeof makeDeferred<any>>;
+      }> = [];
+
+      globalThis.fetch = vi.fn((url: any, init?: any) => {
+        const deferred = makeDeferred<any>();
+        fetchCalls.push({
+          url: String(url),
+          signal: init?.signal,
+          deferred,
+        });
+        return deferred.promise;
+      }) as any;
+
+      const root = createRoot(container);
+      await act(async () => {
+        root.render(
+          <LanguageProvider initialLanguage="en">
+            <HistoryPage />
+          </LanguageProvider>
+        );
+      });
+
+      expect(fetchCalls).toHaveLength(1);
+      expect(fetchCalls[0].url).toBe("/api/scans");
+      expect(fetchCalls[0].signal).toBeDefined();
+      expect(fetchCalls[0].signal?.aborted).toBe(false);
+
+      // Rapidly switch to Tomato before "all" finishes
+      const tomatoItem = container.querySelectorAll(
+        (n: any) => n.attributes?.["data-value"] === "tomato"
+      )[0];
+      expect(tomatoItem).toBeDefined();
+
+      await act(async () => {
+        tomatoItem.click();
+      });
+
+      expect(fetchCalls).toHaveLength(2);
+      expect(fetchCalls[1].url).toBe("/api/scans?crop=tomato");
+      expect(fetchCalls[0].signal?.aborted).toBe(true);
+      expect(fetchCalls[1].signal?.aborted).toBe(false);
+
+      // Rapidly switch to Okra before Tomato finishes
+      const okraItem = container.querySelectorAll(
+        (n: any) => n.attributes?.["data-value"] === "okra"
+      )[0];
+      expect(okraItem).toBeDefined();
+
+      await act(async () => {
+        okraItem.click();
+      });
+
+      expect(fetchCalls).toHaveLength(3);
+      expect(fetchCalls[2].url).toBe("/api/scans?crop=okra");
+      expect(fetchCalls[1].signal?.aborted).toBe(true);
+      expect(fetchCalls[2].signal?.aborted).toBe(false);
+
+      // Simulate aborted request #1 rejecting with AbortError and superseded #2 resolving late with 0 scans
+      const abortErr = new Error("Aborted");
+      abortErr.name = "AbortError";
+
+      await act(async () => {
+        fetchCalls[0].deferred.reject(abortErr);
+        fetchCalls[2].deferred.resolve({
+          ok: true,
+          json: async () => ({
+            scans: [
+              {
+                id: "okra-scan-1",
+                userId: "farmer-1",
+                imageUrl: "https://example.com/okra.jpg",
+                cropContext: "Okra",
+                predictedCrop: "Okra",
+                predictedCondition: "Cercospora Leaf Spot",
+                confidence: 0.91,
+                isOod: false,
+                topDiagnoses: [],
+                remediation: { cultural: "Remove infected leaves" },
+                verifierUsed: false,
+                verificationStatus: "local_resolved",
+                createdAt: "2026-11-18T00:00:00Z",
+                advisorySource: "standard",
+                specimenAdvisory: null,
+                standardAdvisory: null,
+              },
+            ],
+          }),
+        });
+      });
+
+      // Now stale call #2 resolves late with empty array -> must be ignored by sequence guard
+      await act(async () => {
+        fetchCalls[1].deferred.resolve({
+          ok: true,
+          json: async () => ({ scans: [] }),
+        });
+      });
+
+      expect(container.textContent).toContain("Cercospora Leaf Spot");
+      expect(container.textContent).toContain("1 campus diagnostic examinations");
+      expect(container.textContent).not.toContain("No Diagnostic Scans Found");
+      expect(container.textContent).not.toContain("Loading diagnostic scan records...");
+
+      await act(async () => {
+        root.unmount();
+      });
+    });
+  });
+
+  describe("Slice 4: Sanitized Crop Display, Vernacular Deduplication, and FIL Modal Labels", () => {
+    function makeScan(overrides: Partial<HistoryScanRecord> = {}): HistoryScanRecord {
+      return {
+        id: "scan-s4-1",
+        userId: "user-1",
+        imageUrl: "https://example.com/leaf.jpg",
+        cropContext: "Tomato",
+        predictedCrop: "Tomato",
+        predictedCondition: "Early Blight",
+        vernacularName: "Early Blight sa Kamatis",
+        confidence: 0.91,
+        isOod: false,
+        topDiagnoses: [],
+        remediation: {
+          cultural: "Remove lower leaves",
+          organic: "Apply copper spray",
+          chemical: "Consult municipal agriculturist",
+        },
+        verifierUsed: true,
+        verificationStatus: "verified",
+        createdAt: "2026-11-18T00:00:00Z",
+        advisorySource: "specimen",
+        specimenAdvisory: {
+          foliar_severity_pct: 25,
+          disease_stage: "early",
+          prioritised_tier: "cultural",
+          en: {
+            clinical_description: "Early concentric spots.",
+            symptom_profile: {
+              spot_diameter: "4 mm",
+              chlorotic_halo: "Present",
+              concentric_rings: "Present",
+              sporulation: "Absent",
+              leaf_texture: "Dry",
+            },
+            lesion_distribution: "Lower leaves",
+            remediation: {
+              cultural: ["Remove lower leaves."],
+              organic: ["Apply copper spray."],
+              chemical: ["Consult agriculturist."],
+            },
+          },
+          fil: {
+            clinical_description: "Maagang pabilog na batik.",
+            symptom_profile: {
+              spot_diameter: "4 mm",
+              chlorotic_halo: "Meron",
+              concentric_rings: "Meron",
+              sporulation: "Wala",
+              leaf_texture: "Tuyo",
+            },
+            lesion_distribution: "Mga dahon sa ibaba",
+            remediation: {
+              cultural: ["Alisin ang mga dahon sa ibaba."],
+              organic: ["Mag-spray ng copper."],
+              chemical: ["Magtanong sa agriculturist."],
+            },
+          },
+        },
+        standardAdvisory: {
+          crop: "Tomato",
+          crop_fil: "Kamatis",
+          condition: "Early Blight",
+          condition_en: "Early Blight",
+          condition_fil: "Early Blight sa Kamatis",
+          vernacular_name: "Early Blight sa Kamatis",
+          scientific_name: "Alternaria solani Sorauer",
+          en: {
+            title: "Early Blight",
+            scientific_name: "Alternaria solani Sorauer",
+            clinical_description: "Dark brown spots.",
+            symptom_profile: {},
+            remediation: { cultural: ["Prune"], organic: ["Copper"], chemical: ["Consult"] },
+          },
+          fil: {
+            title: "Early Blight sa Kamatis",
+            scientific_name: "Alternaria solani Sorauer",
+            clinical_description: "Maitim na batik.",
+            symptom_profile: {},
+            remediation: { cultural: ["Alisin"], organic: ["Copper"], chemical: ["Magtanong"] },
+          },
+        },
+        ...overrides,
+      };
+    }
+
+    it("sanitizes legacy [object object] predictedCrop on cards and modal and filters under canonical crop", async () => {
+      const legacyTomato = makeScan({
+        id: "scan-obj-tomato",
+        cropContext: "Tomato",
+        predictedCrop: "[object object]",
+      });
+      const legacyUnknown = makeScan({
+        id: "scan-obj-unknown",
+        cropContext: "auto",
+        predictedCrop: "[object Object]",
+        predictedCondition: "Out of Distribution / Non-Target Foliage",
+        isOod: true,
+        advisorySource: "standard",
+        specimenAdvisory: null,
+        standardAdvisory: null,
+      });
+
+      const html = ReactDOMServer.renderToString(
+        <LanguageProvider initialLanguage="en">
+          <HistoryPage
+            initialScans={[legacyTomato, legacyUnknown]}
+            initialModalScan={legacyTomato}
+            initialIsAuthenticated={true}
+          />
+        </LanguageProvider>
+      );
+
+      expect(html).not.toContain("[object object]");
+      expect(html).not.toContain("[object Object]");
+      expect(html).toContain("Tomato");
+      expect(html).toContain("Unknown");
+
+      // Also verify crop filter works on sanitized predictedCrop in client mode
+      const { container } = installMinimalDom();
+      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+        data: { session: { access_token: "tok" } },
+      } as any);
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ scans: [legacyTomato, legacyUnknown] }),
+      }) as any;
+
+      try {
+        const root = createRoot(container);
+        await act(async () => {
+          root.render(
+            <LanguageProvider initialLanguage="en">
+              <HistoryPage />
+            </LanguageProvider>
+          );
+        });
+
+        const tomatoItem = container.querySelectorAll(
+          (n: any) => n.attributes?.["data-value"] === "tomato"
+        )[0];
+        await act(async () => {
+          tomatoItem.click();
+        });
+
+        expect(container.textContent).toContain("1 campus diagnostic examinations");
+        expect(container.textContent).not.toContain("[object object]");
+
+        await act(async () => {
+          root.unmount();
+        });
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+
+    it("suppresses duplicate vernacularName subtitle in FIL and when matching conditionTitle, and localizes FIL modal specimen labels", () => {
+      const filScan = makeScan({ id: "scan-fil-1" });
+      const filHtml = ReactDOMServer.renderToString(
+        <LanguageProvider initialLanguage="fil">
+          <HistoryPage
+            initialScans={[filScan]}
+            initialModalScan={filScan}
+            initialIsAuthenticated={true}
+          />
+        </LanguageProvider>
+      );
+
+      // Condition title appears once per card + once in modal (never duplicated as subtitle underneath)
+      const occurrences = filHtml.match(/Early Blight sa Kamatis/g) || [];
+      // Card h3 (1) + Modal DialogTitle (1) + PrescriptionCardDialog (1) = at most 3, and definitely no <p class="font-sans text-xs text-ink/75 truncate">Early Blight sa Kamatis</p>
+      expect(filHtml).not.toMatch(
+        /<p[^>]*class="[^"]*text-ink\/75[^"]*"[^>]*>Early Blight sa Kamatis<\/p>/
+      );
+      expect(filHtml).not.toMatch(/<span>Early Blight sa Kamatis<\/span>/);
+      expect(occurrences.length).toBeLessThanOrEqual(3);
+
+      // FIL modal labels localized
+      expect(filHtml).toContain("Lala ng Sakit sa Dahon");
+      expect(filHtml).toContain("Stage ng Sakit");
+      expect(filHtml).toContain("Kalat ng mga Batik");
+      expect(filHtml).toContain("Sinuri ng Cloud Verifier");
+      expect(filHtml).not.toContain("Foliar Severity");
+      expect(filHtml).not.toContain("Disease Stage");
+      expect(filHtml).not.toContain("Lesion Distribution");
+
+      // EN mode when vernacularName matches conditionTitle (e.g. "Early Blight")
+      const sameNameEnScan = makeScan({
+        id: "scan-same-en",
+        vernacularName: "Early Blight",
+      });
+      const enHtml = ReactDOMServer.renderToString(
+        <LanguageProvider initialLanguage="en">
+          <HistoryPage
+            initialScans={[sameNameEnScan]}
+            initialModalScan={sameNameEnScan}
+            initialIsAuthenticated={true}
+          />
+        </LanguageProvider>
+      );
+      expect(enHtml).not.toMatch(
+        /<p[^>]*class="[^"]*text-ink\/75[^"]*"[^>]*>Early Blight<\/p>/
+      );
+      expect(enHtml).not.toMatch(/<span>Early Blight<\/span>/);
+    });
+  });
+});

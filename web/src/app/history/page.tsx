@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/components/language-provider";
 import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
-import { formatDate, formatPercent } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { cn, formatDate, formatPercent } from "@/lib/utils";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { toaster } from "@/components/ui/toast";
@@ -28,6 +28,7 @@ import {
   resolveActiveAdvisory,
   type AdvisoryRecord,
 } from "@/lib/advisory";
+import { normalizeCropName } from "@/lib/taxonomy";
 import { PrescriptionCardDialog } from "@/components/prescription-card-dialog";
 import {
   Trash2,
@@ -44,6 +45,7 @@ import {
   ShieldCheck,
   FileCheck2,
   Archive,
+  LogIn,
 } from "lucide-react";
 
 interface DiagnosticCandidate {
@@ -75,20 +77,75 @@ interface ScanRecord extends AdvisoryRecord {
 
 export type HistoryScanRecord = ScanRecord;
 
+function sanitizeScanCrop(
+  predictedCrop?: string | null,
+  cropContext?: string | null
+): string {
+  return normalizeCropName(predictedCrop) ?? normalizeCropName(cropContext) ?? "Unknown";
+}
+
+function withSanitizedCrop(scan: ScanRecord): ScanRecord {
+  const sanitizedCrop = sanitizeScanCrop(scan.predictedCrop, scan.cropContext);
+  const rawSnakeCrop = (scan as any).predicted_crop;
+  if (
+    sanitizedCrop === scan.predictedCrop &&
+    (!rawSnakeCrop || rawSnakeCrop === sanitizedCrop)
+  ) {
+    return scan;
+  }
+  return {
+    ...scan,
+    predictedCrop: sanitizedCrop,
+    ...(rawSnakeCrop ? { predicted_crop: sanitizedCrop } : {}),
+  };
+}
+
+function shouldShowVernacularSubtitle(
+  vernacularName: string | null | undefined,
+  conditionTitle: string,
+  diagnosticLanguage: string,
+  hasLocalizedDisplayTitle: boolean
+): boolean {
+  const trimmedVernacular = (vernacularName ?? "").trim();
+  if (!trimmedVernacular) {
+    return false;
+  }
+  if (trimmedVernacular.toLowerCase() === conditionTitle.trim().toLowerCase()) {
+    return false;
+  }
+  if (diagnosticLanguage === "fil" && hasLocalizedDisplayTitle) {
+    return false;
+  }
+  return true;
+}
+
 interface HistoryPageInputProps {
   initialScans?: ScanRecord[];
   initialModalScan?: ScanRecord | null;
+  initialIsAuthenticated?: boolean;
 }
 
 export default function HistoryPage(props: any = {}) {
   const {
     initialScans = [],
     initialModalScan = null,
+    initialIsAuthenticated,
   } = (props ?? {}) as HistoryPageInputProps;
   const { t, tDiagnostic, diagnosticLanguage } = useLanguage();
   const tDiag = tDiagnostic ?? t;
+  const resolvedInitialAuth: boolean | null =
+    typeof initialIsAuthenticated === "boolean"
+      ? initialIsAuthenticated
+      : initialScans.length > 0 || Boolean(initialModalScan)
+      ? true
+      : null;
   const [scans, setScans] = useState<ScanRecord[]>(initialScans);
-  const [loading, setLoading] = useState(initialScans.length === 0 && !initialModalScan);
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(resolvedInitialAuth);
+  const [loading, setLoading] = useState(
+    typeof initialIsAuthenticated === "boolean"
+      ? false
+      : initialScans.length === 0 && !initialModalScan
+  );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [selectedCrop, setSelectedCrop] = useState<string>("all");
   const [activeModalScan, setActiveModalScan] = useState<ScanRecord | null>(initialModalScan);
@@ -123,7 +180,17 @@ export default function HistoryPage(props: any = {}) {
     [t]
   );
 
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef<number>(0);
+
   const fetchScans = async (cropFilter: string = "all") => {
+    const seq = ++requestSeqRef.current;
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setLoading(true);
     setErrorMsg(null);
 
@@ -131,39 +198,62 @@ export default function HistoryPage(props: any = {}) {
       const {
         data: { session },
       } = await supabase.auth.getSession();
+
+      if (seq !== requestSeqRef.current || controller.signal.aborted) {
+        return;
+      }
+
       if (!session) {
+        setIsAuthenticated(false);
+        setScans([]);
         setLoading(false);
         return;
       }
+
+      setIsAuthenticated(true);
 
       const queryParam = cropFilter !== "all" ? `?crop=${encodeURIComponent(cropFilter)}` : "";
       const res = await fetch(`/api/scans${queryParam}`, {
         headers: {
           Authorization: `Bearer ${session.access_token}`,
         },
+        signal: controller.signal,
       });
+
+      if (seq !== requestSeqRef.current) {
+        return;
+      }
 
       if (!res.ok) {
         throw new Error(t("history.loading", "Failed to load diagnostic scan history"));
       }
 
       const data = await res.json();
+      if (seq !== requestSeqRef.current) {
+        return;
+      }
       setScans(data.scans || []);
+      setLoading(false);
     } catch (err: any) {
+      if (err?.name === "AbortError" || controller.signal.aborted || seq !== requestSeqRef.current) {
+        return;
+      }
       setErrorMsg(err.message || "Failed to load history");
-    } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
     fetchScans(selectedCrop);
+    return () => {
+      abortControllerRef.current?.abort();
+    };
   }, [selectedCrop]);
 
   const filteredScans = useMemo(() => {
     if (selectedCrop === "all") return scans;
     return scans.filter(
-      (s) => s.predictedCrop.toLowerCase() === selectedCrop.toLowerCase()
+      (s) => sanitizeScanCrop(s.predictedCrop, s.cropContext).toLowerCase() === selectedCrop.toLowerCase()
     );
   }, [scans, selectedCrop]);
 
@@ -244,14 +334,15 @@ export default function HistoryPage(props: any = {}) {
           </div>
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-            <Link href="/scan" className="self-stretch sm:self-auto">
-              <Button
-                size="lg"
-                className="w-full sm:w-auto min-h-[48px] px-6 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs font-semibold gap-2 shadow-none field-touch-target"
-              >
-                <Camera className="h-4 w-4" />
-                <span>{t("history.newScan", "New Scan")}</span>
-              </Button>
+            <Link
+              href="/scan"
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "self-stretch sm:self-auto w-full sm:w-auto min-h-[48px] px-6 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs font-semibold gap-2 shadow-none field-touch-target"
+              )}
+            >
+              <Camera className="h-4 w-4" />
+              <span>{t("history.newScan", "New Scan")}</span>
             </Link>
           </div>
         </div>
@@ -304,6 +395,47 @@ export default function HistoryPage(props: any = {}) {
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
+        ) : isAuthenticated === false && scans.length === 0 ? (
+          <div
+            data-testid="history-guest-callout"
+            className="rounded-xs border border-dashed border-field-border bg-canvas p-10 sm:p-14 text-center shadow-none space-y-5"
+          >
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xs bg-canvas-soft border border-hairline text-ink">
+              <LogIn className="h-6 w-6 opacity-75" />
+            </div>
+            <div className="space-y-2 max-w-lg mx-auto">
+              <h3 className="font-serif text-xl sm:text-2xl font-normal text-ink">
+                Sign in to save Diagnostic Scan Records
+              </h3>
+              <p className="font-sans text-xs sm:text-sm text-ink/75 leading-relaxed">
+                Guest scans on <span className="font-mono">/scan</span> are ephemeral and cleared after your session.{" "}
+                <span className="font-semibold text-ink">Diagnostic Scan Records</span> are saved per signed-in{" "}
+                <span className="font-semibold text-ink">Urban Farmer</span> account.
+              </p>
+            </div>
+            <div className="pt-1 flex flex-col sm:flex-row items-center justify-center gap-3">
+              <Link
+                href="/auth/login?next=/history"
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "w-full sm:w-auto min-h-[48px] px-6 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs font-semibold gap-2 shadow-none field-touch-target"
+                )}
+              >
+                <LogIn className="h-4 w-4" />
+                <span>Sign In</span>
+              </Link>
+              <Link
+                href="/scan"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "lg" }),
+                  "w-full sm:w-auto min-h-[48px] px-6 rounded-xs border border-hairline bg-canvas hover:bg-canvas-soft text-ink font-semibold gap-2 shadow-none field-touch-target"
+                )}
+              >
+                <Camera className="h-4 w-4" />
+                <span>Scan a Leaf</span>
+              </Link>
+            </div>
+          </div>
         ) : filteredScans.length === 0 ? (
           <div className="rounded-xs border border-dashed border-field-border bg-canvas p-12 sm:p-16 text-center shadow-none space-y-4">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-xs bg-canvas-soft border border-hairline text-ink">
@@ -323,21 +455,23 @@ export default function HistoryPage(props: any = {}) {
               </p>
             </div>
             <div className="pt-2">
-              <Link href="/scan">
-                <Button
-                  size="lg"
-                  className="min-h-[48px] px-6 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs font-semibold gap-2 shadow-none field-touch-target"
-                >
-                  <Camera className="h-4 w-4" />
-                  <span>{t("history.newScan", "Scan a Leaf Now")}</span>
-                </Button>
+              <Link
+                href="/scan"
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "min-h-[48px] px-6 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs font-semibold gap-2 shadow-none field-touch-target"
+                )}
+              >
+                <Camera className="h-4 w-4" />
+                <span>{t("history.newScan", "Scan a Leaf Now")}</span>
               </Link>
             </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredScans.map((scan) => {
-              const adv = resolveActiveAdvisory(scan, diagnosticLanguage);
+              const sanitizedScan = withSanitizedCrop(scan);
+              const adv = resolveActiveAdvisory(sanitizedScan, diagnosticLanguage);
               const isVerified =
                 scan.verifierUsed || scan.verificationStatus === "verified";
 
@@ -423,7 +557,12 @@ export default function HistoryPage(props: any = {}) {
                           <h3 className="font-serif text-base sm:text-lg font-normal text-ink leading-snug truncate">
                             {adv.conditionTitle}
                           </h3>
-                          {adv.vernacularName && (
+                          {shouldShowVernacularSubtitle(
+                            adv.vernacularName,
+                            adv.conditionTitle,
+                            diagnosticLanguage,
+                            Boolean(adv.displayTitle)
+                          ) && (
                             <p className="font-sans text-xs text-ink/75 truncate">
                               {adv.vernacularName}
                             </p>
@@ -492,7 +631,15 @@ export default function HistoryPage(props: any = {}) {
 
         {/* Ark UI Dialog Modal for High-Resolution Leaf Zoom & Complete Diagnostic Inspection */}
         {activeModalScan && (() => {
-          const modalAdv = resolveActiveAdvisory(activeModalScan, diagnosticLanguage);
+          const modalSanitizedScan = withSanitizedCrop(activeModalScan);
+          const modalSanitizedCrop = modalSanitizedScan.predictedCrop;
+          const modalAdv = resolveActiveAdvisory(modalSanitizedScan, diagnosticLanguage);
+          const showModalVernacular = shouldShowVernacularSubtitle(
+            modalAdv.vernacularName,
+            modalAdv.conditionTitle,
+            diagnosticLanguage,
+            Boolean(modalAdv.displayTitle)
+          );
 
           return (
             <>
@@ -547,7 +694,11 @@ export default function HistoryPage(props: any = {}) {
                               className="bg-canvas text-ink border border-hairline rounded-xs font-mono text-xs gap-1.5 px-2.5 py-0.5 shadow-none"
                             >
                               <Sparkles className="h-3.5 w-3.5 text-ink" />
-                              <span>{t("history.cloudVerified", "Cloud Verified")}</span>
+                              <span>
+                                {diagnosticLanguage === "fil"
+                                  ? "Sinuri ng Cloud Verifier"
+                                  : t("history.cloudVerified", "Cloud Verified")}
+                              </span>
                             </Badge>
                           ) : (
                             <Badge
@@ -582,15 +733,17 @@ export default function HistoryPage(props: any = {}) {
                           {modalAdv.conditionTitle}
                         </DialogTitle>
 
-                        <DialogDescription className="font-sans text-xs sm:text-sm text-ink/75 space-y-1">
-                          <span>{modalAdv.vernacularName}</span>
-                          {modalAdv.scientificName && (
-                            <>
+                        {(showModalVernacular || modalAdv.scientificName) && (
+                          <DialogDescription className="font-sans text-xs sm:text-sm text-ink/75 space-y-1">
+                            {showModalVernacular && <span>{modalAdv.vernacularName}</span>}
+                            {showModalVernacular && modalAdv.scientificName && (
                               <span className="text-hairline mx-1.5">•</span>
+                            )}
+                            {modalAdv.scientificName && (
                               <span className="font-serif italic text-ink/80">{modalAdv.scientificName}</span>
-                            </>
-                          )}
-                        </DialogDescription>
+                            )}
+                          </DialogDescription>
+                        )}
 
                         {/* Specimen Leaf Assessment or Standard Provenance */}
                         {modalAdv.isSpecimen ? (
@@ -601,7 +754,9 @@ export default function HistoryPage(props: any = {}) {
                             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                               <div className="rounded-xs border border-hairline bg-canvas-soft p-2.5">
                                 <span className="text-[10px] font-mono uppercase font-semibold text-ink/60 block">
-                                  Foliar Severity
+                                  {diagnosticLanguage === "fil"
+                                    ? "Lala ng Sakit sa Dahon"
+                                    : "Foliar Severity"}
                                 </span>
                                 <span className="font-mono font-bold text-sm text-ink tabular-nums">
                                   {modalAdv.foliarSeverityDisplay ?? "N/A"}
@@ -609,7 +764,9 @@ export default function HistoryPage(props: any = {}) {
                               </div>
                               <div className="rounded-xs border border-hairline bg-canvas-soft p-2.5">
                                 <span className="text-[10px] font-mono uppercase font-semibold text-ink/60 block">
-                                  Disease Stage
+                                  {diagnosticLanguage === "fil"
+                                    ? "Stage ng Sakit"
+                                    : "Disease Stage"}
                                 </span>
                                 <span className="font-mono font-bold text-sm text-ink capitalize">
                                   {modalAdv.diseaseStageDisplay || "N/A"}
@@ -618,7 +775,9 @@ export default function HistoryPage(props: any = {}) {
                               {modalAdv.lesionDistribution && (
                                 <div className="col-span-2 sm:col-span-1 rounded-xs border border-hairline bg-canvas-soft p-2.5">
                                   <span className="text-[10px] font-mono uppercase font-semibold text-ink/60 block">
-                                    Lesion Distribution
+                                    {diagnosticLanguage === "fil"
+                                      ? "Kalat ng mga Batik"
+                                      : "Lesion Distribution"}
                                   </span>
                                   <span className="font-sans text-xs text-ink line-clamp-2">
                                     {modalAdv.lesionDistribution}
@@ -797,13 +956,13 @@ export default function HistoryPage(props: any = {}) {
               onOpenChange={(details) => setIsPrescriptionOpen(details.open)}
               scanId={activeModalScan.id}
               timestamp={activeModalScan.createdAt}
-              crop={activeModalScan.predictedCrop}
+              crop={modalSanitizedCrop}
               condition={activeModalScan.predictedCondition}
               confidence={activeModalScan.confidence}
               imageUrl={activeModalScan.imageUrl}
               candidates={[
                 {
-                  crop: activeModalScan.predictedCrop,
+                  crop: modalSanitizedCrop,
                   condition: activeModalScan.predictedCondition,
                   vernacular_name: activeModalScan.vernacularName || "",
                   confidence: activeModalScan.confidence,
