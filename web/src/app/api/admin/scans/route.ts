@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAdminUser } from "@/lib/admin-auth";
 import { prisma } from "@/lib/prisma";
-import { HEALTHY_CONDITIONS } from "@/lib/admin-domain";
+import { HEALTHY_CONDITIONS, sanitizeCropLabel } from "@/lib/admin-domain";
 import { OOD_RECAPTURE_METADATA, normalizeCropName } from "@/lib/taxonomy";
 import { resolveAdvisorySource } from "@/lib/advisory";
 import { buildStandardAdvisory } from "@/lib/advisory-server";
@@ -145,13 +145,15 @@ export async function GET(request: Request) {
     ]);
 
     const enrichedScans = scans.map((scan) => {
+      const predictedCrop = sanitizeCropLabel(scan.predictedCrop, scan.cropContext);
       const advisorySource = resolveAdvisorySource(scan);
       const standardAdvisory = scan.isOod
         ? null
-        : buildStandardAdvisory(scan.predictedCrop, scan.predictedCondition);
+        : buildStandardAdvisory(predictedCrop, scan.predictedCondition);
 
       return {
         ...scan,
+        predictedCrop,
         advisorySource,
         standardAdvisory,
       };

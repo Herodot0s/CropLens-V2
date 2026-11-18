@@ -2,6 +2,10 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useAdminSession } from "@/components/admin/admin-shell";
+import {
+  normalizeAcceptanceGates,
+  type NormalizedAcceptanceGates,
+} from "@/lib/admin-domain";
 import { formatPercent } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,15 +42,7 @@ interface ModelHealthPayload {
     top1Accuracy: number | null;
     macroF1: number | null;
     recallFloor: number | null;
-    gates: {
-      top1_target?: number;
-      top1_passed?: boolean;
-      macro_f1_target?: number;
-      macro_f1_passed?: boolean;
-      recall_floor_target?: number;
-      recall_floor_passed?: boolean;
-      all_gates_passed?: boolean;
-    } | null;
+    gates: Partial<NormalizedAcceptanceGates> | Record<string, unknown> | null;
   } | null;
   perClassMetrics: PerClassRow[];
   benchmark: any;
@@ -100,6 +96,31 @@ export default function AdminModelHealthPage() {
       (row) => row.crop.toLowerCase() === cropFilter.toLowerCase()
     );
   }, [data?.perClassMetrics, cropFilter]);
+
+  const gates = useMemo(
+    () =>
+      data?.acceptanceGates
+        ? normalizeAcceptanceGates(data.acceptanceGates.gates as Record<string, unknown> | null)
+        : null,
+    [data?.acceptanceGates]
+  );
+
+  const failingGateSummary = useMemo(() => {
+    if (!gates || gates.all_passed) return "";
+    const failing: string[] = [];
+    if (!gates.top1_accuracy_met) {
+      failing.push(`Top-1 Accuracy Below ${Math.round(gates.top1_accuracy_target * 100)}% Target`);
+    }
+    if (!gates.macro_f1_met) {
+      failing.push(`Macro F1 Below ${Math.round(gates.macro_f1_target * 100)}% Target`);
+    }
+    if (!gates.recall_floor_met) {
+      failing.push(
+        `Recall Floor Gate Below ${Math.round(gates.recall_floor_target * 100)}% Target`
+      );
+    }
+    return failing.length > 0 ? failing.join(" • ") : "Acceptance Gate Check Failed";
+  }, [gates]);
 
   return (
     <section className="space-y-6">
@@ -245,7 +266,7 @@ export default function AdminModelHealthPage() {
           </div>
 
           {/* Model Acceptance Gates Card */}
-          {data.acceptanceGates && (
+          {data.acceptanceGates && gates && (
             <div className="rounded-xs border border-hairline bg-canvas p-6 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
@@ -256,14 +277,14 @@ export default function AdminModelHealthPage() {
                     Evaluated on {data.acceptanceGates.totalSamples} held-out test specimens from `reports/metrics.json`.
                   </p>
                 </div>
-                {data.acceptanceGates.gates?.all_gates_passed ? (
+                {gates.all_passed ? (
                   <Badge variant="success" className="font-mono text-xs">
                     All Acceptance Gates Passed
                   </Badge>
                 ) : (
                   <Badge variant="warning" className="font-mono text-xs gap-1.5">
                     <ShieldAlert className="h-3.5 w-3.5" />
-                    <span>Recall Floor Gate Below 80% Target</span>
+                    <span>{failingGateSummary}</span>
                   </Badge>
                 )}
               </div>
@@ -275,12 +296,10 @@ export default function AdminModelHealthPage() {
                       Top-1 Accuracy
                     </span>
                     <Badge
-                      variant={
-                        data.acceptanceGates.gates?.top1_passed ? "success" : "destructive"
-                      }
+                      variant={gates.top1_accuracy_met ? "success" : "destructive"}
                       className="font-mono text-xs"
                     >
-                      {data.acceptanceGates.gates?.top1_passed ? "Pass" : "Fail"}
+                      {gates.top1_accuracy_met ? "Pass" : "Fail"}
                     </Badge>
                   </div>
                   <p className="font-mono text-2xl font-bold text-ink tabular-nums">
@@ -289,10 +308,7 @@ export default function AdminModelHealthPage() {
                       : "—"}
                   </p>
                   <p className="font-mono text-xs text-ink/70">
-                    Target: &ge;{" "}
-                    {data.acceptanceGates.gates?.top1_target
-                      ? formatPercent(data.acceptanceGates.gates.top1_target)
-                      : "92.0%"}
+                    Target: &ge; {formatPercent(gates.top1_accuracy_target)}
                   </p>
                 </div>
 
@@ -302,12 +318,10 @@ export default function AdminModelHealthPage() {
                       Macro F1 Score
                     </span>
                     <Badge
-                      variant={
-                        data.acceptanceGates.gates?.macro_f1_passed ? "success" : "destructive"
-                      }
+                      variant={gates.macro_f1_met ? "success" : "destructive"}
                       className="font-mono text-xs"
                     >
-                      {data.acceptanceGates.gates?.macro_f1_passed ? "Pass" : "Fail"}
+                      {gates.macro_f1_met ? "Pass" : "Fail"}
                     </Badge>
                   </div>
                   <p className="font-mono text-2xl font-bold text-ink tabular-nums">
@@ -316,29 +330,26 @@ export default function AdminModelHealthPage() {
                       : "—"}
                   </p>
                   <p className="font-mono text-xs text-ink/70">
-                    Target: &ge;{" "}
-                    {data.acceptanceGates.gates?.macro_f1_target
-                      ? formatPercent(data.acceptanceGates.gates.macro_f1_target)
-                      : "90.0%"}
+                    Target: &ge; {formatPercent(gates.macro_f1_target)}
                   </p>
                 </div>
 
-                <div className="rounded-xs border border-amber-500/40 bg-amber-500/5 p-4 space-y-2">
+                <div
+                  className={
+                    gates.recall_floor_met
+                      ? "rounded-xs border border-hairline bg-canvas-soft p-4 space-y-2"
+                      : "rounded-xs border border-amber-500/40 bg-amber-500/5 p-4 space-y-2"
+                  }
+                >
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-xs uppercase text-ink/70">
                       Per-Class Recall Floor
                     </span>
                     <Badge
-                      variant={
-                        data.acceptanceGates.gates?.recall_floor_passed
-                          ? "success"
-                          : "warning"
-                      }
+                      variant={gates.recall_floor_met ? "success" : "warning"}
                       className="font-mono text-xs"
                     >
-                      {data.acceptanceGates.gates?.recall_floor_passed
-                        ? "Pass"
-                        : "Below Target"}
+                      {gates.recall_floor_met ? "Pass" : "Below Target"}
                     </Badge>
                   </div>
                   <p className="font-mono text-2xl font-bold text-ink tabular-nums">
@@ -347,10 +358,7 @@ export default function AdminModelHealthPage() {
                       : "—"}
                   </p>
                   <p className="font-mono text-xs text-ink/75">
-                    Target: &ge;{" "}
-                    {data.acceptanceGates.gates?.recall_floor_target
-                      ? formatPercent(data.acceptanceGates.gates.recall_floor_target)
-                      : "80.0%"}
+                    Target: &ge; {formatPercent(gates.recall_floor_target)}
                   </p>
                 </div>
               </div>

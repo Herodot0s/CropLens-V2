@@ -4,9 +4,10 @@ import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useAdminSession } from "@/components/admin/admin-shell";
 import {
+  classifyConditionTier,
   formatLatencyDisplay,
-  isHealthyCondition,
   OutbreakSignal,
+  sanitizeCropLabel,
 } from "@/lib/admin-domain";
 import { formatDate, formatPercent } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -116,7 +117,7 @@ export default function AdminSurveillancePage() {
               aria-label="Rolling window days"
               value={windowDays}
               onChange={(e) => setWindowDays(e.target.value)}
-              className="min-h-[48px] px-3 rounded-xs border border-field-border bg-canvas text-sm text-ink"
+              className="h-12 min-h-[48px] py-0 leading-none px-3 rounded-xs border border-field-border bg-canvas text-sm text-ink"
             >
               <option value="7">7 Days</option>
               <option value="14">14 Days</option>
@@ -130,7 +131,7 @@ export default function AdminSurveillancePage() {
               aria-label="Minimum cluster cases"
               value={minCount}
               onChange={(e) => setMinCount(e.target.value)}
-              className="min-h-[48px] px-3 rounded-xs border border-field-border bg-canvas text-sm text-ink"
+              className="h-12 min-h-[48px] py-0 leading-none px-3 rounded-xs border border-field-border bg-canvas text-sm text-ink"
             >
               <option value="3">3+ Cases</option>
               <option value="5">5+ Cases</option>
@@ -191,41 +192,44 @@ export default function AdminSurveillancePage() {
           </div>
         ) : telemetry ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {telemetry.outbreakSignals.map((signal) => (
-              <div
-                key={`${signal.crop}-${signal.condition}`}
-                className="rounded-xs border border-amber-500/40 bg-amber-500/5 p-4 space-y-3"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs uppercase tracking-wider font-semibold text-amber-900">
-                    {signal.crop}
-                  </span>
-                  <Badge variant="warning" className="font-mono text-xs">
-                    {signal.count} scans
-                  </Badge>
-                </div>
-
-                <div>
-                  <h4 className="font-serif text-lg text-ink">{signal.condition}</h4>
-                  <p className="font-mono text-xs text-ink/75 mt-1">
-                    {signal.uniqueFarmers}{" "}
-                    {signal.uniqueFarmers === 1 ? "farmer plot" : "farmer plots"} • Avg conf{" "}
-                    {formatPercent(signal.avgConfidence)}
-                  </p>
-                  <p className="font-mono text-xs text-ink/60 mt-0.5">
-                    Latest: {formatDate(signal.latestAt)}
-                  </p>
-                </div>
-
-                <Link
-                  href={`/admin/scans?crop=${encodeURIComponent(signal.crop)}&q=${encodeURIComponent(signal.condition)}`}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink underline underline-offset-4"
+            {telemetry.outbreakSignals.map((signal) => {
+              const cropLabel = sanitizeCropLabel(signal.crop);
+              return (
+                <div
+                  key={`${cropLabel}-${signal.condition}`}
+                  className="rounded-xs border border-amber-500/40 bg-amber-500/5 p-4 space-y-3"
                 >
-                  <span>Inspect matching scans</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            ))}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs uppercase tracking-wider font-semibold text-amber-900">
+                      {cropLabel}
+                    </span>
+                    <Badge variant="warning" className="font-mono text-xs">
+                      {signal.count} {signal.count === 1 ? "scan" : "scans"}
+                    </Badge>
+                  </div>
+
+                  <div>
+                    <h4 className="font-serif text-lg text-ink">{signal.condition}</h4>
+                    <p className="font-mono text-xs text-ink/75 mt-1">
+                      {signal.uniqueFarmers}{" "}
+                      {signal.uniqueFarmers === 1 ? "farmer plot" : "farmer plots"} • Avg conf{" "}
+                      {formatPercent(signal.avgConfidence)}
+                    </p>
+                    <p className="font-mono text-xs text-ink/60 mt-0.5">
+                      Latest: {formatDate(signal.latestAt)}
+                    </p>
+                  </div>
+
+                  <Link
+                    href={`/admin/scans?crop=${encodeURIComponent(cropLabel)}&q=${encodeURIComponent(signal.condition)}`}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink underline underline-offset-4"
+                  >
+                    <span>Inspect matching scans</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              );
+            })}
           </div>
         ) : null}
       </div>
@@ -240,16 +244,17 @@ export default function AdminSurveillancePage() {
                 <p className="text-sm text-ink/70">No campus scans recorded yet.</p>
               ) : (
                 <div className="space-y-4">
-                  {telemetry.cropDistribution.map((item) => {
+                  {telemetry.cropDistribution.map((item, idx) => {
+                    const cropLabel = sanitizeCropLabel(item.crop);
                     const share = telemetry.totalScans
                       ? (item.count / telemetry.totalScans) * 100
                       : 0;
                     return (
-                      <div key={item.crop} className="space-y-1.5">
+                      <div key={`${cropLabel}-${idx}`} className="space-y-1.5">
                         <div className="flex items-center justify-between text-sm">
-                          <span className="font-medium text-ink">{item.crop}</span>
+                          <span className="font-medium text-ink">{cropLabel}</span>
                           <span className="font-mono text-xs text-ink/80 tabular-nums">
-                            {item.count} scans ({share.toFixed(1)}%)
+                            {item.count} {item.count === 1 ? "scan" : "scans"} ({share.toFixed(1)}%)
                           </span>
                         </div>
                         <Progress
@@ -270,23 +275,24 @@ export default function AdminSurveillancePage() {
                 <p className="text-sm text-ink/70">No condition records yet.</p>
               ) : (
                 <div className="space-y-3.5">
-                  {telemetry.conditionFrequency.map((item) => {
-                    const healthy = isHealthyCondition(item.condition);
+                  {telemetry.conditionFrequency.map((item, idx) => {
+                    const tier = classifyConditionTier(item.condition);
+                    const cropLabel = sanitizeCropLabel(item.crop);
                     return (
                       <div
-                        key={`${item.crop}-${item.condition}`}
+                        key={`${cropLabel}-${item.condition}-${idx}`}
                         className="space-y-1.5"
                       >
                         <div className="flex items-center justify-between gap-2 text-sm">
                           <div className="flex items-center gap-2 min-w-0">
                             <span className="font-medium text-ink truncate">
-                              {item.crop} — {item.condition}
+                              {cropLabel} — {item.condition}
                             </span>
                             <Badge
-                              variant={healthy ? "success" : "secondary"}
+                              variant={tier.badgeVariant}
                               className="font-mono text-xs shrink-0"
                             >
-                              {healthy ? "Healthy" : "Pathology"}
+                              {tier.label}
                             </Badge>
                           </div>
                           <span className="font-mono text-xs text-ink/80 tabular-nums shrink-0">
@@ -296,7 +302,7 @@ export default function AdminSurveillancePage() {
                         <Progress
                           value={Math.round((item.count / maxConditionCount) * 100)}
                           className="h-2 bg-canvas-warm"
-                          indicatorColor={healthy ? "bg-emerald-700" : "bg-[#8d3f2d]"}
+                          indicatorColor={tier.barColor}
                         />
                       </div>
                     );

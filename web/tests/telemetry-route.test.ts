@@ -181,4 +181,100 @@ describe("GET /api/admin/telemetry route", () => {
     expect(data.telemetry.recentScans).toHaveLength(1);
     expect(data.telemetry.recentScans[0].advisorySource).toBe("specimen");
   });
+
+  it("sanitizes [object object] predictedCrop and re-aggregates cropDistribution, conditionFrequency, and recentScans", async () => {
+    vi.mocked(getAuthenticatedUser).mockResolvedValue({ id: "admin-1" } as any);
+    vi.mocked(prisma.profile.findUnique).mockResolvedValue({
+      id: "admin-1",
+      role: "admin",
+      status: "active",
+    } as any);
+
+    vi.mocked(prisma.diagnosticScan.count)
+      .mockResolvedValueOnce(8)
+      .mockResolvedValueOnce(6)
+      .mockResolvedValueOnce(6)
+      .mockResolvedValueOnce(0)
+      .mockResolvedValueOnce(0);
+
+    vi.mocked(prisma.profile.count)
+      .mockResolvedValueOnce(2)
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(1)
+      .mockResolvedValueOnce(0);
+
+    vi.mocked(prisma.diagnosticScan.groupBy)
+      .mockResolvedValueOnce([
+        { predictedCrop: "Tomato", cropContext: "tomato", _count: { id: 2 } },
+        { predictedCrop: "[object object]", cropContext: "tomato", _count: { id: 4 } },
+        { predictedCrop: "[object Object]", cropContext: "auto", _count: { id: 2 } },
+      ] as any)
+      .mockResolvedValueOnce([
+        {
+          predictedCondition: "Crop Mismatch",
+          predictedCrop: "[object object]",
+          cropContext: "tomato",
+          _count: { id: 4 },
+        },
+        {
+          predictedCondition: "Crop Mismatch",
+          predictedCrop: "[object Object]",
+          cropContext: "tomato",
+          _count: { id: 1 },
+        },
+        {
+          predictedCondition: "Out of Distribution",
+          predictedCrop: "[object object]",
+          cropContext: "auto",
+          _count: { id: 2 },
+        },
+      ] as any);
+
+    vi.mocked(prisma.diagnosticScan.findMany)
+      .mockResolvedValueOnce([] as any)
+      .mockResolvedValueOnce([
+        {
+          id: "scan-legacy-1",
+          predictedCrop: "[object object]",
+          cropContext: "eggplant",
+          predictedCondition: "Crop Mismatch",
+          confidence: 0.42,
+          verifierDissent: null,
+          inferenceLatencyMs: 210,
+          user: { fullName: "Farmer One", email: "f1@qcu.edu.ph" },
+          review: null,
+        },
+        {
+          id: "scan-legacy-2",
+          predictedCrop: "[object Object]",
+          cropContext: "auto",
+          predictedCondition: "Out of Distribution",
+          confidence: 0.31,
+          verifierDissent: null,
+          inferenceLatencyMs: 180,
+          user: { fullName: "Farmer Two", email: "f2@qcu.edu.ph" },
+          review: null,
+        },
+      ] as any);
+
+    vi.mocked(prisma.adminScanReview.groupBy).mockResolvedValueOnce([] as any);
+
+    const res = await GET(new Request("http://localhost:3000/api/admin/telemetry"));
+    expect(res.status).toBe(200);
+    const data = await res.json();
+
+    expect(data.telemetry.cropDistribution).toEqual([
+      { crop: "Tomato", count: 6 },
+      { crop: "Unknown", count: 2 },
+    ]);
+    expect(data.telemetry.conditionFrequency).toEqual([
+      { crop: "Tomato", condition: "Crop Mismatch", count: 5 },
+      { crop: "Unknown", condition: "Out of Distribution", count: 2 },
+    ]);
+    expect(data.telemetry.recentScans.map((s: any) => s.predictedCrop)).toEqual([
+      "Eggplant",
+      "Unknown",
+    ]);
+    expect(JSON.stringify(data.telemetry).toLowerCase()).not.toContain("[object object]");
+  });
 });
