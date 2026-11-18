@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-PARENT: whole-app-flow-audit-and-ux-polish/spec.md -->
-<!-- DSH-STATUS: in-progress -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-IDEMPOTENCY-KEY: whole-app-flow-polish-ticket-03 -->
 <!-- DSH-CREATED: 2026-11-18T17:16:00.000Z -->
@@ -17,8 +17,8 @@
 
 **Blocked by:** None
 
-**Status:** in-progress
+**Status:** done
 
-- [ ] Unauthenticated `/history` displays explicit guest explanation with `Sign In` and `Scan a Leaf` links.
-- [ ] Rapid crop-filter switching cancels/ignores superseded requests cleanly.
-- [ ] Legacy `[object object]` labels and `<Link><Button>` nesting removed on `/history`.
+- [x] Unauthenticated `/history` displays explicit guest explanation with `Sign In` and `Scan a Leaf` links.
+- [x] Rapid crop-filter switching cancels/ignores superseded requests cleanly.
+- [x] Legacy `[object object]` labels and `<Link><Button>` nesting removed on `/history`.

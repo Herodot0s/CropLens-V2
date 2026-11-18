@@ -779,7 +779,7 @@ export default function HistoryPage(props: any = {}) {
                                       ? "Kalat ng mga Batik"
                                       : "Lesion Distribution"}
                                   </span>
-                                  <span className="font-sans text-xs text-ink line-clamp-2">
+                                  <span className="font-sans text-xs text-ink break-words">
                                     {modalAdv.lesionDistribution}
                                   </span>
                                 </div>

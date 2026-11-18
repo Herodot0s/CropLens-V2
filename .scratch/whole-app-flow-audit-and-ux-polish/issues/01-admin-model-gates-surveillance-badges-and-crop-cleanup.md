@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-PARENT: whole-app-flow-audit-and-ux-polish/spec.md -->
-<!-- DSH-STATUS: in-progress -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-IDEMPOTENCY-KEY: whole-app-flow-polish-ticket-01 -->
 <!-- DSH-CREATED: 2026-11-18T17:16:00.000Z -->
@@ -18,9 +18,9 @@
 
 **Blocked by:** None
 
-**Status:** in-progress
+**Status:** done
 
-- [ ] `classifyConditionTier()` and `sanitizeCropLabel()` added and unit-tested.
-- [ ] `/api/admin/model` & `/admin/model` accurately reflect `reports/metrics.json` passing gates.
-- [ ] `/admin` and `/admin/surveillance` classify OOD/Mismatch as `Guardrail / OOD`, vertically center `<select>` labels, and singularize `"1 scan"`.
-- [ ] `web/scripts/cleanup-legacy-crops.js` created and executed idempotently.
+- [x] `classifyConditionTier()` and `sanitizeCropLabel()` added and unit-tested.
+- [x] `/api/admin/model` & `/admin/model` accurately reflect `reports/metrics.json` passing gates.
+- [x] `/admin` and `/admin/surveillance` classify OOD/Mismatch as `Guardrail / OOD`, vertically center `<select>` labels, and singularize `"1 scan"`.
+- [x] `web/scripts/cleanup-legacy-crops.js` created and executed idempotently.

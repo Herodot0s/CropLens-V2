@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-PARENT: whole-app-flow-audit-and-ux-polish/spec.md -->
-<!-- DSH-STATUS: in-progress -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-IDEMPOTENCY-KEY: whole-app-flow-polish-ticket-06 -->
 <!-- DSH-CREATED: 2026-11-18T17:16:00.000Z -->
@@ -16,8 +16,8 @@
 
 **Blocked by:** None
 
-**Status:** in-progress
+**Status:** done
 
-- [ ] Zero nested `<main>` landmarks across `/classes` and `/admin*`.
-- [ ] Zero `<button>` inside `[role="button"]` in `HeroIntakeConsole.tsx`.
-- [ ] Zero `<Link><Button>` pairs in `/history` and `/admin*`.
+- [x] Zero nested `<main>` landmarks across `/classes` and `/admin*`.
+- [x] Zero `<button>` inside `[role="button"]` in `HeroIntakeConsole.tsx`.
+- [x] Zero `<Link><Button>` pairs in `/history` and `/admin*`.

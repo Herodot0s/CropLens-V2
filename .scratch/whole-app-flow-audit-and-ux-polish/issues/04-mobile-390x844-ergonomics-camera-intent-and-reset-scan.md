@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-PARENT: whole-app-flow-audit-and-ux-polish/spec.md -->
-<!-- DSH-STATUS: in-progress -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-IDEMPOTENCY-KEY: whole-app-flow-polish-ticket-04 -->
 <!-- DSH-CREATED: 2026-11-18T17:16:00.000Z -->
@@ -18,9 +18,9 @@
 
 **Blocked by:** None
 
-**Status:** in-progress
+**Status:** done
 
-- [ ] `CropSelectorCard` stacks cleanly on `390px` viewports (`grid-cols-1 sm:grid-cols-3`).
-- [ ] `ViewfinderConsole` tiles and `"One-Click Test →"` render cleanly without clipping or awkward wrapping.
-- [ ] `DiagnosticLanguageToggle` meets `>=44px` mobile touch target ergonomics.
-- [ ] `?trigger=camera` launches camera once Step 1 crop is chosen; `resetScan()` clears `selectedCrop`.
+- [x] `CropSelectorCard` stacks cleanly on `390px` viewports (`grid-cols-1 sm:grid-cols-3`).
+- [x] `ViewfinderConsole` tiles and `"One-Click Test →"` render cleanly without clipping or awkward wrapping.
+- [x] `DiagnosticLanguageToggle` meets `>=44px` mobile touch target ergonomics.
+- [x] `?trigger=camera` launches camera once Step 1 crop is chosen; `resetScan()` clears `selectedCrop`.

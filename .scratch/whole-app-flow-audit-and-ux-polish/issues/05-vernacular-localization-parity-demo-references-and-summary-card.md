@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-PARENT: whole-app-flow-audit-and-ux-polish/spec.md -->
-<!-- DSH-STATUS: in-progress -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-IDEMPOTENCY-KEY: whole-app-flow-polish-ticket-05 -->
 <!-- DSH-CREATED: 2026-11-18T17:16:00.000Z -->
@@ -17,9 +17,9 @@
 
 **Blocked by:** None
 
-**Status:** in-progress
+**Status:** done
 
-- [ ] Duplicate `Tagalog:` line suppressed in `FIL` across `DiagnosisWorkstation` and `PrescriptionCardDialog`.
-- [ ] All diagnostic finding labels localized in `FIL` without `Lesion Distribution` truncation.
-- [ ] `PrescriptionCardDialog` renders exactly one `Print / Save PDF Summary` button.
-- [ ] `FIELD_DEMO_SAMPLES` expose canonical `Advisory References` from `corpus-advisories.json`.
+- [x] Duplicate `Tagalog:` line suppressed in `FIL` across `DiagnosisWorkstation` and `PrescriptionCardDialog`.
+- [x] All diagnostic finding labels localized in `FIL` without `Lesion Distribution` truncation.
+- [x] `PrescriptionCardDialog` renders exactly one `Print / Save PDF Summary` button.
+- [x] `FIELD_DEMO_SAMPLES` expose canonical `Advisory References` from `corpus-advisories.json`.

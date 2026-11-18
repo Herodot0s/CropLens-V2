@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Whole-App Flow Polish, Admin Telemetry Accuracy, and Mobile Ergonomics -->
-<!-- DSH-STATUS: ready-for-agent -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-IDEMPOTENCY-KEY: spec-whole-app-flow-audit-and-ux-polish-20261118 -->
 <!-- DSH-CREATED: 2026-11-18T16:56:00.000Z -->

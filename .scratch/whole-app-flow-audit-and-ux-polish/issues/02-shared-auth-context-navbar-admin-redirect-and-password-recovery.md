@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-PARENT: whole-app-flow-audit-and-ux-polish/spec.md -->
-<!-- DSH-STATUS: in-progress -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-IDEMPOTENCY-KEY: whole-app-flow-polish-ticket-02 -->
 <!-- DSH-CREATED: 2026-11-18T17:16:00.000Z -->
@@ -20,9 +20,9 @@
 
 **Blocked by:** None
 
-**Status:** in-progress
+**Status:** done
 
-- [ ] `AuthProfileProvider` deduplicates `/api/auth/profile` fetches and avoids `Sign In` flash on hydration.
-- [ ] `Navbar` displays full `"QCU Campus Administrator"` label without premature truncation.
-- [ ] Unauthenticated `/admin*` redirects to `/auth/login?next=...`; signed-in `Urban Farmer` sees `"Access Denied"`.
-- [ ] Login/Register/Reset-Password forms include accessible password visibility toggles, confirm-password check, `?next=...`, and recovery flow.
+- [x] `AuthProfileProvider` deduplicates `/api/auth/profile` fetches and avoids `Sign In` flash on hydration.
+- [x] `Navbar` displays full `"QCU Campus Administrator"` label without premature truncation.
+- [x] Unauthenticated `/admin*` redirects to `/auth/login?next=...`; signed-in `Urban Farmer` sees `"Access Denied"`.
+- [x] Login/Register/Reset-Password forms include accessible password visibility toggles, confirm-password check, `?next=...`, and recovery flow.
