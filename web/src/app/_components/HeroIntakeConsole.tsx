@@ -343,22 +343,12 @@ export function HeroIntakeConsole({
 
       {/* Enlarged Unified Diagnostic Dropzone */}
       <div
-        role="button"
-        tabIndex={isProcessing ? -1 : 0}
-        aria-disabled={isProcessing}
-        aria-label={t("home.console.unifiedDropPrompt")}
         onDrop={isProcessing ? undefined : handleDrop}
         onDragOver={isProcessing ? undefined : handleDragOver}
         onDragLeave={isProcessing ? undefined : handleDragLeave}
         onPaste={handlePaste}
         onClick={() => {
           if (!isProcessing) {
-            fileInputRef.current?.click();
-          }
-        }}
-        onKeyDown={(e) => {
-          if (!isProcessing && (e.key === "Enter" || e.key === " ")) {
-            e.preventDefault();
             fileInputRef.current?.click();
           }
         }}

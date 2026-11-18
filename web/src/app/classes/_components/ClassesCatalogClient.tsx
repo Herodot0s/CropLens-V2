@@ -570,7 +570,7 @@ export function ClassesCatalogClient({
       {/* =====================================================================
           BAND 3: 24-Class Visual Catalog Grid
           ===================================================================== */}
-      <main className="w-full pt-2 pb-12 bg-canvas">
+      <section aria-label="Diagnostic Class Catalog Grid" className="w-full pt-2 pb-12 bg-canvas">
         <div className="container max-w-[1140px] mx-auto px-4 sm:px-8">
           {filteredClasses.length === 0 ? (
             <div
@@ -766,7 +766,7 @@ export function ClassesCatalogClient({
             </div>
           )}
         </div>
-      </main>
+      </section>
 
       {/* =====================================================================
           BAND 4: Closing Field Dispatch Band (band-forest #2c4834)

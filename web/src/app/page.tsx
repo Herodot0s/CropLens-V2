@@ -49,7 +49,7 @@ export default function HomePage() {
   const t = tDiagnostic;
 
   return (
-    <div className="relative min-h-screen bg-canvas text-ink antialiased selection:bg-accent-gold-soft selection:text-ink">
+    <div className="relative min-h-screen bg-canvas text-ink antialiased overflow-x-hidden selection:bg-accent-gold-soft selection:text-ink">
       {/* =========================================================================
           BAND 1: Asymmetric 2-Column Hero & Field Diagnostic Intake (Above-the-fold)
           Rung 4 on Botanical Neutral Ladder: bg-canvas-warm, py-8 sm:py-10 lg:py-14, border-b border-hairline
@@ -58,7 +58,7 @@ export default function HomePage() {
         <div className="container max-w-[1140px] mx-auto px-6 sm:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_auto] gap-8 xl:gap-12 items-start">
             {/* Left Column Part 1: Headline Block (Row 1 on Desktop, 1st on Mobile) */}
-            <div className="col-span-1 lg:col-span-5 lg:col-start-1 lg:row-start-1 order-1 space-y-4 text-left">
+            <div className="col-span-1 lg:col-span-5 lg:col-start-1 lg:row-start-1 order-1 space-y-4 text-left min-w-0">
               {/* QCU Urban Agriculture Eyebrow */}
               <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-xs bg-canvas-soft border border-hairline text-ink text-xs font-mono font-medium shadow-none">
                 <Leaf className="h-3.5 w-3.5 text-brand-mark shrink-0" />
@@ -83,13 +83,13 @@ export default function HomePage() {
             </div>
 
             {/* Right Column: Hero Intake Console at eye level (Spans Rows 1 & 2 on Desktop, 2nd on Mobile) */}
-            <div className="col-span-1 lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:row-span-2 order-2 w-full max-w-[640px] xl:max-w-[680px] lg:ml-auto">
+            <div className="col-span-1 lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:row-span-2 order-2 w-full max-w-[640px] xl:max-w-[680px] lg:ml-auto min-w-0">
               <HeroIntakeConsole />
             </div>
 
             {/* Left Column Part 2: Vertically Stacked 01 -> 02 -> 03 Diagnostic Pipeline Stepper */}
             {/* Sits below headline in left column (Row 2 on Desktop, 3rd on Mobile) */}
-            <div className="col-span-1 lg:col-span-5 lg:col-start-1 lg:row-start-2 order-3 space-y-3 pt-2">
+            <div className="col-span-1 lg:col-span-5 lg:col-start-1 lg:row-start-2 order-3 space-y-3 pt-2 min-w-0">
               <div className="text-xs font-mono uppercase text-ink/70 font-semibold mb-1">
                 Diagnostic Pipeline
               </div>

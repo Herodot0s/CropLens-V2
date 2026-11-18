@@ -60,7 +60,7 @@ export function CropSelectorCard({
               onCropChange(details.value as CropChoice);
             }
           }}
-          className="grid grid-cols-3 gap-2 w-full bg-canvas-soft p-1.5 rounded-xs border border-hairline"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full bg-canvas-soft p-1.5 rounded-xs border border-hairline"
         >
           <SegmentGroup.Indicator />
           {cropChoices.map((item) => (
