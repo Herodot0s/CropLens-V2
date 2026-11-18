@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { Button } from "./ui/button";
 import { CropLensWordmark } from "./brand-logo";
 import { useLanguage } from "./language-provider";
+import { useOptionalAuthProfile } from "./auth-provider";
 import { cn } from "@/lib/utils";
 import {
   BookOpen,
@@ -30,15 +31,43 @@ export interface NavbarProps {
   initialProfile?: UserProfile | null;
 }
 
-export function Navbar({ initialProfile = null }: NavbarProps = {}) {
+export function Navbar({ initialProfile }: NavbarProps = {}) {
   const pathname = usePathname();
   const router = useRouter();
   const { t } = useLanguage();
-  const [profile, setProfile] = useState<UserProfile | null>(initialProfile);
-  const [loading, setLoading] = useState(false);
+  const sharedAuth = useOptionalAuthProfile();
+  const isSharedAuthMode = sharedAuth !== null && initialProfile === undefined;
+
+  const [standaloneProfile, setStandaloneProfile] = useState<UserProfile | null>(
+    initialProfile ?? null
+  );
+  const [standaloneLoading, setStandaloneLoading] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
+  const profile: UserProfile | null = isSharedAuthMode
+    ? sharedAuth.profile
+      ? {
+          id: sharedAuth.profile.id,
+          email: sharedAuth.profile.email,
+          fullName: sharedAuth.profile.fullName ?? undefined,
+          role: sharedAuth.profile.role,
+        }
+      : null
+    : standaloneProfile;
+  const loading = isSharedAuthMode ? sharedAuth.loading : standaloneLoading;
+
   useEffect(() => {
+    if (initialProfile !== undefined) {
+      setStandaloneProfile(initialProfile);
+      setStandaloneLoading(false);
+    }
+  }, [initialProfile]);
+
+  useEffect(() => {
+    if (isSharedAuthMode || initialProfile !== undefined) {
+      return;
+    }
+
     async function loadUser() {
       try {
         const {
@@ -53,32 +82,32 @@ export function Navbar({ initialProfile = null }: NavbarProps = {}) {
           });
           if (res.ok) {
             const data = await res.json();
-            setProfile(data.profile);
+            setStandaloneProfile(data.profile);
           } else {
             if (res.status === 403) {
               const errBody = await res.json().catch(() => null);
               if (errBody?.code === "ACCOUNT_SUSPENDED") {
                 await supabase.auth.signOut();
-                setProfile(null);
+                setStandaloneProfile(null);
                 router.push("/auth/login?suspended=1");
                 return;
               }
             }
             // Safe fallback when profile endpoint fails: never trust user_metadata.role
-            setProfile({
+            setStandaloneProfile({
               id: session.user.id,
               email: session.user.email || "",
               fullName: session.user.user_metadata?.full_name || undefined,
               role: "urban_farmer",
             });
           }
-        } else if (initialProfile === null) {
-          setProfile(null);
+        } else {
+          setStandaloneProfile(null);
         }
       } catch (err) {
         console.error("Auth state load failed:", err);
       } finally {
-        setLoading(false);
+        setStandaloneLoading(false);
       }
     }
 
@@ -88,7 +117,7 @@ export function Navbar({ initialProfile = null }: NavbarProps = {}) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session) {
-        setProfile(null);
+        setStandaloneProfile(null);
       } else {
         loadUser();
       }
@@ -97,7 +126,18 @@ export function Navbar({ initialProfile = null }: NavbarProps = {}) {
     return () => {
       subscription.unsubscribe();
     };
-  }, [initialProfile]);
+  }, [isSharedAuthMode, initialProfile, router]);
+
+  useEffect(() => {
+    if (
+      isSharedAuthMode &&
+      sharedAuth.isSuspended &&
+      !pathname?.startsWith("/admin") &&
+      pathname !== "/auth/login"
+    ) {
+      router.push("/auth/login?suspended=1");
+    }
+  }, [isSharedAuthMode, sharedAuth?.isSuspended, pathname, router]);
 
   // Auto-close mobile menu on route change
   useEffect(() => {
@@ -116,8 +156,12 @@ export function Navbar({ initialProfile = null }: NavbarProps = {}) {
   }, []);
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    setProfile(null);
+    if (isSharedAuthMode) {
+      await sharedAuth.signOut();
+    } else {
+      await supabase.auth.signOut();
+      setStandaloneProfile(null);
+    }
     router.push("/auth/login");
     router.refresh();
   };
@@ -207,7 +251,7 @@ export function Navbar({ initialProfile = null }: NavbarProps = {}) {
           ) : profile ? (
             <div className="flex items-center gap-2 sm:gap-3">
               <div className="flex flex-col items-end leading-none">
-                <span className="text-xs font-semibold text-white/95 max-w-[140px] truncate">
+                <span className="text-xs font-semibold text-white/95 max-w-[220px] lg:max-w-[260px] truncate">
                   {profile.fullName || profile.email || "Campus User"}
                 </span>
                 <span className="text-xs text-white/70 font-mono mt-0.5">
@@ -356,8 +400,8 @@ export function Navbar({ initialProfile = null }: NavbarProps = {}) {
               <div className="h-10 w-full rounded-xl bg-white/10 animate-pulse" />
             ) : profile ? (
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/10">
-                <div className="flex flex-col">
-                  <span className="text-xs font-semibold text-white truncate max-w-[180px]">
+                <div className="flex flex-col min-w-0">
+                  <span className="text-xs font-semibold text-white truncate max-w-[240px]">
                     {profile.fullName || profile.email || "Campus User"}
                   </span>
                   <span className="text-xs text-white/70 font-mono mt-0.5">
