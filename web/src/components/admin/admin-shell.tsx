@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/components/language-provider";
-import { Button } from "@/components/ui/button";
+import { useOptionalAuthProfile } from "@/components/auth-provider";
+import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   Activity,
@@ -97,14 +98,19 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { t } = useLanguage();
+  const sharedAuth = useOptionalAuthProfile();
 
-  const [accessToken, setAccessToken] = useState<string | null>(null);
-  const [adminProfile, setAdminProfile] = useState<AdminUserProfile | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
-  const [isSuspended, setIsSuspended] = useState(false);
+  const [standaloneAccessToken, setStandaloneAccessToken] = useState<string | null>(null);
+  const [standaloneAdminProfile, setStandaloneAdminProfile] = useState<AdminUserProfile | null>(null);
+  const [standaloneLoading, setStandaloneLoading] = useState(sharedAuth === null);
+  const [standaloneIsAdmin, setStandaloneIsAdmin] = useState<boolean | null>(null);
+  const [standaloneIsSuspended, setStandaloneIsSuspended] = useState(false);
 
   useEffect(() => {
+    if (sharedAuth !== null) {
+      return;
+    }
+
     let active = true;
 
     async function verifyAdminAccess() {
@@ -115,10 +121,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
         if (!session) {
           if (active) {
-            setAccessToken(null);
-            setAdminProfile(null);
-            setIsAdmin(false);
-            setLoading(false);
+            setStandaloneAccessToken(null);
+            setStandaloneAdminProfile(null);
+            setStandaloneIsAdmin(false);
+            setStandaloneLoading(false);
           }
           return;
         }
@@ -132,11 +138,11 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           if (errJson?.code === "ACCOUNT_SUSPENDED") {
             await supabase.auth.signOut();
             if (active) {
-              setIsSuspended(true);
-              setIsAdmin(false);
-              setAccessToken(null);
-              setAdminProfile(null);
-              setLoading(false);
+              setStandaloneIsSuspended(true);
+              setStandaloneIsAdmin(false);
+              setStandaloneAccessToken(null);
+              setStandaloneAdminProfile(null);
+              setStandaloneLoading(false);
             }
             return;
           }
@@ -144,8 +150,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
         if (!profileRes.ok) {
           if (active) {
-            setIsAdmin(false);
-            setLoading(false);
+            setStandaloneAccessToken(session.access_token);
+            setStandaloneIsAdmin(false);
+            setStandaloneLoading(false);
           }
           return;
         }
@@ -155,24 +162,27 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
         if (!profile || profile.role !== "admin" || profile.status === "suspended") {
           if (active) {
-            setIsSuspended(profile?.status === "suspended");
-            setIsAdmin(false);
-            setLoading(false);
+            setStandaloneAccessToken(
+              profile?.status === "suspended" ? null : session.access_token
+            );
+            setStandaloneIsSuspended(profile?.status === "suspended");
+            setStandaloneIsAdmin(false);
+            setStandaloneLoading(false);
           }
           return;
         }
 
         if (active) {
-          setAccessToken(session.access_token);
-          setAdminProfile(profile);
-          setIsAdmin(true);
-          setIsSuspended(false);
-          setLoading(false);
+          setStandaloneAccessToken(session.access_token);
+          setStandaloneAdminProfile(profile);
+          setStandaloneIsAdmin(true);
+          setStandaloneIsSuspended(false);
+          setStandaloneLoading(false);
         }
       } catch {
         if (active) {
-          setIsAdmin(false);
-          setLoading(false);
+          setStandaloneIsAdmin(false);
+          setStandaloneLoading(false);
         }
       }
     }
@@ -183,10 +193,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!session) {
-        setAccessToken(null);
-        setAdminProfile(null);
-        setIsAdmin(false);
-        setLoading(false);
+        setStandaloneAccessToken(null);
+        setStandaloneAdminProfile(null);
+        setStandaloneIsAdmin(false);
+        setStandaloneLoading(false);
       } else {
         verifyAdminAccess();
       }
@@ -196,7 +206,43 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       active = false;
       subscription.unsubscribe();
     };
-  }, [router]);
+  }, [sharedAuth, router]);
+
+  const accessToken = sharedAuth ? sharedAuth.accessToken : standaloneAccessToken;
+  const loading = sharedAuth ? sharedAuth.loading : standaloneLoading;
+  const isSuspended = sharedAuth ? sharedAuth.isSuspended : standaloneIsSuspended;
+  const adminProfile: AdminUserProfile | null = sharedAuth
+    ? sharedAuth.profile &&
+      sharedAuth.profile.role === "admin" &&
+      sharedAuth.profile.status !== "suspended"
+      ? {
+          id: sharedAuth.profile.id,
+          email: sharedAuth.profile.email,
+          fullName: sharedAuth.profile.fullName ?? null,
+          role: sharedAuth.profile.role,
+          status: sharedAuth.profile.status ?? "active",
+        }
+      : null
+    : standaloneAdminProfile;
+
+  const isAdmin: boolean | null = sharedAuth
+    ? loading
+      ? null
+      : isSuspended
+        ? false
+        : Boolean(adminProfile)
+    : standaloneIsAdmin;
+
+  const shouldRedirectToLogin =
+    !loading && !isSuspended && !accessToken && !adminProfile;
+
+  useEffect(() => {
+    if (shouldRedirectToLogin) {
+      router.replace(
+        `/auth/login?next=${encodeURIComponent(pathname || "/admin")}`
+      );
+    }
+  }, [shouldRedirectToLogin, pathname, router]);
 
   if (loading) {
     return (
@@ -224,14 +270,33 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <p className="font-sans text-sm text-ink/75 leading-relaxed">
             Your campus account has been suspended by an administrator. Contact your QCU urban agriculture coordinator to restore access.
           </p>
-          <Link href="/auth/login" className="inline-block pt-2">
-            <Button
-              variant="outline"
-              className="min-h-[48px] px-6 text-sm border border-hairline bg-canvas hover:bg-canvas-soft text-ink rounded-xs"
+          <div className="pt-2">
+            <Link
+              href="/auth/login"
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                "min-h-[48px] px-6 text-sm border border-hairline bg-canvas hover:bg-canvas-soft text-ink rounded-xs shadow-none"
+              )}
             >
               Return to Sign In
-            </Button>
-          </Link>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (shouldRedirectToLogin) {
+    return (
+      <div className="min-h-screen bg-canvas-soft text-ink flex items-center justify-center p-6">
+        <div className="rounded-md border border-hairline bg-canvas p-8 text-center space-y-3 shadow-none max-w-sm w-full">
+          <Activity className="h-6 w-6 text-ink/60 animate-pulse mx-auto" aria-hidden="true" />
+          <h2 className="font-serif text-xl font-normal text-ink">
+            Redirecting to Sign In...
+          </h2>
+          <p className="font-sans text-xs text-ink/70 leading-relaxed">
+            Please sign in with an active QCU administrator account to access the Admin Console.
+          </p>
         </div>
       </div>
     );
@@ -256,14 +321,17 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               "This console is restricted to active QCU urban agriculture administrators."
             )}
           </p>
-          <Link href="/scan" className="inline-block pt-2">
-            <Button
-              variant="outline"
-              className="min-h-[48px] px-6 text-sm border border-hairline bg-canvas hover:bg-canvas-soft text-ink rounded-xs"
+          <div className="pt-2">
+            <Link
+              href="/scan"
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                "min-h-[48px] px-6 text-sm border border-hairline bg-canvas hover:bg-canvas-soft text-ink rounded-xs shadow-none"
+              )}
             >
               {t("admin.returnScanner", "Return to Leaf Scanner")}
-            </Button>
-          </Link>
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -308,16 +376,17 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <Link href="/scan">
-                <Button
-                  variant="outline"
-                  className="gap-2 min-h-[48px] px-5 py-2.5 border border-hairline bg-canvas hover:bg-canvas-soft text-ink font-medium shadow-none rounded-xs"
-                >
-                  <Camera className="h-4 w-4" />
-                  <span className="font-sans text-sm font-semibold">
-                    {t("admin.openScanner", "Open Scanner")}
-                  </span>
-                </Button>
+              <Link
+                href="/scan"
+                className={cn(
+                  buttonVariants({ variant: "outline" }),
+                  "gap-2 min-h-[48px] px-5 py-2.5 border border-hairline bg-canvas hover:bg-canvas-soft text-ink font-medium shadow-none rounded-xs"
+                )}
+              >
+                <Camera className="h-4 w-4" />
+                <span className="font-sans text-sm font-semibold">
+                  {t("admin.openScanner", "Open Scanner")}
+                </span>
               </Link>
             </div>
           </header>
@@ -373,7 +442,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </aside>
 
             {/* Main Content */}
-            <main className="min-w-0 space-y-6">{children}</main>
+            <div className="min-w-0 space-y-6">{children}</div>
           </div>
         </div>
       </div>
