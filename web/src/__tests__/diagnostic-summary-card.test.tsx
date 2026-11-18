@@ -4,9 +4,15 @@ import React from "react";
 import ReactDOMServer from "react-dom/server";
 import { describe, it, expect, vi } from "vitest";
 import { LanguageProvider } from "@/components/language-provider";
+import { DiagnosisWorkstation, type DiagnosisResultData } from "@/app/scan/_components/DiagnosisWorkstation";
 import { PhasedRemediation } from "@/components/phased-remediation";
 import { PrescriptionCardDialog } from "@/components/prescription-card-dialog";
 import HistoryPage, { type HistoryScanRecord } from "@/app/history/page";
+import {
+  ALL_DEMO_SAMPLES,
+  FIELD_DEMO_SAMPLES,
+  TOMATO_BACTERIAL_SAMPLE,
+} from "@/lib/demo-samples";
 import {
   resolveActiveAdvisory,
   type StandardAdvisory,
@@ -825,5 +831,282 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
       expect(html).toContain("[1 ·");
       expect(html).toContain("[2 · FPA 2026]");
     });
+  });
+});
+
+describe("Ticket 05: Vernacular localization parity, demo references, and summary card polish", () => {
+  it("renders exactly one Print / Save PDF Summary button, translates specimen assessment labels in FIL, and avoids line-clamp-2 on lesionDistribution", () => {
+    const enHtml = renderWithLang(
+      <PrescriptionCardDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        scanId="QCU-SCAN-2026-2001"
+        crop="Tomato"
+        condition="Early Blight"
+        confidence={0.92}
+        advisorySource="specimen"
+        specimenAdvisory={makeEarlyBlightSpecimenAdvisory()}
+        standardAdvisory={makeEarlyBlightStandardAdvisory()}
+      />,
+      "en"
+    );
+
+    expect(enHtml.match(/Print \/ Save PDF Summary/g) ?? []).toHaveLength(1);
+    expect(enHtml).toContain("Foliar Severity");
+    expect(enHtml).toContain("Disease Stage");
+    expect(enHtml).toContain("Lesion Distribution");
+    expect(enHtml).toContain("Lower older leaves");
+    expect(enHtml).not.toContain("line-clamp-2");
+
+    const filHtml = renderWithLang(
+      <PrescriptionCardDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        scanId="QCU-SCAN-2026-2001"
+        crop="Tomato"
+        condition="Early Blight"
+        confidence={0.92}
+        advisorySource="specimen"
+        specimenAdvisory={makeEarlyBlightSpecimenAdvisory()}
+        standardAdvisory={makeEarlyBlightStandardAdvisory()}
+      />,
+      "fil"
+    );
+
+    expect(filHtml.match(/I-print \/ I-save as PDF/g) ?? []).toHaveLength(1);
+    expect(filHtml).toContain("Lala ng Sakit sa Dahon");
+    expect(filHtml).toContain("Stage ng Sakit");
+    expect(filHtml).toContain("Kalat ng mga Batik");
+    expect(filHtml).not.toContain(">Foliar Severity<");
+    expect(filHtml).not.toContain(">Disease Stage<");
+    expect(filHtml).not.toContain(">Lesion Distribution<");
+    expect(filHtml).toContain("Mga lumang dahon sa ibaba");
+    expect(filHtml).not.toContain("line-clamp-2");
+  });
+
+  it("suppresses redundant Tagalog subtitle and localizes Cloud Verified badge in FIL across DiagnosisWorkstation and PrescriptionCardDialog", () => {
+    const bacterialResult: DiagnosisResultData = {
+      crop: TOMATO_BACTERIAL_SAMPLE.crop,
+      condition: TOMATO_BACTERIAL_SAMPLE.condition,
+      vernacular_name: TOMATO_BACTERIAL_SAMPLE.vernacular_name,
+      confidence: TOMATO_BACTERIAL_SAMPLE.confidence,
+      is_ood: false,
+      verifier_used: true,
+      verification_status: "cloud_verified",
+      diagnostic_rationale: TOMATO_BACTERIAL_SAMPLE.diagnostic_rationale,
+      remediation: TOMATO_BACTERIAL_SAMPLE.remediation,
+      advisory_source: "specimen",
+      specimen_advisory: TOMATO_BACTERIAL_SAMPLE.specimen_advisory,
+      standard_advisory: TOMATO_BACTERIAL_SAMPLE.standard_advisory,
+    };
+
+    const wsEnHtml = renderWithLang(
+      <DiagnosisWorkstation result={bacterialResult} onOpenPrescription={vi.fn()} />,
+      "en"
+    );
+    expect(wsEnHtml).toContain("Cloud Verified");
+    expect(visibleText(wsEnHtml)).toContain("Tagalog: Bacterial Spot sa Kamatis");
+
+    const wsFilHtml = renderWithLang(
+      <DiagnosisWorkstation result={bacterialResult} onOpenPrescription={vi.fn()} />,
+      "fil"
+    );
+    expect(wsFilHtml).toContain("Sinuri ng Cloud Verifier");
+    expect(wsFilHtml).not.toContain(">Cloud Verified<");
+    expect(wsFilHtml).not.toContain("Tagalog:");
+
+    const rxFilHtml = renderWithLang(
+      <PrescriptionCardDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        scanId="QCU-SCAN-2026-2002"
+        crop="Tomato"
+        condition="Bacterial Spot"
+        confidence={0.942}
+        verifierUsed={true}
+        verifierRationale={TOMATO_BACTERIAL_SAMPLE.diagnostic_rationale}
+        advisorySource="specimen"
+        specimenAdvisory={TOMATO_BACTERIAL_SAMPLE.specimen_advisory}
+        standardAdvisory={TOMATO_BACTERIAL_SAMPLE.standard_advisory}
+      />,
+      "fil"
+    );
+    expect(rxFilHtml).not.toContain("Tagalog:");
+    expect(rxFilHtml).not.toContain("(Bacterial Spot sa Kamatis)");
+
+    // Suppresses Tagalog subtitle even in EN when vernacularName matches conditionTitle
+    const matchingNameResult: DiagnosisResultData = {
+      crop: "Eggplant",
+      condition: "Powdery Mildew",
+      vernacular_name: "Powdery Mildew",
+      confidence: 0.88,
+      is_ood: false,
+      verifier_used: false,
+      remediation: {
+        cultural: "Prune lower leaves.",
+        organic: "Apply wettable sulfur.",
+        chemical: "Consult municipal agriculturist.",
+      },
+      advisory_source: "standard",
+      standard_advisory: {
+        ...makeEarlyBlightStandardAdvisory(),
+        crop: "Eggplant",
+        crop_fil: "Talong",
+        condition: "Powdery Mildew",
+        condition_en: "Powdery Mildew",
+        condition_fil: "Powdery Mildew",
+        vernacular_name: "Powdery Mildew",
+        en: {
+          ...makeEarlyBlightStandardAdvisory().en,
+          title: "Powdery Mildew",
+        },
+        fil: {
+          ...makeEarlyBlightStandardAdvisory().fil,
+          title: "Powdery Mildew",
+        },
+      },
+    };
+
+    const wsMatchingEn = renderWithLang(
+      <DiagnosisWorkstation result={matchingNameResult} onOpenPrescription={vi.fn()} />,
+      "en"
+    );
+    expect(wsMatchingEn).not.toContain("Tagalog:");
+
+    const rxMatchingEn = renderWithLang(
+      <PrescriptionCardDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        scanId="QCU-SCAN-2026-2003"
+        crop="Eggplant"
+        condition="Powdery Mildew"
+        confidence={0.88}
+        advisorySource="standard"
+        standardAdvisory={matchingNameResult.standard_advisory}
+      />,
+      "en"
+    );
+    expect(rxMatchingEn).not.toContain("Tagalog:");
+    expect(rxMatchingEn).not.toContain("(Powdery Mildew)");
+  });
+
+  it("enriches FIELD_DEMO_SAMPLES and ALL_DEMO_SAMPLES with canonical Advisory References (>= 3 on TOMATO_BACTERIAL_SAMPLE)", () => {
+    const bacterialResolved = resolveActiveAdvisory(TOMATO_BACTERIAL_SAMPLE, "en");
+    expect(bacterialResolved.references.length).toBeGreaterThanOrEqual(3);
+    expect(bacterialResolved.clinicalDescription).toBe(
+      "Early localized bacterial speckling and water-soaked lesions across the leaf margins."
+    );
+    expect(TOMATO_BACTERIAL_SAMPLE.standard_advisory?.en.title).toBe("Bacterial Leaf Spot");
+
+    for (const sample of ALL_DEMO_SAMPLES) {
+      const resolved = resolveActiveAdvisory(sample, "en");
+      expect(resolved.references.length).toBeGreaterThanOrEqual(3);
+      expect(resolved.clinicalCitations.length).toBeGreaterThan(0);
+    }
+
+    const demoDialogHtml = renderWithLang(
+      <PrescriptionCardDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        scanId="QCU-DEMO-2026"
+        crop={FIELD_DEMO_SAMPLES[0].crop}
+        condition={FIELD_DEMO_SAMPLES[0].condition}
+        confidence={FIELD_DEMO_SAMPLES[0].confidence}
+        verifierUsed={FIELD_DEMO_SAMPLES[0].verifier_used}
+        verifierRationale={FIELD_DEMO_SAMPLES[0].diagnostic_rationale}
+        advisorySource={FIELD_DEMO_SAMPLES[0].advisory_source}
+        specimenAdvisory={FIELD_DEMO_SAMPLES[0].specimen_advisory}
+        standardAdvisory={FIELD_DEMO_SAMPLES[0].standard_advisory}
+      />,
+      "en"
+    );
+    expect(demoDialogHtml).not.toContain("0 sources");
+    expect(demoDialogHtml).toContain("4 sources");
+    expect(demoDialogHtml).toContain('data-testid="summary-source-item-');
+  });
+
+  it("localizes demo and English boilerplate rationales in FIL and labels dynamic untranslated English verifier records accurately", () => {
+    const demoFilHtml = renderWithLang(
+      <PrescriptionCardDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        scanId="QCU-DEMO-FIL-1"
+        crop={TOMATO_BACTERIAL_SAMPLE.crop}
+        condition={TOMATO_BACTERIAL_SAMPLE.condition}
+        confidence={TOMATO_BACTERIAL_SAMPLE.confidence}
+        verifierUsed={TOMATO_BACTERIAL_SAMPLE.verifier_used}
+        verifierRationale={TOMATO_BACTERIAL_SAMPLE.diagnostic_rationale}
+        advisorySource={TOMATO_BACTERIAL_SAMPLE.advisory_source}
+        specimenAdvisory={TOMATO_BACTERIAL_SAMPLE.specimen_advisory}
+        standardAdvisory={TOMATO_BACTERIAL_SAMPLE.standard_advisory}
+      />,
+      "fil"
+    );
+
+    expect(demoFilHtml).not.toContain("Physical botanical examination reveals");
+    expect(demoFilHtml).not.toContain("DINOv3 foliar feature vectors");
+    expect(demoFilHtml).toContain("Sa pisikal na pagsusuri ng dahon");
+
+    const failOpenFilHtml = renderWithLang(
+      <PrescriptionCardDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        scanId="QCU-FAILOPEN-FIL-2"
+        crop="Tomato"
+        condition="Early Blight"
+        confidence={0.81}
+        verifierUsed={false}
+        verifierRationale="Fail-open fallback: Verifier timed out"
+        advisorySource="standard"
+        standardAdvisory={makeEarlyBlightStandardAdvisory()}
+      />,
+      "fil"
+    );
+    expect(failOpenFilHtml).not.toContain("Fail-open fallback");
+    expect(failOpenFilHtml).toContain("Na-resolve ng lokal na modelo ang pagsusuri");
+
+    const englishFallbackWithVerifierFalseHtml = renderWithLang(
+      <PrescriptionCardDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        scanId="QCU-LOCAL-FIL-3"
+        crop="Tomato"
+        condition="Early Blight"
+        confidence={0.93}
+        verifierUsed={false}
+        verifierRationale="Observed foliar physical symptoms align with reference markers for Early Blight."
+        advisorySource="standard"
+        standardAdvisory={makeEarlyBlightStandardAdvisory()}
+      />,
+      "fil"
+    );
+    expect(englishFallbackWithVerifierFalseHtml).not.toContain(
+      "Observed foliar physical symptoms align"
+    );
+    expect(englishFallbackWithVerifierFalseHtml).toContain(
+      "Tugma ang nakitang mga pisikal na sintomas sa dahon"
+    );
+
+    const dynamicEnglishVerifierHtml = renderWithLang(
+      <PrescriptionCardDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        scanId="QCU-CLOUD-FIL-4"
+        crop="Tomato"
+        condition="Early Blight"
+        confidence={0.78}
+        verifierUsed={true}
+        verifierRationale="Concentric target rings and chlorotic margins observed on lower lamina."
+        advisorySource="specimen"
+        specimenAdvisory={makeEarlyBlightSpecimenAdvisory()}
+        standardAdvisory={makeEarlyBlightStandardAdvisory()}
+      />,
+      "fil"
+    );
+    expect(dynamicEnglishVerifierHtml).toContain("Paliwanag ng Cloud Verifier");
+    expect(dynamicEnglishVerifierHtml).toContain("(Tala sa Ingles)");
+    expect(dynamicEnglishVerifierHtml).toContain(
+      "Concentric target rings and chlorotic margins observed on lower lamina."
+    );
   });
 });

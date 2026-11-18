@@ -35,11 +35,116 @@ import {
 } from "@/components/advisory-sources-section";
 import {
   resolveActiveAdvisory,
+  sanitizeVerifierRationale,
   type ActiveAdvisoryResolution,
   type SpecimenAdvisoryPayload,
   type StandardAdvisoryPayload,
 } from "@/lib/advisory";
+import { ALL_DEMO_SAMPLES } from "@/lib/demo-samples";
 export { CONFIDENCE_BAND_COPY, sanitizeVerifierRationale } from "@/lib/advisory";
+
+const TAGALOG_RATIONALE_MARKERS =
+  /\b(ang|ng|mga|sa|na|para|dahon|batik|sakit|nakita|nakitang|tugma|walang|hindi|sinuri|gamit|modelo)\b/i;
+const ENGLISH_RATIONALE_MARKERS =
+  /\b(the|and|with|across|observed|exhibiting|typical|lesions?|foliar|margins?|symptoms?|align|reveals?|detected|reviewed|fallback|borderline|confidence|lamina|necrotic|chlorotic|halos?|rings?|visible|centers?|spots?)\b/i;
+
+function looksLikeEnglishRationale(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed) return false;
+  return !TAGALOG_RATIONALE_MARKERS.test(trimmed) && ENGLISH_RATIONALE_MARKERS.test(trimmed);
+}
+
+function resolveDisplayRationale({
+  cleanRationale,
+  rawRationale,
+  diagnosticRationaleFil,
+  diagnosticLanguage,
+  verifierUsed,
+  conditionTitle,
+}: {
+  cleanRationale: string;
+  rawRationale?: string | null;
+  diagnosticRationaleFil?: string | null;
+  diagnosticLanguage: string;
+  verifierUsed: boolean;
+  conditionTitle: string;
+}): { text: string; isUntranslatedEnglish: boolean } {
+  if (diagnosticLanguage !== "fil") {
+    return { text: cleanRationale, isUntranslatedEnglish: false };
+  }
+  if (diagnosticRationaleFil && diagnosticRationaleFil.trim().length > 0) {
+    return { text: diagnosticRationaleFil.trim(), isUntranslatedEnglish: false };
+  }
+
+  const rawNorm = (rawRationale || "").trim().toLowerCase();
+  const cleanNorm = (cleanRationale || "").trim().toLowerCase();
+
+  for (const sample of ALL_DEMO_SAMPLES) {
+    if (!sample.diagnostic_rationale_fil) continue;
+    const sampleRawNorm = sample.diagnostic_rationale.trim().toLowerCase();
+    const sampleSanitizedNorm = sanitizeVerifierRationale(
+      sample.diagnostic_rationale,
+      sample.condition,
+      "en"
+    )
+      .trim()
+      .toLowerCase();
+    if (
+      (rawNorm && rawNorm === sampleRawNorm) ||
+      (cleanNorm && (cleanNorm === sampleRawNorm || cleanNorm === sampleSanitizedNorm))
+    ) {
+      return { text: sample.diagnostic_rationale_fil, isUntranslatedEnglish: false };
+    }
+  }
+
+  const probe = (cleanRationale || rawRationale || "").trim();
+  if (/^fail-open fallback:/i.test(probe)) {
+    return {
+      text: "Na-resolve ng lokal na modelo ang pagsusuri; hindi nakasagot sa oras ang Cloud Verifier kaya ginamit ang curated reference.",
+      isUntranslatedEnglish: false,
+    };
+  }
+  if (/^local model resolved diagnosis with high margin/i.test(probe)) {
+    return {
+      text: "Na-resolve ng lokal na modelo ang diagnosis nang may malinaw na kumpiyansa; hindi na kinailangang i-escalate sa Cloud Verifier.",
+      isUntranslatedEnglish: false,
+    };
+  }
+  if (/^cloud secondary verifier reviewed foliar lesion pattern\.?$/i.test(probe)) {
+    return {
+      text: "Sinuri ng Cloud Verifier ang pattern ng mga batik at sintomas sa dahon.",
+      isUntranslatedEnglish: false,
+    };
+  }
+  if (/^(local taxonomic conflict detected|taxonomic crop mismatch)/i.test(probe)) {
+    return {
+      text: "Hindi tugma ang nakitang uri ng dahon sa napiling pananim batay sa pagsusuri ng hugis ng dahon.",
+      isUntranslatedEnglish: false,
+    };
+  }
+  if (
+    /^(observed foliar physical symptoms align with reference markers for|physical botanical examination reveals|dinov3\b)/i.test(
+      probe
+    )
+  ) {
+    return {
+      text: `Tugma ang nakitang mga pisikal na sintomas sa dahon sa reference profile para sa ${conditionTitle}.`,
+      isUntranslatedEnglish: false,
+    };
+  }
+
+  if (looksLikeEnglishRationale(probe)) {
+    if (!verifierUsed) {
+      return {
+        text: `Tugma ang nakitang mga pisikal na sintomas sa dahon sa reference profile para sa ${conditionTitle}.`,
+        isUntranslatedEnglish: false,
+      };
+    }
+    return { text: cleanRationale, isUntranslatedEnglish: true };
+  }
+
+  return { text: cleanRationale, isUntranslatedEnglish: false };
+}
 
 export interface DiagnosticCandidate {
   crop: string;
@@ -70,6 +175,7 @@ export interface PrescriptionCardDialogProps {
   } | null;
   verifierUsed?: boolean;
   verifierRationale?: string;
+  diagnosticRationaleFil?: string;
   fieldPlot?: string;
   advisory?: ActiveAdvisoryResolution | null;
   advisorySource?: "specimen" | "standard" | "pending" | "none" | null;
@@ -90,6 +196,7 @@ export function PrescriptionCardDialog({
   remediation,
   verifierUsed = false,
   verifierRationale,
+  diagnosticRationaleFil,
   fieldPlot = "QCU Campus Urban Farm - San Bartolome",
   advisory,
   advisorySource,
@@ -175,6 +282,24 @@ export function PrescriptionCardDialog({
     absentTraits,
     clinicalCitations,
   } = resolvedAdvisory;
+
+  const primaryConditionTitle =
+    diagnosticLanguage === "fil" && !resolvedAdvisory.displayTitle && vernacularTitle
+      ? vernacularTitle
+      : conditionTitle;
+  const showVernacularSubtitle =
+    Boolean(vernacularTitle) &&
+    diagnosticLanguage !== "fil" &&
+    vernacularTitle.trim().toLowerCase() !==
+      primaryConditionTitle.trim().toLowerCase();
+  const rationaleDisplay = resolveDisplayRationale({
+    cleanRationale,
+    rawRationale: verifierRationale,
+    diagnosticRationaleFil,
+    diagnosticLanguage,
+    verifierUsed,
+    conditionTitle: primaryConditionTitle,
+  });
 
   return (
     <DialogRoot open={open} onOpenChange={onOpenChange}>
@@ -273,9 +398,9 @@ export function PrescriptionCardDialog({
                         {t("rx.mostLikelyCondition", "Most Likely Condition")} &bull; {t("rx.primaryDiagnosis", "Primary Diagnosis")}
                       </span>
                       <span className="font-serif text-base sm:text-lg font-normal text-ink print:text-black block">
-                        {conditionTitle}
+                        {primaryConditionTitle}
                       </span>
-                      {vernacularTitle && (
+                      {showVernacularSubtitle && (
                         <span className="text-xs font-sans text-link font-medium italic print:text-black block">
                           Tagalog: {vernacularTitle}
                         </span>
@@ -329,7 +454,7 @@ export function PrescriptionCardDialog({
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                         <div className="rounded-xs bg-canvas p-2.5 border border-hairline print:border-black print:bg-transparent text-xs space-y-0.5">
                           <span className="text-[10px] font-mono uppercase font-semibold text-ink/60 tracking-wider block">
-                            Foliar Severity
+                            {t("rx.foliarSeverityLabel", "Foliar Severity")}
                           </span>
                           <span className="font-mono font-bold text-sm text-ink tabular-nums">
                             {foliarSeverityDisplay ?? "N/A"}
@@ -337,7 +462,7 @@ export function PrescriptionCardDialog({
                         </div>
                         <div className="rounded-xs bg-canvas p-2.5 border border-hairline print:border-black print:bg-transparent text-xs space-y-0.5">
                           <span className="text-[10px] font-mono uppercase font-semibold text-ink/60 tracking-wider block">
-                            Disease Stage
+                            {t("rx.diseaseStageLabel", "Disease Stage")}
                           </span>
                           <span className="font-mono font-bold text-sm text-ink capitalize">
                             {diseaseStageDisplay || "N/A"}
@@ -346,9 +471,9 @@ export function PrescriptionCardDialog({
                         {lesionDistribution && (
                           <div className="col-span-2 sm:col-span-1 rounded-xs bg-canvas p-2.5 border border-hairline print:border-black print:bg-transparent text-xs space-y-0.5">
                             <span className="text-[10px] font-mono uppercase font-semibold text-ink/60 tracking-wider block">
-                              Lesion Distribution
+                              {t("rx.lesionDistributionHeading", "Lesion Distribution")}
                             </span>
-                            <span className="font-sans text-xs text-ink line-clamp-2">
+                            <span className="font-sans text-xs text-ink break-words">
                               {lesionDistribution}
                             </span>
                           </div>
@@ -382,12 +507,17 @@ export function PrescriptionCardDialog({
 
                   {/* Verifier Rationale Summary */}
                   <div className="rounded-xs bg-canvas p-3 border border-hairline print:border-black print:bg-transparent text-xs space-y-1 shadow-none">
-                    <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-ink uppercase tracking-wider mb-1">
+                    <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-ink uppercase tracking-wider mb-1 flex-wrap">
                       <Sparkles className="h-3.5 w-3.5 text-ink print:text-black" />
                       <span>{t("rx.modelVerifier", "Cloud Verifier Rationale")}</span>
+                      {rationaleDisplay.isUntranslatedEnglish && (
+                        <span className="text-[10px] font-normal normal-case text-ink/60 print:text-black">
+                          (Tala sa Ingles)
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs leading-relaxed text-ink/80 print:text-black font-sans">
-                      {cleanRationale}
+                      {rationaleDisplay.text}
                     </p>
                   </div>
                 </div>
@@ -434,9 +564,9 @@ export function PrescriptionCardDialog({
                         {t("rx.primaryDiagnosis", "Primary Diagnosis")}
                       </span>
                       <span className="font-serif text-base sm:text-lg font-normal text-ink">
-                        {conditionTitle}
+                        {primaryConditionTitle}
                       </span>
-                      {vernacularTitle && (
+                      {showVernacularSubtitle && (
                         <span className="text-ink/70 text-xs font-sans print:text-black hidden sm:inline italic">
                           ({vernacularTitle})
                         </span>
@@ -526,15 +656,6 @@ export function PrescriptionCardDialog({
                 {t("rx.notes", "CropLens is decision support, not a guaranteed diagnosis or cure.")}
               </p>
               <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
-                <Button
-                  type="button"
-                  onClick={handlePrint}
-                  variant="outline"
-                  className="gap-2 font-medium text-xs field-touch-target min-h-[48px] px-4 rounded-xs border border-hairline bg-canvas hover:bg-canvas-soft text-ink shadow-none"
-                >
-                  <Printer className="h-4 w-4" />
-                  <span>{t("rx.printButton", "Print / Save PDF Summary")}</span>
-                </Button>
                 <DialogCloseTrigger
                   aria-label={tShell("common.close", "Close")}
                   className="static min-h-[48px] px-5 py-2.5 bg-primary text-on-primary hover:bg-primary-pressed font-medium text-xs rounded-xs field-touch-target flex items-center justify-center transition-colors shadow-none cursor-pointer"
