@@ -28,6 +28,7 @@ export interface ViewfinderConsoleProps {
   onClearImage: () => void;
   onDiagnose: () => void;
   autoTriggerCamera?: boolean;
+  onCameraTriggered?: () => void;
   specimenResult?: {
     condition: string;
     crop: string;
@@ -47,6 +48,7 @@ export function ViewfinderConsole({
   onClearImage,
   onDiagnose,
   autoTriggerCamera = false,
+  onCameraTriggered,
   specimenResult = null,
 }: ViewfinderConsoleProps) {
   const { t } = useLanguage();
@@ -110,7 +112,9 @@ export function ViewfinderConsole({
       console.warn("Unable to start live camera stream:", err);
       setIsCameraLive(false);
       // Fallback to native camera input dialog
-      cameraInputRef.current?.click();
+      if (selectedCrop) {
+        cameraInputRef.current?.click();
+      }
     }
   }, [facingMode, selectedCrop]);
 
@@ -128,11 +132,12 @@ export function ViewfinderConsole({
   useEffect(() => {
     if (autoTriggerCamera && !imagePreview && !isCameraLive && selectedCrop) {
       const timer = setTimeout(() => {
+        onCameraTriggered?.();
         startCamera();
       }, 200);
       return () => clearTimeout(timer);
     }
-  }, [autoTriggerCamera, imagePreview, isCameraLive, selectedCrop, startCamera]);
+  }, [autoTriggerCamera, imagePreview, isCameraLive, selectedCrop, startCamera, onCameraTriggered]);
 
   // Capture frame from active live video stream
   const captureFromVideo = () => {
@@ -162,6 +167,7 @@ export function ViewfinderConsole({
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!selectedCrop) return;
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
       const previewUrl = URL.createObjectURL(file);
@@ -238,17 +244,21 @@ export function ViewfinderConsole({
           type="file"
           ref={fileInputRef}
           accept="image/*"
+          disabled={!selectedCrop || loading}
           onChange={handleFileChange}
           className="hidden"
         />
-        <input
-          type="file"
-          ref={cameraInputRef}
-          accept="image/*"
-          capture="environment"
-          onChange={handleFileChange}
-          className="hidden"
-        />
+        {Boolean(selectedCrop) && (
+          <input
+            type="file"
+            ref={cameraInputRef}
+            accept="image/*"
+            capture="environment"
+            disabled={!selectedCrop || loading}
+            onChange={handleFileChange}
+            className="hidden"
+          />
+        )}
 
         {/* Mode A: Live Video Stream Active */}
         {isCameraLive && (
@@ -388,12 +398,22 @@ export function ViewfinderConsole({
                 className="flex items-center gap-2.5 p-3 rounded-xs border border-accent-gold/50 bg-accent-gold/10 text-xs text-ink font-medium shadow-none"
               >
                 <AlertTriangle className="h-4 w-4 text-accent-gold shrink-0" />
-                <span>
-                  {t(
-                    "crop.step2Prompt",
-                    "Select Tomato, Eggplant, or Okra in Step 1 first to enable camera capture and leaf photo upload."
+                <div className="space-y-0.5">
+                  <span>
+                    {t(
+                      "crop.step2Prompt",
+                      "Select Tomato, Eggplant, or Okra in Step 1 first to enable camera capture and leaf photo upload."
+                    )}
+                  </span>
+                  {autoTriggerCamera && (
+                    <p
+                      data-testid="camera-pending-hint"
+                      className="text-[11px] text-ink/75 font-normal"
+                    >
+                      Camera will launch automatically once you select a crop in Step 1.
+                    </p>
                   )}
-                </span>
+                </div>
               </div>
             )}
 
@@ -405,7 +425,7 @@ export function ViewfinderConsole({
                 }}
                 disabled={!selectedCrop || loading}
                 size="lg"
-                className="flex-1 min-h-[124px] field-touch-target flex flex-col items-center justify-center gap-2 rounded-xs bg-[#2a2e2a] text-white shadow-none hover:bg-[#3e443e] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-1 h-auto min-h-[124px] py-4 whitespace-normal text-center field-touch-target flex flex-col items-center justify-center gap-2 rounded-xs bg-[#2a2e2a] text-white shadow-none hover:bg-[#3e443e] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Camera className="h-7 w-7 text-white" />
                 <span className="font-bold text-sm text-white">
@@ -425,7 +445,7 @@ export function ViewfinderConsole({
                 variant="outline"
                 size="lg"
                 className={cn(
-                  "flex-1 min-h-[124px] field-touch-target flex flex-col items-center justify-center gap-2 rounded-xs border-2 border-dashed border-field-border bg-canvas-soft text-ink hover:bg-canvas-tint hover:border-ink transition-colors shadow-none disabled:opacity-50 disabled:cursor-not-allowed",
+                  "flex-1 h-auto min-h-[124px] py-4 whitespace-normal text-center field-touch-target flex flex-col items-center justify-center gap-2 rounded-xs border-2 border-dashed border-field-border bg-canvas-soft text-ink hover:bg-canvas-tint hover:border-ink transition-colors shadow-none disabled:opacity-50 disabled:cursor-not-allowed",
                   isDragging ? "border-ink bg-canvas-tint" : ""
                 )}
               >
@@ -445,13 +465,13 @@ export function ViewfinderConsole({
                 type="button"
                 data-testid="quick-demo-specimen-trigger"
                 onClick={onLoadDemoSpecimen || onLoadDemoFallback}
-                className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xs bg-canvas-soft hover:bg-canvas-tint border border-hairline text-ink text-xs transition-colors field-touch-target min-h-[48px] shadow-none group"
+                className="w-full flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-left px-3.5 py-2.5 rounded-xs bg-canvas-soft hover:bg-canvas-tint border border-hairline text-ink text-xs transition-colors field-touch-target min-h-[48px] shadow-none group"
               >
-                <span className="flex items-center gap-2 font-medium">
-                  <Sparkles className="h-4 w-4 text-accent-gold" />
+                <span className="flex items-center gap-2 font-medium min-w-0">
+                  <Sparkles className="h-4 w-4 text-accent-gold shrink-0" />
                   <span>No leaf on hand? Load verified campus demo specimen voucher</span>
                 </span>
-                <span className="font-mono text-[11px] text-ink/60 group-hover:text-ink font-semibold uppercase tracking-wider">
+                <span className="font-mono text-[11px] text-ink/60 group-hover:text-ink font-semibold uppercase tracking-wider whitespace-nowrap shrink-0">
                   One-Click Test &rarr;
                 </span>
               </button>

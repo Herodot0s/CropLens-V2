@@ -18,12 +18,13 @@ interface DiagnosticLanguageToggleProps {
  */
 export function DiagnosticLanguageToggle({
   className,
-  size = "default",
+  size: _size = "default",
   showLabel = false,
 }: DiagnosticLanguageToggleProps) {
   const { diagnosticLanguage, setDiagnosticLanguage } = useLanguage();
 
-  const isSmall = size === "sm";
+  const touchTargetClasses =
+    "min-h-[44px] min-w-[44px] sm:min-h-[48px] px-3 text-xs field-touch-target";
 
   return (
     <div
@@ -51,7 +52,7 @@ export function DiagnosticLanguageToggle({
           data-testid="toggle-diagnostic-en"
           className={cn(
             "relative z-10 flex items-center justify-center rounded-xs font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer shadow-none",
-            isSmall ? "h-7 px-2.5 text-xs" : "min-h-[36px] sm:min-h-[40px] px-3 text-xs",
+            touchTargetClasses,
             diagnosticLanguage === "en"
               ? "bg-[#2a2e2a] text-white font-bold shadow-none"
               : "text-ink/70 hover:text-ink hover:bg-canvas-tint shadow-none"
@@ -67,7 +68,7 @@ export function DiagnosticLanguageToggle({
           data-testid="toggle-diagnostic-fil"
           className={cn(
             "relative z-10 flex items-center justify-center rounded-xs font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer shadow-none",
-            isSmall ? "h-7 px-2.5 text-xs" : "min-h-[36px] sm:min-h-[40px] px-3 text-xs",
+            touchTargetClasses,
             diagnosticLanguage === "fil"
               ? "bg-[#2a2e2a] text-white font-bold shadow-none"
               : "text-ink/70 hover:text-ink hover:bg-canvas-tint shadow-none"

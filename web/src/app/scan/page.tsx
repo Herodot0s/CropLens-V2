@@ -142,7 +142,9 @@ export default function ScanPage(props: any = {}) {
           setImageFile(new File([blob], "staged-leaf.jpg", { type: blob.type || "image/jpeg" }));
         }).catch(() => {});
       }
-      if (searchParams.get("trigger") === "camera") setAutoTriggerCamera(true);
+      if (searchParams.get("trigger") === "camera" && !stagedRaw && !demoId) {
+        setAutoTriggerCamera(true);
+      }
     } catch (err) {
       console.warn("Unable to load demo or staged session:", err);
     }
@@ -322,6 +324,7 @@ export default function ScanPage(props: any = {}) {
   };
 
   const handleLoadDemoFallback = () => {
+    setAutoTriggerCamera(false);
     const voucher = FIELD_DEMO_SAMPLES[0];
     if (!voucher) return;
     const sampleData: DiagnosisResultData = {
@@ -365,11 +368,17 @@ export default function ScanPage(props: any = {}) {
   };
 
   const resetScan = () => {
+    setSelectedCrop(null);
+    setAutoTriggerCamera(false);
     setImageFile(null); setImagePreview(null); setResult(null); setErrorMsg(null);
     setBackendErrorCode(null);
     setIsOodDialogOpen(false); setIsPrescriptionDialogOpen(false);
 
-    try { sessionStorage.removeItem("croplens_demo_session"); } catch {}
+    try {
+      sessionStorage.removeItem("croplens_demo_session");
+      sessionStorage.removeItem("croplens_staged_image");
+      sessionStorage.removeItem("croplens_selected_crop");
+    } catch {}
   };
 
   const handleSwitchAndDiagnose = async (targetCrop?: string) => {
@@ -441,6 +450,7 @@ export default function ScanPage(props: any = {}) {
               onLoadDemoFallback={handleLoadDemoFallback}
               onLoadDemoSpecimen={handleLoadDemoFallback}
               onImageCaptured={(file, preview) => {
+                setAutoTriggerCamera(false);
                 setImageFile(file);
                 setImagePreview(preview);
                 setResult(null);
@@ -455,6 +465,7 @@ export default function ScanPage(props: any = {}) {
               }}
               onDiagnose={() => executeDiagnosis()}
               autoTriggerCamera={autoTriggerCamera}
+              onCameraTriggered={() => setAutoTriggerCamera(false)}
             />
           </div>
         ) : (
