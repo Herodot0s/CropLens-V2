@@ -98,6 +98,16 @@ export function DiagnosisWorkstation({
       ? advisory
       : resolveActiveAdvisory({ ...result, isAdvisoryLoading }, diagnosticLanguage);
 
+  const primaryConditionTitle =
+    diagnosticLanguage === "fil" && !adv.displayTitle && adv.vernacularName
+      ? adv.vernacularName
+      : adv.conditionTitle;
+  const showVernacularSubtitle =
+    Boolean(adv.vernacularName) &&
+    diagnosticLanguage !== "fil" &&
+    adv.vernacularName.trim().toLowerCase() !==
+      primaryConditionTitle.trim().toLowerCase();
+
   return (
     <div
       id="foliar-triage"
@@ -112,7 +122,7 @@ export function DiagnosisWorkstation({
             </span>
             {result.verifier_used && (
               <span className="inline-flex items-center px-2 py-0.5 rounded-xs text-[10px] font-mono font-medium border border-hairline/20 bg-white/5 text-on-primary/90">
-                Cloud Verified
+                {t("rx.cloudVerified", "Cloud Verified")}
               </span>
             )}
             {adv.isStandard && (
@@ -146,14 +156,14 @@ export function DiagnosisWorkstation({
             {t("rx.mostLikelyCondition", "Most Likely Condition")}
           </p>
           <h2 className="text-2xl sm:text-3xl font-extrabold text-on-primary tracking-tight font-serif">
-            {adv.conditionTitle}
+            {primaryConditionTitle}
           </h2>
           {adv.scientificName && (
             <p className="text-xs sm:text-sm text-on-primary/80 italic font-serif">
               {adv.scientificName}
             </p>
           )}
-          {adv.vernacularName && (
+          {showVernacularSubtitle && (
             <p className="text-xs sm:text-sm text-accent-gold-soft font-medium italic">
               Tagalog: {adv.vernacularName}
             </p>
