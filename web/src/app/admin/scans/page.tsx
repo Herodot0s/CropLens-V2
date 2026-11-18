@@ -10,6 +10,7 @@ import {
 import {
   formatLatencyDisplay,
   getResolutionStageMeta,
+  sanitizeCropLabel,
 } from "@/lib/admin-domain";
 import {
   formatReviewedManifestCsv,
@@ -209,7 +210,7 @@ export default function AdminScansPage() {
         const csvRows: TelemetryExportRow[] = rows.map((scan) => ({
           scan_id: scan.id,
           timestamp: scan.createdAt,
-          crop: scan.predictedCrop,
+          crop: sanitizeCropLabel(scan.predictedCrop, scan.cropContext),
           condition: scan.predictedCondition,
           confidence: scan.confidence,
           verifier_mode: getVerifierModeValue(scan),
@@ -228,12 +229,13 @@ export default function AdminScansPage() {
       } else {
         const manifestRows: ReviewedManifestExportRow[] = rows.map((scan) => {
           const isDisputed = scan.review?.verdict === "disputed";
+          const sanitizedCrop = sanitizeCropLabel(scan.predictedCrop, scan.cropContext);
           return {
             image_path: scan.storagePath || scan.imageUrl,
             crop:
               isDisputed && scan.review?.correctedCrop
-                ? scan.review.correctedCrop
-                : scan.predictedCrop,
+                ? sanitizeCropLabel(scan.review.correctedCrop)
+                : sanitizedCrop,
             class_name:
               isDisputed && scan.review?.correctedCondition
                 ? scan.review.correctedCondition
@@ -241,7 +243,7 @@ export default function AdminScansPage() {
             split: "field_val",
             scan_id: scan.id,
             review_verdict: scan.review?.verdict || "",
-            original_prediction: `${scan.predictedCrop}::${scan.predictedCondition}`,
+            original_prediction: `${sanitizedCrop}::${scan.predictedCondition}`,
             original_confidence: scan.confidence,
             reviewer_notes: scan.review?.notes || "",
             reviewed_at: scan.review?.updatedAt || "",
@@ -481,6 +483,7 @@ export default function AdminScansPage() {
               ) : (
                 scans.map((scan) => {
                   const stage = getResolutionStageMeta(scan);
+                  const cropLabel = sanitizeCropLabel(scan.predictedCrop, scan.cropContext);
                   return (
                     <tr
                       key={scan.id}
@@ -490,7 +493,7 @@ export default function AdminScansPage() {
                       <td className="py-3 px-3">
                         <img
                           src={scan.imageUrl}
-                          alt={`${scan.predictedCrop} leaf`}
+                          alt={`${cropLabel} leaf`}
                           className="h-12 w-12 object-cover rounded-xs border border-hairline bg-canvas-soft"
                         />
                       </td>
@@ -510,11 +513,15 @@ export default function AdminScansPage() {
                       </td>
                       <td className="py-3 px-3">
                         <div className="font-medium text-ink">
-                          {scan.predictedCrop} — {scan.predictedCondition}
+                          {cropLabel} — {scan.predictedCondition}
                         </div>
                         {scan.review?.verdict === "disputed" && scan.review.correctedCondition && (
                           <div className="font-mono text-xs text-amber-800 mt-0.5">
-                            Corrected: {scan.review.correctedCrop} — {scan.review.correctedCondition}
+                            Corrected:{" "}
+                            {scan.review.correctedCrop
+                              ? sanitizeCropLabel(scan.review.correctedCrop)
+                              : cropLabel}{" "}
+                            — {scan.review.correctedCondition}
                           </div>
                         )}
                       </td>

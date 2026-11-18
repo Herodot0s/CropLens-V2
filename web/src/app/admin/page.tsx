@@ -10,10 +10,11 @@ import {
 } from "@/components/admin/scan-detail-drawer";
 import { useLanguage } from "@/components/language-provider";
 import {
+  classifyConditionTier,
   formatLatencyDisplay,
   getResolutionStageMeta,
-  isHealthyCondition,
   OutbreakSignal,
+  sanitizeCropLabel,
 } from "@/lib/admin-domain";
 import {
   formatTelemetryCsv,
@@ -23,7 +24,7 @@ import {
 } from "@/lib/telemetry-export";
 import { cn, formatDate, formatPercent } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { TabsContent, TabsList, TabsRoot, TabsTrigger } from "@/components/ui/tabs";
 import { toaster } from "@/components/ui/toast";
@@ -171,13 +172,14 @@ export default function AdminOverviewPage() {
     const records = telemetry?.recentScans || [];
     const q = searchQuery.trim().toLowerCase();
     return records.filter((scan) => {
-      if (filterCrop !== "all" && scan.predictedCrop.toLowerCase() !== filterCrop.toLowerCase()) {
+      const cropLabel = sanitizeCropLabel(scan.predictedCrop, scan.cropContext);
+      if (filterCrop !== "all" && cropLabel.toLowerCase() !== filterCrop.toLowerCase()) {
         return false;
       }
       if (!q) return true;
       return (
         scan.id.toLowerCase().includes(q) ||
-        scan.predictedCrop.toLowerCase().includes(q) ||
+        cropLabel.toLowerCase().includes(q) ||
         scan.predictedCondition.toLowerCase().includes(q) ||
         (scan.user?.fullName || "").toLowerCase().includes(q) ||
         (scan.user?.email || "").toLowerCase().includes(q)
@@ -200,7 +202,7 @@ export default function AdminOverviewPage() {
       const rows: TelemetryExportRow[] = filteredRecords.map((scan) => ({
         scan_id: scan.id,
         timestamp: scan.createdAt,
-        crop: scan.predictedCrop,
+        crop: sanitizeCropLabel(scan.predictedCrop, scan.cropContext),
         condition: scan.predictedCondition,
         confidence: scan.confidence,
         verifier_mode: getVerifierModeValue(scan),
@@ -342,39 +344,43 @@ export default function AdminOverviewPage() {
                 </p>
               </div>
             </div>
-            <Link href="/admin/surveillance">
-              <Button
-                variant="outline"
-                className="min-h-[48px] border-hairline bg-canvas hover:bg-canvas-soft rounded-xs gap-2"
-              >
-                <span>Open Surveillance</span>
-                <ArrowRight className="h-4 w-4" />
-              </Button>
+            <Link
+              href="/admin/surveillance"
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                "min-h-[48px] border-hairline bg-canvas hover:bg-canvas-soft rounded-xs gap-2"
+              )}
+            >
+              <span>Open Surveillance</span>
+              <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {telemetry.outbreakSignals.slice(0, 3).map((signal) => (
-              <div
-                key={`${signal.crop}-${signal.condition}`}
-                className="rounded-xs border border-amber-500/30 bg-canvas p-3.5 space-y-1.5"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs uppercase tracking-wider font-semibold text-amber-800">
-                    {signal.crop}
-                  </span>
-                  <Badge variant="warning" className="font-mono text-xs">
-                    {signal.count} cases
-                  </Badge>
+            {telemetry.outbreakSignals.slice(0, 3).map((signal) => {
+              const signalCrop = sanitizeCropLabel(signal.crop);
+              return (
+                <div
+                  key={`${signalCrop}-${signal.condition}`}
+                  className="rounded-xs border border-amber-500/30 bg-canvas p-3.5 space-y-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs uppercase tracking-wider font-semibold text-amber-800">
+                      {signalCrop}
+                    </span>
+                    <Badge variant="warning" className="font-mono text-xs">
+                      {signal.count} cases
+                    </Badge>
+                  </div>
+                  <p className="font-sans text-sm font-semibold text-ink">
+                    {signal.condition}
+                  </p>
+                  <p className="font-mono text-xs text-ink/70">
+                    {signal.uniqueFarmers} {signal.uniqueFarmers === 1 ? "farmer" : "farmers"} • Avg conf{" "}
+                    {formatPercent(signal.avgConfidence)}
+                  </p>
                 </div>
-                <p className="font-sans text-sm font-semibold text-ink">
-                  {signal.condition}
-                </p>
-                <p className="font-mono text-xs text-ink/70">
-                  {signal.uniqueFarmers} {signal.uniqueFarmers === 1 ? "farmer" : "farmers"} • Avg conf{" "}
-                  {formatPercent(signal.avgConfidence)}
-                </p>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       ) : telemetry ? (
@@ -629,14 +635,15 @@ export default function AdminOverviewPage() {
                   </p>
                 ) : (
                   <div className="space-y-4">
-                    {telemetry.cropDistribution.map((item) => {
+                    {telemetry.cropDistribution.map((item, idx) => {
+                      const cropLabel = sanitizeCropLabel(item.crop);
                       const pct = telemetry.totalScans
                         ? (item.count / telemetry.totalScans) * 100
                         : 0;
                       return (
-                        <div key={item.crop} className="space-y-1.5">
+                        <div key={`${cropLabel}-${idx}`} className="space-y-1.5">
                           <div className="flex items-center justify-between text-sm">
-                            <span className="font-medium text-ink">{item.crop}</span>
+                            <span className="font-medium text-ink">{cropLabel}</span>
                             <span className="font-mono text-xs text-ink/80 tabular-nums">
                               {item.count} ({pct.toFixed(1)}%)
                             </span>
@@ -673,23 +680,24 @@ export default function AdminOverviewPage() {
                   </p>
                 ) : (
                   <div className="space-y-4">
-                    {telemetry.conditionFrequency.slice(0, 8).map((item) => {
-                      const healthy = isHealthyCondition(item.condition);
+                    {telemetry.conditionFrequency.slice(0, 8).map((item, idx) => {
+                      const tier = classifyConditionTier(item.condition);
+                      const cropLabel = sanitizeCropLabel(item.crop);
                       return (
                         <div
-                          key={`${item.crop}-${item.condition}`}
+                          key={`${cropLabel}-${item.condition}-${idx}`}
                           className="space-y-1.5"
                         >
                           <div className="flex items-center justify-between gap-2 text-sm">
                             <div className="flex items-center gap-2 min-w-0">
                               <span className="font-medium text-ink truncate">
-                                {item.crop} — {item.condition}
+                                {cropLabel} — {item.condition}
                               </span>
                               <Badge
-                                variant={healthy ? "success" : "secondary"}
+                                variant={tier.badgeVariant}
                                 className="font-mono text-xs shrink-0"
                               >
-                                {healthy ? "Healthy" : "Pathology"}
+                                {tier.label}
                               </Badge>
                             </div>
                             <span className="font-mono text-xs text-ink/80 tabular-nums shrink-0">
@@ -699,7 +707,7 @@ export default function AdminOverviewPage() {
                           <Progress
                             value={Math.round((item.count / maxConditionCount) * 100)}
                             className="h-2 bg-canvas-warm"
-                            indicatorColor={healthy ? "bg-emerald-700" : "bg-[#8d3f2d]"}
+                            indicatorColor={tier.barColor}
                           />
                         </div>
                       );
@@ -725,14 +733,15 @@ export default function AdminOverviewPage() {
                     )}
                   </p>
                 </div>
-                <Link href="/admin/scans">
-                  <Button
-                    variant="outline"
-                    className="min-h-[48px] border-hairline bg-canvas hover:bg-canvas-soft rounded-xs gap-2"
-                  >
-                    <span>Open Full Paginated Explorer</span>
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
+                <Link
+                  href="/admin/scans"
+                  className={cn(
+                    buttonVariants({ variant: "outline" }),
+                    "min-h-[48px] border-hairline bg-canvas hover:bg-canvas-soft rounded-xs gap-2"
+                  )}
+                >
+                  <span>Open Full Paginated Explorer</span>
+                  <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
 
@@ -795,6 +804,7 @@ export default function AdminOverviewPage() {
                     ) : (
                       filteredRecords.slice(0, 25).map((scan) => {
                         const stage = getResolutionStageMeta(scan);
+                        const cropLabel = sanitizeCropLabel(scan.predictedCrop, scan.cropContext);
                         return (
                           <tr
                             key={scan.id}
@@ -803,7 +813,7 @@ export default function AdminOverviewPage() {
                             <td className="py-2.5 px-3">
                               <img
                                 src={scan.imageUrl}
-                                alt={`${scan.predictedCrop} leaf specimen`}
+                                alt={`${cropLabel} leaf specimen`}
                                 className="h-11 w-11 object-cover rounded-xs border border-hairline bg-canvas-soft"
                               />
                             </td>
@@ -819,7 +829,7 @@ export default function AdminOverviewPage() {
                               {scan.user?.fullName || scan.user?.email || "Campus Handler"}
                             </td>
                             <td className="py-2.5 px-3 font-medium text-ink">
-                              {scan.predictedCrop}
+                              {cropLabel}
                             </td>
                             <td className="py-2.5 px-3 text-ink">
                               {scan.predictedCondition}

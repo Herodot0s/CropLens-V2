@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import {
   computeLatencyPercentiles,
   computeOutbreakSignals,
+  sanitizeCropLabel,
 } from "@/lib/admin-domain";
 
 export const dynamic = "force-dynamic";
@@ -67,20 +68,20 @@ export async function GET(request: Request) {
         where: { verificationStatus: "cloud_overridden" },
       }),
       prisma.diagnosticScan.groupBy({
-        by: ["predictedCrop"],
+        by: ["predictedCrop", "cropContext"],
         _count: { id: true },
       }),
       prisma.diagnosticScan.groupBy({
-        by: ["predictedCondition", "predictedCrop"],
+        by: ["predictedCondition", "predictedCrop", "cropContext"],
         _count: { id: true },
         orderBy: { _count: { id: "desc" } },
-        take: 16,
       }),
       prisma.diagnosticScan.findMany({
         where: { createdAt: { gte: windowCutoff } },
         select: {
           id: true,
           userId: true,
+          cropContext: true,
           predictedCrop: true,
           predictedCondition: true,
           confidence: true,
@@ -122,8 +123,17 @@ export async function GET(request: Request) {
     const verifierEscalationRate =
       totalScans > 0 ? verifierEscalations / totalScans : 0;
 
-    const signalSourceScans =
-      windowScans.length > 0 ? windowScans : recentScans;
+    const sanitizedRecentScans = recentScans.map((scan) => ({
+      ...scan,
+      predictedCrop: sanitizeCropLabel(scan.predictedCrop, scan.cropContext),
+    }));
+
+    const signalSourceScans = (
+      windowScans.length > 0 ? windowScans : sanitizedRecentScans
+    ).map((scan) => ({
+      ...scan,
+      predictedCrop: sanitizeCropLabel(scan.predictedCrop, (scan as any).cropContext),
+    }));
     const outbreakSignals = computeOutbreakSignals(signalSourceScans, {
       windowDays,
       minCount,
@@ -186,6 +196,43 @@ export async function GET(request: Request) {
       pendingReview: Math.max(0, totalScans - totalReviewed),
     };
 
+    const cropCounts = new Map<string, number>();
+    for (const g of cropGroups as Array<{
+      predictedCrop: string;
+      cropContext?: string | null;
+      _count: { id: number };
+    }>) {
+      const crop = sanitizeCropLabel(g.predictedCrop, g.cropContext);
+      cropCounts.set(crop, (cropCounts.get(crop) || 0) + g._count.id);
+    }
+    const cropDistribution = Array.from(cropCounts.entries())
+      .map(([crop, count]) => ({ crop, count }))
+      .sort((a, b) => b.count - a.count);
+
+    const conditionCounts = new Map<
+      string,
+      { condition: string; crop: string; count: number }
+    >();
+    for (const g of conditionGroups as Array<{
+      predictedCondition: string;
+      predictedCrop: string;
+      cropContext?: string | null;
+      _count: { id: number };
+    }>) {
+      const crop = sanitizeCropLabel(g.predictedCrop, g.cropContext);
+      const condition = g.predictedCondition;
+      const key = `${crop.toLowerCase()}:::${condition.trim().toLowerCase()}`;
+      const existing = conditionCounts.get(key);
+      if (existing) {
+        existing.count += g._count.id;
+      } else {
+        conditionCounts.set(key, { condition, crop, count: g._count.id });
+      }
+    }
+    const conditionFrequency = Array.from(conditionCounts.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 16);
+
     return NextResponse.json({
       telemetry: {
         totalScans,
@@ -203,16 +250,9 @@ export async function GET(request: Request) {
         latency,
         cascadeBreakdown,
         reviewSummary,
-        cropDistribution: cropGroups.map((g) => ({
-          crop: g.predictedCrop,
-          count: g._count.id,
-        })),
-        conditionFrequency: conditionGroups.map((g) => ({
-          condition: g.predictedCondition,
-          crop: g.predictedCrop,
-          count: g._count.id,
-        })),
-        recentScans,
+        cropDistribution,
+        conditionFrequency,
+        recentScans: sanitizedRecentScans,
       },
     });
   } catch (err: any) {

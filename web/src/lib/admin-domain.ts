@@ -10,6 +10,7 @@ import {
   CANONICAL_CROP_CONDITIONS,
   HEALTHY_CONDITIONS,
   isHealthyCondition,
+  normalizeCropName,
   type CanonicalCrop,
 } from "@/lib/taxonomy";
 
@@ -29,6 +30,127 @@ export function isNonDiagnosticCondition(condition: string | null | undefined): 
     normalized.includes("crop mismatch") ||
     normalized === "unknown"
   );
+}
+
+export type ConditionTier = "healthy" | "guardrail" | "pathology";
+
+export interface ConditionTierMeta {
+  tier: ConditionTier;
+  label: "Healthy" | "Guardrail / OOD" | "Pathology";
+  badgeVariant: "success" | "warning" | "secondary";
+  barColor: string;
+}
+
+/**
+ * Classifies a condition label into Healthy, Guardrail / OOD, or Pathology
+ * so admin prevalence bars and badges never mislabel OOD / Crop Mismatch rows.
+ */
+export function classifyConditionTier(
+  condition: string | null | undefined
+): ConditionTierMeta {
+  if (isHealthyCondition(condition)) {
+    return {
+      tier: "healthy",
+      label: "Healthy",
+      badgeVariant: "success",
+      barColor: "bg-emerald-700",
+    };
+  }
+  if (isNonDiagnosticCondition(condition)) {
+    return {
+      tier: "guardrail",
+      label: "Guardrail / OOD",
+      badgeVariant: "warning",
+      barColor: "bg-amber-600",
+    };
+  }
+  return {
+    tier: "pathology",
+    label: "Pathology",
+    badgeVariant: "secondary",
+    barColor: "bg-[#8d3f2d]",
+  };
+}
+
+/**
+ * Sanitizes a stored or incoming crop label into a canonical crop ("Tomato", "Eggplant", "Okra"),
+ * falling back to fallbackCropContext when crop is missing, "[object object]", or non-canonical.
+ */
+export function sanitizeCropLabel(crop: unknown, fallbackCropContext?: unknown): string {
+  const direct = typeof crop === "string" ? normalizeCropName(crop) : null;
+  if (direct) {
+    return direct;
+  }
+  const fallback = normalizeCropName(String(fallbackCropContext ?? ""));
+  if (fallback) {
+    return fallback;
+  }
+  return "Unknown";
+}
+
+export interface NormalizedAcceptanceGates {
+  top1_accuracy_target: number;
+  macro_f1_target: number;
+  recall_floor_target: number;
+  top1_accuracy_met: boolean;
+  macro_f1_met: boolean;
+  recall_floor_met: boolean;
+  all_passed: boolean;
+  top1_target: number;
+  top1_passed: boolean;
+  macro_f1_passed: boolean;
+  recall_floor_passed: boolean;
+  all_gates_passed: boolean;
+}
+
+/**
+ * Normalizes Model Acceptance Gate payloads from reports/metrics.json (canonical *_met / *_target)
+ * and legacy aliases (*_passed / top1_target), emitting both key sets for full contract parity.
+ */
+export function normalizeAcceptanceGates(
+  rawGates: Record<string, unknown> | null | undefined
+): NormalizedAcceptanceGates {
+  const gates = rawGates ?? {};
+  const pickNumber = (primary: unknown, fallback: unknown, defaultVal: number): number => {
+    if (typeof primary === "number" && Number.isFinite(primary)) return primary;
+    if (typeof fallback === "number" && Number.isFinite(fallback)) return fallback;
+    return defaultVal;
+  };
+  const pickBool = (primary: unknown, fallback: unknown): boolean => {
+    if (typeof primary === "boolean") return primary;
+    if (typeof fallback === "boolean") return fallback;
+    return false;
+  };
+
+  const top1Target = pickNumber(gates.top1_accuracy_target, gates.top1_target, 0.95);
+  const macroF1Target = pickNumber(gates.macro_f1_target, undefined, 0.9);
+  const recallFloorTarget = pickNumber(gates.recall_floor_target, undefined, 0.8);
+
+  const top1Met = pickBool(gates.top1_accuracy_met, gates.top1_passed);
+  const macroF1Met = pickBool(gates.macro_f1_met, gates.macro_f1_passed);
+  const recallFloorMet = pickBool(gates.recall_floor_met, gates.recall_floor_passed);
+
+  const allPassed =
+    typeof gates.all_passed === "boolean"
+      ? gates.all_passed
+      : typeof gates.all_gates_passed === "boolean"
+      ? gates.all_gates_passed
+      : top1Met && macroF1Met && recallFloorMet;
+
+  return {
+    top1_accuracy_target: top1Target,
+    macro_f1_target: macroF1Target,
+    recall_floor_target: recallFloorTarget,
+    top1_accuracy_met: top1Met,
+    macro_f1_met: macroF1Met,
+    recall_floor_met: recallFloorMet,
+    all_passed: allPassed,
+    top1_target: top1Target,
+    top1_passed: top1Met,
+    macro_f1_passed: macroF1Met,
+    recall_floor_passed: recallFloorMet,
+    all_gates_passed: allPassed,
+  };
 }
 
 export interface OutbreakScanInput {

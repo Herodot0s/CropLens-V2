@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import { NextResponse } from "next/server";
 import { requireAdminUser } from "@/lib/admin-auth";
+import { normalizeAcceptanceGates } from "@/lib/admin-domain";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -76,7 +77,7 @@ export async function GET(request: Request) {
           top1Accuracy: metricsData.top1_accuracy ?? null,
           macroF1: metricsData.macro_f1 ?? null,
           recallFloor: metricsData.recall_floor ?? null,
-          gates: metricsData.gates ?? null,
+          gates: metricsData.gates ? normalizeAcceptanceGates(metricsData.gates) : null,
         }
       : null;
 
