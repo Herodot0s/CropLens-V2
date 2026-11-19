@@ -26,8 +26,8 @@ model Profile {
 
 model DiagnosticScan {
   id                  String           @id @default(uuid()) @db.Uuid
-  userId              String           @map("user_id") @db.Uuid
-  user                Profile          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId              String?          @map("user_id") @db.Uuid
+  user                Profile?         @relation(fields: [userId], references: [id], onDelete: SetNull)
   imageUrl            String           @map("image_url")
   storagePath         String?          @map("storage_path")
   cropContext         String           @default("auto") @map("crop_context")
@@ -52,11 +52,13 @@ model DiagnosticScan {
 
   review              AdminScanReview?
 
-  @@index([userId])
-  @@index([predictedCrop])
-  @@index([createdAt])
-  @@index([userId, createdAt(sort: Desc)])
+  @@index([predictedCrop], map: "idx_scans_predicted_crop")
+  @@index([createdAt(sort: Desc)], map: "idx_scans_created_at")
+  @@index([userId, createdAt(sort: Desc)], map: "idx_scans_user_created")
   @@index([archivedByUser])
+  // Partial hot-path indexes managed via Prisma migration SQL (ADR-0032):
+  // - idx_scans_active_user_created: (user_id, created_at DESC) WHERE archived_by_user = false
+  // - idx_scans_surveillance_created: (created_at DESC) WHERE is_ood = false AND crop_mismatch = false
   @@map("diagnostic_scans")
 }
 
@@ -65,7 +67,7 @@ model AdminScanReview {
   scanId             String         @unique @map("scan_id") @db.Uuid
   scan               DiagnosticScan @relation(fields: [scanId], references: [id], onDelete: Cascade)
   reviewerId         String         @map("reviewer_id") @db.Uuid
-  reviewer           Profile        @relation(fields: [reviewerId], references: [id], onDelete: Cascade)
+  reviewer           Profile        @relation(fields: [reviewerId], references: [id], onDelete: Restrict)
   verdict            String         // "confirmed" | "disputed" | "unusable_specimen"
   correctedCrop      String?        @map("corrected_crop")
   correctedCondition String?        @map("corrected_condition")
@@ -81,7 +83,7 @@ model AdminScanReview {
 model AdminAuditLog {
   id         String   @id @default(uuid()) @db.Uuid
   actorId    String   @map("actor_id") @db.Uuid
-  actor      Profile  @relation(fields: [actorId], references: [id], onDelete: Cascade)
+  actor      Profile  @relation(fields: [actorId], references: [id], onDelete: Restrict)
   action     String   // "scan.reviewed" | "user.role_changed" | "user.suspended" | "user.reactivated"
   targetType String   @map("target_type") // "scan" | "user"
   targetId   String   @map("target_id")

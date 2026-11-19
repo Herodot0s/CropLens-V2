@@ -1,31 +1,30 @@
--- CropLens V2 - Supabase PostgreSQL Schema & Security Policies (ADR-0021, ADR-0028)
--- Enhanced with supabase-postgres-best-practices:
--- 1. Evaluates (select auth.uid()) once per query instead of per row (100x+ faster RLS)
--- 2. Explicit TO authenticated / TO anon role targeting (deprecates auth.role() = 'authenticated')
--- 3. Dedicated security definer helper function for active admin checks with search_path pinning
--- 4. Complete CRUD policies with column-level self-promotion protection on profiles
--- 5. Composite index for scanned history queries: (user_id, created_at DESC)
--- 6. Immutable diagnostic_scans records (no destructive client delete policy; soft archive only)
--- 7. Storage upsert compliance (SELECT + INSERT + UPDATE + DELETE)
+-- CropLens V2 - Supabase Security & Runtime Overlay (ADR-0021, ADR-0028, ADR-0032)
+--
+-- DDL OWNERSHIP:
+--   Prisma Migrate (`web/prisma/schema.prisma` + `web/prisma/migrations/`) is the
+--   sole authoritative owner of all public tables, columns, foreign keys, CHECK
+--   constraints, and indexes. Run `npx prisma migrate deploy` before applying this
+--   overlay on a new database.
+--
+-- THIS FILE IS AN IDEMPOTENT OVERLAY ONLY:
+--   1. Row-Level Security (RLS) enablement & active-user / admin policies
+--   2. SECURITY DEFINER authorization helpers (`public.is_admin()`, `public.is_active_user()`)
+--   3. Triggers (`on_auth_user_created`, `updated_at` maintenance, append-only audit log
+--      immutability, and non-admin `diagnostic_scans` column immutability)
+--   4. Storage bucket `scan-images` hardening (`5 MB` limit, MIME allowlist, folder-scoped
+--      active-user INSERT/UPDATE, public read, no client DELETE)
 
--- 1. Profiles Table
-CREATE TABLE IF NOT EXISTS public.profiles (
-    id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
-    email TEXT UNIQUE NOT NULL,
-    full_name TEXT,
-    role TEXT NOT NULL DEFAULT 'urban_farmer' CHECK (role IN ('urban_farmer', 'admin')),
-    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'suspended')),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
-);
-
-ALTER TABLE public.profiles
-    ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active'
-    CHECK (status IN ('active', 'suspended'));
-
+-- =============================================================================
+-- 1. Enable Row-Level Security on All Application Tables
+-- =============================================================================
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.diagnostic_scans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.admin_scan_reviews ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.admin_audit_logs ENABLE ROW LEVEL SECURITY;
 
--- 2. Active Admin Authorization Helper (Bypasses RLS recursion on public.profiles)
+-- =============================================================================
+-- 2. SECURITY DEFINER Authorization Helpers (search_path pinned to public)
+-- =============================================================================
 CREATE OR REPLACE FUNCTION public.is_admin()
 RETURNS BOOLEAN
 LANGUAGE sql
@@ -44,40 +43,152 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.is_admin() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
 
--- Profiles Policies
+CREATE OR REPLACE FUNCTION public.is_active_user()
+RETURNS BOOLEAN
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+STABLE
+AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM public.profiles
+        WHERE id = (SELECT auth.uid())
+          AND status = 'active'
+    );
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.is_active_user() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.is_active_user() TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.get_my_profile_role()
+RETURNS TEXT
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+STABLE
+AS $$
+    SELECT role FROM public.profiles
+    WHERE id = (SELECT auth.uid())
+    LIMIT 1;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.get_my_profile_role() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_my_profile_role() TO authenticated;
+
+-- =============================================================================
+-- 3. Row-Level Security Policies
+-- =============================================================================
+
+-- 3a. public.profiles
 DROP POLICY IF EXISTS "Users can view own profile" ON public.profiles;
 CREATE POLICY "Users can view own profile"
     ON public.profiles FOR SELECT
     TO authenticated
-    USING ((SELECT auth.uid()) = id);
+    USING (
+        (SELECT auth.uid()) = id
+        AND status = 'active'
+    );
 
 DROP POLICY IF EXISTS "Admins can view all profiles" ON public.profiles;
 CREATE POLICY "Admins can view all profiles"
     ON public.profiles FOR SELECT
     TO authenticated
-    USING (public.is_admin());
+    USING ((SELECT public.is_admin()));
 
 DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
 CREATE POLICY "Users can update own profile"
     ON public.profiles FOR UPDATE
     TO authenticated
-    USING ((SELECT auth.uid()) = id)
+    USING (
+        (SELECT auth.uid()) = id
+        AND status = 'active'
+    )
     WITH CHECK (
         (SELECT auth.uid()) = id
-        AND role = (SELECT p.role FROM public.profiles p WHERE p.id = (SELECT auth.uid()))
-        AND status = (SELECT p.status FROM public.profiles p WHERE p.id = (SELECT auth.uid()))
+        AND status = 'active'
+        AND role = (SELECT public.get_my_profile_role())
     );
 
 DROP POLICY IF EXISTS "Admins can update all profiles" ON public.profiles;
 CREATE POLICY "Admins can update all profiles"
     ON public.profiles FOR UPDATE
     TO authenticated
-    USING (public.is_admin())
-    WITH CHECK (public.is_admin());
+    USING ((SELECT public.is_admin()))
+    WITH CHECK ((SELECT public.is_admin()));
 
--- 3. Trigger to automatically create profile on Supabase Auth signup (always urban_farmer / active)
+-- 3b. public.diagnostic_scans (Immutable records; non-admins may only soft-archive)
+DROP POLICY IF EXISTS "Users can view own scans" ON public.diagnostic_scans;
+CREATE POLICY "Users can view own scans"
+    ON public.diagnostic_scans FOR SELECT
+    TO authenticated
+    USING (
+        (SELECT auth.uid()) = user_id
+        AND (SELECT public.is_active_user())
+    );
+
+DROP POLICY IF EXISTS "Admins can view all campus scans" ON public.diagnostic_scans;
+CREATE POLICY "Admins can view all campus scans"
+    ON public.diagnostic_scans FOR SELECT
+    TO authenticated
+    USING ((SELECT public.is_admin()));
+
+DROP POLICY IF EXISTS "Users can insert own scans" ON public.diagnostic_scans;
+CREATE POLICY "Users can insert own scans"
+    ON public.diagnostic_scans FOR INSERT
+    TO authenticated
+    WITH CHECK (
+        (SELECT auth.uid()) = user_id
+        AND (SELECT public.is_active_user())
+    );
+
+DROP POLICY IF EXISTS "Users can update own scans" ON public.diagnostic_scans;
+CREATE POLICY "Users can update own scans"
+    ON public.diagnostic_scans FOR UPDATE
+    TO authenticated
+    USING (
+        (SELECT auth.uid()) = user_id
+        AND (SELECT public.is_active_user())
+    )
+    WITH CHECK (
+        (SELECT auth.uid()) = user_id
+        AND (SELECT public.is_active_user())
+    );
+
+DROP POLICY IF EXISTS "Users can delete own scans" ON public.diagnostic_scans;
+DROP POLICY IF EXISTS "Admins can delete scans" ON public.diagnostic_scans;
+
+-- 3c. public.admin_scan_reviews
+DROP POLICY IF EXISTS "Admins can manage scan reviews" ON public.admin_scan_reviews;
+CREATE POLICY "Admins can manage scan reviews"
+    ON public.admin_scan_reviews FOR ALL
+    TO authenticated
+    USING ((SELECT public.is_admin()))
+    WITH CHECK ((SELECT public.is_admin()));
+
+-- 3d. public.admin_audit_logs (Append-only: SELECT + INSERT for active admins only)
+DROP POLICY IF EXISTS "Admins can view and append audit logs" ON public.admin_audit_logs;
+CREATE POLICY "Admins can view and append audit logs"
+    ON public.admin_audit_logs FOR SELECT
+    TO authenticated
+    USING ((SELECT public.is_admin()));
+
+DROP POLICY IF EXISTS "Admins can insert audit logs" ON public.admin_audit_logs;
+CREATE POLICY "Admins can insert audit logs"
+    ON public.admin_audit_logs FOR INSERT
+    TO authenticated
+    WITH CHECK ((SELECT public.is_admin()));
+
+-- =============================================================================
+-- 4. Runtime & Immutability Triggers
+-- =============================================================================
+
+-- 4a. Auto-create Urban Farmer profile on Supabase Auth signup
 CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS TRIGGER AS $$
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
 BEGIN
     INSERT INTO public.profiles (id, email, full_name, role, status)
     VALUES (
@@ -90,146 +201,118 @@ BEGIN
     ON CONFLICT (id) DO NOTHING;
     RETURN new;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+$$;
 
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
     AFTER INSERT ON auth.users
     FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
--- 4. Diagnostic Scans Table
-CREATE TABLE IF NOT EXISTS public.diagnostic_scans (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-    image_url TEXT NOT NULL,
-    storage_path TEXT,
-    crop_context TEXT NOT NULL DEFAULT 'auto',
-    predicted_crop TEXT NOT NULL,
-    predicted_condition TEXT NOT NULL,
-    vernacular_name TEXT,
-    confidence DOUBLE PRECISION NOT NULL,
-    is_ood BOOLEAN NOT NULL DEFAULT false,
-    crop_mismatch BOOLEAN NOT NULL DEFAULT false,
-    detected_crop TEXT,
-    top_diagnoses JSONB NOT NULL DEFAULT '[]'::jsonb,
-    remediation JSONB NOT NULL DEFAULT '{}'::jsonb,
-    verifier_used BOOLEAN NOT NULL DEFAULT false,
-    verification_status TEXT NOT NULL DEFAULT 'local_resolved',
-    diagnostic_rationale TEXT,
-    specimen_advisory JSONB,
-    advisory_source TEXT,
-    verifier_dissent JSONB,
-    inference_latency_ms INTEGER,
-    archived_by_user BOOLEAN NOT NULL DEFAULT false,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
-);
+-- 4b. Automatic UTC updated_at maintenance on profiles and admin_scan_reviews
+CREATE OR REPLACE FUNCTION public.set_updated_at()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+    NEW.updated_at = timezone('utc'::text, now());
+    RETURN NEW;
+END;
+$$;
 
-ALTER TABLE public.diagnostic_scans ADD COLUMN IF NOT EXISTS crop_mismatch BOOLEAN NOT NULL DEFAULT false;
-ALTER TABLE public.diagnostic_scans ADD COLUMN IF NOT EXISTS detected_crop TEXT;
-ALTER TABLE public.diagnostic_scans ADD COLUMN IF NOT EXISTS specimen_advisory JSONB;
-ALTER TABLE public.diagnostic_scans ADD COLUMN IF NOT EXISTS advisory_source TEXT;
-ALTER TABLE public.diagnostic_scans ADD COLUMN IF NOT EXISTS verifier_dissent JSONB;
-ALTER TABLE public.diagnostic_scans ADD COLUMN IF NOT EXISTS inference_latency_ms INTEGER;
-ALTER TABLE public.diagnostic_scans ADD COLUMN IF NOT EXISTS archived_by_user BOOLEAN NOT NULL DEFAULT false;
+DROP TRIGGER IF EXISTS trg_profiles_set_updated_at ON public.profiles;
+CREATE TRIGGER trg_profiles_set_updated_at
+    BEFORE UPDATE ON public.profiles
+    FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
--- Foreign key & query performance indexes
-CREATE INDEX IF NOT EXISTS idx_scans_user_id ON public.diagnostic_scans(user_id);
-CREATE INDEX IF NOT EXISTS idx_scans_predicted_crop ON public.diagnostic_scans(predicted_crop);
-CREATE INDEX IF NOT EXISTS idx_scans_created_at ON public.diagnostic_scans(created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_scans_user_created ON public.diagnostic_scans(user_id, created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_scans_archived_by_user ON public.diagnostic_scans(archived_by_user);
+DROP TRIGGER IF EXISTS trg_admin_scan_reviews_set_updated_at ON public.admin_scan_reviews;
+CREATE TRIGGER trg_admin_scan_reviews_set_updated_at
+    BEFORE UPDATE ON public.admin_scan_reviews
+    FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
-ALTER TABLE public.diagnostic_scans ENABLE ROW LEVEL SECURITY;
+-- 4c. Append-only immutability on admin_audit_logs (blocks UPDATE and DELETE for all roles)
+CREATE OR REPLACE FUNCTION public.prevent_admin_audit_log_mutation()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+    RAISE EXCEPTION 'admin_audit_logs is append-only: % operations are forbidden', TG_OP
+        USING ERRCODE = '42501';
+END;
+$$;
 
--- Diagnostic Scans Policies (Immutable: no client delete policy; soft archive via UPDATE)
-DROP POLICY IF EXISTS "Users can view own scans" ON public.diagnostic_scans;
-CREATE POLICY "Users can view own scans"
-    ON public.diagnostic_scans FOR SELECT
-    TO authenticated
-    USING ((SELECT auth.uid()) = user_id);
+DROP TRIGGER IF EXISTS trg_admin_audit_logs_immutable ON public.admin_audit_logs;
+CREATE TRIGGER trg_admin_audit_logs_immutable
+    BEFORE UPDATE OR DELETE ON public.admin_audit_logs
+    FOR EACH ROW EXECUTE FUNCTION public.prevent_admin_audit_log_mutation();
 
-DROP POLICY IF EXISTS "Admins can view all campus scans" ON public.diagnostic_scans;
-CREATE POLICY "Admins can view all campus scans"
-    ON public.diagnostic_scans FOR SELECT
-    TO authenticated
-    USING (public.is_admin());
+-- 4d. Non-admin column immutability on diagnostic_scans (only archived_by_user may change)
+CREATE OR REPLACE FUNCTION public.enforce_diagnostic_scan_immutability()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = public
+AS $$
+BEGIN
+    -- Allow privileged backend/system execution (Prisma postgres, service_role, auth cascade SET NULL)
+    -- and active Admins to perform authorized updates.
+    IF current_user IN ('postgres', 'service_role', 'supabase_admin', 'supabase_auth_admin')
+       OR COALESCE(auth.role(), '') = 'service_role'
+       OR public.is_admin() THEN
+        RETURN NEW;
+    END IF;
 
-DROP POLICY IF EXISTS "Users can insert own scans" ON public.diagnostic_scans;
-CREATE POLICY "Users can insert own scans"
-    ON public.diagnostic_scans FOR INSERT
-    TO authenticated
-    WITH CHECK ((SELECT auth.uid()) = user_id);
+    IF NEW.id IS DISTINCT FROM OLD.id
+       OR NEW.user_id IS DISTINCT FROM OLD.user_id
+       OR NEW.image_url IS DISTINCT FROM OLD.image_url
+       OR NEW.storage_path IS DISTINCT FROM OLD.storage_path
+       OR NEW.crop_context IS DISTINCT FROM OLD.crop_context
+       OR NEW.predicted_crop IS DISTINCT FROM OLD.predicted_crop
+       OR NEW.predicted_condition IS DISTINCT FROM OLD.predicted_condition
+       OR NEW.vernacular_name IS DISTINCT FROM OLD.vernacular_name
+       OR NEW.confidence IS DISTINCT FROM OLD.confidence
+       OR NEW.is_ood IS DISTINCT FROM OLD.is_ood
+       OR NEW.crop_mismatch IS DISTINCT FROM OLD.crop_mismatch
+       OR NEW.detected_crop IS DISTINCT FROM OLD.detected_crop
+       OR NEW.top_diagnoses IS DISTINCT FROM OLD.top_diagnoses
+       OR NEW.remediation IS DISTINCT FROM OLD.remediation
+       OR NEW.verifier_used IS DISTINCT FROM OLD.verifier_used
+       OR NEW.verification_status IS DISTINCT FROM OLD.verification_status
+       OR NEW.diagnostic_rationale IS DISTINCT FROM OLD.diagnostic_rationale
+       OR NEW.specimen_advisory IS DISTINCT FROM OLD.specimen_advisory
+       OR NEW.advisory_source IS DISTINCT FROM OLD.advisory_source
+       OR NEW.verifier_dissent IS DISTINCT FROM OLD.verifier_dissent
+       OR NEW.inference_latency_ms IS DISTINCT FROM OLD.inference_latency_ms
+       OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+        RAISE EXCEPTION 'Non-admin updates to diagnostic_scans may only modify archived_by_user'
+            USING ERRCODE = '42501';
+    END IF;
 
-DROP POLICY IF EXISTS "Users can update own scans" ON public.diagnostic_scans;
-CREATE POLICY "Users can update own scans"
-    ON public.diagnostic_scans FOR UPDATE
-    TO authenticated
-    USING ((SELECT auth.uid()) = user_id)
-    WITH CHECK ((SELECT auth.uid()) = user_id);
+    RETURN NEW;
+END;
+$$;
 
-DROP POLICY IF EXISTS "Users can delete own scans" ON public.diagnostic_scans;
+DROP TRIGGER IF EXISTS trg_diagnostic_scans_immutable ON public.diagnostic_scans;
+CREATE TRIGGER trg_diagnostic_scans_immutable
+    BEFORE UPDATE ON public.diagnostic_scans
+    FOR EACH ROW EXECUTE FUNCTION public.enforce_diagnostic_scan_immutability();
 
--- 5. Non-Destructive Admin Scan Reviews (ADR-0028)
-CREATE TABLE IF NOT EXISTS public.admin_scan_reviews (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    scan_id UUID UNIQUE NOT NULL REFERENCES public.diagnostic_scans(id) ON DELETE CASCADE,
-    reviewer_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-    verdict TEXT NOT NULL CHECK (verdict IN ('confirmed', 'disputed', 'unusable_specimen')),
-    corrected_crop TEXT,
-    corrected_condition TEXT,
-    notes TEXT,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
-);
+-- =============================================================================
+-- 5. Storage Bucket & Policy Hardening (`scan-images`)
+-- =============================================================================
+INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+VALUES (
+    'scan-images',
+    'scan-images',
+    true,
+    5242880,
+    ARRAY['image/jpeg', 'image/png', 'image/webp']
+)
+ON CONFLICT (id) DO UPDATE SET
+    public = EXCLUDED.public,
+    file_size_limit = EXCLUDED.file_size_limit,
+    allowed_mime_types = EXCLUDED.allowed_mime_types;
 
-CREATE INDEX IF NOT EXISTS idx_admin_scan_reviews_verdict ON public.admin_scan_reviews(verdict);
-CREATE INDEX IF NOT EXISTS idx_admin_scan_reviews_reviewer_id ON public.admin_scan_reviews(reviewer_id);
-
-ALTER TABLE public.admin_scan_reviews ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS "Admins can manage scan reviews" ON public.admin_scan_reviews;
-CREATE POLICY "Admins can manage scan reviews"
-    ON public.admin_scan_reviews FOR ALL
-    TO authenticated
-    USING (public.is_admin())
-    WITH CHECK (public.is_admin());
-
--- 6. Append-Only Admin Action Log (ADR-0028)
-CREATE TABLE IF NOT EXISTS public.admin_audit_logs (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    actor_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
-    action TEXT NOT NULL,
-    target_type TEXT NOT NULL,
-    target_id TEXT NOT NULL,
-    summary TEXT NOT NULL,
-    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
-);
-
-CREATE INDEX IF NOT EXISTS idx_admin_audit_logs_created_at ON public.admin_audit_logs(created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_admin_audit_logs_actor_id ON public.admin_audit_logs(actor_id);
-CREATE INDEX IF NOT EXISTS idx_admin_audit_logs_target ON public.admin_audit_logs(target_type, target_id);
-
-ALTER TABLE public.admin_audit_logs ENABLE ROW LEVEL SECURITY;
-
-DROP POLICY IF EXISTS "Admins can view and append audit logs" ON public.admin_audit_logs;
-CREATE POLICY "Admins can view and append audit logs"
-    ON public.admin_audit_logs FOR SELECT
-    TO authenticated
-    USING (public.is_admin());
-
-DROP POLICY IF EXISTS "Admins can insert audit logs" ON public.admin_audit_logs;
-CREATE POLICY "Admins can insert audit logs"
-    ON public.admin_audit_logs FOR INSERT
-    TO authenticated
-    WITH CHECK (public.is_admin());
-
--- 7. Storage Bucket Setup
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('scan-images', 'scan-images', true)
-ON CONFLICT (id) DO NOTHING;
-
--- Storage Policies
 DROP POLICY IF EXISTS "Allow public image read" ON storage.objects;
 CREATE POLICY "Allow public image read"
     ON storage.objects FOR SELECT
@@ -239,7 +322,11 @@ DROP POLICY IF EXISTS "Allow authenticated uploads to scan-images" ON storage.ob
 CREATE POLICY "Allow authenticated uploads to scan-images"
     ON storage.objects FOR INSERT
     TO authenticated
-    WITH CHECK (bucket_id = 'scan-images');
+    WITH CHECK (
+        bucket_id = 'scan-images'
+        AND (SELECT auth.uid())::text = (storage.foldername(name))[1]
+        AND (SELECT public.is_active_user())
+    );
 
 DROP POLICY IF EXISTS "Allow authenticated updates to scan-images" ON storage.objects;
 CREATE POLICY "Allow authenticated updates to scan-images"
@@ -248,17 +335,12 @@ CREATE POLICY "Allow authenticated updates to scan-images"
     USING (
         bucket_id = 'scan-images'
         AND (SELECT auth.uid())::text = (storage.foldername(name))[1]
+        AND (SELECT public.is_active_user())
     )
     WITH CHECK (
         bucket_id = 'scan-images'
         AND (SELECT auth.uid())::text = (storage.foldername(name))[1]
+        AND (SELECT public.is_active_user())
     );
 
 DROP POLICY IF EXISTS "Allow users to delete own scan images" ON storage.objects;
-CREATE POLICY "Allow users to delete own scan images"
-    ON storage.objects FOR DELETE
-    TO authenticated
-    USING (
-        bucket_id = 'scan-images'
-        AND (SELECT auth.uid())::text = (storage.foldername(name))[1]
-    );
