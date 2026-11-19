@@ -63,7 +63,7 @@ export async function GET(request: Request) {
   } catch (err: any) {
     console.error("Admin users fetch error:", err);
     return NextResponse.json(
-      { error: "Failed to load campus users", details: err.message },
+      { error: "Failed to load campus users" },
       { status: 500 }
     );
   }

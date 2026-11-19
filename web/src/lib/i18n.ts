@@ -240,6 +240,10 @@ export const en = {
   "error.backendTimeoutTitle": "Diagnostic Engine Cold-Starting",
   "error.backendTimeoutDesc": "The diagnostic backend timed out while starting up. Test with a verified demo specimen instead.",
   "error.loadDemoFallback": "Test with Demo Leaf Instead",
+  "error.analyzerOfflineTitle": "Leaf Analyzer Server is Offline",
+  "error.analyzerOfflineDesc": "Live leaf scanning is unavailable while the campus server is turned off. Try a verified sample leaf or browse the Guide while you wait.",
+  "error.checkConnection": "Check Again",
+  "error.checkingConnection": "Checking...",
 
   // History page
   "history.archiveEyebrow": "Saved Leaf Scans",
@@ -778,6 +782,10 @@ export const fil: Partial<Record<keyof typeof en, string>> = {
   "error.backendTimeoutTitle": "Nag-iinit Pa Lang ang Diagnostic Engine",
   "error.backendTimeoutDesc": "Nag-timeout ang diagnostic backend habang nagsa-start. I-try na lang muna ang certified sample leaf.",
   "error.loadDemoFallback": "I-try ang Sample Leaf",
+  "error.analyzerOfflineTitle": "Offline Ngayon ang Leaf Analyzer Server",
+  "error.analyzerOfflineDesc": "Hindi muna magagamit ang live leaf scan habang naka-off ang campus server. Puwedeng i-try ang sample leaf o tingnan ang Guide habang naghihintay.",
+  "error.checkConnection": "Subukan Ulit",
+  "error.checkingConnection": "Sinusuri...",
   // ArcMargin Angular Separation Meter & Telemetry (Ticket #27)
   "telemetry.arcmarginTitle": "Anggular Separation ng ArcMargin (Δθ)",
   "telemetry.arcmarginSubtitle": "Layo ng top 1 at top 2 disease clusters sa hypersphere para makita kung malinaw ang pagkakaiba.",

@@ -296,7 +296,7 @@ export async function GET(request: Request) {
   } catch (err: any) {
     console.error("Telemetry error:", err);
     return NextResponse.json(
-      { error: "Failed to generate admin telemetry", details: err.message },
+      { error: "Failed to generate admin telemetry" },
       { status: 500 }
     );
   }

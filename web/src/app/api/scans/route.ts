@@ -98,7 +98,7 @@ export async function GET(request: Request) {
   } catch (err: any) {
     console.error("Fetch scans error:", err);
     return NextResponse.json(
-      { error: "Failed to fetch scan history", details: err.message },
+      { error: "Failed to fetch scan history" },
       { status: 500 }
     );
   }
@@ -161,7 +161,7 @@ export async function DELETE(request: Request) {
   } catch (err: any) {
     console.error("Archive scan error:", err);
     return NextResponse.json(
-      { error: "Failed to archive scan", details: err.message },
+      { error: "Failed to archive scan" },
       { status: 500 }
     );
   }

@@ -1048,3 +1048,113 @@ def test_server_auto_selects_cuda_when_available(monkeypatch):
 
     monkeypatch.setenv("CROPLENS_DEVICE", "cpu")
     assert resolve_inference_device(None) == "cpu"
+
+
+def test_api_key_protection_and_public_health_basename(monkeypatch, tmp_path):
+    """
+    When FASTAPI_API_KEY is set, /api/predict, /api/advisory, and /api/metrics require
+    X-CropLens-Api-Key, while /api/health stays unauthenticated and returns basename artifact_path.
+    """
+    monkeypatch.setenv("FASTAPI_API_KEY", "super-secret-key")
+    nested_artifact = Path("checkpoints") / "nested" / "croplens_dinov3_vitb16_512.pt"
+    metrics_file = tmp_path / "metrics.json"
+    metrics_file.write_text(
+        '{"total_samples": 4533, "top1_accuracy": 0.99, "macro_f1": 0.98}',
+        encoding="utf-8",
+    )
+
+    app = create_app(
+        artifact_path=str(nested_artifact),
+        advisories_path="advisories.json",
+        device="cpu",
+        metrics_path=str(metrics_file),
+    )
+    c = TestClient(app)
+
+    # /api/health stays public and strips directory prefix from artifact_path
+    health_res = c.get("/api/health")
+    assert health_res.status_code == 200
+    assert health_res.json()["artifact_path"] == "croplens_dinov3_vitb16_512.pt"
+
+    # Missing or wrong API key rejected with 401 on protected endpoints
+    img = Image.new("RGB", (64, 64), color=(46, 139, 87))
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG")
+    img_bytes = buf.getvalue()
+
+    for headers in ({}, {"X-CropLens-Api-Key": "wrong-key"}):
+        assert c.get("/api/metrics", headers=headers).status_code == 401
+        assert (
+            c.post(
+                "/api/predict",
+                files={"file": ("leaf.jpg", img_bytes, "image/jpeg")},
+                headers=headers,
+            ).status_code
+            == 401
+        )
+        assert (
+            c.post(
+                "/api/advisory",
+                files={"file": ("leaf.jpg", img_bytes, "image/jpeg")},
+                data={"crop": "Tomato", "condition": "Healthy"},
+                headers=headers,
+            ).status_code
+            == 401
+        )
+
+    # Valid API key succeeds on /api/metrics (and reaches engine/standby on /api/predict & /api/advisory)
+    valid_headers = {"X-CropLens-Api-Key": "super-secret-key"}
+    metrics_ok = c.get("/api/metrics", headers=valid_headers)
+    assert metrics_ok.status_code == 200
+    assert metrics_ok.json()["total_samples"] == 4533
+
+    # Standby engine returns 503 instead of 401 when key matches
+    assert (
+        c.post(
+            "/api/predict",
+            files={"file": ("leaf.jpg", img_bytes, "image/jpeg")},
+            headers=valid_headers,
+        ).status_code
+        == 503
+    )
+    assert (
+        c.post(
+            "/api/advisory",
+            files={"file": ("leaf.jpg", img_bytes, "image/jpeg")},
+            data={"crop": "Tomato", "condition": "Healthy"},
+            headers=valid_headers,
+        ).status_code
+        == 503
+    )
+
+
+def test_metrics_endpoint_returns_404_when_missing(monkeypatch, tmp_path):
+    monkeypatch.delenv("FASTAPI_API_KEY", raising=False)
+    app = create_app(
+        artifact_path="nonexistent_artifact.pt",
+        advisories_path="advisories.json",
+        api_key="",
+        metrics_path=str(tmp_path / "missing_metrics.json"),
+    )
+    res = TestClient(app).get("/api/metrics")
+    assert res.status_code == 404
+    assert "not found" in res.json()["detail"].lower()
+
+
+def test_resolve_cors_settings_defaults_and_wildcard_safety(monkeypatch):
+    from server import _resolve_cors_settings
+
+    monkeypatch.delenv("CORS_ALLOWED_ORIGINS", raising=False)
+    origins, allow_creds = _resolve_cors_settings()
+    assert origins == ["http://localhost:3000", "http://127.0.0.1:3000"]
+    assert allow_creds is False
+
+    monkeypatch.setenv("CORS_ALLOWED_ORIGINS", "*")
+    origins_wc, allow_creds_wc = _resolve_cors_settings()
+    assert origins_wc == ["*"]
+    assert allow_creds_wc is False
+
+    monkeypatch.setenv("CORS_ALLOWED_ORIGINS", "https://croplens.vercel.app/, https://preview.vercel.app")
+    origins_prod, allow_creds_prod = _resolve_cors_settings()
+    assert origins_prod == ["https://croplens.vercel.app", "https://preview.vercel.app"]
+    assert allow_creds_prod is True

@@ -3,11 +3,11 @@ import path from "path";
 import { NextResponse } from "next/server";
 import { requireAdminUser } from "@/lib/admin-auth";
 import { normalizeAcceptanceGates } from "@/lib/admin-domain";
+import { getFastApiBaseUrl, getFastApiHeaders } from "@/lib/fastapi";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
-
-const FASTAPI_URL = process.env.FASTAPI_BACKEND_URL || "http://127.0.0.1:8000";
+export const maxDuration = 15;
 
 function loadMetricsArtifact(): Record<string, any> | null {
   const candidates = [
@@ -46,30 +46,61 @@ export async function GET(request: Request) {
       artifact_path: "croplens_dinov3_vitb16_512.pt",
     };
 
+    const fastApiBaseUrl = getFastApiBaseUrl();
+
     try {
-      const healthRes = await fetch(`${FASTAPI_URL}/api/health`, {
+      const healthRes = await fetch(`${fastApiBaseUrl}/api/health`, {
         method: "GET",
         signal: AbortSignal.timeout(4000),
         cache: "no-store",
       });
       if (healthRes.ok) {
-        const healthJson = await healthRes.json();
-        runtime = {
-          status: healthJson.status || "ok",
-          model_ready: Boolean(healthJson.model_ready),
-          verifier_ready: Boolean(healthJson.verifier_ready),
-          device: healthJson.device || "cpu",
-          classes_loaded: Number(healthJson.classes_loaded || 0),
-          artifact_path:
-            healthJson.artifact_path || "croplens_dinov3_vitb16_512.pt",
-        };
+        const healthJson = await healthRes.json().catch(() => null);
+        if (healthJson && typeof healthJson === "object") {
+          runtime = {
+            status: healthJson.status || "ok",
+            model_ready: Boolean(healthJson.model_ready),
+            verifier_ready: Boolean(healthJson.verifier_ready),
+            device: healthJson.device || "cpu",
+            classes_loaded: Number(healthJson.classes_loaded || 0),
+            artifact_path:
+              healthJson.artifact_path || "croplens_dinov3_vitb16_512.pt",
+          };
+        }
       }
     } catch {
       // FastAPI service unreachable -> retain offline status
     }
 
-    // 2. Read held-out Model Acceptance Gate metrics.json
-    const metricsData = loadMetricsArtifact();
+    // 2. Read held-out Model Acceptance Gate metrics.json (live from FastAPI when online)
+    let metricsData: Record<string, any> | null = null;
+    let metricsStatus: "live" | "local_fallback" | "offline" | "unavailable" =
+      "offline";
+
+    if (runtime.status !== "offline") {
+      try {
+        const metricsRes = await fetch(`${fastApiBaseUrl}/api/metrics`, {
+          method: "GET",
+          headers: getFastApiHeaders(),
+          signal: AbortSignal.timeout(4000),
+          cache: "no-store",
+        });
+        if (metricsRes.ok) {
+          const liveMetrics = await metricsRes.json().catch(() => null);
+          if (liveMetrics && typeof liveMetrics === "object") {
+            metricsData = liveMetrics;
+            metricsStatus = "live";
+          }
+        }
+      } catch {
+        // Fall through to local fallback if available (local dev or unit tests)
+      }
+
+      if (!metricsData) {
+        metricsData = loadMetricsArtifact();
+        metricsStatus = metricsData ? "local_fallback" : "unavailable";
+      }
+    }
 
     const acceptanceGates = metricsData
       ? {
@@ -132,6 +163,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       runtime,
+      metricsStatus,
       acceptanceGates,
       perClassMetrics,
       benchmark,
@@ -140,7 +172,7 @@ export async function GET(request: Request) {
   } catch (err: any) {
     console.error("Admin model health error:", err);
     return NextResponse.json(
-      { error: "Failed to load model health telemetry", details: err.message },
+      { error: "Failed to load model health telemetry" },
       { status: 500 }
     );
   }

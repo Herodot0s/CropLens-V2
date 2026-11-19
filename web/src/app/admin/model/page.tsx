@@ -37,6 +37,7 @@ interface ModelHealthPayload {
     classes_loaded: number;
     artifact_path: string;
   };
+  metricsStatus?: "live" | "local_fallback" | "offline" | "unavailable";
   acceptanceGates: {
     totalSamples: number;
     top1Accuracy: number | null;
@@ -121,6 +122,9 @@ export default function AdminModelHealthPage() {
     }
     return failing.length > 0 ? failing.join(" • ") : "Acceptance Gate Check Failed";
   }, [gates]);
+
+  const isBackendOffline =
+    data?.runtime.status === "offline" || data?.metricsStatus === "offline";
 
   return (
     <section className="space-y-6">
@@ -266,6 +270,37 @@ export default function AdminModelHealthPage() {
           </div>
 
           {/* Model Acceptance Gates Card */}
+          {!data.acceptanceGates && isBackendOffline && (
+            <div
+              data-testid="admin-model-offline-card"
+              className="rounded-xs border border-amber-500/40 bg-amber-500/5 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            >
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <h3 className="font-serif text-xl text-ink">
+                    Inference Server Offline
+                  </h3>
+                  <p className="font-sans text-xs sm:text-sm text-ink/80 leading-relaxed">
+                    The local/campus GPU inference server (Cloudflare Tunnel) is currently offline or unreachable. Held-out validation acceptance gates and the 24-class benchmark from{" "}
+                    <code className="font-mono text-xs">reports/metrics.json</code>{" "}
+                    are unavailable until the server reconnects, while Production Field Validation from Supabase remains live above.
+                  </p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={loadModelHealth}
+                disabled={loading}
+                className="gap-2 min-h-[48px] px-4 border-hairline bg-canvas hover:bg-canvas-soft rounded-xs shrink-0"
+              >
+                <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+                <span>Retry Connection</span>
+              </Button>
+            </div>
+          )}
+
           {data.acceptanceGates && gates && (
             <div className="rounded-xs border border-hairline bg-canvas p-6 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -406,7 +441,9 @@ export default function AdminModelHealthPage() {
                   {filteredClasses.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="py-8 text-center text-sm text-ink/70">
-                        No metrics artifact entries loaded.
+                        {isBackendOffline
+                          ? "Inference server is offline — 24-class evaluation breakdown will load once the server reconnects."
+                          : "No metrics artifact entries loaded."}
                       </td>
                     </tr>
                   ) : (

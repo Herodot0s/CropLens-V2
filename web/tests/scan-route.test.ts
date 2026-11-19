@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { POST } from "@/app/api/scan/route";
+import { POST, maxDuration } from "@/app/api/scan/route";
 import { getAuthenticatedUser } from "@/lib/supabase";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
@@ -37,13 +37,21 @@ vi.mock("@/lib/prisma", () => {
 
 describe("POST /api/scan route", () => {
   const originalFetch = global.fetch;
+  const prevApiKey = process.env.FASTAPI_API_KEY;
+  const prevBackendUrl = process.env.FASTAPI_BACKEND_URL;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    delete process.env.FASTAPI_API_KEY;
+    delete process.env.FASTAPI_BACKEND_URL;
   });
 
   afterEach(() => {
     global.fetch = originalFetch;
+    if (prevApiKey === undefined) delete process.env.FASTAPI_API_KEY;
+    else process.env.FASTAPI_API_KEY = prevApiKey;
+    if (prevBackendUrl === undefined) delete process.env.FASTAPI_BACKEND_URL;
+    else process.env.FASTAPI_BACKEND_URL = prevBackendUrl;
   });
 
   function createScanRequest(options?: {
@@ -527,5 +535,97 @@ describe("POST /api/scan route", () => {
     expect(calls).toHaveLength(2);
     expect(calls[0][0].data.cropContext).toBe("auto");
     expect(calls[1][0].data.cropContext).toBe("auto");
+  });
+
+  it("exports maxDuration = 60 for Vercel Hobby serverless runtime", () => {
+    expect(maxDuration).toBe(60);
+  });
+
+  it("rejects uploads larger than 4 MB with 413 PAYLOAD_TOO_LARGE before calling FastAPI", async () => {
+    vi.mocked(getAuthenticatedUser).mockResolvedValue(null);
+    const mockFetch = vi.fn();
+    vi.stubGlobal("fetch", mockFetch);
+
+    const oversized = new Uint8Array(4 * 1024 * 1024 + 1);
+    const file = new File([oversized], "huge-leaf.jpg", { type: "image/jpeg" });
+    const response = await POST(createScanRequest({ file, crop: "Tomato" }));
+
+    expect(response.status).toBe(413);
+    const data = await response.json();
+    expect(data.code).toBe("PAYLOAD_TOO_LARGE");
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it("forwards X-CropLens-Api-Key header when FASTAPI_API_KEY is configured", async () => {
+    process.env.FASTAPI_API_KEY = "tunnel-secret-123";
+    process.env.FASTAPI_BACKEND_URL = "https://api.croplens.example/";
+    vi.mocked(getAuthenticatedUser).mockResolvedValue(null);
+
+    let capturedUrl = "";
+    let capturedHeaders: Record<string, string> = {};
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: any, init?: RequestInit) => {
+        capturedUrl = String(url);
+        capturedHeaders = (init?.headers as Record<string, string>) || {};
+        return new Response(
+          JSON.stringify({
+            crop: "Tomato",
+            condition: "Healthy",
+            confidence: 0.96,
+            is_ood: false,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      })
+    );
+
+    const response = await POST(createScanRequest({ crop: "Tomato" }));
+    expect(response.status).toBe(200);
+    expect(capturedUrl).toBe("https://api.croplens.example/api/predict");
+    expect(capturedHeaders["X-CropLens-Api-Key"]).toBe("tunnel-secret-123");
+  });
+
+  it("normalizes Cloudflare 530 and 502 HTML gateway errors into 503 BACKEND_UNAVAILABLE without leaking HTML", async () => {
+    vi.mocked(getAuthenticatedUser).mockResolvedValue(null);
+
+    for (const status of [530, 502]) {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn().mockResolvedValue(
+          new Response(
+            "<!DOCTYPE html><html><head><title>Cloudflare Tunnel Error</title></head><body>error code: 1033</body></html>",
+            { status, headers: { "Content-Type": "text/html; charset=utf-8" } }
+          )
+        )
+      );
+
+      const response = await POST(createScanRequest({ crop: "Tomato" }));
+      expect(response.status).toBe(503);
+      const data = await response.json();
+      expect(data.code).toBe("BACKEND_UNAVAILABLE");
+      expect(data.is_backend_error).toBe(true);
+      expect(data.error.toLowerCase()).not.toContain("<html");
+      expect(data.error.toLowerCase()).not.toContain("<!doctype");
+    }
+  });
+
+  it("normalizes Cloudflare 524 gateway timeout into 504 BACKEND_TIMEOUT", async () => {
+    vi.mocked(getAuthenticatedUser).mockResolvedValue(null);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        new Response("<!DOCTYPE html><html><body>524 A timeout occurred</body></html>", {
+          status: 524,
+          headers: { "Content-Type": "text/html" },
+        })
+      )
+    );
+
+    const response = await POST(createScanRequest({ crop: "Tomato" }));
+    expect(response.status).toBe(504);
+    const data = await response.json();
+    expect(data.code).toBe("BACKEND_TIMEOUT");
+    expect(data.is_backend_error).toBe(true);
   });
 });

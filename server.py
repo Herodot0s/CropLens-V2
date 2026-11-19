@@ -4,14 +4,15 @@ CropLens V2 - Mobile-Friendly Foliar Pathology Diagnostic System
 ADR-0006, ADR-0011, ADR-0018, ADR-0019, ADR-0026
 """
 
+import hmac
 import io
 import json
 import os
 from pathlib import Path
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, Tuple
 from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, Field
-from fastapi import FastAPI, UploadFile, File, Form, Request, HTTPException, status
+from fastapi import FastAPI, UploadFile, File, Form, Request, HTTPException, Depends, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from corpus import normalize_crop_name
@@ -75,6 +76,29 @@ class HealthResponse(BaseModel):
 ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 
 
+def _resolve_cors_settings() -> Tuple[List[str], bool]:
+    """
+    Resolves CORS allowed origins and credentials policy from CORS_ALLOWED_ORIGINS.
+    Defaults to local Next.js origins without credentials; never pairs wildcard '*' with credentials.
+    """
+    raw_origins = (os.environ.get("CORS_ALLOWED_ORIGINS") or "").strip()
+    if not raw_origins:
+        return ["http://localhost:3000", "http://127.0.0.1:3000"], False
+
+    origins = [
+        origin.strip().rstrip("/")
+        for origin in raw_origins.split(",")
+        if origin.strip()
+    ]
+    if not origins:
+        return ["http://localhost:3000", "http://127.0.0.1:3000"], False
+
+    if "*" in origins:
+        return ["*"], False
+
+    return origins, True
+
+
 def create_app(
     artifact_path: str = "croplens_dinov3_vitb16_512.pt",
     advisories_path: str = "advisories.json",
@@ -85,6 +109,8 @@ def create_app(
     cascade_threshold: Optional[float] = None,
     margin_threshold: Optional[float] = None,
     logit_scale: float = 20.0,
+    api_key: Optional[str] = None,
+    metrics_path: str = "reports/metrics.json",
 ) -> FastAPI:
     app = FastAPI(
         title="CropLens V2 Diagnostic API",
@@ -92,13 +118,30 @@ def create_app(
         description="Foliar pathology diagnostic API for smallholder vegetable crops (Okra, Tomato, Eggplant)",
     )
 
+    cors_origins, cors_allow_credentials = _resolve_cors_settings()
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
-        allow_credentials=True,
+        allow_origins=cors_origins,
+        allow_credentials=cors_allow_credentials,
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    if api_key is not None:
+        resolved_api_key = api_key.strip() or None
+    else:
+        resolved_api_key = (os.environ.get("FASTAPI_API_KEY") or "").strip() or None
+
+    async def verify_api_key(request: Request) -> None:
+        expected_key: Optional[str] = getattr(app.state, "api_key", None)
+        if not expected_key:
+            return
+        provided_key = (request.headers.get("x-croplens-api-key") or "").strip()
+        if not provided_key or not hmac.compare_digest(provided_key, expected_key):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid or missing API key.",
+            )
 
     # Auto-instantiate GeminiVisionVerifier if GEMINI_API_KEY is present in env and verifier not supplied
     if verifier is None and os.environ.get("GEMINI_API_KEY"):
@@ -136,6 +179,8 @@ def create_app(
     app.state.artifact_path = artifact_path
     app.state.device = str(engine.device) if engine is not None else resolved_device
     app.state.verifier = verifier
+    app.state.api_key = resolved_api_key
+    app.state.metrics_path = metrics_path
 
     @app.get("/api/health", response_model=HealthResponse)
     async def health_check():
@@ -148,10 +193,27 @@ def create_app(
             verifier_ready=app.state.verifier is not None,
             device=app.state.device,
             classes_loaded=classes_count,
-            artifact_path=app.state.artifact_path,
+            artifact_path=Path(app.state.artifact_path).name,
         )
 
-    @app.post("/api/predict", response_model=DiagnosticResponse)
+    @app.get("/api/metrics", dependencies=[Depends(verify_api_key)])
+    async def get_metrics():
+        metrics_file = Path(app.state.metrics_path)
+        if not metrics_file.exists():
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Metrics artifact not found.",
+            )
+        try:
+            with open(metrics_file, "r", encoding="utf-8") as fh:
+                return json.load(fh)
+        except Exception:
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="Failed to load metrics artifact.",
+            )
+
+    @app.post("/api/predict", response_model=DiagnosticResponse, dependencies=[Depends(verify_api_key)])
     async def predict_foliar_disease(
         request: Request,
         file: UploadFile = File(...),
@@ -235,7 +297,7 @@ def create_app(
 
         return DiagnosticResponse(**diagnosis)
 
-    @app.post("/api/advisory", response_model=AdvisoryResponse)
+    @app.post("/api/advisory", response_model=AdvisoryResponse, dependencies=[Depends(verify_api_key)])
     async def generate_advisory_endpoint(
         request: Request,
         file: UploadFile = File(...),

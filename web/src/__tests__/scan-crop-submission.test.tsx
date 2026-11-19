@@ -352,7 +352,13 @@ describe("ScanPage crop submission regression across Tomato, Eggplant, and Okra"
       body.appendChild(container);
 
       const submittedCrops: Array<FormDataEntryValue | null> = [];
-      globalThis.fetch = vi.fn(async (_url: any, init?: RequestInit) => {
+      globalThis.fetch = vi.fn(async (url: any, init?: RequestInit) => {
+        if (String(url) === "/api/health") {
+          return new Response(
+            JSON.stringify({ ok: true, status: "online", model_ready: true }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
         const fd = init?.body as FormData;
         submittedCrops.push(fd?.get("crop") ?? null);
         return new Response(
@@ -434,7 +440,13 @@ describe("ScanPage crop submission regression across Tomato, Eggplant, and Okra"
 
     const submittedCrops: Array<FormDataEntryValue | null> = [];
     let attempt = 0;
-    globalThis.fetch = vi.fn(async (_url: any, init?: RequestInit) => {
+    globalThis.fetch = vi.fn(async (url: any, init?: RequestInit) => {
+      if (String(url) === "/api/health") {
+        return new Response(
+          JSON.stringify({ ok: true, status: "online", model_ready: true }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
       attempt++;
       const fd = init?.body as FormData;
       submittedCrops.push(fd?.get("crop") ?? null);
@@ -520,7 +532,13 @@ describe("ScanPage crop submission regression across Tomato, Eggplant, and Okra"
 
     const submittedCrops: Array<FormDataEntryValue | null> = [];
     let attempt = 0;
-    globalThis.fetch = vi.fn(async (_url: any, init?: RequestInit) => {
+    globalThis.fetch = vi.fn(async (url: any, init?: RequestInit) => {
+      if (String(url) === "/api/health") {
+        return new Response(
+          JSON.stringify({ ok: true, status: "online", model_ready: true }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
       attempt++;
       const fd = init?.body as FormData;
       submittedCrops.push(fd?.get("crop") ?? null);
@@ -619,7 +637,13 @@ describe("ScanPage crop submission regression across Tomato, Eggplant, and Okra"
       body.appendChild(container);
 
       const submittedCrops: Array<FormDataEntryValue | null> = [];
-      globalThis.fetch = vi.fn(async (_url: any, init?: RequestInit) => {
+      globalThis.fetch = vi.fn(async (url: any, init?: RequestInit) => {
+        if (String(url) === "/api/health") {
+          return new Response(
+            JSON.stringify({ ok: true, status: "online", model_ready: true }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
         const fd = init?.body as FormData;
         submittedCrops.push(fd?.get("crop") ?? null);
         return new Response(
@@ -704,4 +728,43 @@ describe("ScanPage crop submission regression across Tomato, Eggplant, and Okra"
       });
     }
   );
+
+  it("proactively displays backend-offline-notice when GET /api/health reports offline", async () => {
+    const { body } = installMinimalDom();
+    const container = (globalThis as any).document.createElement("div");
+    body.appendChild(container);
+
+    globalThis.fetch = vi.fn(async (url: any) => {
+      if (String(url) === "/api/health") {
+        return new Response(
+          JSON.stringify({ ok: false, status: "offline", model_ready: false }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    }) as any;
+
+    const { default: ScanPage } = await import("@/app/scan/page");
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider initialLanguage="en">
+          <ScanPage />
+        </LanguageProvider>
+      );
+      await new Promise((r) => setTimeout(r, 30));
+    });
+
+    const offlineNotice = container.querySelectorAll(
+      (n: any) => n.attributes?.["data-testid"] === "backend-offline-notice"
+    )[0];
+    expect(offlineNotice).toBeDefined();
+    expect(offlineNotice.textContent).toContain("Leaf Analyzer Server is Offline");
+    expect(offlineNotice.textContent).toContain("Test with Demo Leaf Instead");
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
 });

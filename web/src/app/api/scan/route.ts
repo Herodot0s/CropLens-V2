@@ -3,9 +3,17 @@ import { getAuthenticatedUser, supabase, getAdminClient } from "@/lib/supabase";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { enrichStandardAdvisory } from "@/lib/advisory-server";
+import {
+  classifyFastApiUpstreamError,
+  getFastApiBaseUrl,
+  getFastApiHeaders,
+} from "@/lib/fastapi";
 import { parseScanCropInput } from "@/lib/taxonomy";
 
-const FASTAPI_URL = process.env.FASTAPI_BACKEND_URL || "http://127.0.0.1:8000";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
 
 export async function POST(request: Request) {
   try {
@@ -51,6 +59,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "No image file provided" }, { status: 400 });
     }
 
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return NextResponse.json(
+        {
+          error:
+            "Leaf image exceeds the 4 MB upload limit. Please retake or choose a smaller photo.",
+          code: "PAYLOAD_TOO_LARGE",
+        },
+        { status: 413 }
+      );
+    }
+
     // 1. Forward request to Python FastAPI inference backend
     const fastApiFormData = new FormData();
     fastApiFormData.append("file", file, file.name);
@@ -63,11 +82,12 @@ export async function POST(request: Request) {
     let fastApiResponse: Response;
     const inferStart = Date.now();
     try {
-      // 60-second timeout to accommodate cold starts on free/hobby cloud hosting (ADR-0021)
-      fastApiResponse = await fetch(`${FASTAPI_URL}/api/predict`, {
+      // 50-second upstream timeout inside Vercel Hobby's 60s maxDuration (ADR-0033)
+      fastApiResponse = await fetch(`${getFastApiBaseUrl()}/api/predict`, {
         method: "POST",
+        headers: getFastApiHeaders(),
         body: fastApiFormData,
-        signal: AbortSignal.timeout(60000),
+        signal: AbortSignal.timeout(50000),
       });
     } catch (fetchErr: any) {
       console.error("Diagnostic backend fetch error:", fetchErr);
@@ -85,7 +105,8 @@ export async function POST(request: Request) {
       if (isTimeout) {
         return NextResponse.json(
           {
-            error: "Diagnostic backend timed out after 60s while waking up. Please retry.",
+            error:
+              "Diagnostic backend timed out while waiting for the leaf analyzer server. Please retry or test with a sample leaf.",
             code: "BACKEND_TIMEOUT",
             is_backend_error: true,
           },
@@ -110,13 +131,19 @@ export async function POST(request: Request) {
       } catch {
         // Fallback if response text cannot be read
       }
+      const classified = classifyFastApiUpstreamError(
+        fastApiResponse.status,
+        fastApiResponse.headers.get("content-type"),
+        errText,
+        fastApiResponse.statusText
+      );
       return NextResponse.json(
         {
-          error: `Model service error: ${errText || fastApiResponse.statusText}`,
-          code: "UPSTREAM_SERVICE_ERROR",
+          error: classified.error,
+          code: classified.code,
           is_backend_error: true,
         },
-        { status: fastApiResponse.status }
+        { status: classified.status }
       );
     }
 

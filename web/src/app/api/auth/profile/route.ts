@@ -116,7 +116,7 @@ export async function GET(request: Request) {
   } catch (err: any) {
     console.error("Profile fetch error:", err);
     return NextResponse.json(
-      { error: "Failed to retrieve profile", details: err.message },
+      { error: "Failed to retrieve profile" },
       { status: 500 }
     );
   }
@@ -227,7 +227,7 @@ export async function PATCH(request: Request) {
   } catch (err: any) {
     console.error("Profile update error:", err);
     return NextResponse.json(
-      { error: "Failed to update profile", details: err.message },
+      { error: "Failed to update profile" },
       { status: 500 }
     );
   }

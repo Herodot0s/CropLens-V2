@@ -158,7 +158,7 @@ export async function PATCH(
   } catch (err: any) {
     console.error("Admin user update error:", err);
     return NextResponse.json(
-      { error: "Failed to update user account", details: err.message },
+      { error: "Failed to update user account" },
       { status: 500 }
     );
   }

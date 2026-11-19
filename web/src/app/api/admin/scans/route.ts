@@ -228,7 +228,7 @@ export async function GET(request: Request) {
   } catch (err: any) {
     console.error("Admin scans fetch error:", err);
     return NextResponse.json(
-      { error: "Failed to load campus diagnostic scans", details: err.message },
+      { error: "Failed to load campus diagnostic scans" },
       { status: 500 }
     );
   }

@@ -127,7 +127,7 @@ export async function PUT(
   } catch (err: any) {
     console.error("Admin scan review error:", err);
     return NextResponse.json(
-      { error: "Failed to save scan review", details: err.message },
+      { error: "Failed to save scan review" },
       { status: 500 }
     );
   }

@@ -17,6 +17,9 @@ export interface ViewfinderConsoleProps {
   longWait?: boolean;
   errorMsg?: string | null;
   backendErrorCode?: "BACKEND_UNAVAILABLE" | "BACKEND_TIMEOUT" | null;
+  isBackendOffline?: boolean;
+  checkingHealth?: boolean;
+  onCheckBackendHealth?: () => void;
   onLoadDemoFallback?: () => void;
   onLoadDemoSpecimen?: () => void;
   onImageCaptured: (file: File, previewUrl: string) => void;
@@ -38,6 +41,9 @@ export function ViewfinderConsole({
   longWait = false,
   errorMsg = null,
   backendErrorCode = null,
+  isBackendOffline = false,
+  checkingHealth = false,
+  onCheckBackendHealth,
   onLoadDemoFallback,
   onLoadDemoSpecimen,
   onImageCaptured,
@@ -210,6 +216,72 @@ export function ViewfinderConsole({
               "Align the leaf blade within the frame and capture in good lighting."
             )}
           </p>
+        </div>
+      )}
+
+      {/* Proactive Inference Server Offline Notice (ADR-0033) */}
+      {isBackendOffline && !backendErrorCode && (
+        <div
+          data-testid="backend-offline-notice"
+          role="status"
+          className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 rounded-md bg-amber-500/10 border border-amber-500/40 p-3.5 text-xs text-ink shadow-none"
+        >
+          <div className="flex items-start gap-2.5 min-w-0">
+            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
+            <div className="space-y-0.5">
+              <span className="font-bold text-sm block text-ink">
+                {tDiagnostic(
+                  "error.analyzerOfflineTitle",
+                  "Leaf Analyzer Server is Offline"
+                )}
+              </span>
+              <p className="text-[11px] text-ink/80 leading-relaxed">
+                {tDiagnostic(
+                  "error.analyzerOfflineDesc",
+                  "Live leaf scanning is unavailable while the campus server is turned off. Try a verified sample leaf or browse the Guide while you wait."
+                )}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto shrink-0">
+            {onCheckBackendHealth && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="check-backend-health-button"
+                onClick={onCheckBackendHealth}
+                disabled={checkingHealth}
+                className="gap-1.5 field-touch-target min-h-[44px] rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none whitespace-nowrap"
+              >
+                <RefreshCw
+                  className={cn("h-3.5 w-3.5", checkingHealth && "animate-spin")}
+                />
+                <span>
+                  {checkingHealth
+                    ? tDiagnostic("error.checkingConnection", "Checking...")
+                    : tDiagnostic("error.checkConnection", "Check Again")}
+                </span>
+              </Button>
+            )}
+            {(onLoadDemoFallback || onLoadDemoSpecimen) && (
+              <Button
+                type="button"
+                size="sm"
+                data-testid="offline-notice-demo-button"
+                onClick={onLoadDemoFallback || onLoadDemoSpecimen}
+                className="gap-1.5 field-touch-target min-h-[44px] bg-[#2a2e2a] text-white hover:bg-[#3e443e] rounded-xs font-bold shadow-none whitespace-nowrap"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-accent-gold-soft" />
+                <span>
+                  {tDiagnostic(
+                    "error.loadDemoFallback",
+                    "Test with Demo Leaf Instead"
+                  )}
+                </span>
+              </Button>
+            )}
+          </div>
         </div>
       )}
 

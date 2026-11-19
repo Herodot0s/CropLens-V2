@@ -803,6 +803,104 @@ describe("Auth Hardening & Admin Console API Routes", () => {
     expect(data.perClassMetrics).toHaveLength(24);
   });
 
+  it("GET /api/admin/model fetches live /api/metrics with X-CropLens-Api-Key when online and returns offline metricsStatus when unreachable", async () => {
+    const prevApiKey = process.env.FASTAPI_API_KEY;
+    const prevUrl = process.env.FASTAPI_BACKEND_URL;
+    process.env.FASTAPI_API_KEY = "admin-tunnel-secret";
+    process.env.FASTAPI_BACKEND_URL = "https://gpu.croplens.test";
+
+    try {
+      vi.mocked(getAuthenticatedUser).mockResolvedValue({ id: "admin-1" } as any);
+      vi.mocked(prisma.profile.findUnique).mockResolvedValue({
+        id: "admin-1",
+        role: "admin",
+        status: "active",
+      } as any);
+
+      vi.mocked(prisma.adminScanReview.groupBy).mockResolvedValue([
+        { verdict: "confirmed", _count: { id: 3 } },
+      ] as any);
+      vi.mocked(prisma.diagnosticScan.groupBy).mockResolvedValue([
+        { verificationStatus: "local_resolved", _count: { id: 5 } },
+      ] as any);
+      vi.mocked(prisma.diagnosticScan.count).mockResolvedValue(5);
+
+      // Case 1: Online -> fetches /api/health then /api/metrics with X-CropLens-Api-Key
+      let metricsHeaders: Record<string, string> = {};
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation(async (url: any, init?: RequestInit) => {
+          const s = String(url);
+          if (s.endsWith("/api/health")) {
+            return new Response(
+              JSON.stringify({
+                status: "ok",
+                model_ready: true,
+                verifier_ready: true,
+                device: "cuda",
+                classes_loaded: 24,
+                artifact_path: "croplens_dinov3_vitb16_512.pt",
+              }),
+              { status: 200 }
+            );
+          }
+          if (s.endsWith("/api/metrics")) {
+            metricsHeaders = (init?.headers as Record<string, string>) || {};
+            return new Response(
+              JSON.stringify({
+                total_samples: 123,
+                top1_accuracy: 0.97,
+                macro_f1: 0.96,
+                recall_floor: 0.88,
+                gates: {
+                  top1_accuracy_met: true,
+                  macro_f1_met: true,
+                  recall_floor_met: true,
+                  all_passed: true,
+                },
+                per_class: [],
+              }),
+              { status: 200 }
+            );
+          }
+          throw new Error(`Unexpected fetch: ${s}`);
+        });
+
+      const onlineRes = await getAdminModel(
+        new Request("http://localhost:3000/api/admin/model")
+      );
+      expect(onlineRes.status).toBe(200);
+      const onlineData = await onlineRes.json();
+      expect(onlineData.metricsStatus).toBe("live");
+      expect(onlineData.acceptanceGates.totalSamples).toBe(123);
+      expect(metricsHeaders["X-CropLens-Api-Key"]).toBe("admin-tunnel-secret");
+      fetchSpy.mockRestore();
+
+      // Case 2: Offline -> returns metricsStatus = "offline" and acceptanceGates = null
+      const offlineSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockRejectedValueOnce(new TypeError("ECONNREFUSED"));
+
+      const offlineRes = await getAdminModel(
+        new Request("http://localhost:3000/api/admin/model")
+      );
+      offlineSpy.mockRestore();
+
+      expect(offlineRes.status).toBe(200);
+      const offlineData = await offlineRes.json();
+      expect(offlineData.runtime.status).toBe("offline");
+      expect(offlineData.metricsStatus).toBe("offline");
+      expect(offlineData.acceptanceGates).toBeNull();
+      expect(offlineData.perClassMetrics).toEqual([]);
+      expect(offlineData.fieldValidation.totalScans).toBe(5);
+    } finally {
+      if (prevApiKey === undefined) delete process.env.FASTAPI_API_KEY;
+      else process.env.FASTAPI_API_KEY = prevApiKey;
+      if (prevUrl === undefined) delete process.env.FASTAPI_BACKEND_URL;
+      else process.env.FASTAPI_BACKEND_URL = prevUrl;
+    }
+  });
+
   it("GET /api/admin/audit returns paginated AdminAuditLog events", async () => {
     vi.mocked(getAuthenticatedUser).mockResolvedValue({ id: "admin-1" } as any);
     vi.mocked(prisma.profile.findUnique).mockResolvedValue({
@@ -1123,6 +1221,49 @@ describe("Admin Console UI Pages", () => {
     expect(text).not.toContain("All Acceptance Gates Passed");
     expect(text).toContain("Top-1 Accuracy Below 95% Target");
     expect(text).not.toContain("Recall Floor Gate Below 80% Target");
+
+    await unmount();
+  });
+
+  it("AdminModelHealthPage renders explicit Inference Server Offline card when FastAPI is unreachable", async () => {
+    const { default: AdminModelHealthPage } = await import("@/app/admin/model/page");
+
+    fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          runtime: {
+            status: "offline",
+            model_ready: false,
+            verifier_ready: false,
+            device: "unknown",
+            classes_loaded: 0,
+            artifact_path: "croplens_dinov3_vitb16_512.pt",
+          },
+          metricsStatus: "offline",
+          acceptanceGates: null,
+          perClassMetrics: [],
+          benchmark: null,
+          fieldValidation: {
+            totalScans: 12,
+            totalReviewed: 4,
+            confirmed: 3,
+            disputed: 1,
+            unusable: 0,
+            fieldAgreementRate: 0.75,
+            verificationStatusDistribution: [],
+          },
+        }),
+        { status: 200 }
+      )
+    );
+
+    const { container, unmount } = await renderAdminPage(AdminModelHealthPage);
+    const text = container.textContent;
+    expect(text).toContain("Offline / Unreachable");
+    expect(text).toContain("Inference Server Offline");
+    expect(text).toContain("Retry Connection");
+    expect(text).toContain("Inference server is offline");
+    expect(text).toContain("75.0%");
 
     await unmount();
   });

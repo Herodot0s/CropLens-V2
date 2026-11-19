@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
@@ -57,11 +57,54 @@ export default function ScanPage(props: any = {}) {
   const [longWait, setLongWait] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [backendErrorCode, setBackendErrorCode] = useState<"BACKEND_UNAVAILABLE" | "BACKEND_TIMEOUT" | null>(null);
+  const [backendHealthStatus, setBackendHealthStatus] = useState<"online" | "offline">("online");
+  const [checkingHealth, setCheckingHealth] = useState(false);
   const [result, setResult] = useState<DiagnosisResultData | null>(initialResult);
   const [isOodDialogOpen, setIsOodDialogOpen] = useState(false);
   const [isPrescriptionDialogOpen, setIsPrescriptionDialogOpen] = useState(false);
 
   const [autoTriggerCamera, setAutoTriggerCamera] = useState(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const checkBackendHealth = useCallback(async () => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      if (mountedRef.current) setBackendHealthStatus("offline");
+      return;
+    }
+    if (mountedRef.current) setCheckingHealth(true);
+    try {
+      const res = await fetch("/api/health", { cache: "no-store" });
+      if (!mountedRef.current) return;
+      if (!res.ok) {
+        setBackendHealthStatus("offline");
+        return;
+      }
+      const json = await res.json().catch(() => null);
+      if (!mountedRef.current) return;
+      if (!json || json.status === "offline" || json.ok === false) {
+        setBackendHealthStatus("offline");
+      } else {
+        setBackendHealthStatus("online");
+      }
+    } catch {
+      if (mountedRef.current && (typeof navigator === "undefined" || navigator.onLine)) {
+        setBackendHealthStatus("offline");
+      }
+    } finally {
+      if (mountedRef.current) setCheckingHealth(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void checkBackendHealth();
+  }, [checkBackendHealth]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -225,6 +268,9 @@ export default function ScanPage(props: any = {}) {
 
         if (code) {
           setBackendErrorCode(code);
+          if (code === "BACKEND_UNAVAILABLE") {
+            setBackendHealthStatus("offline");
+          }
           const isTimeout = code === "BACKEND_TIMEOUT";
           toaster.create({
             title: isTimeout
@@ -253,6 +299,7 @@ export default function ScanPage(props: any = {}) {
         throw new Error(errData.error || `Server responded with status ${response.status}`);
       }
       const data: DiagnosisResultData = await response.json();
+      setBackendHealthStatus("online");
       setResult(data);
       if (data.is_ood) setIsOodDialogOpen(true);
 
@@ -459,6 +506,9 @@ export default function ScanPage(props: any = {}) {
                 longWait={longWait}
                 errorMsg={errorMsg}
                 backendErrorCode={backendErrorCode}
+                isBackendOffline={backendHealthStatus === "offline"}
+                checkingHealth={checkingHealth}
+                onCheckBackendHealth={checkBackendHealth}
                 onLoadDemoFallback={handleLoadDemoFallback}
                 onLoadDemoSpecimen={handleLoadDemoFallback}
                 onImageCaptured={(file, preview) => {

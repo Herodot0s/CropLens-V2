@@ -23,6 +23,13 @@ ALTER TABLE public.diagnostic_scans ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_scan_reviews ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_audit_logs ENABLE ROW LEVEL SECURITY;
 
+DO $$
+BEGIN
+    IF to_regclass('public._prisma_migrations') IS NOT NULL THEN
+        ALTER TABLE public._prisma_migrations ENABLE ROW LEVEL SECURITY;
+    END IF;
+END $$;
+
 -- =============================================================================
 -- 2. SECURITY DEFINER Authorization Helpers (search_path pinned to public)
 -- =============================================================================
@@ -41,7 +48,7 @@ AS $$
     );
 $$;
 
-REVOKE EXECUTE ON FUNCTION public.is_admin() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.is_admin() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.is_active_user()
@@ -58,7 +65,7 @@ AS $$
     );
 $$;
 
-REVOKE EXECUTE ON FUNCTION public.is_active_user() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.is_active_user() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_active_user() TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.get_my_profile_role()
@@ -73,7 +80,7 @@ AS $$
     LIMIT 1;
 $$;
 
-REVOKE EXECUTE ON FUNCTION public.get_my_profile_role() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.get_my_profile_role() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_my_profile_role() TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.get_my_profile_email()
@@ -88,7 +95,7 @@ AS $$
     LIMIT 1;
 $$;
 
-REVOKE EXECUTE ON FUNCTION public.get_my_profile_email() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION public.get_my_profile_email() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_my_profile_email() TO authenticated;
 
 -- =============================================================================
@@ -219,6 +226,8 @@ BEGIN
     RETURN new;
 END;
 $$;
+
+REVOKE EXECUTE ON FUNCTION public.handle_new_user() FROM PUBLIC, anon, authenticated;
 
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created

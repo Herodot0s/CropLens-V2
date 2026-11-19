@@ -1,109 +1,148 @@
-# CropLens V2 - Production Deployment Guide (Vercel + Supabase + FastAPI)
+# CropLens V2 — Production Deployment Guide (Vercel Hobby + Supabase + Local RTX 3070 Tunnel)
 
-CropLens V2 uses a decoupled architecture (**ADR-0021**):
-1. **Frontend UI & BFF**: Next.js 14 + Tailwind CSS + shadcn/ui + Prisma on **Vercel** (`/web`).
-2. **Database, Auth & Storage**: **Supabase** (PostgreSQL, Storage bucket `scan-images`, and Auth).
-3. **Model Inference Backend**: Python FastAPI (`server.py`) serving the 343MB DINOv3 ViT-B/16 model (`croplens_dinov3_vitb16_512.pt`) with 3-View TTA, OOD guardrail, and Top-3 differential predictions on a GPU/CPU container (Render, Railway, Fly.io, or on-campus server).
+CropLens V2 uses a decoupled three-tier architecture (**ADR-0021**, **ADR-0032**, **ADR-0033**):
+1. **Frontend UI & BFF (`web/`)**: Next.js 14 App Router + Tailwind CSS + Ark UI + Prisma on **Vercel Hobby (Free Tier)**, pinned to **`arn1` (Stockholm)** in `web/vercel.json` to co-locate with Supabase.
+2. **Database, Auth & Storage**: **Supabase (`eu-north-1` Stockholm)** — PostgreSQL, Auth, and `scan-images` Storage bucket.
+3. **Model Inference Backend (`server.py`)**: Python FastAPI serving the 343 MB DINOv3 ViT-B/16 TorchScript artifact (`croplens_dinov3_vitb16_512.pt`) on your **local/on-campus RTX 3070** behind a **Cloudflare Tunnel**, protected by `FASTAPI_API_KEY` (`X-CropLens-Api-Key`).
 
 ---
 
-## Part 1: Supabase Setup (Database, Storage & Auth)
+## Part 1: Supabase Setup (Database, Migrations, Auth Redirects & Storage)
 
-1. Create a free project at [supabase.com](https://supabase.com).
-2. Go to the **SQL Editor** in your Supabase project dashboard.
-3. Open `web/supabase/schema.sql` from this repository, copy the full content, paste it into the SQL Editor, and click **Run**.
-   - This provisions the `profiles` and `diagnostic_scans` tables.
-   - Configures automatic user profile creation upon signup.
-   - Sets up Row Level Security (RLS) for Urban Farmers and Campus Admins.
-   - Creates the public `scan-images` storage bucket with upload policies.
-4. Retrieve your Supabase keys from **Project Settings > API**:
-   - `Project URL` &rarr; `NEXT_PUBLIC_SUPABASE_URL`
-   - `anon public` key &rarr; `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `service_role secret` key &rarr; `SUPABASE_SERVICE_ROLE_KEY`
-5. Retrieve your Postgres connection strings from **Project Settings > Database**:
-   - Transaction Pooler (port 6543) &rarr; `DATABASE_URL` (append `?pgbouncer=true&connection_limit=10`)
-   - Direct Session (port 5432) &rarr; `DIRECT_URL`
-   - *Note on special characters*: If the database password contains special characters such as `@`, it must be URL-encoded (e.g., `@` becomes `%40`). Remove any placeholder brackets `[` `]` from the connection string.
-6. Verify database connectivity:
-   ```bash
+1. Ensure your Supabase project exists (this project targets **North EU / Stockholm (`eu-north-1`)**).
+2. Retrieve your Supabase keys from **Project Settings > API**:
+   - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
+   - `anon public` key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `service_role secret` key → `SUPABASE_SERVICE_ROLE_KEY`
+3. Retrieve your Postgres connection strings from **Project Settings > Database**:
+   - **Transaction Pooler (port `6543`)** → `DATABASE_URL`
+     Append `?pgbouncer=true&connection_limit=1` so Vercel serverless containers do not exhaust Supabase's session pool:
+     ```text
+     postgresql://postgres.[project-ref]:[encoded-password]@aws-0-eu-north-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=1
+     ```
+   - **Direct Session (port `5432`)** → `DIRECT_URL` (used by Prisma Migrate):
+     ```text
+     postgresql://postgres.[project-ref]:[encoded-password]@aws-0-eu-north-1.pooler.supabase.com:5432/postgres
+     ```
+   - *Special characters*: URL-encode reserved password characters (e.g., `@` → `%40`).
+4. **Apply Prisma Migrations First (DDL Owner — ADR-0032)**:
+   Prisma owns all tables, foreign keys, `CHECK` constraints, and partial indexes. On a fresh database, populate `web/.env` (or `.env.local`) and run:
+   ```powershell
    cd web
-   npm run db:verify
+   npx prisma migrate deploy
+   ```
+5. **Apply the Idempotent Supabase Overlay**:
+   Open **SQL Editor** in the Supabase Dashboard, paste the full contents of `web/supabase/schema.sql`, and click **Run**. This safely applies RLS policies, `SECURITY DEFINER` helpers, `updated_at`/immutability triggers, and `scan-images` bucket hardening (5 MB cap, MIME allowlist, no client deletes).
+6. **Configure Supabase Auth URLs**:
+   In **Authentication > URL Configuration**:
+   - **Site URL**: `https://<your-vercel-project>.vercel.app`
+   - **Redirect URLs**: Add both:
+     - `https://<your-vercel-project>.vercel.app/**`
+     - `https://<your-vercel-project>.vercel.app/auth/reset-password`
+7. **Verify Database Governance & Connectivity**:
+   ```powershell
+   npm.cmd --prefix web run db:verify
    ```
 
 ---
 
 ## Part 2: Predefined Administrator Account & Recovery
 
-The CropLens system designates standard registrations as `urban_farmer`. To provision the campus administrator account or recover forgotten admin credentials:
+Standard registrations are always provisioned as `urban_farmer`. To create or recover the campus administrator account without SMTP email delivery:
 
-1. Copy `.env.example` to `.env.local` inside `/web` with your Supabase credentials:
-   ```bash
-   cd web
-   cp .env.example .env.local
+1. Ensure `web/.env.local` has `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD`.
+2. Run:
+   ```powershell
+   npm.cmd --prefix web run reset-admin
+   # Or specify custom credentials:
+   # cd web && npx tsx scripts/reset-admin.ts admin@qcu.edu.ph YourNewSecurePassword123!
    ```
-2. Run the admin recovery script:
-   ```bash
-   npm run reset-admin
-   # or with custom credentials:
-   npx tsx scripts/reset-admin.ts admin@qcu.edu.ph YourNewSecurePassword123!
-   ```
-This updates the admin password directly via Supabase Auth Admin API and sets `role = 'admin'` in `public.profiles`.
+This updates credentials via Supabase Auth Admin API and promotes `role = 'admin'` in `public.profiles`.
 
 ---
 
-## Part 3: Python FastAPI Model Backend Deployment
+## Part 3: Local RTX 3070 Inference Backend + Cloudflare Tunnel
 
-The model backend requires PyTorch and the model weights file (`croplens_dinov3_vitb16_512.pt`, 343MB).
+1. **Configure root `.env`** (copy from `.env.example`):
+   - `GEMINI_API_KEY`: Google Gemini API key for cloud cascade verification & grounded specimen advisories.
+   - `GEMINI_MODEL`: Optional model override (defaults to `gemini-4-hydrogen`).
+   - `FASTAPI_API_KEY`: Generate a strong random shared secret (e.g. 32+ hex chars). FastAPI enforces this via the `X-CropLens-Api-Key` header on `/api/predict`, `/api/advisory`, and `/api/metrics` whenever set (`/api/health` remains public/minimal for tunnel liveness checks).
+   - `CORS_ALLOWED_ORIGINS`: Set to your Vercel domain (e.g. `https://<your-vercel-project>.vercel.app`).
 
-### Option A: Railway / Render (Docker or Python Service)
-1. Point Railway/Render to this repository.
-2. Build Command:
-   ```bash
-   pip install -r requirements.txt
-   # or: pip install torch torchvision fastapi uvicorn pillow pydantic google-genai
+2. **Install `cloudflared` on Windows**:
+   ```powershell
+   winget install --id Cloudflare.cloudflared
    ```
-3. Start Command:
-   ```bash
-   uvicorn server:app --host 0.0.0.0 --port $PORT
-   ```
-4. Set Environment Variables:
-   - `GEMINI_API_KEY`: *(Optional)* For cloud verification cascade.
-5. Copy the deployed service URL (e.g., `https://croplens-api-production.up.railway.app`).
 
-### Option B: Local / On-Campus GPU Server
-Run directly on campus hardware:
-```bash
-py server.py
-# Runs FastAPI on http://0.0.0.0:8000
-```
+3. **Choose a Cloudflare Tunnel Mode**:
+
+   ### Option A: Named Cloudflare Tunnel (Recommended — Persistent URL)
+   Requires a free Cloudflare account and a domain managed on Cloudflare DNS. Your `FASTAPI_BACKEND_URL` never changes when you reboot:
+   ```powershell
+   cloudflared tunnel login
+   cloudflared tunnel create croplens-api
+   cloudflared tunnel route dns croplens-api api.yourdomain.com
+   ```
+   Create `%USERPROFILE%\.cloudflared\config.yml`:
+   ```yaml
+   tunnel: croplens-api
+   credentials-file: C:\Users\<YOUR_USER>\.cloudflared\<TUNNEL-UUID>.json
+
+   ingress:
+     - hostname: api.yourdomain.com
+       service: http://127.0.0.1:8000
+     - service: http_status:404
+   ```
+   Then launch both FastAPI (loopback-only) and the tunnel together:
+   ```powershell
+   .\scripts\start-inference-tunnel.ps1 -NamedTunnel croplens-api
+   ```
+
+   ### Option B: Quick Tunnel (Zero-Domain Fallback — Ephemeral URL)
+   Requires no domain or Cloudflare account, but generates a new `https://<random>.trycloudflare.com` URL on every start:
+   ```powershell
+   .\scripts\start-inference-tunnel.ps1 -QuickTunnel
+   ```
+   Copy the printed `https://*.trycloudflare.com` URL into Vercel's `FASTAPI_BACKEND_URL` environment variable and redeploy whenever you restart the tunnel.
 
 ---
 
-## Part 4: Frontend Deployment on Vercel
+## Part 4: Vercel Hobby Deployment (`web/`)
 
-1. Import your Git repository into [Vercel](https://vercel.com).
-2. Under **Project Settings**:
-   - **Root Directory**: `web` (click Edit, select the `web` folder).
-   - **Framework Preset**: Next.js.
-   - **Build Command**: `prisma generate && next build`
+1. Push your repository to GitHub and import it in the [Vercel Dashboard](https://vercel.com).
+2. Configure **Project Settings**:
+   - **Root Directory**: `web`
+   - **Framework Preset**: `Next.js`
+   - **Build Command**: `prisma generate && next build` (already set in `web/package.json`)
+   - **Node.js Version**: `22.x` (pinned in `web/package.json` `engines`)
 3. Add the following **Environment Variables** in Vercel:
-   | Variable | Description |
+
+   | Variable | Value / Notes |
    | :--- | :--- |
    | `NEXT_PUBLIC_SUPABASE_URL` | Your Supabase project URL |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase Anon public key |
-   | `SUPABASE_SERVICE_ROLE_KEY` | Supabase Service Role secret key |
-   | `DATABASE_URL` | Supabase Pooler Postgres connection string |
-   | `DIRECT_URL` | Supabase Direct Postgres connection string |
-   | `FASTAPI_BACKEND_URL` | URL of your deployed Python FastAPI service |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase `anon` public key |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Supabase `service_role` secret key (Serverless only) |
+   | `DATABASE_URL` | Transaction Pooler URL (port `6543`, `?pgbouncer=true&connection_limit=1`) |
+   | `DIRECT_URL` | Direct Postgres URL (port `5432`) |
+   | `FASTAPI_BACKEND_URL` | `https://api.yourdomain.com` (Named Tunnel) or `https://<id>.trycloudflare.com` (Quick Tunnel) |
+   | `FASTAPI_API_KEY` | Same shared secret configured in root `.env` for `server.py` |
+
 4. Click **Deploy**.
+
+### Built-In Vercel Hobby Safeguards (ADR-0033)
+- **Region Co-Location**: `web/vercel.json` pins Serverless Functions to `arn1` (Stockholm) alongside your `eu-north-1` Supabase database.
+- **Timeouts**: `/api/scan` and `/api/scan/[id]/advisory` export `maxDuration = 60` with `50s` / `30s` upstream `AbortSignal` timeouts so clean JSON errors and DB persistence complete inside Hobby's 60s limit.
+- **Upload & Image Quotas**: `/api/scan` enforces a `4 MB` upload cap (`413 PAYLOAD_TOO_LARGE` under Vercel's `4.5 MB` request ceiling), and `web/next.config.mjs` sets `images: { unoptimized: true }` to avoid Hobby Image Optimization quota usage.
+- **Crawler & Security Hardening**: `web/public/robots.txt` (`Disallow: /`), `X-Robots-Tag: noindex, nofollow`, `Permissions-Policy: camera=(self)` (keeping the mobile viewfinder functional), and scrubbed `500` error payloads protect Hobby quotas and local tunnel resources.
 
 ---
 
-## Part 5: Verification & Testing Checklist
+## Part 5: Production Verification Checklist
 
-- [ ] **Auth**: Sign up a test user &rarr; verifies user created with `role = 'urban_farmer'`.
-- [ ] **Admin**: Run `npm run reset-admin` and log in &rarr; verifies Admin Badge and Admin Telemetry view appear.
-- [ ] **Scan**: Upload or photograph a tomato leaf &rarr; verifies Top-3 Differential Diagnosis and 3-Tier Remediation display.
-- [ ] **Interactive Switch**: Tap Candidate #2 &rarr; verifies Cultural/Organic/Chemical guidance updates for Candidate #2.
-- [ ] **History**: Check `/history` &rarr; verifies scan card appears with thumbnail and crop filter.
-- [ ] **Cascade Delete**: Delete a scan in history &rarr; verifies deletion in PostgreSQL and Supabase Storage bucket.
+- [ ] **Auth & Password Reset**: Sign up a test account (`role = 'urban_farmer'`), sign in, and verify password reset redirects cleanly to `https://<your-vercel-project>.vercel.app/auth/reset-password`.
+- [ ] **Live Leaf Scan**: Capture/upload a Tomato, Eggplant, or Okra leaf with the RTX 3070 tunnel running → verifies Primary Diagnosis, calibrated confidence band, 3-Tier IPM remediation, Advisory References, and Supabase Storage + Postgres persistence.
+- [ ] **Proactive Offline Fallback**: Stop the local tunnel/PC and open `/scan` → verifies the bilingual EN/FIL **"Leaf Analyzer Server is Offline"** banner (`GET /api/health`) appears immediately and **"Test with Demo Leaf Instead"** loads a verified demo specimen cleanly (and submitting while down gracefully handles Cloudflare `530`/`502`/`524` errors).
+- [ ] **Admin Console (`/admin/model`) Online & Offline States**:
+  - Tunnel running → verifies **Online & Loaded**, live **Held-Out Validation Acceptance Gates** + 24-class table from `GET /api/metrics`, and **Production Field Validation** from Supabase.
+  - Tunnel stopped → verifies **Offline / Unreachable**, explicit **"Inference Server Offline"** card with **Retry Connection**, and live Supabase Field Validation still visible.
+- [ ] **History Soft-Archive**: Archive a scan in `/history` → confirms it disappears from personal farmer history while remaining preserved in `/admin/scans` and campus surveillance (`ADR-0028`, `ADR-0032`).

@@ -78,7 +78,7 @@ export async function GET(request: Request) {
   } catch (err: any) {
     console.error("Admin audit log error:", err);
     return NextResponse.json(
-      { error: "Failed to load admin action log", details: err.message },
+      { error: "Failed to load admin action log" },
       { status: 500 }
     );
   }

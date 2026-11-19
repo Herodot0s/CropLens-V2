@@ -3,8 +3,10 @@ import { getAuthenticatedUser, supabase, getAdminClient } from "@/lib/supabase";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
 import { buildStandardAdvisory, enrichStandardAdvisory } from "@/lib/advisory-server";
+import { getFastApiBaseUrl, getFastApiHeaders } from "@/lib/fastapi";
 
-const FASTAPI_URL = process.env.FASTAPI_BACKEND_URL || "http://127.0.0.1:8000";
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function POST(
   request: Request,
@@ -129,10 +131,11 @@ export async function POST(
 
     let advisoryRes: Response;
     try {
-      advisoryRes = await fetch(`${FASTAPI_URL}/api/advisory`, {
+      advisoryRes = await fetch(`${getFastApiBaseUrl()}/api/advisory`, {
         method: "POST",
+        headers: getFastApiHeaders(),
         body: formData,
-        signal: AbortSignal.timeout(20000),
+        signal: AbortSignal.timeout(30000),
       });
     } catch (fetchErr: any) {
       console.error("FastAPI advisory fetch error:", fetchErr);
@@ -257,7 +260,7 @@ export async function POST(
   } catch (err: any) {
     console.error("Advisory route error:", err);
     return NextResponse.json(
-      { error: "Internal server error resolving advisory", details: err.message },
+      { error: "Internal server error resolving advisory" },
       { status: 500 }
     );
   }
