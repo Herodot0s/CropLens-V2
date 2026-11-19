@@ -104,24 +104,35 @@ def test_history_page_segment_group_48px_hit_areas(history_source: str):
 
 def test_history_page_responsive_card_grid(history_source: str):
     """
-    Card grid must be responsive and present required diagnostic metadata:
-    timestamp, condition, confidence, verifier badge.
+    History view must render compact mobile horizontal touch rows (<640px),
+    a responsive tablet/desktop card grid (sm:+), bottom dock clearance,
+    language toggle, and omit pipeline badges ("On-Device DINOv3", "Cloud Verified")
+    and Latin binomials from summary cards (ADR-0031).
     """
-    # Responsive grid layout
+    # Compact mobile touch rows and responsive grid layout
     assert "grid" in history_source
     assert "grid-cols-1" in history_source
     assert "sm:grid-cols-2" in history_source
+    assert "flex sm:hidden" in history_source
+    assert "min-h-[76px]" in history_source
+    assert "hidden sm:flex" in history_source
+    assert "pb-24 md:pb-8" in history_source
+    assert "DiagnosticLanguageToggle" in history_source
 
     # Required card metadata
     assert "formatDate" in history_source, "Timestamp formatting missing"
     assert "predictedCondition" in history_source, "Condition display missing"
     assert "formatPercent" in history_source or "confidence" in history_source, "Confidence display missing"
-    assert "verifierUsed" in history_source or "verificationStatus" in history_source, "Verifier status badge missing"
+
+    # Farmer cards must not expose pipeline telemetry badges
+    assert "On-Device DINOv3" not in history_source
+    assert "Cloud Verified" not in history_source
+    assert "Solanum lycopersicum" not in history_source
 
 
 def test_history_page_ark_ui_dialog_modal(history_source: str):
     """
-    Modal for diagnostic inspection must use Ark UI Dialog primitives.
+    Modal for diagnostic inspection must use Ark UI Dialog primitives with z-[60] clearance.
     """
     assert "@/components/ui/dialog" in history_source
     assert "DialogRoot" in history_source
@@ -130,12 +141,14 @@ def test_history_page_ark_ui_dialog_modal(history_source: str):
     assert "DialogPositioner" in history_source
     assert "DialogBackdrop" in history_source
     assert "DialogCloseTrigger" in history_source
+    assert "z-[60]" in history_source
+    assert "max-h-[88dvh]" in history_source
 
 
 def test_history_page_dialog_leaf_zoom_and_inspection(history_source: str):
     """
-    Dialog must include high-resolution leaf image zoom toggle and complete inspection components:
-    leaf preview, confidence meter, verifier rationale, and phased IPM summary.
+    Dialog must include high-resolution leaf image zoom toggle, confidence meter,
+    phased IPM summary, and Sources & Review, while omitting Cloud Verifier Rationale (ADR-0031).
     """
     # Zoom controls & preview
     assert "isZoomed" in history_source
@@ -145,20 +158,23 @@ def test_history_page_dialog_leaf_zoom_and_inspection(history_source: str):
     # Confidence meter
     assert "Progress" in history_source, "Progress confidence meter missing in Dialog"
 
-    # Verifier rationale
-    assert "verifierRationale" in history_source or "diagnosticRationale" in history_source
-
-    # Phased IPM summary
+    # Phased IPM summary & Sources
     assert "PhasedRemediation" in history_source or "phasedIpmSummary" in history_source
+    assert "AdvisorySourcesSection" in history_source
+
+    # Verifier rationale omitted from farmer-facing /history Details modal
+    assert "Cloud Verifier Rationale" not in history_source
+    assert "history.verifierRationale" not in history_source
 
 
 def test_history_page_bilingual_contract(history_source: str):
     """
-    History page must integrate useLanguage() and bind to bilingual translation keys.
+    History page must integrate useLanguage() and bind to bilingual diagnostic translation keys.
     """
     assert "useLanguage" in history_source
-    assert "t(" in history_source
+    assert "tDiagnostic" in history_source
     assert "history.title" in history_source
+    assert "history.recordsCount" in history_source
 
 
 # =========================================================================

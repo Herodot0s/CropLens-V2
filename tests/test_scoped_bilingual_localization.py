@@ -51,20 +51,21 @@ COMPONENTS_DIR = WEB_DIR / "src" / "components"
 def parse_typescript_object(ts_text: str, object_name: str) -> dict[str, str]:
     """
     Extracts key-value pairs from an exported object in a TypeScript file.
-    Matches lines like: "key.name": "value", or 'key.name': 'value',
+    Matches lines like: "key.name": "value",
     """
     pattern = rf"export const {object_name}\s*(?::\s*[^=]+)?\s*=\s*\{{([^}}]+)\}}"
     match = re.search(pattern, ts_text, re.DOTALL)
     assert match, f"Object {object_name} not found in TypeScript source"
 
     block = match.group(1)
-    kv_pattern = re.compile(r'["\']([^"\']+)["\']\s*:\s*["\']([^"\']*)["\']')
+    kv_pattern = re.compile(r'^"([^"]+)"\s*:\s*"(.*)"$')
     result: dict[str, str] = {}
-    for line in block.splitlines():
-        line = line.strip()
-        kv_match = kv_pattern.search(line)
+    for raw_line in block.splitlines():
+        line = raw_line.strip().rstrip(",")
+        kv_match = kv_pattern.match(line)
         if kv_match:
-            result[kv_match.group(1)] = kv_match.group(2)
+            val = kv_match.group(2).replace("\\u007D", "}").replace("\\u0027", "'")
+            result[kv_match.group(1)] = val
     return result
 
 
@@ -191,11 +192,23 @@ class TestEnglishDefaultWebAppShell:
 
     def test_root_layout_html_lang_english(self, layout_source: str):
         """
-        Root layout must set HTML language attribute to English ('en').
+        Root layout must set HTML language attribute to English ('en') and use plain farmer footer copy.
         """
         assert '<html lang="en"' in layout_source, (
             "Root layout in web/src/app/layout.tsx must render <html lang=\"en\">"
         )
+        assert "Leaf Disease &amp; Pest Guide &bull; Practical 3-Step IPM Care" in layout_source
+        assert "DINOv3 ViT-B/16 Metric Taxonomy" not in layout_source
+
+    def test_auth_pages_open_email_labels_and_dock_clearance(
+        self, login_page_source: str, register_page_source: str
+    ):
+        for src in (login_page_source, register_page_source):
+            assert "Campus Email Address" not in src
+            assert "campus email address" not in src
+            assert "Email Address" in src
+            assert "farmer@qcu.edu.ph or personal email" in src
+            assert "pb-24 md:pb-10" in src
 
     def test_language_provider_defaults_to_english(self, language_provider_source: str):
         """

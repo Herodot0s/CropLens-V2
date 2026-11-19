@@ -115,9 +115,11 @@ def test_phased_remediation_actionable_interactive_checkboxes(phased_remediation
     Per ADR-0030, PhasedRemediation must render read-only numbered steps without
     checkboxes, tracking state, fallback directives, or cure promises.
     """
+    # Read-only ordered list without checkboxes, inline citation brackets, or fallback directives
     assert "<ol" in phased_remediation_source
     assert "visibleTiers" in phased_remediation_source
     assert "chemicalWithheldReason" in phased_remediation_source
+    assert "CitationChipList" not in phased_remediation_source
     assert "remediation-checkbox" not in phased_remediation_source
     assert "Checkbox" not in phased_remediation_source
     assert "checkedState" not in phased_remediation_source
@@ -197,11 +199,16 @@ def test_prescription_dialog_sole_candidate_with_confidence_bar(prescription_dia
 
 def test_prescription_dialog_verifier_rationale_and_phased_ipm(prescription_dialog_source: str):
     """
-    Dialog must display verifier rationale, read-only PhasedRemediation, SymptomContrastMatrix,
-    Sources & Review block, and field inspector sign-off line without hard-coded fallbacks (ADR-0030).
+    Dialog must display read-only PhasedRemediation, SymptomContrastMatrix,
+    Sources & Review block, z-[60] modal clearance, and field inspector sign-off line
+    while omitting Cloud Verifier Rationale / Cloud Verifier Reviewed from farmer views (ADR-0030, ADR-0031).
     """
-    # Verifier rationale
-    assert "verifierRationale" in prescription_dialog_source or "modelVerifier" in prescription_dialog_source
+    # Farmer-facing PrescriptionCardDialog omits Cloud Verifier Rationale & Reviewed badge
+    assert "Cloud Verifier Rationale" not in prescription_dialog_source
+    assert "rx.modelVerifier" not in prescription_dialog_source
+    assert "rx.cloudVerifierReviewed" not in prescription_dialog_source
+    assert "z-[60]" in prescription_dialog_source
+    assert "max-h-[88dvh]" in prescription_dialog_source
 
     # Shared read-only PhasedRemediation, SymptomContrastMatrix, and print-visible AdvisorySourcesSection
     assert "resolveActiveAdvisory" in prescription_dialog_source

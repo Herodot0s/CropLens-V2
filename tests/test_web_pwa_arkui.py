@@ -1217,13 +1217,14 @@ class TestArcMarginDifferentialAndSymptomMatrixContract:
         assert remediation_path.exists(), f"phased-remediation.tsx missing at {remediation_path}"
         code = remediation_path.read_text(encoding="utf-8")
 
-        # No client-side tracking or localStorage persistence
+        # No client-side tracking, localStorage persistence, or inline bullet citation brackets (ADR-0030, ADR-0031)
         assert "localStorage" not in code
         assert "remediation-checkbox" not in code
         assert "toggleItem" not in code
         assert "resetAll" not in code
         assert "All Verified" not in code
         assert "DiagnosticLanguageToggle" not in code
+        assert "CitationChipList" not in code
 
         # Honest ADR-0030 markers present
         assert 'data-testid="remediation-disclaimer"' in code
@@ -1393,13 +1394,16 @@ class TestDualModeSplitPlaneAndSunlightModeContract:
         assert "MobileOutcomesSheet" not in code
 
     def test_dialog_bottom_sheet_variant_contract(self):
-        """Verifies web/src/components/ui/dialog.tsx supports the bottom-sheet variant."""
+        """Verifies web/src/components/ui/dialog.tsx supports the bottom-sheet variant and z-[60] safe clearance."""
         dialog_path = COMPONENTS_DIR / "ui" / "dialog.tsx"
         assert dialog_path.exists(), f"dialog.tsx missing at {dialog_path}"
         code = dialog_path.read_text(encoding="utf-8")
 
         assert 'bottom-sheet' in code
         assert "variant" in code
+        assert "z-[60]" in code
+        assert "pt-4 pb-4 sm:p-6" in code
+        assert "max-h-[88dvh]" in code
 
     def test_i18n_sunlight_and_dock_keys_parity_and_authenticity(self, i18n_source: str):
         """Verifies dock i18n keys exist in en and diagnostic sheet keys exist in fil with authentic Tagalog translation."""
@@ -1530,23 +1534,25 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert 't("home.console.browseOrLink")' in code
 
     def test_crop_scope_badges_rendered_in_intake_card(self, i18n_source: str):
-        """Verifies Kamatis, Talong, and Okra crop scope badges are present in the intake console."""
+        """Verifies Tomato, Eggplant, and Okra crop scope pills are present in the single-row intake console."""
         page_path = APP_DIR / "page.tsx"
         assert page_path.exists(), "web/src/app/page.tsx missing"
         code = read_home_page_composite_source()
 
-        # i18n keys present in dictionary
+        # i18n keys present in dictionary (ADR-0031 plain-language crop pills)
         en_dict = parse_typescript_object(i18n_source, "en")
         assert en_dict.get("home.console.cropScope") == "Supported Crops:"
-        assert en_dict.get("home.console.cropKamatis") == "Kamatis (Tomato)"
-        assert en_dict.get("home.console.cropTalong") == "Talong (Eggplant)"
-        assert en_dict.get("home.console.cropOkra") == "Okra"
+        assert en_dict.get("crop.tomato") == "Tomato"
+        assert en_dict.get("crop.eggplant") == "Eggplant"
+        assert en_dict.get("crop.okra") == "Okra"
 
-        # Crop scope toggle pills rendered in intake console with 12px floor and Action Charcoal active state
+        # Crop scope toggle pills rendered in single-row 3-col grid with >=44px touch targets and active state
         assert 't("home.console.cropScope")' in code
-        assert "home.console.cropKamatis" in code
-        assert "home.console.cropTalong" in code
-        assert "home.console.cropOkra" in code
+        assert "crop.tomato" in code
+        assert "crop.eggplant" in code
+        assert "crop.okra" in code
+        assert "grid-cols-3" in code
+        assert "min-h-[44px]" in code
         assert "text-xs font-mono uppercase text-ink/70" in code
         assert "bg-primary text-on-primary border-primary font-semibold" in code
         assert "bg-canvas-soft border-hairline text-ink font-medium" in code

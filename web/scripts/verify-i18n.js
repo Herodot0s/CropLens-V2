@@ -17,11 +17,13 @@ function parseTsObject(tsText, objectName) {
     throw new Error(`Could not find ${objectName} in ${i18nPath}`);
   }
   const body = match[1];
-  const kvRegex = /["']([^"']+)["']\s*:\s*["']([^"']*)["']/g;
   const result = {};
-  let m;
-  while ((m = kvRegex.exec(body)) !== null) {
-    result[m[1]] = m[2];
+  for (const rawLine of body.split(/\r?\n/)) {
+    const line = rawLine.trim().replace(/,$/, "");
+    const m = line.match(/^"([^"]+)"\s*:\s*"(.*)"$/);
+    if (m) {
+      result[m[1]] = m[2].replace(/\\u007D/gi, "}").replace(/\\u0027/gi, "'");
+    }
   }
   return result;
 }
@@ -69,11 +71,31 @@ const requiredDiagnosticKeys = [
   "rx.standardAdvisory", "rx.advisoryGenerating", "rx.severityLabel", "rx.leafBladeAffected", "rx.stageLabel", "rx.lesionDistributionLabel",
   "matrix.title", "matrix.spotDiameter", "matrix.chloroticHalo", "matrix.concentricRings", "matrix.sporulation", "matrix.leafTexture",
   "telemetry.arcmarginTitle", "telemetry.tierHigh", "telemetry.tierModerate", "telemetry.tierBorderline",
+  "history.title", "history.allCrops", "history.recordsCount",
+  "classes.title", "classes.allCrops", "classes.allCategories", "classes.inspectCta",
 ];
 
 for (const key of requiredDiagnosticKeys) {
   if (!en[key] || !fil[key]) {
     console.error(`Required diagnostic key "${key}" missing or empty in en or fil!`);
+    process.exit(1);
+  }
+}
+
+// Verify locales/en.json and locales/fil.json parse as valid JSON and match i18n.ts
+const enJsonPath = path.join(__dirname, "../src/locales/en.json");
+const filJsonPath = path.join(__dirname, "../src/locales/fil.json");
+const enJson = JSON.parse(fs.readFileSync(enJsonPath, "utf-8"));
+const filJson = JSON.parse(fs.readFileSync(filJsonPath, "utf-8"));
+for (const key of enKeys) {
+  if (enJson[key] !== en[key]) {
+    console.error(`locales/en.json mismatch for "${key}": expected ${JSON.stringify(en[key])}, got ${JSON.stringify(enJson[key])}`);
+    process.exit(1);
+  }
+}
+for (const key of filKeys) {
+  if (filJson[key] !== fil[key]) {
+    console.error(`locales/fil.json mismatch for "${key}": expected ${JSON.stringify(fil[key])}, got ${JSON.stringify(filJson[key])}`);
     process.exit(1);
   }
 }

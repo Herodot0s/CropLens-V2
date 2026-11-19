@@ -108,12 +108,12 @@ export function BottomActionDock() {
           </span>
         </Link>
 
-        {/* Tab 4: Classes (>=48px touch target, Diagnostic Class Catalog) */}
+        {/* Tab 4: Guide (>=48px touch target, Leaf Disease & Pest Guide) */}
         <Link
           href="/classes"
           data-testid="dock-classes-button"
-          title={t("dock.classes", "Classes")}
-          aria-label={t("dock.classes", "Classes")}
+          title={t("dock.classes", "Guide")}
+          aria-label={t("dock.classes", "Guide")}
           className={cn(
             "field-touch-target flex h-12 w-14 min-h-[48px] min-w-[48px] flex-col items-center justify-center rounded-xs transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus shadow-none",
             isClassesActive
@@ -123,7 +123,7 @@ export function BottomActionDock() {
         >
           <BookOpen className="h-5 w-5" aria-hidden="true" />
           <span className="text-xs font-medium leading-none mt-1">
-            {t("dock.classes", "Classes")}
+            {t("dock.classes", "Guide")}
           </span>
         </Link>
       </div>

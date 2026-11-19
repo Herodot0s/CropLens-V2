@@ -21,8 +21,6 @@ import { formatPercent } from "@/lib/utils";
 import {
   Printer,
   FileCheck2,
-  CheckCircle2,
-  Sparkles,
   Sprout,
   X,
   Clock,
@@ -35,116 +33,11 @@ import {
 } from "@/components/advisory-sources-section";
 import {
   resolveActiveAdvisory,
-  sanitizeVerifierRationale,
   type ActiveAdvisoryResolution,
   type SpecimenAdvisoryPayload,
   type StandardAdvisoryPayload,
 } from "@/lib/advisory";
-import { ALL_DEMO_SAMPLES } from "@/lib/demo-samples";
 export { CONFIDENCE_BAND_COPY, sanitizeVerifierRationale } from "@/lib/advisory";
-
-const TAGALOG_RATIONALE_MARKERS =
-  /\b(ang|ng|mga|sa|na|para|dahon|batik|sakit|nakita|nakitang|tugma|walang|hindi|sinuri|gamit|modelo)\b/i;
-const ENGLISH_RATIONALE_MARKERS =
-  /\b(the|and|with|across|observed|exhibiting|typical|lesions?|foliar|margins?|symptoms?|align|reveals?|detected|reviewed|fallback|borderline|confidence|lamina|necrotic|chlorotic|halos?|rings?|visible|centers?|spots?)\b/i;
-
-function looksLikeEnglishRationale(text: string): boolean {
-  const trimmed = text.trim();
-  if (!trimmed) return false;
-  return !TAGALOG_RATIONALE_MARKERS.test(trimmed) && ENGLISH_RATIONALE_MARKERS.test(trimmed);
-}
-
-function resolveDisplayRationale({
-  cleanRationale,
-  rawRationale,
-  diagnosticRationaleFil,
-  diagnosticLanguage,
-  verifierUsed,
-  conditionTitle,
-}: {
-  cleanRationale: string;
-  rawRationale?: string | null;
-  diagnosticRationaleFil?: string | null;
-  diagnosticLanguage: string;
-  verifierUsed: boolean;
-  conditionTitle: string;
-}): { text: string; isUntranslatedEnglish: boolean } {
-  if (diagnosticLanguage !== "fil") {
-    return { text: cleanRationale, isUntranslatedEnglish: false };
-  }
-  if (diagnosticRationaleFil && diagnosticRationaleFil.trim().length > 0) {
-    return { text: diagnosticRationaleFil.trim(), isUntranslatedEnglish: false };
-  }
-
-  const rawNorm = (rawRationale || "").trim().toLowerCase();
-  const cleanNorm = (cleanRationale || "").trim().toLowerCase();
-
-  for (const sample of ALL_DEMO_SAMPLES) {
-    if (!sample.diagnostic_rationale_fil) continue;
-    const sampleRawNorm = sample.diagnostic_rationale.trim().toLowerCase();
-    const sampleSanitizedNorm = sanitizeVerifierRationale(
-      sample.diagnostic_rationale,
-      sample.condition,
-      "en"
-    )
-      .trim()
-      .toLowerCase();
-    if (
-      (rawNorm && rawNorm === sampleRawNorm) ||
-      (cleanNorm && (cleanNorm === sampleRawNorm || cleanNorm === sampleSanitizedNorm))
-    ) {
-      return { text: sample.diagnostic_rationale_fil, isUntranslatedEnglish: false };
-    }
-  }
-
-  const probe = (cleanRationale || rawRationale || "").trim();
-  if (/^fail-open fallback:/i.test(probe)) {
-    return {
-      text: "Na-resolve ng lokal na modelo ang pagsusuri; hindi nakasagot sa oras ang Cloud Verifier kaya ginamit ang curated reference.",
-      isUntranslatedEnglish: false,
-    };
-  }
-  if (/^local model resolved diagnosis with high margin/i.test(probe)) {
-    return {
-      text: "Na-resolve ng lokal na modelo ang diagnosis nang may malinaw na kumpiyansa; hindi na kinailangang i-escalate sa Cloud Verifier.",
-      isUntranslatedEnglish: false,
-    };
-  }
-  if (/^cloud secondary verifier reviewed foliar lesion pattern\.?$/i.test(probe)) {
-    return {
-      text: "Sinuri ng Cloud Verifier ang pattern ng mga batik at sintomas sa dahon.",
-      isUntranslatedEnglish: false,
-    };
-  }
-  if (/^(local taxonomic conflict detected|taxonomic crop mismatch)/i.test(probe)) {
-    return {
-      text: "Hindi tugma ang nakitang uri ng dahon sa napiling pananim batay sa pagsusuri ng hugis ng dahon.",
-      isUntranslatedEnglish: false,
-    };
-  }
-  if (
-    /^(observed foliar physical symptoms align with reference markers for|physical botanical examination reveals|dinov3\b)/i.test(
-      probe
-    )
-  ) {
-    return {
-      text: `Tugma ang nakitang mga pisikal na sintomas sa dahon sa reference profile para sa ${conditionTitle}.`,
-      isUntranslatedEnglish: false,
-    };
-  }
-
-  if (looksLikeEnglishRationale(probe)) {
-    if (!verifierUsed) {
-      return {
-        text: `Tugma ang nakitang mga pisikal na sintomas sa dahon sa reference profile para sa ${conditionTitle}.`,
-        isUntranslatedEnglish: false,
-      };
-    }
-    return { text: cleanRationale, isUntranslatedEnglish: true };
-  }
-
-  return { text: cleanRationale, isUntranslatedEnglish: false };
-}
 
 export interface DiagnosticCandidate {
   crop: string;
@@ -194,9 +87,9 @@ export function PrescriptionCardDialog({
   imageUrl,
   candidates = [],
   remediation,
-  verifierUsed = false,
+  verifierUsed: _verifierUsed = false,
   verifierRationale,
-  diagnosticRationaleFil,
+  diagnosticRationaleFil: _diagnosticRationaleFil,
   fieldPlot = "QCU Campus Urban Farm - San Bartolome",
   advisory,
   advisorySource,
@@ -277,7 +170,6 @@ export function PrescriptionCardDialog({
     confidence: displayConfidence,
     confidencePercent: percentVal,
     confidenceBandCopy: bandCopy,
-    verifierRationaleDisplay: cleanRationale,
     symptomRows,
     absentTraits,
     clinicalCitations,
@@ -292,46 +184,43 @@ export function PrescriptionCardDialog({
     diagnosticLanguage !== "fil" &&
     vernacularTitle.trim().toLowerCase() !==
       primaryConditionTitle.trim().toLowerCase();
-  const rationaleDisplay = resolveDisplayRationale({
-    cleanRationale,
-    rawRationale: verifierRationale,
-    diagnosticRationaleFil,
-    diagnosticLanguage,
-    verifierUsed,
-    conditionTitle: primaryConditionTitle,
-  });
 
   return (
     <DialogRoot open={open} onOpenChange={onOpenChange}>
       <Portal>
-        <DialogBackdrop className="no-print bg-ink/60 backdrop-blur-sm" />
-        <DialogPositioner className="p-2 sm:p-4 md:p-6 flex items-center justify-center">
+        <DialogBackdrop className="no-print z-[60] bg-ink/60 backdrop-blur-sm" />
+        <DialogPositioner className="z-[60] pt-4 pb-4 px-2 sm:p-6 flex items-center justify-center">
           <DialogContent
             data-testid="prescription-dialog-content"
             lang={diagnosticLanguage}
-            className="printable-card relative z-50 max-w-3xl w-full max-h-[92vh] overflow-y-auto bg-canvas text-ink p-0 rounded-md border border-hairline shadow-none print:max-w-none print:w-full print:max-h-none print:overflow-visible print:border print:border-black print:shadow-none print:rounded-none print:bg-white print:text-black"
+            className="printable-card relative z-[60] max-w-3xl w-full max-h-[88dvh] sm:max-h-[92vh] overflow-y-auto bg-canvas text-ink p-0 rounded-md border border-hairline shadow-none print:max-w-none print:w-full print:max-h-none print:overflow-visible print:border print:border-black print:shadow-none print:rounded-none print:bg-white print:text-black"
           >
             {/* Header Action Bar (Hidden in Print) */}
-            <div className="no-print sticky top-0 z-20 flex items-center justify-between border-b border-hairline bg-canvas/95 px-6 py-3.5 backdrop-blur-xs">
-              <div className="flex items-center gap-2 text-xs font-mono font-medium text-ink/70 uppercase tracking-wider">
-                <FileCheck2 className="h-4 w-4 text-ink" />
-                <span>{t("rx.title", "Diagnostic Summary Card")}</span>
+            <div className="no-print sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-hairline bg-canvas/95 px-4 sm:px-6 py-3 backdrop-blur-xs">
+              <div className="flex items-center gap-2 text-xs font-mono font-medium text-ink/70 uppercase tracking-wider min-w-0">
+                <FileCheck2 className="h-4 w-4 text-ink shrink-0" />
+                <span className="truncate">{t("rx.title", "Diagnostic Summary Card")}</span>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                 <DiagnosticLanguageToggle size="sm" />
                 <Button
                   type="button"
                   onClick={handlePrint}
                   size="sm"
-                  className="gap-2 bg-primary text-on-primary hover:bg-primary-pressed font-medium text-xs rounded-xs field-touch-target min-h-[48px] px-4 shadow-none"
+                  className="gap-1.5 sm:gap-2 bg-primary text-on-primary hover:bg-primary-pressed font-medium text-xs rounded-xs field-touch-target min-h-[44px] sm:min-h-[48px] px-3 sm:px-4 shadow-none"
                 >
-                  <Printer className="h-4 w-4" />
-                  <span>{t("rx.printButton", "Print / Save PDF Summary")}</span>
+                  <Printer className="h-4 w-4 shrink-0" />
+                  <span className="sr-only sm:not-sr-only">
+                    {t("rx.printButton", "Print / Save PDF Summary")}
+                  </span>
+                  <span className="sm:hidden" aria-hidden="true">
+                    PDF
+                  </span>
                 </Button>
                 <DialogCloseTrigger
                   aria-label={tShell("common.close", "Close")}
-                  className="static min-h-[48px] min-w-[48px] flex items-center justify-center p-2.5 hover:bg-canvas-tint rounded-xs text-ink/70 hover:text-ink field-touch-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus transition-colors cursor-pointer"
+                  className="static min-h-[44px] min-w-[44px] sm:min-h-[48px] sm:min-w-[48px] flex items-center justify-center p-2 hover:bg-canvas-tint rounded-xs text-ink/70 hover:text-ink field-touch-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus transition-colors cursor-pointer"
                 >
                   <X className="h-5 w-5" />
                 </DialogCloseTrigger>
@@ -435,12 +324,6 @@ export function PrescriptionCardDialog({
                             {t("rx.standardAdvisory", "Standard advisory")}
                           </Badge>
                         )}
-                        {verifierUsed && (
-                          <span className="text-xs text-ink flex items-center gap-1">
-                            <CheckCircle2 className="h-3.5 w-3.5 text-link print:text-black" />
-                            <span>{t("rx.cloudVerifierReviewed", "Cloud Verifier Reviewed")}</span>
-                          </span>
-                        )}
                       </span>
                     </div>
                   </div>
@@ -504,22 +387,6 @@ export function PrescriptionCardDialog({
                       <CitationChipList chips={clinicalCitations} className="pt-1.5" />
                     </div>
                   )}
-
-                  {/* Verifier Rationale Summary */}
-                  <div className="rounded-xs bg-canvas p-3 border border-hairline print:border-black print:bg-transparent text-xs space-y-1 shadow-none">
-                    <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-ink uppercase tracking-wider mb-1 flex-wrap">
-                      <Sparkles className="h-3.5 w-3.5 text-ink print:text-black" />
-                      <span>{t("rx.modelVerifier", "Cloud Verifier Rationale")}</span>
-                      {rationaleDisplay.isUntranslatedEnglish && (
-                        <span className="text-[10px] font-normal normal-case text-ink/60 print:text-black">
-                          (Tala sa Ingles)
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs leading-relaxed text-ink/80 print:text-black font-sans">
-                      {rationaleDisplay.text}
-                    </p>
-                  </div>
                 </div>
 
                 {/* Specimen Thumbnail Image */}

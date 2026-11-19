@@ -167,14 +167,27 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
   });
 
   describe("3. UI Rendering, Mobile Ergonomics & Bilingual Switching", () => {
-    it("renders all 24 Diagnostic Class cards with real leaf images and >=48px mobile touch targets", () => {
+    it("renders all 24 plant condition cards and compact mobile rows with real leaf images, plain-language copy, and zero Latin binomials on cards", () => {
       const html = renderWithLanguage(<ClassesCatalogClient classes={allClasses} />, "en");
 
-      expect(html).toContain("Diagnostic Class Catalog");
-      expect(html).toContain("Showing 24 of 24 Diagnostic Classes");
+      expect(html).toContain("Leaf Disease &amp; Pest Guide");
+      expect(html).toContain("QCU Urban Farming Guide • 24 Plant Conditions");
+      expect(html).toContain("Showing 24 of 24 Plant Conditions");
+      expect(html).toContain("View Symptoms &amp; Care");
+      expect(html).not.toContain(">Diagnostic Class Catalog<");
+      expect(html).not.toContain("Inspect Class &amp; IPM");
       expect(html).toContain('data-testid="diagnostic-language-toggle"');
       expect(html).toContain("min-h-[48px]");
+      expect(html).toContain("min-h-[76px]");
+      expect(html).toContain("flex sm:hidden");
+      expect(html).toContain("hidden sm:flex");
       expect(html).toContain("field-touch-target");
+      expect(html).toContain("pb-24 md:pb-12");
+
+      // Scientific Latin binomials must NOT appear on catalog cards when modal is closed
+      expect(html).not.toContain("Alternaria solani");
+      expect(html).not.toContain("Cercospora abelmoschi");
+      expect(html).not.toContain("Xanthomonas perforans");
 
       for (let i = 0; i < 24; i++) {
         const padded = String(i).padStart(2, "0");
@@ -183,22 +196,40 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
       }
     });
 
-    it("renders Tagalog vernacular titles and descriptions when diagnostic language is FIL", () => {
+    it("renders Tagalog vernacular titles, descriptions, and fully localized FIL supporting controls when diagnostic language is FIL", () => {
       const html = renderWithLanguage(<ClassesCatalogClient classes={allClasses} />, "fil");
+
+      expect(html).toContain("Gabay sa Sakit at Peste sa Dahon");
+      expect(html).toContain("Gabay sa QCU Urban Farming • 24 Kondisyon ng Halaman");
+      expect(html).toContain("Lahat ng Pananim");
+      expect(html).toContain("Kamatis");
+      expect(html).toContain("Talong");
+      expect(html).toContain("Lahat ng Kategorya");
+      expect(html).toContain("Amag (Fungal)");
+      expect(html).toContain("Virus at Peste");
+      expect(html).toContain("Bakterya (Bacterial)");
+      expect(html).toContain("Malusog na Dahon");
+      expect(html).toContain("Nagpapakita ng 24 sa 24 Kondisyon");
+      expect(html).toContain("Tingnan ang Sintomas at Lunas");
+      expect(html).toContain("May hawak kang dahon mula sa taniman?");
+      expect(html).toContain("I-scan ang Dahon ng Kamatis →");
 
       expect(html).toContain("Aphids sa Talong (Kuto sa Halaman)");
       expect(html).toContain("Cercospora Leaf Spot sa Okra (Itim na Patse)");
       expect(html).toContain("Early Blight sa Kamatis");
     });
 
-    it("renders full Detail Inspection Modal content when a class is selected", () => {
+    it("renders full Detail Inspection Modal content with z-[60] clearance, Latin binomial in header, and localized FIL footer CTAs", () => {
       const html = renderWithLanguage(
         <ClassesCatalogClient classes={allClasses} initialSelectedClassId={9} />,
         "en"
       );
 
       expect(html).toContain('data-testid="class-detail-modal"');
-      expect(html).toContain("Standard Advisory");
+      expect(html).toContain("z-[60]");
+      expect(html).toContain("pt-4 pb-4");
+      expect(html).toContain("max-h-[88dvh]");
+      expect(html).toContain("Standard advisory");
       expect(html).toContain("Cercospora abelmoschi / Cercospora malayensis");
       expect(html).toContain("Botanical Physical Symptom Profile");
       expect(html).not.toContain("Suggested IPM Actions (3-Tier IPM)");
@@ -211,6 +242,16 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
       expect(html).toContain('data-testid="modal-scan-crop-cta"');
       expect(html).toContain("Scan Okra Leaf");
 
+      const filModalHtml = renderWithLanguage(
+        <ClassesCatalogClient classes={allClasses} initialSelectedClassId={9} />,
+        "fil"
+      );
+      expect(filModalHtml).toContain("Isara");
+      expect(filModalHtml).toContain("Nakaraan");
+      expect(filModalHtml).toContain("Susunod");
+      expect(filModalHtml).toContain("I-scan ang Dahon ng Okra →");
+      expect(filModalHtml).toContain("Amag (Fungal)");
+
       const okraAlternariaHtml = renderWithLanguage(
         <ClassesCatalogClient classes={allClasses} initialSelectedClassId={8} />,
         "en"
@@ -218,7 +259,7 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
       expect(okraAlternariaHtml).toContain("Chlorothalonil");
     });
 
-    it("renders single Suggested IPM Actions heading and per-section citation chips inside the Detail Inspection Modal", () => {
+    it("renders single Suggested IPM Actions heading without inline citation chips on remediation bullets while keeping Sources & Review and allowlist citations", () => {
       const html = renderWithLanguage(
         <ClassesCatalogClient classes={allClasses} initialSelectedClassId={8} />,
         "en"
@@ -227,7 +268,7 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
       expect(html).not.toContain("Suggested IPM Actions (3-Tier IPM)");
       expect(html.match(/Suggested IPM Actions/g) ?? []).toHaveLength(1);
 
-      const summaryStart = html.indexOf("Clinical Pathology Summary");
+      const summaryStart = html.indexOf("Condition Overview");
       const matrixStart = html.indexOf('data-testid="symptom-contrast-matrix"');
       const remediationStart = html.indexOf('data-testid="phased-remediation"');
       const allowlistStart = html.indexOf("Permitted DA / FPA Active Ingredients");
@@ -250,11 +291,10 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
       expect(matrixSection).not.toContain('data-testid="citation-chip-list"');
       expect(matrixSection).not.toContain("citation-chip-");
 
+      // ADR-0031: Remediation bullets stay clean without inline citation bracket chips
       const remediationSection = html.slice(remediationStart, allowlistStart);
-      expect(remediationSection).toContain('data-testid="citation-chip-da-rfo2-okra-2017"');
-      expect(remediationSection).toContain('data-testid="citation-chip-frontiers-trichoderma-alternaria-2026"');
-      expect(remediationSection).toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
-      expect(remediationSection).toContain("[1 · FPA 2026]");
+      expect(remediationSection).not.toContain('data-testid="citation-chip-list"');
+      expect(remediationSection).not.toContain("citation-chip-");
 
       const allowlistSection = html.slice(allowlistStart, sourcesStart);
       expect(allowlistSection).toContain("Chlorothalonil");
@@ -268,6 +308,9 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
       );
       expect(filHtml).not.toContain("Mga Mungkahing Hakbang (3-Tier IPM)");
       expect(filHtml.match(/Mga Mungkahing Hakbang/g) ?? []).toHaveLength(1);
+      const filRemStart = filHtml.indexOf('data-testid="phased-remediation"');
+      const filAllowStart = filHtml.indexOf("Pinapayagang Active Ingredients (DA / FPA)");
+      expect(filHtml.slice(filRemStart, filAllowStart)).not.toContain("citation-chip-");
       expect(filHtml).toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
     });
 
@@ -287,10 +330,12 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
       const dockHtml = renderWithLanguage(<BottomActionDock />);
 
       expect(navHtml).toContain('href="/classes"');
+      expect(navHtml).toContain("Guide");
       expect(navHtml).not.toContain(">Soon<");
 
       expect(dockHtml).toContain('data-testid="dock-classes-button"');
       expect(dockHtml).toContain('href="/classes"');
+      expect(dockHtml).toContain("Guide");
       expect(dockHtml).not.toContain('aria-disabled="true"');
     });
 
@@ -319,7 +364,7 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
 
       expect(html).toContain('data-testid="classes-taxonomic-strip"');
       expect(html).toContain("bg-band-teal");
-      expect(html).toContain("Healthy Baselines");
+      expect(html).toContain("Healthy Leaves");
 
       expect(html).toContain('data-testid="classes-field-dispatch-band"');
       expect(html).toContain("bg-band-forest");
@@ -422,7 +467,7 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
         /data-testid="filter-category-bacterial"[\s\S]*?<span[^>]*>1<\/span><span>Bacterial<\/span>/
       );
       expect(tomatoHtml).toMatch(
-        /data-testid="filter-category-healthy"[\s\S]*?<span[^>]*>1<\/span><span>Healthy Baselines<\/span>/
+        /data-testid="filter-category-healthy"[\s\S]*?<span[^>]*>1<\/span><span>Healthy Leaves<\/span>/
       );
       expect(tomatoHtml).not.toMatch(
         /data-testid="filter-category-bacterial"[\s\S]*?>2<\/span>/
@@ -437,7 +482,7 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
         "en"
       );
 
-      expect(tomatoBacterialHtml).toContain("Showing 1 of 24 Diagnostic Classes");
+      expect(tomatoBacterialHtml).toContain("Showing 1 of 24 Plant Conditions");
       expect(tomatoBacterialHtml).toMatch(
         /data-testid="filter-crop-all"[\s\S]*?<span[^>]*>2<\/span><\/button>/
       );

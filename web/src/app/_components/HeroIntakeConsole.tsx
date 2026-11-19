@@ -266,9 +266,9 @@ export function HeroIntakeConsole({
   };
 
   const cropScopeOptions = [
-    { crop: "Tomato", labelKey: "home.console.cropKamatis" },
-    { crop: "Eggplant", labelKey: "home.console.cropTalong" },
-    { crop: "Okra", labelKey: "home.console.cropOkra" },
+    { crop: "Tomato", labelKey: "crop.tomato" },
+    { crop: "Eggplant", labelKey: "crop.eggplant" },
+    { crop: "Okra", labelKey: "crop.okra" },
   ] as const;
 
   const orderedSamples = selectedCrop
@@ -287,57 +287,55 @@ export function HeroIntakeConsole({
       id={id}
       onPaste={handlePaste}
       className={cn(
-        "w-full scroll-mt-24 rounded-xl border border-hairline bg-canvas p-5 sm:p-7 text-ink shadow-none text-left",
+        "w-full scroll-mt-24 rounded-xl border border-hairline bg-canvas p-4 sm:p-7 text-ink shadow-none text-left",
         className
       )}
     >
-      {/* Simplified Header: Single Title & Static Telemetry Status */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-4 border-b border-hairline">
+      {/* Simplified Header */}
+      <div className="flex items-center justify-between gap-2 pb-3 sm:pb-4 mb-3 sm:mb-4 border-b border-hairline">
         <h2 className="text-base sm:text-lg font-bold text-ink">
           {t("home.console.title")}
         </h2>
-        <div className="inline-flex items-center gap-2 text-xs font-mono text-ink bg-canvas-soft px-3 py-1.5 rounded-xs border border-hairline shrink-0 shadow-none self-start sm:self-auto">
-          <span className="h-2 w-2 rounded-full bg-link" aria-hidden="true" />
-          <span className="font-semibold">{t("home.console.statusOnline")}</span>
-        </div>
       </div>
 
       {/* Subtitle & Toggleable Crop Scope Selector */}
-      <div className="mb-5 space-y-2.5">
+      <div className="mb-4 sm:mb-5 space-y-2">
         <p className="text-xs text-ink/75">
           {t("home.console.subtitle")}
         </p>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-mono uppercase text-ink/70">
+        <div className="space-y-1.5">
+          <span className="block text-xs font-mono uppercase text-ink/70">
             {t("home.console.cropScope")}
           </span>
-          {cropScopeOptions.map(({ crop, labelKey }) => {
-            const isActive = selectedCrop?.toLowerCase() === crop.toLowerCase();
-            return (
-              <button
-                key={crop}
-                type="button"
-                onClick={() => handleBadgeClick(crop)}
-                aria-pressed={isActive}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-xs px-2.5 py-1 text-xs font-mono transition-colors duration-150 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus border",
-                  isActive
-                    ? "bg-primary text-on-primary border-primary font-semibold"
-                    : "bg-canvas-soft border-hairline text-ink font-medium hover:border-ink/60"
-                )}
-              >
-                <span
+          <div className="grid grid-cols-3 gap-2 w-full">
+            {cropScopeOptions.map(({ crop, labelKey }) => {
+              const isActive = selectedCrop?.toLowerCase() === crop.toLowerCase();
+              return (
+                <button
+                  key={crop}
+                  type="button"
+                  onClick={() => handleBadgeClick(crop)}
+                  aria-pressed={isActive}
                   className={cn(
-                    "h-1.5 w-1.5 rounded-full",
-                    isActive ? "bg-on-primary" : "bg-ink/40"
+                    "inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-xs px-2.5 py-2 text-xs font-mono transition-colors duration-150 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus border min-w-0",
+                    isActive
+                      ? "bg-primary text-on-primary border-primary font-semibold"
+                      : "bg-canvas-soft border-hairline text-ink font-medium hover:border-ink/60"
                   )}
-                  aria-hidden="true"
-                />
-                <span>{t(labelKey)}</span>
-              </button>
-            );
-          })}
+                >
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full shrink-0",
+                      isActive ? "bg-on-primary" : "bg-ink/40"
+                    )}
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{t(labelKey, crop)}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -353,7 +351,7 @@ export function HeroIntakeConsole({
           }
         }}
         className={cn(
-          "w-full rounded-xs border-2 border-dashed border-field-border bg-canvas-soft hover:bg-canvas-tint hover:border-ink py-8 sm:py-12 px-6 sm:px-8 text-center transition-all duration-200 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus group flex flex-col items-center justify-center mb-6",
+          "w-full rounded-xs border-2 border-dashed border-field-border bg-canvas-soft hover:bg-canvas-tint hover:border-ink py-5 sm:py-10 px-5 sm:px-8 text-center transition-all duration-200 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus group flex flex-col items-center justify-center mb-4 sm:mb-6",
           isDragging && !isProcessing && "border-ink bg-canvas-tint scale-[1.005] ring-2 ring-ink/10",
           isProcessing && "opacity-60 cursor-not-allowed pointer-events-none"
         )}
@@ -490,7 +488,7 @@ export function HeroIntakeConsole({
                   )}
                 </div>
 
-                {/* Crop Badge, Condition Title & Linnaean Scientific Binomial */}
+                {/* Crop Badge & Condition Title */}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1">
                     <span className="text-xs font-mono font-semibold text-ink/70 uppercase">
@@ -499,9 +497,6 @@ export function HeroIntakeConsole({
                   </div>
                   <p className="text-xs font-semibold text-ink truncate group-hover:text-ink">
                     {diagnosticLanguage === "fil" ? (sample.title_fil || sample.title) : sample.title}
-                  </p>
-                  <p className="text-xs font-serif italic text-ink/70 truncate">
-                    {sample.scientific_name}
                   </p>
                 </div>
               </button>

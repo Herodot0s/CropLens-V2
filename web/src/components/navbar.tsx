@@ -176,7 +176,7 @@ export function Navbar({ initialProfile }: NavbarProps = {}) {
         <Link
           href="/"
           aria-label={t("nav.home", "CropLens Home")}
-          className="flex items-center pl-1 sm:pl-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-full group"
+          className="min-h-[44px] min-w-[44px] inline-flex items-center pl-1 sm:pl-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 rounded-full group"
         >
           <CropLensWordmark
             monochrome
@@ -222,7 +222,7 @@ export function Navbar({ initialProfile }: NavbarProps = {}) {
                 : "text-white/80 hover:text-white hover:bg-white/10"
             )}
           >
-            {t("nav.classes", "Classes")}
+            {t("nav.classes", "Guide")}
           </Link>
 
           {profile?.role === "admin" && (
@@ -285,28 +285,21 @@ export function Navbar({ initialProfile }: NavbarProps = {}) {
           {/* Signature Pill CTA Button (SCAN) */}
           <Link
             href="/scan"
-            className="bg-[#fef08a] hover:bg-[#fef9c3] text-[#141813] font-bold text-xs uppercase px-5 py-2 lg:py-2.5 rounded-full transition-all duration-150 active:scale-95 shadow-none inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="bg-[#fef08a] hover:bg-[#fef9c3] text-[#141813] font-bold text-xs uppercase px-5 py-2 lg:py-2.5 rounded-full transition-all duration-150 active:scale-95 shadow-none hidden md:inline-flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             <span>{t("nav.scanCta", "SCAN")}</span>
           </Link>
         </div>
 
-        {/* Right (Mobile): Compact Yellow CTA + Mobile Menu Toggle */}
+        {/* Right (Mobile): Mobile Menu Toggle */}
         <div className="flex md:hidden items-center gap-2">
-          <Link
-            href="/scan"
-            className="bg-[#fef08a] hover:bg-[#fef9c3] text-[#141813] font-bold text-xs uppercase px-3.5 py-1.5 rounded-full transition-all active:scale-95 shadow-none shrink-0 inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-          >
-            <span>{t("nav.scanCta", "SCAN")}</span>
-          </Link>
-
           <button
             type="button"
             onClick={() => setIsMobileMenuOpen((prev) => !prev)}
             aria-expanded={isMobileMenuOpen}
             aria-controls="mobile-nav-menu"
             aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
-            className="h-8 w-8 flex items-center justify-center rounded-full text-white/90 hover:text-white hover:bg-white/15 active:bg-white/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="min-h-[44px] min-w-[44px] h-11 w-11 flex items-center justify-center rounded-full text-white/90 hover:text-white hover:bg-white/15 active:bg-white/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
           >
             {isMobileMenuOpen ? (
               <X className="h-4 w-4" aria-hidden="true" />
@@ -374,7 +367,7 @@ export function Navbar({ initialProfile }: NavbarProps = {}) {
               )}
             >
               <BookOpen className="h-4 w-4 text-[#fef08a] shrink-0" aria-hidden="true" />
-              <span>{t("nav.classes", "Classes")}</span>
+              <span>{t("nav.classes", "Guide")}</span>
             </Link>
 
             {profile?.role === "admin" && (

@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { useMemo } from "react";
-import { CitationChipList } from "@/components/advisory-sources-section";
 import { useLanguage } from "@/components/language-provider";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -154,7 +153,7 @@ export function PhasedRemediation({
   visibleTiers,
   chemicalWithheldReason,
   isHealthy,
-  directiveCitations,
+  directiveCitations: _directiveCitations,
   standardAdvisory,
 }: PhasedRemediationProps) {
   const { tDiagnostic, diagnosticLanguage } = useLanguage();
@@ -167,8 +166,7 @@ export function PhasedRemediation({
     if (
       visibleTiers !== undefined &&
       chemicalWithheldReason !== undefined &&
-      isHealthy !== undefined &&
-      !(directiveCitations === undefined && standardAdvisory != null)
+      isHealthy !== undefined
     ) {
       return null;
     }
@@ -186,7 +184,6 @@ export function PhasedRemediation({
     visibleTiers,
     chemicalWithheldReason,
     isHealthy,
-    directiveCitations,
     standardAdvisory,
     condition,
     crop,
@@ -211,10 +208,6 @@ export function PhasedRemediation({
     prioritisedTier !== undefined
       ? prioritisedTier
       : (fallbackResolution?.prioritisedTier ?? null);
-  const resolvedDirectiveCitations =
-    directiveCitations !== undefined
-      ? directiveCitations
-      : (fallbackResolution?.directiveCitations ?? null);
 
   const visiblePhases = useMemo(() => {
     return PHASE_CONFIGS.filter((phase) => {
@@ -417,33 +410,22 @@ export function PhasedRemediation({
 
                   {/* Read-Only Numbered IPM Directives */}
                   <ol className="space-y-2.5 list-none m-0 p-0">
-                    {phase.items.map((directive, idx) => {
-                      const stepCitations = resolvedDirectiveCitations?.[phase.id]?.[idx] ?? [];
-                      return (
-                        <li
-                          key={`${phase.id}-${idx}`}
-                          className="flex flex-col gap-2 rounded-xs p-3.5 border border-hairline bg-canvas shadow-none"
+                    {phase.items.map((directive, idx) => (
+                      <li
+                        key={`${phase.id}-${idx}`}
+                        className="flex items-start gap-3 rounded-xs p-3.5 border border-hairline bg-canvas shadow-none w-full"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="font-mono text-xs font-semibold text-ink/65 tabular-nums shrink-0 mt-0.5"
                         >
-                          <div className="flex items-start gap-3 w-full">
-                            <span
-                              aria-hidden="true"
-                              className="font-mono text-xs font-semibold text-ink/65 tabular-nums shrink-0 mt-0.5"
-                            >
-                              {idx + 1}.
-                            </span>
-                            <span className="text-xs sm:text-sm leading-relaxed text-ink font-medium flex-1 min-w-0">
-                              {directive}
-                            </span>
-                          </div>
-                          {stepCitations.length > 0 && (
-                            <CitationChipList
-                              chips={stepCitations}
-                              className="pl-6 pt-0.5"
-                            />
-                          )}
-                        </li>
-                      );
-                    })}
+                          {idx + 1}.
+                        </span>
+                        <span className="text-xs sm:text-sm leading-relaxed text-ink font-medium flex-1 min-w-0">
+                          {directive}
+                        </span>
+                      </li>
+                    ))}
                   </ol>
                 </div>
               </div>

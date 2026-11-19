@@ -37,8 +37,6 @@ import {
   Camera,
   AlertCircle,
   Leaf,
-  Sparkles,
-  Cpu,
   ZoomIn,
   ZoomOut,
   Maximize2,
@@ -46,6 +44,7 @@ import {
   FileCheck2,
   Archive,
   LogIn,
+  X,
 } from "lucide-react";
 
 interface DiagnosticCandidate {
@@ -158,26 +157,22 @@ export default function HistoryPage(props: any = {}) {
     () => [
       {
         id: "all",
-        label: t("history.allCrops", "All Crops"),
-        sub: t("history.allCropsSub", "All Campus Plots"),
+        label: tDiag("history.allCrops", "All Crops"),
       },
       {
         id: "tomato",
-        label: t("history.tomato", "Tomato (Kamatis)"),
-        sub: t("history.tomatoSub", "Solanum lycopersicum"),
+        label: tDiag("history.tomato", "Tomato"),
       },
       {
         id: "eggplant",
-        label: t("history.eggplant", "Eggplant (Talong)"),
-        sub: t("history.eggplantSub", "Solanum melongena"),
+        label: tDiag("history.eggplant", "Eggplant"),
       },
       {
         id: "okra",
-        label: t("history.okra", "Okra (Lady's Finger)"),
-        sub: t("history.okraSub", "Abelmoschus esculentus"),
+        label: tDiag("history.okra", "Okra"),
       },
     ],
-    [t]
+    [tDiag]
   );
 
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -225,7 +220,7 @@ export default function HistoryPage(props: any = {}) {
       }
 
       if (!res.ok) {
-        throw new Error(t("history.loading", "Failed to load diagnostic scan history"));
+        throw new Error(tDiag("history.loading", "Loading saved leaf scans..."));
       }
 
       const data = await res.json();
@@ -258,7 +253,7 @@ export default function HistoryPage(props: any = {}) {
   }, [scans, selectedCrop]);
 
   const handleDeleteScan = async (scanId: string) => {
-    const confirmPrompt = t(
+    const confirmPrompt = tDiag(
       "history.deleteConfirm",
       "Are you sure you want to delete this scan record? The associated leaf image will also be removed."
     );
@@ -307,15 +302,15 @@ export default function HistoryPage(props: any = {}) {
   };
 
   return (
-    <div className="min-h-screen bg-canvas-soft text-ink">
-      <div className="container max-w-6xl mx-auto px-4 py-8 space-y-8">
+    <div className="min-h-screen bg-canvas-soft text-ink" lang={diagnosticLanguage}>
+      <div className="container max-w-6xl mx-auto px-4 py-8 pb-24 md:pb-8 space-y-6 sm:space-y-8">
         {/* Archive Header Band */}
-        <div className="rounded-xs border border-hairline bg-canvas p-6 sm:p-8 flex flex-col md:flex-row md:items-end justify-between gap-6 shadow-none">
+        <div className="rounded-xs border border-hairline bg-canvas p-5 sm:p-8 flex flex-col md:flex-row md:items-end justify-between gap-5 sm:gap-6 shadow-none">
           <div className="space-y-2 max-w-2xl">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs uppercase tracking-wider text-ink/60 font-semibold flex items-center gap-1.5">
                 <Archive className="h-3.5 w-3.5" />
-                <span>{t("history.archiveEyebrow", "Herbarium Diagnostic Archives")}</span>
+                <span>{tDiag("history.archiveEyebrow", "Saved Leaf Scans")}</span>
               </span>
               <span className="text-hairline">•</span>
               <span className="font-mono text-xs text-ink/60">
@@ -323,39 +318,40 @@ export default function HistoryPage(props: any = {}) {
               </span>
             </div>
             <h1 className="font-serif text-3xl sm:text-4xl lg:text-5xl font-normal text-ink leading-tight tracking-tight">
-              {t("history.title", "Diagnostic Scan History")}
+              {tDiag("history.title", "Scan History")}
             </h1>
             <p className="font-sans text-sm sm:text-base text-ink/70 leading-relaxed pt-1">
-              {t(
+              {tDiag(
                 "history.subtitle",
-                "Review previously diagnosed foliage, advisory sources, and suggested IPM guidance."
+                "Review your past leaf scans, disease details, and recommended care steps."
               )}
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 shrink-0">
+            <DiagnosticLanguageToggle size="sm" />
             <Link
               href="/scan"
               className={cn(
                 buttonVariants({ size: "lg" }),
-                "self-stretch sm:self-auto w-full sm:w-auto min-h-[48px] px-6 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs font-semibold gap-2 shadow-none field-touch-target"
+                "w-full sm:w-auto min-h-[48px] px-6 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs font-semibold gap-2 shadow-none field-touch-target"
               )}
             >
               <Camera className="h-4 w-4" />
-              <span>{t("history.newScan", "New Scan")}</span>
+              <span>{tDiag("history.newScan", "New Scan")}</span>
             </Link>
           </div>
         </div>
 
-        {/* Ark UI SegmentGroup Linnaean Specimen Filter */}
+        {/* Ark UI SegmentGroup Crop Filter */}
         <div className="rounded-xs border border-hairline bg-canvas p-4 sm:p-5 space-y-3 shadow-none">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-hairline pb-3">
             <span className="font-mono text-xs font-semibold uppercase tracking-wider text-ink/70 flex items-center gap-2">
               <Filter className="h-3.5 w-3.5 text-ink" />
-              <span>{t("history.filterCrop", "Crop Filter")}</span>
+              <span>{tDiag("history.filterCrop", "Crop Filter")}</span>
             </span>
             <span className="font-mono text-xs text-ink/60 tabular-nums">
-              {filteredScans.length} {t("history.recordsCount", "campus diagnostic examinations")}
+              {filteredScans.length} {tDiag("history.recordsCount", "saved scans")}
             </span>
           </div>
 
@@ -373,11 +369,10 @@ export default function HistoryPage(props: any = {}) {
               <SegmentGroup.Item
                 key={opt.id}
                 value={opt.id}
-                className="field-touch-target min-h-[48px] px-3 py-2.5 flex flex-col items-center justify-center text-center rounded-xs border border-transparent data-[state=checked]:border-hairline data-[state=checked]:bg-canvas-warm data-[state=checked]:text-ink text-ink/75 hover:text-ink hover:bg-canvas-tint transition-all cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                className="field-touch-target min-h-[48px] px-3 py-2.5 flex items-center justify-center text-center rounded-xs border border-transparent data-[state=checked]:border-hairline data-[state=checked]:bg-canvas-warm data-[state=checked]:text-ink text-ink/75 hover:text-ink hover:bg-canvas-tint transition-all cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
               >
-                <SegmentGroup.ItemText className="flex flex-col items-center leading-tight">
-                  <span className="font-sans text-xs sm:text-sm font-semibold">{opt.label}</span>
-                  <span className="font-serif italic text-[11px] text-ink/60 mt-0.5">{opt.sub}</span>
+                <SegmentGroup.ItemText className="font-sans text-xs sm:text-sm font-semibold leading-tight">
+                  {opt.label}
                 </SegmentGroup.ItemText>
                 <SegmentGroup.ItemControl />
               </SegmentGroup.Item>
@@ -385,10 +380,10 @@ export default function HistoryPage(props: any = {}) {
           </SegmentGroup>
         </div>
 
-        {/* Herbarium Archive Grid / States */}
+        {/* Saved Leaf Scans Grid / Mobile Rows */}
         {loading ? (
           <div className="rounded-xs border border-hairline bg-canvas p-16 text-center text-sm font-mono text-ink/60 animate-pulse shadow-none">
-            {t("history.loading", "Loading diagnostic scan records...")}
+            {tDiag("history.loading", "Loading saved leaf scans...")}
           </div>
         ) : errorMsg ? (
           <div className="rounded-xs border border-error/30 bg-canvas p-4 text-xs sm:text-sm text-error flex items-center gap-2 shadow-none">
@@ -405,12 +400,24 @@ export default function HistoryPage(props: any = {}) {
             </div>
             <div className="space-y-2 max-w-lg mx-auto">
               <h3 className="font-serif text-xl sm:text-2xl font-normal text-ink">
-                Sign in to save Diagnostic Scan Records
+                {diagnosticLanguage === "fil"
+                  ? "Mag-sign in para ma-save ang mga Scan"
+                  : "Sign in to save Diagnostic Scan Records"}
               </h3>
               <p className="font-sans text-xs sm:text-sm text-ink/75 leading-relaxed">
-                Guest scans on <span className="font-mono">/scan</span> are ephemeral and cleared after your session.{" "}
-                <span className="font-semibold text-ink">Diagnostic Scan Records</span> are saved per signed-in{" "}
-                <span className="font-semibold text-ink">Urban Farmer</span> account.
+                {diagnosticLanguage === "fil" ? (
+                  <>
+                    Ang mga guest scan sa <span className="font-mono">/scan</span> ay pansamantala lang at nawawala pagkatapos ng session.{" "}
+                    Ang mga <span className="font-semibold text-ink">Diagnostic Scan Record</span> ay naka-save sa bawat naka-sign in na{" "}
+                    <span className="font-semibold text-ink">Urban Farmer</span> account.
+                  </>
+                ) : (
+                  <>
+                    Guest scans on <span className="font-mono">/scan</span> are ephemeral and cleared after your session.{" "}
+                    <span className="font-semibold text-ink">Diagnostic Scan Records</span> are saved per signed-in{" "}
+                    <span className="font-semibold text-ink">Urban Farmer</span> account.
+                  </>
+                )}
               </p>
             </div>
             <div className="pt-1 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -422,7 +429,7 @@ export default function HistoryPage(props: any = {}) {
                 )}
               >
                 <LogIn className="h-4 w-4" />
-                <span>Sign In</span>
+                <span>{diagnosticLanguage === "fil" ? "Mag-sign In" : "Sign In"}</span>
               </Link>
               <Link
                 href="/scan"
@@ -432,7 +439,7 @@ export default function HistoryPage(props: any = {}) {
                 )}
               >
                 <Camera className="h-4 w-4" />
-                <span>Scan a Leaf</span>
+                <span>{diagnosticLanguage === "fil" ? "Mag-scan ng Dahon" : "Scan a Leaf"}</span>
               </Link>
             </div>
           </div>
@@ -443,15 +450,15 @@ export default function HistoryPage(props: any = {}) {
             </div>
             <div className="space-y-1 max-w-md mx-auto">
               <h3 className="font-serif text-xl sm:text-2xl font-normal text-ink">
-                {t("history.emptyTitle", "No Diagnostic Scans Found")}
+                {tDiag("history.emptyTitle", "No Saved Scans Yet")}
               </h3>
               <p className="font-sans text-xs sm:text-sm text-ink/70 leading-relaxed">
                 {selectedCrop === "all"
-                  ? t(
+                  ? tDiag(
                       "history.emptyDesc",
                       "You haven't scanned any crop foliage yet. Tap below to diagnose your first leaf."
                     )
-                  : t("history.emptyFiltered", "No diagnostic records found for selected crop.")}
+                  : tDiag("history.emptyFiltered", "No saved scans found for the selected crop.")}
               </p>
             </div>
             <div className="pt-2">
@@ -463,164 +470,190 @@ export default function HistoryPage(props: any = {}) {
                 )}
               >
                 <Camera className="h-4 w-4" />
-                <span>{t("history.newScan", "Scan a Leaf Now")}</span>
+                <span>{tDiag("history.newScan", "New Scan")}</span>
               </Link>
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5">
             {filteredScans.map((scan) => {
               const sanitizedScan = withSanitizedCrop(scan);
               const adv = resolveActiveAdvisory(sanitizedScan, diagnosticLanguage);
-              const isVerified =
-                scan.verifierUsed || scan.verificationStatus === "verified";
 
               return (
                 <article
                   key={scan.id}
+                  data-testid={`history-record-${scan.id}`}
                   className="herbarium-plate group flex flex-col justify-between overflow-hidden rounded-xs border border-hairline bg-canvas hover:border-field-border transition-colors shadow-none"
                 >
-                  <div>
-                    {/* Thumbnail Image Container with Archival Specimen Plate Mounting */}
-                    <div
+                  {/* Compact Mobile Horizontal Touch Row (<640px) */}
+                  <div className="flex sm:hidden items-center gap-3 p-3 min-h-[76px]">
+                    <button
+                      type="button"
                       onClick={() => handleOpenInspection(scan)}
-                      className="relative aspect-[4/3] w-full overflow-hidden bg-canvas-tint cursor-pointer border-b border-hairline"
+                      aria-label={`${adv.conditionTitle} — ${tDiag("history.details", "Details")}`}
+                      className="flex flex-1 items-center gap-3 min-w-0 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-xs"
                     >
-                      {scan.imageUrl ? (
-                        <img
-                          src={scan.imageUrl}
-                          alt={adv.conditionTitle}
-                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                      ) : (
-                        <div className="h-full w-full flex items-center justify-center text-ink/30">
-                          <Leaf className="h-10 w-10 opacity-30" />
-                        </div>
-                      )}
-
-                      {/* Hover Inspection Overlay */}
-                      <div className="absolute inset-0 bg-ink/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white font-sans font-medium text-xs backdrop-blur-[1px]">
-                        <Maximize2 className="h-4 w-4" />
-                        <span>{t("history.zoomImage", "Inspect & Zoom")}</span>
-                      </div>
-
-                      {/* Linnaean Accession Tags (Badges) */}
-                      <div className="absolute top-3 left-3">
-                        <Badge
-                          variant="secondary"
-                          className="bg-canvas-warm text-ink border border-hairline rounded-xs font-mono text-[10px] px-2 py-0.5 shadow-none"
-                        >
-                          {adv.cropDisplay}
-                        </Badge>
-                      </div>
-
-                      <div className="absolute top-3 right-3 flex items-center gap-1.5">
-                        {adv.isSpecimen ? (
-                          <Badge
-                            variant="outline"
-                            className="bg-canvas text-ink border border-hairline rounded-xs font-mono text-[10px] px-2 py-0.5 shadow-none"
-                          >
-                            {tDiag("rx.specimenAdvisory", "Specimen Advisory")}
-                          </Badge>
+                      <div className="h-16 w-16 shrink-0 rounded-xs overflow-hidden bg-canvas-tint border border-hairline">
+                        {scan.imageUrl ? (
+                          <img
+                            src={scan.imageUrl}
+                            alt={`${adv.cropDisplay} — ${adv.conditionTitle}`}
+                            width={64}
+                            height={64}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-cover"
+                          />
                         ) : (
-                          <Badge
-                            variant="secondary"
-                            className="bg-canvas-tint text-ink/75 border border-hairline rounded-xs font-mono text-[10px] px-2 py-0.5 shadow-none"
-                          >
-                            {tDiag("rx.standardAdvisory", "Standard advisory")}
-                          </Badge>
-                        )}
-                        {isVerified ? (
-                          <Badge
-                            variant="outline"
-                            className="bg-canvas text-ink border border-hairline rounded-xs font-mono text-[10px] gap-1 px-2 py-0.5 shadow-none"
-                          >
-                            <Sparkles className="h-3 w-3 text-ink" />
-                            <span>{t("history.cloudVerified", "Cloud Verified")}</span>
-                          </Badge>
-                        ) : (
-                          <Badge
-                            variant="secondary"
-                            className="bg-canvas-tint text-ink/75 border border-hairline rounded-xs font-mono text-[10px] gap-1 px-2 py-0.5 shadow-none"
-                          >
-                            <Cpu className="h-3 w-3 text-ink/75" />
-                            <span>{t("history.edgeResolved", "On-Device DINOv3")}</span>
-                          </Badge>
+                          <div className="h-full w-full flex items-center justify-center text-ink/30">
+                            <Leaf className="h-6 w-6 opacity-40" aria-hidden="true" />
+                          </div>
                         )}
                       </div>
-                    </div>
 
-                    {/* Specimen Identification Details */}
-                    <div className="p-5 space-y-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <h3 className="font-serif text-base sm:text-lg font-normal text-ink leading-snug truncate">
-                            {adv.conditionTitle}
-                          </h3>
-                          {shouldShowVernacularSubtitle(
-                            adv.vernacularName,
-                            adv.conditionTitle,
-                            diagnosticLanguage,
-                            Boolean(adv.displayTitle)
-                          ) && (
-                            <p className="font-sans text-xs text-ink/75 truncate">
-                              {adv.vernacularName}
-                            </p>
-                          )}
-                          {adv.scientificName && (
-                            <p className="font-serif italic text-xs text-ink/60 truncate">
-                              {adv.scientificName}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="text-right shrink-0 pt-0.5 space-y-0.5">
-                          <span className="font-sans text-xs font-semibold text-ink block">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <h3 className="font-serif text-base font-normal text-ink leading-snug line-clamp-1">
+                          {adv.conditionTitle}
+                        </h3>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge
+                            variant="secondary"
+                            className="bg-canvas-warm text-ink border border-hairline rounded-xs font-mono text-[11px] px-1.5 py-0.5 shadow-none"
+                          >
+                            {adv.cropDisplay}
+                          </Badge>
+                          <Badge
+                            variant="outline"
+                            className="bg-canvas-soft text-ink border border-hairline rounded-xs font-sans text-[11px] font-medium px-1.5 py-0.5 shadow-none"
+                          >
                             {adv.confidenceBandCopy.label}
-                          </span>
-                          <span className="font-mono text-xs text-ink/75 tabular-nums block">
-                            {formatPercent(adv.confidence)}
-                          </span>
+                          </Badge>
                         </div>
+                        <p className="font-mono text-[11px] text-ink/65 truncate">
+                          {formatDate(scan.createdAt)}
+                        </p>
                       </div>
+                    </button>
 
-                      {/* Confidence Meter Bar */}
-                      <div className="w-full pt-1">
-                        <Progress
-                          value={adv.confidencePercent}
-                          indicatorColor="bg-[#2a2e2a]"
-                          className="h-1.5 rounded-none bg-canvas-warm"
-                        />
-                      </div>
-                    </div>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="field-touch-target min-h-[44px] min-w-[44px] h-11 w-11 shrink-0 rounded-xs border border-hairline bg-canvas text-ink/60 hover:text-error hover:bg-canvas-soft shadow-none"
+                      onClick={() => handleDeleteScan(scan.id)}
+                      disabled={deletingId === scan.id}
+                      title={tDiag("history.delete", "Delete Scan")}
+                      aria-label={tDiag("history.delete", "Delete Scan")}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" />
+                    </Button>
                   </div>
 
-                  {/* Herbarium Plate Footer */}
-                  <div className="flex items-center justify-between p-4 pt-3 border-t border-hairline bg-canvas-soft text-[11px] font-mono text-ink/60">
-                    <span>{formatDate(scan.createdAt)}</span>
-
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        className="field-touch-target min-h-[48px] min-w-[48px] rounded-xs border border-hairline bg-canvas text-ink/60 hover:text-error hover:bg-canvas-soft shadow-none"
-                        onClick={() => handleDeleteScan(scan.id)}
-                        disabled={deletingId === scan.id}
-                        title={t("history.delete", "Delete Scan")}
-                        aria-label={t("history.delete", "Delete Scan")}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        className="field-touch-target min-h-[48px] px-4 rounded-xs border border-ink bg-canvas text-ink hover:bg-canvas-soft font-sans text-xs font-semibold gap-1.5 shadow-none"
+                  {/* Desktop / Tablet Card Layout (sm:+) */}
+                  <div className="hidden sm:flex sm:flex-col sm:justify-between sm:flex-1">
+                    <div>
+                      {/* Clean Leaf Thumbnail Container (No Floating Pipeline Badges) */}
+                      <button
+                        type="button"
                         onClick={() => handleOpenInspection(scan)}
+                        aria-label={`${adv.conditionTitle} — ${tDiag("history.details", "Details")}`}
+                        className="relative aspect-[4/3] w-full overflow-hidden bg-canvas-tint cursor-pointer border-b border-hairline block text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
                       >
-                        <span>{t("history.details", "Details")}</span>
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </Button>
+                        {scan.imageUrl ? (
+                          <img
+                            src={scan.imageUrl}
+                            alt={`${adv.cropDisplay} — ${adv.conditionTitle}`}
+                            className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        ) : (
+                          <div className="h-full w-full flex items-center justify-center text-ink/30">
+                            <Leaf className="h-10 w-10 opacity-30" />
+                          </div>
+                        )}
+
+                        {/* Hover Inspection Overlay */}
+                        <div className="absolute inset-0 bg-ink/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2 text-white font-sans font-medium text-xs backdrop-blur-[1px]">
+                          <Maximize2 className="h-4 w-4" />
+                          <span>{tDiag("history.zoomImage", "Inspect & Zoom")}</span>
+                        </div>
+                      </button>
+
+                      {/* Identification Details (No Latin Binomials on Summary Cards) */}
+                      <div className="p-5 space-y-3">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge
+                            variant="secondary"
+                            className="bg-canvas-warm text-ink border border-hairline rounded-xs font-mono text-xs px-2 py-0.5 shadow-none"
+                          >
+                            {adv.cropDisplay}
+                          </Badge>
+                        </div>
+
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <h3 className="font-serif text-base sm:text-lg font-normal text-ink leading-snug truncate">
+                              {adv.conditionTitle}
+                            </h3>
+                            {shouldShowVernacularSubtitle(
+                              adv.vernacularName,
+                              adv.conditionTitle,
+                              diagnosticLanguage,
+                              Boolean(adv.displayTitle)
+                            ) && (
+                              <p className="font-sans text-xs text-ink/75 truncate">
+                                {adv.vernacularName}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="text-right shrink-0 pt-0.5 space-y-0.5">
+                            <span className="font-sans text-xs font-semibold text-ink block">
+                              {adv.confidenceBandCopy.label}
+                            </span>
+                            <span className="font-mono text-xs text-ink/75 tabular-nums block">
+                              {formatPercent(adv.confidence)}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Confidence Meter Bar */}
+                        <div className="w-full pt-1">
+                          <Progress
+                            value={adv.confidencePercent}
+                            indicatorColor="bg-[#2a2e2a]"
+                            className="h-1.5 rounded-none bg-canvas-warm"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Card Footer */}
+                    <div className="flex items-center justify-between p-4 pt-3 border-t border-hairline bg-canvas-soft text-[11px] font-mono text-ink/60">
+                      <span>{formatDate(scan.createdAt)}</span>
+
+                      <div className="flex items-center gap-2">
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="field-touch-target min-h-[48px] min-w-[48px] rounded-xs border border-hairline bg-canvas text-ink/60 hover:text-error hover:bg-canvas-soft shadow-none"
+                          onClick={() => handleDeleteScan(scan.id)}
+                          disabled={deletingId === scan.id}
+                          title={tDiag("history.delete", "Delete Scan")}
+                          aria-label={tDiag("history.delete", "Delete Scan")}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="field-touch-target min-h-[48px] px-4 rounded-xs border border-ink bg-canvas text-ink hover:bg-canvas-soft font-sans text-xs font-semibold gap-1.5 shadow-none"
+                          onClick={() => handleOpenInspection(scan)}
+                        >
+                          <span>{tDiag("history.details", "Details")}</span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
                 </article>
@@ -654,14 +687,24 @@ export default function HistoryPage(props: any = {}) {
               }}
             >
               <Portal>
-                <DialogBackdrop className="fixed inset-0 z-50 bg-ink/60 backdrop-blur-sm pointer-events-auto" />
-                <DialogPositioner className="fixed inset-0 z-50 p-3 sm:p-6 flex items-center justify-center overflow-y-auto pointer-events-auto">
+                <DialogBackdrop className="fixed inset-0 z-[60] bg-ink/60 backdrop-blur-sm pointer-events-auto" />
+                <DialogPositioner className="fixed inset-0 z-[60] pt-4 pb-4 px-3 sm:p-6 flex items-center justify-center overflow-y-auto pointer-events-auto">
                   <DialogContent
-                    className="relative max-w-3xl w-full max-h-[92vh] overflow-y-auto rounded-md bg-canvas border border-hairline shadow-none p-6 sm:p-8 space-y-6"
+                    className="relative z-[60] max-w-3xl w-full max-h-[88dvh] sm:max-h-[92vh] overflow-y-auto rounded-md bg-canvas border border-hairline shadow-none p-5 sm:p-8 pb-8 space-y-6"
                     lang={diagnosticLanguage}
                   >
+                    {/* Sticky Top Close Trigger */}
+                    <div className="sticky top-0 z-20 flex justify-end -mt-1 -mr-1 sm:-mt-3 sm:-mr-3 pointer-events-none -mb-10">
+                      <DialogCloseTrigger
+                        aria-label={tDiag("common.close", "Close")}
+                        className="pointer-events-auto static field-touch-target min-h-[44px] min-w-[44px] sm:min-h-[48px] sm:min-w-[48px] h-11 w-11 sm:h-12 sm:w-12 flex items-center justify-center rounded-xs bg-canvas/95 border border-hairline hover:bg-canvas-soft text-ink/70 hover:text-ink shadow-none"
+                      >
+                        <X className="h-5 w-5" aria-hidden="true" />
+                      </DialogCloseTrigger>
+                    </div>
+
                     {/* Modal Header */}
-                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pr-10 border-b border-hairline pb-5">
+                    <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pr-14 border-b border-hairline pb-5">
                       <div className="space-y-2 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <Badge
@@ -685,28 +728,6 @@ export default function HistoryPage(props: any = {}) {
                               className="bg-canvas-tint text-ink/80 border border-hairline rounded-xs font-mono text-xs px-2.5 py-0.5 shadow-none"
                             >
                               {tDiag("rx.standardAdvisory", "Standard advisory")}
-                            </Badge>
-                          )}
-
-                          {activeModalScan.verifierUsed ? (
-                            <Badge
-                              variant="outline"
-                              className="bg-canvas text-ink border border-hairline rounded-xs font-mono text-xs gap-1.5 px-2.5 py-0.5 shadow-none"
-                            >
-                              <Sparkles className="h-3.5 w-3.5 text-ink" />
-                              <span>
-                                {diagnosticLanguage === "fil"
-                                  ? "Sinuri ng Cloud Verifier"
-                                  : t("history.cloudVerified", "Cloud Verified")}
-                              </span>
-                            </Badge>
-                          ) : (
-                            <Badge
-                              variant="secondary"
-                              className="bg-canvas-tint text-ink/75 border border-hairline rounded-xs font-mono text-xs gap-1.5 px-2.5 py-0.5 shadow-none"
-                            >
-                              <Cpu className="h-3.5 w-3.5 text-ink/75" />
-                              <span>{t("history.edgeResolved", "On-Device DINOv3")}</span>
                             </Badge>
                           )}
 
@@ -811,7 +832,7 @@ export default function HistoryPage(props: any = {}) {
                       <div className="flex items-center justify-between">
                         <span className="font-mono text-xs font-semibold uppercase tracking-wider text-ink/70 flex items-center gap-1.5">
                           <Maximize2 className="h-3.5 w-3.5 text-ink" />
-                          <span>{t("history.highResPreview", "High-Resolution Leaf Inspection")}</span>
+                          <span>{tDiag("history.highResPreview", "Leaf Photo")}</span>
                         </span>
 
                         <Button
@@ -823,12 +844,12 @@ export default function HistoryPage(props: any = {}) {
                           {isZoomed ? (
                             <>
                               <ZoomOut className="h-4 w-4" />
-                              <span>{t("history.zoomOut", "Fit 1x")}</span>
+                              <span>{tDiag("history.zoomOut", "Fit 1x")}</span>
                             </>
                           ) : (
                             <>
                               <ZoomIn className="h-4 w-4" />
-                              <span>{t("history.zoomIn", "Zoom 2x")}</span>
+                              <span>{tDiag("history.zoomIn", "Zoom 2x")}</span>
                             </>
                           )}
                         </Button>
@@ -857,7 +878,7 @@ export default function HistoryPage(props: any = {}) {
                             variant="secondary"
                             className="bg-canvas/90 text-ink border border-hairline rounded-xs font-mono text-[10px] shadow-none"
                           >
-                            {isZoomed ? "200% Zoom" : "1080p Optical"}
+                            {isZoomed ? "2x Zoom" : "1x Fit"}
                           </Badge>
                         </div>
                       </div>
@@ -868,7 +889,7 @@ export default function HistoryPage(props: any = {}) {
                       <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
                         <span className="font-mono uppercase tracking-wider text-ink/70 flex items-center gap-1.5">
                           <ShieldCheck className="h-4 w-4 text-ink" />
-                          <span>{t("history.confidenceMeter", "Calibrated Confidence Meter")}</span>
+                          <span>{tDiag("history.confidenceMeter", "Confidence Level")}</span>
                         </span>
                         <div className="text-right">
                           <span className="font-sans text-sm font-bold text-ink">
@@ -889,23 +910,6 @@ export default function HistoryPage(props: any = {}) {
                       </p>
                     </div>
 
-                    {/* Diagnostic Model & Cloud Verifier Rationale */}
-                    <div className="rounded-xs border border-hairline bg-canvas-soft p-4 sm:p-5 space-y-2 shadow-none">
-                      <h4 className="font-mono text-xs font-semibold uppercase tracking-wider text-ink/70 flex items-center gap-1.5">
-                        <Sparkles className="h-4 w-4 text-ink" />
-                        <span>{t("history.verifierRationale", "Cloud Verifier Rationale")}</span>
-                      </h4>
-                      <p className="font-sans text-xs sm:text-sm text-ink/90 leading-relaxed">
-                        {activeModalScan.diagnosticRationale ||
-                          (activeModalScan.verifierUsed
-                            ? "Cloud secondary verifier reviewed foliar lesion pattern."
-                            : t(
-                                "history.noRationale",
-                                "Local model resolved diagnosis with high margin; escalation threshold not triggered."
-                              ))}
-                      </p>
-                    </div>
-
                     {/* Botanical Physical Symptom Profile */}
                     <SymptomContrastMatrix advisory={modalAdv} />
 
@@ -913,7 +917,7 @@ export default function HistoryPage(props: any = {}) {
                     <div className="space-y-3">
                       <h4 className="font-serif text-lg font-normal text-ink flex items-center gap-2">
                         <Leaf className="h-4 w-4 text-ink" />
-                        <span>{t("history.phasedIpmSummary", "Suggested IPM Actions")}</span>
+                        <span>{tDiag("history.phasedIpmSummary", "Suggested IPM Actions")}</span>
                       </h4>
 
                       <PhasedRemediation advisory={modalAdv} />
@@ -940,11 +944,9 @@ export default function HistoryPage(props: any = {}) {
                         }}
                         className="min-h-[48px] px-6 rounded-xs bg-[#2a2e2a] hover:bg-[#3e443e] text-white font-semibold text-xs field-touch-target shadow-none"
                       >
-                        {t("common.close", "Close")}
+                        {tDiag("common.close", "Close")}
                       </Button>
                     </div>
-
-                    <DialogCloseTrigger className="field-touch-target min-h-[48px] min-w-[48px] h-12 w-12 flex items-center justify-center rounded-xs hover:bg-canvas-soft text-ink/60 hover:text-ink absolute top-4 right-4" />
                   </DialogContent>
                 </DialogPositioner>
               </Portal>

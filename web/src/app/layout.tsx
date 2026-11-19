@@ -7,9 +7,9 @@ import { BottomActionDock } from "@/components/bottom-action-dock";
 import { Toaster } from "@/components/ui/toast";
 
 export const metadata: Metadata = {
-  title: "CropLens V2 - QCU Urban Farming Foliar Diagnostic",
+  title: "CropLens V2 - QCU Urban Farming Leaf Check",
   description:
-    "Foliar pathology diagnostic web application for Quezon City University urban farming community. Powered by DINOv3 deep vision.",
+    "Instant leaf disease and pest diagnosis with practical 3-step IPM care for Tomato, Eggplant, and Okra in Quezon City urban farms.",
   manifest: "/manifest.json",
   icons: {
     icon: ["/favicon.ico", "/favicon.svg"],
@@ -41,7 +41,7 @@ export default function RootLayout({
                   <span>Quezon City University Urban Farming Program</span>
                 </div>
                 <p className="font-mono text-xs text-ink/60 text-center sm:text-right">
-                  DINOv3 ViT-B/16 Metric Taxonomy &amp; DA-BAR 3-Tier IPM Field Protocol
+                  Leaf Disease &amp; Pest Guide &bull; Practical 3-Step IPM Care
                 </p>
               </div>
             </footer>

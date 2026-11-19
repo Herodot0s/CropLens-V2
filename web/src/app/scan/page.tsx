@@ -381,6 +381,13 @@ export default function ScanPage(props: any = {}) {
     } catch {}
   };
 
+  const handleCropChange = (crop: CropChoice) => {
+    setSelectedCrop(crop);
+    if (imageFile || imagePreview) {
+      void executeDiagnosis(crop);
+    }
+  };
+
   const handleSwitchAndDiagnose = async (targetCrop?: string) => {
     const newCrop = toCropChoice(targetCrop) ?? toCropChoice(result?.detected_crop);
     if (newCrop) {
@@ -403,28 +410,22 @@ export default function ScanPage(props: any = {}) {
 
   return (
     <div className="min-h-screen bg-canvas-soft text-ink">
-      <div className={cn("container py-8 sm:py-10 mx-auto px-4 sm:px-6", !result ? "max-w-4xl" : "max-w-6xl lg:max-w-7xl")}>
-        <header className="mb-8 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2 text-ink/70">
-              <Camera className="h-3.5 w-3.5 text-ink/60 shrink-0" />
-              <span className="font-mono text-xs uppercase tracking-wider text-ink/60 font-semibold">
-                QCU Urban Agriculture &bull; Foliar Diagnostic Workstation
-              </span>
-            </div>
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs text-[11px] font-mono border border-hairline bg-canvas text-ink/80 shadow-none">
-              <span className={cn("h-1.5 w-1.5 rounded-full", result ? "bg-[#2a2e2a]" : "bg-accent-gold")} />
-              <span>{result ? "Inspection Complete" : "DINOv3 Engine Ready"}</span>
+      <div className={cn("container py-5 pb-24 sm:py-10 mx-auto px-4 sm:px-6", !result ? "max-w-4xl" : "max-w-6xl lg:max-w-7xl")}>
+        <header className={cn("space-y-2.5 sm:space-y-3", !result ? "mb-5 sm:mb-8" : "mb-6 sm:mb-8")}>
+          <div className="flex items-center gap-2 text-ink/70">
+            <Camera className="h-3.5 w-3.5 text-ink/60 shrink-0" />
+            <span className="font-mono text-xs uppercase tracking-wider text-ink/60 font-semibold">
+              QCU Urban Agriculture
             </span>
           </div>
           <div className="space-y-2">
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-normal tracking-tight text-ink font-serif leading-[1.15]">
-              {t("scan.title", "Foliar Leaf Scanner")}
+            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-normal tracking-tight text-ink font-serif leading-[1.15]">
+              {t("scan.title", "Scan a Leaf")}
             </h1>
             <div className="w-10 h-1 bg-accent-gold rounded-none" />
           </div>
           <p className="text-sm sm:text-base text-ink/75 font-sans leading-relaxed max-w-2xl">
-            {t("scan.subtitle", "Diagnose foliar diseases and pest damage in campus crops with calibrated confidence and actionable Philippine IPM remediation.")}
+            {t("scan.subtitle", "Check tomato, eggplant, and okra leaves for diseases or pests and get practical 3-step IPM care.")}
           </p>
           {isAuthenticated && (
             <div
@@ -438,35 +439,47 @@ export default function ScanPage(props: any = {}) {
         </header>
 
         {!result ? (
-          <div id="capture-triage" className="space-y-6">
-            <CropSelectorCard selectedCrop={selectedCrop} onCropChange={setSelectedCrop} />
-            <ViewfinderConsole
+          <div
+            id="capture-triage"
+            className="rounded-md border border-hairline bg-canvas p-4 sm:p-6 shadow-none space-y-4"
+          >
+            <CropSelectorCard
               selectedCrop={selectedCrop}
-              imagePreview={imagePreview}
-              loading={loading}
-              longWait={longWait}
-              errorMsg={errorMsg}
-              backendErrorCode={backendErrorCode}
-              onLoadDemoFallback={handleLoadDemoFallback}
-              onLoadDemoSpecimen={handleLoadDemoFallback}
-              onImageCaptured={(file, preview) => {
-                setAutoTriggerCamera(false);
-                setImageFile(file);
-                setImagePreview(preview);
-                setResult(null);
-                setErrorMsg(null);
-                setBackendErrorCode(null);
-              }}
-              onClearImage={() => {
-                setImageFile(null);
-                setImagePreview(null);
-                setErrorMsg(null);
-                setBackendErrorCode(null);
-              }}
-              onDiagnose={() => executeDiagnosis()}
-              autoTriggerCamera={autoTriggerCamera}
-              onCameraTriggered={() => setAutoTriggerCamera(false)}
+              onCropChange={handleCropChange}
+              disabled={loading}
+              hasStagedImage={Boolean(imageFile || imagePreview)}
+              embedded
             />
+            <div className="border-t border-hairline pt-4">
+              <ViewfinderConsole
+                embedded
+                selectedCrop={selectedCrop}
+                imagePreview={imagePreview}
+                loading={loading}
+                longWait={longWait}
+                errorMsg={errorMsg}
+                backendErrorCode={backendErrorCode}
+                onLoadDemoFallback={handleLoadDemoFallback}
+                onLoadDemoSpecimen={handleLoadDemoFallback}
+                onImageCaptured={(file, preview) => {
+                  setAutoTriggerCamera(false);
+                  setImageFile(file);
+                  setImagePreview(preview);
+                  setResult(null);
+                  setErrorMsg(null);
+                  setBackendErrorCode(null);
+                }}
+                onClearImage={() => {
+                  setImageFile(null);
+                  setImagePreview(null);
+                  setErrorMsg(null);
+                  setBackendErrorCode(null);
+                }}
+                onDiagnose={() => executeDiagnosis()}
+                autoTriggerCamera={autoTriggerCamera}
+                onCameraTriggered={() => setAutoTriggerCamera(false)}
+              />
+            </div>
           </div>
         ) : (
           <div className="space-y-6">

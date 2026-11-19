@@ -52,8 +52,8 @@ describe("Ticket 01 UI Contract: Dual-Stage AI Verification Guarantee Card", () 
   describe("Dictionary & i18n Contract", () => {
     it("retains canonical guarantee keys and updates English copy to Dual-Stage AI Verification", () => {
       expect(en["home.guarantees.offlineTitle"]).toBe("Dual-Stage AI Verification");
-      expect(en["home.guarantees.offlineDesc"]).toContain("DINOv3");
-      expect(en["home.guarantees.offlineDesc"]).toContain("Cloud Diagnostic Verifier");
+      expect(en["home.guarantees.offlineDesc"]).toContain("Two-step AI leaf check");
+      expect(en["home.guarantees.offlineDesc"]).not.toContain("DINOv3");
       expect(en["home.telemetry.controlsTitle"]).toMatch(/Verification/i);
       expect(en["home.telemetry.controlsVal"]).toBe("Dual-Stage AI Verification");
     });
@@ -87,15 +87,15 @@ describe("Ticket 01 UI Contract: Dual-Stage AI Verification Guarantee Card", () 
   });
 
   describe("Rendered HTML UI Contract", () => {
-    it("renders the Dual-Stage AI Verification card and does not render offline claims", () => {
+    it("renders the Dual-Stage AI Verification card and does not render offline or ML jargon claims", () => {
       const html = renderToStaticMarkup(React.createElement(HomePage));
 
       // Dual-Stage AI Verification must be present in rendered HTML
       expect(html).toContain("Dual-Stage AI Verification");
-      expect(html).toContain("DINOv3");
-      expect(html).toContain("Cloud Diagnostic Verifier");
+      expect(html).toContain("Two-step AI leaf check");
 
-      // Offline mode claims must be strictly absent
+      // Offline mode and ML jargon claims must be strictly absent
+      expect(html).not.toContain("DINOv3");
       expect(html).not.toContain("Offline Mode");
       expect(html).not.toContain("Zero Data Consumption");
       expect(html).not.toContain("lucide-wifi-off");

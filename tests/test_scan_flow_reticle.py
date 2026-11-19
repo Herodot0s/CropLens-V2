@@ -175,24 +175,28 @@ def test_scan_page_segment_group_touch_target_contracts(scan_page_source: str):
 
 def test_crop_selector_step_badge_and_heading(crop_selector_source: str):
     """
-    Ticket 01: CropSelectorCard must render a STEP 01 monospace badge and Georgia serif / bold step heading.
+    ADR-0031 (Ticket 03): CropSelectorCard uses a single-row 3-column grid across all
+    viewports with plain-language heading and no STEP 01 / Taxonomic Filter telemetry clutter.
     """
-    assert "STEP 01" in crop_selector_source
-    assert "font-mono" in crop_selector_source
-    assert "Step 1: Select Target Crop" in crop_selector_source
+    assert "STEP 01" not in crop_selector_source
+    assert "Taxonomic Filter" not in crop_selector_source
+    assert "Step 1: Select Target Crop" not in crop_selector_source
+    assert "grid-cols-3" in crop_selector_source
+    assert "grid-cols-1 sm:grid-cols-3" not in crop_selector_source
+    assert "Select Crop" in crop_selector_source
+    assert "Tap Tomato, Eggplant, or Okra" in crop_selector_source
+    assert 'data-testid="step1-crop-required-prompt"' in crop_selector_source
 
 
 def test_crop_selector_linnaean_binomial_subtitles(crop_selector_source: str):
     """
-    Ticket 06: Crop choices must display non-redundant italicized Georgia serif Linnaean binomials
-    (Solanum lycopersicum, Solanum melongena, Abelmoschus esculentus) without 'auto' or duplicate vernacular sub-labels.
+    ADR-0031 (Ticket 03): Crop selector pills omit scientific Latin binomial subtitles
+    and 'auto' choices so pills fit cleanly in a single mobile row.
     """
     assert "All Supported Crops" not in crop_selector_source
-    assert "Solanum lycopersicum" in crop_selector_source
-    assert "Solanum melongena" in crop_selector_source
-    assert "Abelmoschus esculentus" in crop_selector_source
-    assert "font-serif" in crop_selector_source
-    assert "italic" in crop_selector_source
+    assert "Solanum lycopersicum" not in crop_selector_source
+    assert "Solanum melongena" not in crop_selector_source
+    assert "Abelmoschus esculentus" not in crop_selector_source
 
     # Vernacular sub-labels must not be duplicated in sub property
     assert 'sub: "Kamatis"' not in crop_selector_source
@@ -216,20 +220,40 @@ def test_crop_selector_action_charcoal_active_state(crop_selector_source: str):
 
 
 # =========================================================================
-# 3. Viewfinder Console Ergonomics & Capture Mode Contract Tests (Ticket 01)
+# 3. Viewfinder Console Ergonomics & Capture Mode Contract Tests (Ticket 03)
 # =========================================================================
 
 def test_viewfinder_step_badge_and_framing_checklist(viewfinder_source: str):
     """
-    Ticket 01: ViewfinderConsole must render a STEP 02 monospace badge, step title,
-    and inline 3-pill foliar framing reminder tags.
+    ADR-0031 (Ticket 03): ViewfinderConsole removes STEP 02 / Optical Alignment /
+    Foliar Leaf Inspection Viewfinder step-gate clutter, keeps Camera & Gallery always enabled,
+    mounts capture='environment' unconditionally, and preserves plain framing tags.
     """
-    assert "STEP 02" in viewfinder_source
-    assert "font-mono" in viewfinder_source
-    assert "Step 2: Foliar Leaf Inspection Viewfinder" in viewfinder_source
+    assert "STEP 02" not in viewfinder_source
+    assert "Optical Alignment" not in viewfinder_source
+    assert "Foliar Leaf Inspection Viewfinder" not in viewfinder_source
+    assert "DINOv3" not in viewfinder_source
+    assert "PyTorch" not in viewfinder_source
     assert "1 Single Leaf" in viewfinder_source
     assert "Natural Daylight" in viewfinder_source
     assert "Fill 70–80% Frame" in viewfinder_source
+    assert 'data-testid="staged-crop-required-prompt"' in viewfinder_source
+    assert 'capture="environment"' in viewfinder_source
+    assert "disabled={loading}" in viewfinder_source
+
+
+def test_scan_page_unified_intake_and_no_dinov3_telemetry(scan_page_source: str):
+    """
+    ADR-0031 (Ticket 03): /scan header removes DINOv3 Engine Ready / Inspection Complete /
+    Foliar Diagnostic Workstation and merges CropSelectorCard + ViewfinderConsole into a unified
+    single-card intake supporting photo capture before tapping a crop pill.
+    """
+    assert "DINOv3 Engine Ready" not in scan_page_source
+    assert "Inspection Complete" not in scan_page_source
+    assert "Foliar Diagnostic Workstation" not in scan_page_source
+    assert "handleCropChange" in scan_page_source
+    assert "hasStagedImage" in scan_page_source
+    assert "embedded" in scan_page_source
 
 
 def test_viewfinder_mode_c_capture_options_and_dropzone(viewfinder_source: str):

@@ -100,7 +100,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-8rem)] bg-canvas-warm flex items-center justify-center py-10 px-4">
+    <div className="min-h-[calc(100vh-8rem)] bg-canvas-warm flex items-center justify-center py-10 pb-24 md:pb-10 px-4">
       {/* ex-auth-form-card */}
       <div className="w-full max-w-md bg-canvas border border-hairline rounded-md p-6 sm:p-8 shadow-none space-y-6">
         {/* Card Header */}
@@ -119,7 +119,7 @@ export default function LoginPage() {
             <p className="font-sans text-xs sm:text-sm text-ink/70 leading-relaxed">
               {t(
                 "auth.signInSubtitle",
-                "Quezon City University Urban Farming Diagnostic & Research Portal"
+                "Sign in to save leaf scans and view your garden history"
               )}
             </p>
           </div>
@@ -143,7 +143,7 @@ export default function LoginPage() {
               htmlFor="login-email"
               className="block font-sans text-xs font-semibold text-ink/80 uppercase tracking-wider"
             >
-              {t("auth.emailLabel", "Campus Email Address")}
+              {t("auth.emailLabel", "Email Address")}
             </label>
             <input
               id="login-email"
@@ -152,7 +152,7 @@ export default function LoginPage() {
               autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder={t("auth.emailPlaceholder", "farmer@qcu.edu.ph")}
+              placeholder={t("auth.emailPlaceholder", "farmer@qcu.edu.ph or personal email")}
               className="w-full rounded-xs border border-field-border bg-canvas px-3.5 py-2.5 text-sm text-ink font-sans placeholder:text-ink/40 min-h-[48px] shadow-none focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
             />
           </div>

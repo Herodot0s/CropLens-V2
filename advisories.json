@@ -9,7 +9,7 @@
       "vernacular_name": "Aphids sa Talong (Kuto sa Halaman)",
       "scientific_name": "Aphis gossypii Glover",
       "clinical_description_en": "Clusters of small pear-shaped soft-bodied insects colonizing leaf undersides and tender growing tips; excretes sticky honeydew fostering black sooty mold and causing downward leaf curling and severe stunting.",
-      "clinical_description_fil": "Kumpol-kumpol na maliliit na green o black na aphids na sumisipsip ng dagta sa ilalim ng dahon at talbos; nagiging cause ng paninilaw, pagkulot ng dahon, at maitim na sooty mold dahil sa malagkit nilang honeydew.",
+      "clinical_description_fil": "Kumpol-kumpol na maliliit na berde o itim na aphids (kuto ng halaman) na sumisipsip ng dagta sa ilalim ng dahon at talbos; nagdudulot ng paninilaw, pagkulot ng dahon, at maitim na sooty mold (parang uling na amag) dahil sa malagkit nilang katas o honeydew.",
       "symptoms_en": {
         "spot_diameter": "Colonies along midribs and major veins (1-2mm insects)",
         "chlorotic_halo": "Generalized mottling and mottled yellow stunting",
@@ -18,10 +18,10 @@
         "leaf_texture": "Downward cupped, crinkled, puckered, and sticky"
       },
       "symptoms_fil": {
-        "spot_diameter": "Kumpol ng aphids sa ugat ng dahon (1-2mm na insekto)",
+        "spot_diameter": "Kumpol ng aphids sa kahabaan ng ugat ng dahon (1-2mm na insekto)",
         "chlorotic_halo": "Kalat na paninilaw at pagkabansot ng dahon",
         "concentric_rings": "Wala",
-        "sporulation": "Malagkit na honeydew na may maitim na sooty mold sa ibabaw",
+        "sporulation": "Malagkit na katas (honeydew) na may maitim na sooty mold (parang uling na amag) sa ibabaw",
         "leaf_texture": "Nakatikom pababa, kulubot, at malagkit hawakan"
       },
       "remediation": {
@@ -30,9 +30,9 @@
         "chemical": "Apply DA-registered selective systemic insecticides (e.g., imidacloprid or acetamiprid) only when dense colonies, sticky honeydew, or shoot curling threaten crop growth, following product label instructions or municipal agriculturist advice."
       },
       "remediation_fil": {
-        "cultural": "I-check ang ilalim ng mga dahon every week; Hugasan ang dahon gamit ang malakas na spray ng tubig; I-prune o gupitin ang mga dahon na sobrang dami nang aphids.",
-        "organic": "Mag-spray ng neem oil solution o chili-garlic extract sa umaga; Huwag patayin ang mga friendly insects tulad ng ladybugs.",
-        "chemical": "Mag-apply ng DA-registered systemic insecticide (tulad ng imidacloprid o acetamiprid) kapag makapal na ang kumpol ng aphids, may malagkit na honeydew, o nangungulot na ang talbos, at sundin ang tamang sukat sa label o kumonsulta sa municipal agriculturist."
+        "cultural": "Suriin ang ilalim ng mga dahon linggo-linggo; Hugasan ang dahon gamit ang malakas na spray ng tubig; Putulin ang mga dahong puno na ng aphids.",
+        "organic": "Mag-spray ng pinaghalong neem oil o katas ng sili at bawang sa umaga; Huwag patayin ang mga kakamping insekto tulad ng ladybugs.",
+        "chemical": "Mag-apply ng DA-registered systemic insecticide (tulad ng imidacloprid o acetamiprid) kapag makapal na ang kumpol ng aphids, may malagkit na katas, o nangungulot na ang talbos, at sundin ang tamang sukat sa label o payo ng municipal agriculturist."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
@@ -158,7 +158,7 @@
       "vernacular_name": "Cercospora Leaf Spot sa Talong (Batik sa Dahon)",
       "scientific_name": "Cercospora melongenae Welles",
       "clinical_description_en": "Abundant circular to irregular necrotic lesions with grayish tan centers and dark brown margins; heavily infected leaves turn chlorotic and drop prematurely under humid tropical conditions.",
-      "clinical_description_fil": "Maraming bilog o irregular na brown spots na may grayish-tan na gitna at dark brown na border; mabilis manilaw at malagas ang dahon kapag humid at maulan.",
+      "clinical_description_fil": "Maraming bilog o iba-ibang hugis na kulay tsokolateng batik na may mapusyaw na abong gitna at maitim na gilid; mabilis manilaw at malagas ang dahon kapag maalinsangan at maulan.",
       "symptoms_en": {
         "spot_diameter": "3-8mm circular to subcircular necrotic lesions",
         "chlorotic_halo": "Chlorotic halo surrounding mature necrotic centers",
@@ -167,11 +167,11 @@
         "leaf_texture": "Dry, brittle, paper-like necrotic centers"
       },
       "symptoms_fil": {
-        "spot_diameter": "3-8mm na bilog na brown spots",
-        "chlorotic_halo": "May dilaw na halo sa paligid ng spot",
-        "concentric_rings": "Medyo may bilog-bilog na guhit sa matatandang spots",
-        "sporulation": "Dark spores na makikita kapag ginamitan ng magnifying lens",
-        "leaf_texture": "Tuyot, malutong, at parang papel ang gitna ng spot"
+        "spot_diameter": "3-8mm na bilog na kulay tsokolateng batik",
+        "chlorotic_halo": "May dilaw na bilog (chlorotic halo) sa paligid ng batik",
+        "concentric_rings": "May malabong bilog-bilog na guhit sa matatandang batik",
+        "sporulation": "Maitim na spores (binhi ng amag) na makikita gamit ang magnifying lens",
+        "leaf_texture": "Tuyot, malutong, at parang papel ang gitna ng batik"
       },
       "remediation": {
         "cultural": "Practice crop rotation with non-solanaceous crops; Maintain wide plant spacing for airflow; Burn crop residues after harvest.",
@@ -179,8 +179,8 @@
         "chemical": "Spray DA-registered fungicides containing mancozeb or chlorothalonil; Follow the product label or consult your municipal agriculturist for exact dosage."
       },
       "remediation_fil": {
-        "cultural": "Mag-crop rotation gamit ang hindi solanaceous na tanim; Bigyan ng sapat na spacing ang mga halaman para sa airflow; Sunugin o ibaon ang mga tuyong dahon after harvest.",
-        "organic": "Mag-spray ng copper fungicide o sulfur powder bilang pang-agap kapag maulap at humid; Diligan ng compost tea ang paligid ng ugat.",
+        "cultural": "Magpalit-palit ng pananim (crop rotation) gamit ang hindi kauri ng talong; Bigyan ng sapat na agwat ang mga halaman para makadaloy ang hangin; Sunugin o ibaon ang mga tuyong tira ng tanim pagkatapos ng ani.",
+        "organic": "Mag-spray ng copper fungicide o sulfur powder bilang pang-agap kapag maulap at maalinsangan; Diligan ng compost tea ang paligid ng ugat.",
         "chemical": "Mag-spray ng DA-registered fungicide tulad ng mancozeb o chlorothalonil; Sundin ang label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat."
       },
       "allowlist_reviewed": true,
@@ -303,7 +303,7 @@
       "vernacular_name": "Flea Beetles sa Talong (Butas-butas na Dahon)",
       "scientific_name": "Phyllotreta striolata Fabricius",
       "clinical_description_en": "Small, shiny jumping beetles that chew numerous distinctive round 'shot-hole' perforations into the lamina; severe foliar skeletonization stunts young transplants and reduces photosynthetic capacity.",
-      "clinical_description_fil": "Maliliit at makintab na tumatalon na beetles na ngumangatngat sa dahon; nag-iiwan ng maraming maliliit na bilog na butas (parang shot-hole), lalo na sa mga bagong lipat na punla.",
+      "clinical_description_fil": "Maliliit at makintab na tumatalong salagubang (flea beetles) na ngumangatngat sa dahon; nag-iiwan ng maraming maliliit na bilog na butas (shot-hole o parang pinutok ng bala), lalo na sa mga bagong lipat na punla.",
       "symptoms_en": {
         "spot_diameter": "1-2mm punctured circular perforations ('shot-holes')",
         "chlorotic_halo": "Narrow necrotic margin around individual perforations",
@@ -312,8 +312,8 @@
         "leaf_texture": "Sieve-like, perforated, ragged lamina"
       },
       "symptoms_fil": {
-        "spot_diameter": "1-2mm na maliliit na bilog na butas (shot-holes)",
-        "chlorotic_halo": "Manipis na tuyong border sa paligid ng bawat butas",
+        "spot_diameter": "1-2mm na maliliit na bilog na butas (shot-holes o butas ng kagat)",
+        "chlorotic_halo": "Manipis na tuyong gilid sa paligid ng bawat butas",
         "concentric_rings": "Wala",
         "sporulation": "Wala (kagat ng insekto ang sira)",
         "leaf_texture": "Tadtad ng maliliit na butas na parang salaan"
@@ -324,8 +324,8 @@
         "chemical": "Use DA-registered contact insecticides such as cypermethrin or deltamethrin according to product label instructions if foliar shot-hole damage threatens seedling establishment or yield."
       },
       "remediation_fil": {
-        "cultural": "Takpan ng fine net o row cover habang punla pa; Bunutin ang mga ligaw na damo sa paligid; Maglagay ng yellow sticky traps.",
-        "organic": "Magbudbod ng diatomaceous earth sa puno o mag-spray ng pyrethrum extract; Mag-apply ng neem oil sa bandang hapon.",
+        "cultural": "Takpan ng pinong lambat o row cover habang punla pa; Bunutin ang mga ligaw na damo sa paligid ng taniman; Maglagay ng yellow sticky traps (dilaw na panghuli ng insekto).",
+        "organic": "Magbudbod ng diatomaceous earth sa puno o mag-spray ng pyrethrum extract; Mag-spray ng neem oil sa bandang hapon.",
         "chemical": "Gumamit ng DA-registered contact insecticide tulad ng cypermethrin o deltamethrin at sundin ang tamang sukat sa label kung sobrang dami na ng butas at apektado na ang tubo."
       },
       "allowlist_reviewed": true,
@@ -453,7 +453,7 @@
       "vernacular_name": "Healthy na Dahon ng Talong",
       "scientific_name": "Solanum melongena L. (Healthy)",
       "clinical_description_en": "Turgid, broad, uniformly deep green foliar blade with intact venation, soft glandular pubescence, and complete absence of pathogenic lesions, necrotic flecking, or insect chewing.",
-      "clinical_description_fil": "Healthy, makapal, at pantay ang pagka-green ng dahon ng talong; buo ang mga ugat, malambot ang fine hairs, at walang kahit anong spots, amag, o kagat ng peste.",
+      "clinical_description_fil": "Malusog, makapal, at pantay ang berde ng dahon ng talong; buo ang mga ugat, malambot ang pinong balahibo ng dahon, at walang kahit anong batik, amag, o kagat ng peste.",
       "symptoms_en": {
         "spot_diameter": "None (zero lesions present)",
         "chlorotic_halo": "None (uniform healthy green pigmentation)",
@@ -462,11 +462,11 @@
         "leaf_texture": "Soft, velvet-textured pubescent lamina with high turgor"
       },
       "symptoms_fil": {
-        "spot_diameter": "Wala (walang spots o sira)",
-        "chlorotic_halo": "Wala (pantay at healthy na green)",
+        "spot_diameter": "Wala (walang batik o sira)",
+        "chlorotic_halo": "Wala (pantay at malusog na berde)",
         "concentric_rings": "Wala",
         "sporulation": "Wala",
-        "leaf_texture": "Malambot, may fine hairs, at firm ang dahon"
+        "leaf_texture": "Malambot, may pinong balahibo, at matatag ang dahon"
       },
       "remediation": {
         "cultural": "Maintain regular irrigation, balanced basal fertilization, and weekly field sanitation; Keep beds weed-free.",
@@ -474,9 +474,9 @@
         "chemical": "No chemical application required. Continue routine IPM monitoring and beneficial insect conservation."
       },
       "remediation_fil": {
-        "cultural": "I-maintain ang regular na dilig, tamang abono, at weekly na paglilinis ng plot; Panatilihing walang damo ang paligid.",
-        "organic": "Mag-apply ng Fermented Plant Juice (FPJ) o compost tea para manatiling malakas ang resistensya ng halaman.",
-        "chemical": "Walang kailangang chemical spray. Ituloy lang ang regular na pag-check sa taniman at pag-iingat sa mga friendly insects."
+        "cultural": "Panatilihin ang regular na dilig, tamang abono, at lingguhang paglilinis ng taniman; Panatilihing walang damo ang paligid.",
+        "organic": "Maglagay ng Fermented Plant Juice (FPJ) o compost tea para manatiling malakas ang resistensya ng halaman.",
+        "chemical": "Walang kailangang chemical spray. Ituloy lang ang regular na pagsusuri sa taniman at pangangalaga sa mga kakamping insekto."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [],
@@ -572,7 +572,7 @@
       "vernacular_name": "Bacterial Wilt sa Talong (Pagkalanta ng Dahon)",
       "scientific_name": "Ralstonia solanacearum",
       "clinical_description_en": "Rapid systemic vascular wilting beginning on younger leaves during sunny hours; foliage collapses while often remaining green, with internal vascular browning and streaming of milky bacterial ooze in clear water.",
-      "clinical_description_fil": "Mabilis na pagkalanta ng buong halaman simula sa mga bagong dahon kapag tirik ang araw; nananatiling green ang dahon habang nalalanta, at may milky white na bacterial ooze kapag hiniwa at ibinabad ang tangkay sa tubig.",
+      "clinical_description_fil": "Mabilis na pagkalanta ng buong halaman simula sa mga bagong dahon kapag tirik ang araw; nananatiling berde ang dahon habang nalalanta, at may malapot na puting katas ng bakterya (bacterial ooze) kapag hiniwa at ibinabad ang tangkay sa malinaw na tubig.",
       "symptoms_en": {
         "spot_diameter": "Systemic vascular flaccidity (entire leaf blade)",
         "chlorotic_halo": "Minimal initial chlorosis; rapid wilting while green",
@@ -582,10 +582,10 @@
       },
       "symptoms_fil": {
         "spot_diameter": "Nalalanta ang buong dahon at sanga",
-        "chlorotic_halo": "Halos walang paninilaw sa una; biglang lumalaylay kahit green pa",
+        "chlorotic_halo": "Halos walang paninilaw sa una; biglang lumalaylay kahit berde pa",
         "concentric_rings": "Wala",
-        "sporulation": "May puting malabong katas ng bacteria kapag ibinabad sa tubig ang putol na tangkay",
-        "leaf_texture": "Malambot, laylay, tuyot, at hindi na nakaka-recover"
+        "sporulation": "May malapot na puting katas ng bakterya (bacterial ooze) kapag ibinabad sa tubig ang putol na tangkay",
+        "leaf_texture": "Malambot, laylay, tuyot, at hindi na nakakabawi"
       },
       "remediation": {
         "cultural": "Rogue out and destroy wilted plants immediately; Avoid waterlogging; Solarize beds before transplanting; Rotate with corn or paddy rice.",
@@ -593,9 +593,9 @@
         "chemical": "No curative chemical spray exists for vascular wilt; Use DA-certified resistant varieties and sanitize tools with bleach."
       },
       "remediation_fil": {
-        "cultural": "Bunutin at sunugin o ibaon agad ang nalantang halaman; Iwasan ang naiipong tubig sa plot; I-solarize ang lupa bago magtanim; Mag-crop rotation gamit ang mais o palay.",
-        "organic": "Diligan ang root zone ng Trichoderma harzianum o Bacillus subtilis bago mag-transplant.",
-        "chemical": "Walang chemical spray na gamot sa bacterial wilt; Gumamit ng DA-certified wilt-resistant varieties at i-disinfect ang tools gamit ang bleach."
+        "cultural": "Bunutin at sunugin o ibaon agad ang nalantang halaman; Iwasan ang naiipong tubig sa taniman; Painitan sa araw (solarize) ang lupa bago magtanim; Magpalit ng pananim (crop rotation) gamit ang mais o palay.",
+        "organic": "Diligan ang paligid ng ugat ng kapaki-pakinabang na mikrobyo (Trichoderma harzianum o Bacillus subtilis) bago maglipat-tanim.",
+        "chemical": "Walang chemical spray na gamot sa bacterial wilt; Gumamit ng mga barayting matibay sa lanta na aprubado ng DA at linisin ang mga gamit sa pagpuputol gamit ang bleach."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [],
@@ -731,7 +731,7 @@
       "vernacular_name": "Phytophthora Blight sa Talong",
       "scientific_name": "Phytophthora capsici Leonian",
       "clinical_description_en": "Rapidly coalescing dark water-soaked lesions on leaves and stems; infected tissues collapse into dark brown or black necrosis; accompanied by stem girdling and severe fruit mummification during heavy rains.",
-      "clinical_description_fil": "Mabilis kumalat na dark, parang basang patse (water-soaked lesions) sa dahon at tangkay na nagiging dark brown o black; madalas mabulok ang sanga at bunga kapag malakas ang ulan.",
+      "clinical_description_fil": "Mabilis kumalat na maitim at parang nabasang patse (water-soaked lesions — malambot at parang nilaga sa tubig) sa dahon at tangkay na nagiging maitim o tsokolate; madalas mabulok ang sanga at bunga kapag malakas ang ulan.",
       "symptoms_en": {
         "spot_diameter": "Large irregular spreading patches (>20mm)",
         "chlorotic_halo": "Pale water-soaked expanding margin",
@@ -740,11 +740,11 @@
         "leaf_texture": "Water-soaked, greasy, collapsing into slimy necrosis"
       },
       "symptoms_fil": {
-        "spot_diameter": "Malalaki at kalat na basang patse (>20mm)",
-        "chlorotic_halo": "Maputla at parang basang gilid sa palibot ng spot",
+        "spot_diameter": "Malalaki at kalat na parang nabasang patse (>20mm)",
+        "chlorotic_halo": "Maputla at parang basang gilid sa palibot ng patse",
         "concentric_rings": "Wala",
-        "sporulation": "Manipis na puting amag sa ilalim ng dahon kapag sobrang humid",
-        "leaf_texture": "Parang basa at mamantika na mabilis mabulok"
+        "sporulation": "Manipis na puting amag sa ilalim ng dahon kapag sobrang maalinsangan",
+        "leaf_texture": "Parang basa at madulas na mabilis mabulok"
       },
       "remediation": {
         "cultural": "Raise planting beds; Avoid furrow flooding; Mulch with dry rice straw to prevent rain-splash transmission.",
@@ -752,8 +752,8 @@
         "chemical": "Apply DA-registered protective fungicides containing mancozeb according to product label instructions or consult your municipal agriculturist to help limit foliar spread."
       },
       "remediation_fil": {
-        "cultural": "Itaas ang garden beds (raised beds); Iwasan ang pagbaha sa plot; Lagyan ng rice straw mulch para hindi tumalsik ang lupa kapag umuulan.",
-        "organic": "Mag-spray ng Bordeaux mixture o copper octanoate pagkakita pa lang ng basang patse; Ayusin agad ang drainage.",
+        "cultural": "Itaas ang mga taniman (raised beds); Iwasan ang pagbaha sa taniman; Maglagay ng tuyong dayami (rice straw mulch) para hindi tumalsik ang lupa kapag umuulan.",
+        "organic": "Mag-spray ng Bordeaux mixture o copper octanoate pagkakita pa lang ng basang patse; Ayusin agad ang daluyan ng tubig (drainage).",
         "chemical": "Mag-spray ng DA-registered protective fungicide na may mancozeb at sundin ang tamang sukat sa label o kumonsulta sa municipal agriculturist para makatulong na pigilan ang pagkalat."
       },
       "allowlist_reviewed": true,
@@ -886,7 +886,7 @@
       "vernacular_name": "Powdery Mildew sa Talong (Puting Amag)",
       "scientific_name": "Leveillula taurica",
       "clinical_description_en": "Bright yellow chlorotic angular patches on the adaxial leaf surface with corresponding fine white powdery fungal sporulation on the abaxial surface; leads to leaf curling, drying, and extensive defoliation.",
-      "clinical_description_fil": "Dilaw na patse sa ibabaw ng dahon na may katapat na puting parang pulbos na amag sa ilalim; nagiging cause ng pagkulot, pagkatuyo, at pagkalagas ng dahon.",
+      "clinical_description_fil": "Dilaw na patse sa ibabaw ng dahon na may katapat na puting parang pulbos na amag sa ilalim; nagdudulot ng pagkulot, pagkatuyo, at pagkalagas ng dahon.",
       "symptoms_en": {
         "spot_diameter": "5-15mm angular chlorotic patches bounded by veins",
         "chlorotic_halo": "Diffuse yellowing covering upper leaf surface",
@@ -907,8 +907,8 @@
         "chemical": "Apply DA-registered tebuconazole or sulfur-based fungicides when white powdery patches first appear, following product label rates or municipal agriculturist guidance."
       },
       "remediation_fil": {
-        "cultural": "Mag-prune ng sobrang kapal na sanga para makapasok ang araw at hangin; Iwasan ang sobrang nitrogen (urea) fertilizer.",
-        "organic": "Mag-spray ng potassium bicarbonate o baking soda solution na may konting horticultural oil; Maglagay ng wettable sulfur.",
+        "cultural": "Putulin ang sobrang kapal na sanga para makapasok ang araw at hangin; Iwasan ang sobrang abono na may mataas na nitrogen (tulad ng urea).",
+        "organic": "Mag-spray ng tinunaw na potassium bicarbonate o baking soda na may kaunting horticultural oil; Maglagay ng wettable sulfur.",
         "chemical": "Mag-spray ng DA-registered tebuconazole o sulfur-based fungicide pagkakita pa lang ng puting pulbos sa dahon at sundin ang tamang sukat sa label o payo ng municipal agriculturist."
       },
       "allowlist_reviewed": true,
@@ -1044,7 +1044,7 @@
       "vernacular_name": "Tobacco Mosaic Virus sa Talong (TMV)",
       "scientific_name": "Tobacco mosaic virus (TMV)",
       "clinical_description_en": "Prominent mosaic mottling of alternating dark and light green patches, blistering lamina distortion, filiform leaf narrowing, and severe bushiness readily transmitted through mechanical handling.",
-      "clinical_description_fil": "Batik-batik na salitang light at dark green (mosaic pattern) sa dahon, may kulubot at paltos-paltos na texture, at nagiging bansot ang halaman; mabilis makahawa sa paghawak at tools.",
+      "clinical_description_fil": "Batik-batik na salitang mapusyaw at matingkad na berde (mosaic pattern) sa dahon, may kulubot at parang paltos-paltos na ibabaw, at nagiging bansot ang halaman; mabilis makahawa sa paghawak at paggamit ng mga gamit sa pagtatanim.",
       "symptoms_en": {
         "spot_diameter": "Systemic variegated mosaic patchwork",
         "chlorotic_halo": "Interveinal mosaic chlorosis",
@@ -1053,11 +1053,11 @@
         "leaf_texture": "Blistered, puckered, rugose, and leathery"
       },
       "symptoms_fil": {
-        "spot_diameter": "Kalat na light at dark green mosaic pattern sa buong dahon",
+        "spot_diameter": "Kalat na mapusyaw at matingkad na berdeng batik (mosaic) sa buong dahon",
         "chlorotic_halo": "Paninilaw sa pagitan ng mga ugat",
         "concentric_rings": "Wala",
-        "sporulation": "Wala (virus ang cause)",
-        "leaf_texture": "Kulubot, may bukol-bukol, makunat, at bansot"
+        "sporulation": "Wala (virus ang sanhi)",
+        "leaf_texture": "Kulubot, may umbok-umbok, makunat, at bansot"
       },
       "remediation": {
         "cultural": "Disinfect pruning shears and hands with milk or soap; Strictly prohibit smoking near crops; Rogue infected plants.",
@@ -1065,9 +1065,9 @@
         "chemical": "No chemical cure for viral infections; Manage vector populations and plant certified virus-free seeds."
       },
       "remediation_fil": {
-        "cultural": "Hugasan ang kamay at pruning shears gamit ang sabon o gatas; Bawal manigarilyo malapit sa taniman; Bunutin at ibaon agad ang infected na halaman.",
-        "organic": "Maglagay ng silver reflective mulch para itaboy ang mga insektong nagkakalat ng virus; Mag-spray ng skim milk solution habang nagtatrabaho sa plot.",
-        "chemical": "Walang chemical cure sa virus; Kontrolin ang mga insect vectors at gumamit ng certified virus-free seeds."
+        "cultural": "Hugasan ang kamay at gunting sa pagtatanim gamit ang gatas o sabon; Bawal manigarilyo malapit sa taniman; Bunutin at ibaon agad ang may sakit na halaman.",
+        "organic": "Maglagay ng silver reflective mulch para itaboy ang mga insektong nagkakalat ng virus; Mag-spray ng skim milk habang nagtatrabaho sa taniman.",
+        "chemical": "Walang gamot na kemikal sa virus; Kontrolin ang mga insektong nagkakalat ng sakit at gumamit ng sertipikadong binhing walang virus."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [],
@@ -1176,7 +1176,7 @@
       "vernacular_name": "Alternaria Leaf Spot sa Okra",
       "scientific_name": "Alternaria alternata (Fr.) Keissl.",
       "clinical_description_en": "Brown to black circular or irregular lesions marked by sharp concentric ridges ('target-board' bullseye), often fringed by a yellow chlorotic margin; centers dry out, crack, and tear.",
-      "clinical_description_fil": "Brown hanggang black na bilog na spots na may malinaw na bilog-bilog na guhit sa loob (parang bullseye o target) at dilaw na gilid; natutuyo, nabibiyak, at nabubutas ang gitna ng spot.",
+      "clinical_description_fil": "Kulay tsokolate hanggang itim na bilog na batik na may malinaw na bilog-bilog na guhit sa loob (parang target o bullseye) at dilaw na gilid; natutuyo, nabibiyak, at nabubutas ang gitna ng batik.",
       "symptoms_en": {
         "spot_diameter": "4-12mm circular target-shaped lesions",
         "chlorotic_halo": "Definite yellow chlorotic border around dark rim",
@@ -1185,10 +1185,10 @@
         "leaf_texture": "Brittle, cracked, papery centers dropping out"
       },
       "symptoms_fil": {
-        "spot_diameter": "4-12mm na bilog na target-like spots",
-        "chlorotic_halo": "Malinaw na dilaw na halo sa paligid ng dark border",
-        "concentric_rings": "Kitang-kita ang bilog-bilog na target rings",
-        "sporulation": "Maitim at parang pulbos na amag sa gitna ng spot",
+        "spot_diameter": "4-12mm na bilog na parang target na batik",
+        "chlorotic_halo": "Malinaw na dilaw na bilog (chlorotic halo) sa paligid ng maitim na gilid",
+        "concentric_rings": "Kitang-kita ang bilog-bilog na guhit sa loob ng batik",
+        "sporulation": "Maitim at parang pulbos na amag sa gitna ng batik",
         "leaf_texture": "Malutong, nabibiyak, at parang papel na nabubutas sa gitna"
       },
       "remediation": {
@@ -1197,9 +1197,9 @@
         "chemical": "Use DA-registered chlorothalonil according to product label rates and pre-harvest intervals, or consult your municipal agriculturist."
       },
       "remediation_fil": {
-        "cultural": "Tanggalin ang mga infected na dahon sa ibaba; Iwasang basain ang dahon kapag nagdidilig; Mag-crop rotation gamit ang sitaw, munggo, o mais.",
+        "cultural": "Tanggalin ang mga may sakit na dahon sa ibaba; Iwasang basain ang dahon kapag nagdidilig; Magpalit-palit ng pananim gamit ang sitaw, munggo, o mais.",
         "organic": "Mag-spray ng copper oxychloride o bio-fungicide na Bacillus amyloliquefaciens; Diligan ng compost tea.",
-        "chemical": "Gumamit ng DA-registered chlorothalonil at sundin ang tamang sukat at pre-harvest interval sa label, o kumonsulta sa municipal agriculturist."
+        "chemical": "Gumamit ng DA-registered chlorothalonil at sundin ang tamang sukat at araw bago ang ani (pre-harvest interval) sa label, o kumonsulta sa municipal agriculturist."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
@@ -1319,7 +1319,7 @@
       "vernacular_name": "Cercospora Leaf Spot sa Okra (Itim na Patse)",
       "scientific_name": "Cercospora abelmoschi / Cercospora malayensis",
       "clinical_description_en": "Sooty, olivaceous-black smoky patches predominantly on the undersides of mature leaves, with corresponding yellowish brown chlorotic discoloration on the upper surface; causes heavy premature defoliation.",
-      "clinical_description_fil": "Maitim at parang uling o agiw na patse sa ilalim ng matatandang dahon ng okra, na may katapat na dilaw-brown na patse sa ibabaw; mabilis makapagpalagas ng dahon.",
+      "clinical_description_fil": "Maitim at parang uling o agiw na patse sa ilalim ng matatandang dahon ng okra, na may katapat na dilaw-tsokolateng patse sa ibabaw; mabilis makapagpalagas ng dahon.",
       "symptoms_en": {
         "spot_diameter": "5-15mm irregular spreading velvety patches",
         "chlorotic_halo": "Upper leaf surface chlorosis directly above sooty spots",
@@ -1328,11 +1328,11 @@
         "leaf_texture": "Velvety on underside, scorched and crumbling on upper"
       },
       "symptoms_fil": {
-        "spot_diameter": "5-15mm na irregular at parang agiw na patse",
+        "spot_diameter": "5-15mm na kalat at parang agiw na patse",
         "chlorotic_halo": "Naninilaw ang ibabaw ng dahon katapat ng maitim na patse sa ilalim",
         "concentric_rings": "Wala",
         "sporulation": "Makapal na parang uling o agiw na amag sa ilalim ng dahon",
-        "leaf_texture": "Parang velvet sa ilalim, tuyot at malutong naman sa ibabaw"
+        "leaf_texture": "Parang pelus (velvet) sa ilalim, tuyot at malutong naman sa ibabaw"
       },
       "remediation": {
         "cultural": "Collect and compost or burn fallen infected leaves; Optimize plant density for morning dew drying.",
@@ -1340,9 +1340,9 @@
         "chemical": "No synthetic chemical fungicide on CropLens curated allowlist is FPA-registered for Okra Cercospora leaf spot (no chemical intervention recommended); Rely on sanitation or consult your municipal agriculturist or DA Regional Field Office."
       },
       "remediation_fil": {
-        "cultural": "Ipunin at ibaon o sunugin ang mga nalagas na infected na dahon; Bigyan ng tamang agwat ang tanim para mabilis matuyo ang hamog sa umaga.",
-        "organic": "Mag-spray ng neem extract o copper hydroxide pagkakita pa lang ng maitim na amag sa ilalim ng dahon.",
-        "chemical": "Walang synthetic chemical fungicide sa curated allowlist na FPA-registered para sa Cercospora leaf spot sa Okra (walang chemical treatment na nakatala); Umasa sa kalinisan ng taniman o kumonsulta sa municipal agriculturist o DA Regional Field Office."
+        "cultural": "Ipunin at ibaon o sunugin ang mga nalagas na may sakit na dahon; Bigyan ng tamang agwat ang tanim para mabilis matuyo ang hamog sa umaga.",
+        "organic": "Mag-spray ng katas ng neem o copper hydroxide pagkakita pa lang ng maitim na amag sa ilalim ng dahon.",
+        "chemical": "Walang synthetic chemical fungicide sa aprubadong listahan na FPA-registered para sa Cercospora leaf spot sa Okra (walang inirerekomendang kemikal); Umasa sa kalinisan ng taniman o kumonsulta sa municipal agriculturist o DA Regional Field Office."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [],
@@ -1451,7 +1451,7 @@
       "vernacular_name": "Downy Mildew sa Okra (Amag sa Ilalim ng Dahon)",
       "scientific_name": "Pseudoperonospora cubensis",
       "clinical_description_en": "Angular, vein-delimited bright yellow patches on the upper leaf surface accompanied by purplish-gray downy felt on the abaxial side in cool, humid conditions; leaves rapidly brown and desiccate.",
-      "clinical_description_fil": "May kanto-kantong bright yellow na patse sa ibabaw ng dahon na naka-border sa mga ugat, at may grayish-purple na parang bulak na amag sa ilalim kapag malamig at humid.",
+      "clinical_description_fil": "May kanto-kantong matingkad na dilaw na patse sa ibabaw ng dahon na nakakulong sa pagitan ng mga ugat, at may abong-lila na parang bulak na amag sa ilalim kapag malamig at maalinsangan.",
       "symptoms_en": {
         "spot_diameter": "5-10mm angular lesions strictly bounded by major leaf veins",
         "chlorotic_halo": "Bright lemon-yellow polygonal chlorosis",
@@ -1460,10 +1460,10 @@
         "leaf_texture": "Crisp, scorched, paper-like necrotic tissue"
       },
       "symptoms_fil": {
-        "spot_diameter": "5-10mm na angular spots na naka-kulong sa pagitan ng mga ugat",
-        "chlorotic_halo": "Matingkad na yellow angular patches",
+        "spot_diameter": "5-10mm na kanto-kantong batik na nakakulong sa pagitan ng mga ugat",
+        "chlorotic_halo": "Matingkad na dilaw na kanto-kantong patse",
         "concentric_rings": "Wala",
-        "sporulation": "Grayish-purple na parang bulak na amag sa ilalim ng dahon",
+        "sporulation": "Abong-lila na parang bulak na amag sa ilalim ng dahon",
         "leaf_texture": "Tuyot, parang sunog, at malutong na parang papel"
       },
       "remediation": {
@@ -1472,9 +1472,9 @@
         "chemical": "No synthetic chemical fungicide on CropLens curated allowlist is FPA-registered for Okra downy mildew (no chemical intervention recommended); Prioritize field drainage and sanitation or consult your municipal agriculturist or DA Regional Field Office."
       },
       "remediation_fil": {
-        "cultural": "Siguraduhing maayos ang drainage ng lupa; Itanim nang naka-align sa daanan ng hangin; Bunutin ang mga ligaw na damo sa paligid.",
-        "organic": "Mag-spray ng bio-fungicide o aerated compost tea; I-prune ang mga sanga sa ibaba na sumasayad sa basang lupa.",
-        "chemical": "Walang synthetic chemical fungicide sa curated allowlist na FPA-registered para sa downy mildew sa Okra (walang chemical treatment na nakatala); Unahin ang maayos na drainage at kalinisan o kumonsulta sa municipal agriculturist o DA Regional Field Office."
+        "cultural": "Siguraduhing maayos ang daluyan ng tubig (drainage) sa lupa; Itanim nang nakasabay sa ihip ng hangin; Bunutin ang mga ligaw na damo sa paligid.",
+        "organic": "Mag-spray ng bio-fungicide o aerated compost tea; Putulin ang mga sangang nasa ibaba na sumasayad sa basang lupa.",
+        "chemical": "Walang synthetic chemical fungicide sa aprubadong listahan na FPA-registered para sa downy mildew sa Okra (walang inirerekomendang kemikal); Unahin ang maayos na daluyan ng tubig at kalinisan o kumonsulta sa municipal agriculturist o DA Regional Field Office."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [],
@@ -1592,7 +1592,7 @@
       "vernacular_name": "Healthy na Dahon ng Okra",
       "scientific_name": "Abelmoschus esculentus (Healthy)",
       "clinical_description_en": "Vigorous, deeply palmate green lamina with robust vascular ribs, erect petioles, and completely pristine surfaces devoid of fungal sporulation, chlorosis, or insect feeding scars.",
-      "clinical_description_fil": "Healthy, malapad, at matingkad na green ang dahon ng okra; matibay ang tangkay at ugat, at walang kahit anong butas, spots, amag, o paninilaw.",
+      "clinical_description_fil": "Malusog, malapad, at matingkad na berde ang dahon ng okra; matibay ang tangkay at ugat, at walang kahit anong butas, batik, amag, o paninilaw.",
       "symptoms_en": {
         "spot_diameter": "None (zero lesions)",
         "chlorotic_halo": "None (uniform rich green lamina)",
@@ -1601,11 +1601,11 @@
         "leaf_texture": "Firm, lightly hirsute, erect, high turgor"
       },
       "symptoms_fil": {
-        "spot_diameter": "Wala (walang spots o sira)",
-        "chlorotic_halo": "Wala (pantay at healthy na green)",
+        "spot_diameter": "Wala (walang batik o sira)",
+        "chlorotic_halo": "Wala (pantay at malusog na berde)",
         "concentric_rings": "Wala",
         "sporulation": "Wala",
-        "leaf_texture": "Firm, may normal na fine hairs, at maganda ang tayo"
+        "leaf_texture": "Matatag, may normal na pinong balahibo, at maganda ang tayo"
       },
       "remediation": {
         "cultural": "Provide balanced 14-14-14 NPK nutrition, deep root watering, and clean cultivation.",
@@ -1613,9 +1613,9 @@
         "chemical": "No chemical treatment required; Sustain preventive IPM scouting."
       },
       "remediation_fil": {
-        "cultural": "Bigyan ng balanced fertilizer (tulad ng 14-14-14 NPK), regular na dilig sa ugat, at panatilihing malinis ang plot.",
+        "cultural": "Bigyan ng balanseng abono (tulad ng 14-14-14 NPK), regular na dilig sa ugat, at panatilihing malinis ang taniman.",
         "organic": "Maglagay ng vermicompost at Indigenous Microorganisms (IMO) para manatiling mataba ang lupa at malakas ang halaman.",
-        "chemical": "Walang kailangang chemical treatment; Ituloy lang ang regular na pag-check sa mga dahon."
+        "chemical": "Walang kailangang chemical treatment; Ituloy lang ang regular na pagsusuri sa mga dahon."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [],
@@ -1717,7 +1717,7 @@
       "vernacular_name": "Leaf Curl Virus sa Okra (Kulot na Dahon)",
       "scientific_name": "Okra leaf curl virus (OLCV)",
       "clinical_description_en": "Upward or downward rolling and curling of leaves accompanied by pronounced vein thickening, vein enations on the undersides, bright interveinal chlorosis, and dwarfed, bushy growth transmitted by whiteflies.",
-      "clinical_description_fil": "Matinding pagkulot ng dahon pataas o pababa, kumakapal at namamaga ang mga ugat sa ilalim, naninilaw, at nagiging bansot ang okra; kinakalat ito ng whiteflies.",
+      "clinical_description_fil": "Matinding pagkulot ng dahon pataas o pababa, kumakapal at namamaga ang mga ugat sa ilalim, naninilaw, at nagiging bansot ang okra; ikinakalat ito ng maliliit na puting langaw (whiteflies).",
       "symptoms_en": {
         "spot_diameter": "Systemic curling and twisting of entire blade",
         "chlorotic_halo": "Intense vein clearing and interveinal yellowing",
@@ -1729,7 +1729,7 @@
         "spot_diameter": "Kumukulot at pumipilipit ang buong dahon",
         "chlorotic_halo": "Matinding paninilaw sa pagitan ng mga ugat",
         "concentric_rings": "Wala",
-        "sporulation": "Wala (virus ang cause)",
+        "sporulation": "Wala (virus ang sanhi)",
         "leaf_texture": "Makapal, makunat, nakatikom, at malutong"
       },
       "remediation": {
@@ -1738,7 +1738,7 @@
         "chemical": "Apply DA-registered imidacloprid during early vegetative growth to suppress sucking insect vectors, following product label instructions or municipal agriculturist guidance."
       },
       "remediation_fil": {
-        "cultural": "Maglagay ng yellow sticky traps sa paligid para mahuli ang whiteflies; Bunutin at ibaon agad ang infected na halaman.",
+        "cultural": "Maglagay ng yellow sticky traps sa paligid para mahuli ang whiteflies; Bunutin at ibaon agad ang may sakit na halaman.",
         "organic": "Mag-spray ng insecticidal soap o neem oil sa ilalim ng dahon para mabawasan ang whiteflies.",
         "chemical": "Mag-apply ng DA-registered imidacloprid habang bata pa ang tanim para makontrol ang mga insektong nagkakalat ng virus, at sundin ang tamang sukat sa label o payo ng municipal agriculturist."
       },
@@ -1872,7 +1872,7 @@
       "vernacular_name": "Phyllosticta Leaf Spot sa Okra",
       "scientific_name": "Phyllosticta hibiscina Ellis & Everh.",
       "clinical_description_en": "Small circular to oval tan or bleached lesions surrounded by a sharp narrow reddish-purple to dark brown margin; minute black punctate pycnidia dot the necrotic center, which may fall out into shot-holes.",
-      "clinical_description_fil": "Maliliit na bilog na kulay tan o kupas na spots na may dark brown o reddish-purple na border; may maliliit na black dots (pycnidia) sa gitna na pwedeng mabutas.",
+      "clinical_description_fil": "Maliliit na bilog na mapusyaw o kupas na batik na may maitim na tsokolate o mapulang-lilang gilid; may maliliit na itim na tuldok sa gitna (pycnidia — maliliit na sisidlan ng binhi ng amag) na maaaring mabutas.",
       "symptoms_en": {
         "spot_diameter": "2-6mm circular to subcircular bleached spots",
         "chlorotic_halo": "Narrow yellowish halo around dark purple boundary",
@@ -1881,11 +1881,11 @@
         "leaf_texture": "Thin, papery, brittle centers that may drop out"
       },
       "symptoms_fil": {
-        "spot_diameter": "2-6mm na bilog at mapusyaw na spots",
-        "chlorotic_halo": "Manipis na dilaw na halo sa paligid ng dark purple na border",
-        "concentric_rings": "Medyo may malabong bilog na guhit sa matatandang spots",
-        "sporulation": "Maliliit na black dots (pycnidia) na kalat sa gitna ng spot",
-        "leaf_texture": "Manipis, parang papel, at malutong na pwedeng mabutas sa gitna"
+        "spot_diameter": "2-6mm na bilog at mapusyaw na batik",
+        "chlorotic_halo": "Manipis na dilaw na bilog (chlorotic halo) sa paligid ng maitim na lilang gilid",
+        "concentric_rings": "May malabong bilog na guhit sa matatandang batik",
+        "sporulation": "Maliliit na itim na tuldok sa gitna ng batik (pycnidia o sisidlan ng binhi ng amag)",
+        "leaf_texture": "Manipis, parang papel, at malutong na maaaring mabutas sa gitna"
       },
       "remediation": {
         "cultural": "Maintain adequate field aeration; Sanitize farm implements; Practice non-host crop rotation.",
@@ -1893,8 +1893,8 @@
         "chemical": "No synthetic chemical fungicide is FPA-registered or recommended for Okra Phyllosticta leaf spot (no chemical control recommended); Prioritize sanitation or consult your municipal agriculturist or DA Regional Field Office for severe outbreaks."
       },
       "remediation_fil": {
-        "cultural": "Panatilihing maaliwalas at may airflow ang plot; Linisin at i-sanitize ang garden tools; Mag-crop rotation gamit ang hindi host na pananim.",
-        "organic": "Mag-spray ng organic copper formulation bago magtuloy-tuloy ang ulan; Ipunin at i-compost o ibaon ang mga nalagas na dahon.",
+        "cultural": "Panatilihing maaliwalas at may daloy ng hangin ang taniman; Linisin at i-sanitize ang mga gamit sa paghahalaman; Magpalit-palit ng pananim (crop rotation) gamit ang ibang uri ng gulay.",
+        "organic": "Mag-spray ng organic copper bago magtuloy-tuloy ang ulan; Ipunin at i-compost o ibaon ang mga nalagas na dahon.",
         "chemical": "Walang synthetic chemical fungicide na FPA-registered o inirerekomenda para sa Phyllosticta leaf spot sa Okra (hindi inirerekomenda ang chemical spray); Unahin ang kalinisan ng taniman o kumonsulta sa municipal agriculturist o DA Regional Field Office."
       },
       "allowlist_reviewed": true,
@@ -2004,7 +2004,7 @@
       "vernacular_name": "Bacterial Spot sa Kamatis",
       "scientific_name": "Xanthomonas perforans Jones et al.",
       "clinical_description_en": "Small (1-3mm), dark brown, water-soaked angular lesions with prominent bright yellow halos; lesions turn black, scab-like, greasy, and tear easily under heavy rain-splashing.",
-      "clinical_description_fil": "Maliliit (1-3mm) na dark brown at parang basang angular spots na may matingkad na dilaw na halo; nagiging black, parang langib (scab-like), at madaling mapunit kapag malakas ang ulan.",
+      "clinical_description_fil": "Maliliit (1-3mm) na maitim at parang nabasang kanto-kantong batik (water-soaked lesions — malambot at parang nilaga sa tubig) na may matingkad na dilaw na gilid (chlorotic halo); nagiging itim, parang langib, at madaling mapunit kapag malakas ang ulan.",
       "symptoms_en": {
         "spot_diameter": "1-3mm angular water-soaked lesions",
         "chlorotic_halo": "Prominent bright yellow chlorotic halo",
@@ -2013,10 +2013,10 @@
         "leaf_texture": "Scab-like, raised, rough, greasy, and ragged"
       },
       "symptoms_fil": {
-        "spot_diameter": "1-3mm na may kanto-kantong basang spots",
-        "chlorotic_halo": "Kitang-kitang matingkad na yellow halo sa paligid",
+        "spot_diameter": "1-3mm na may kanto-kantong parang basang batik (water-soaked lesions)",
+        "chlorotic_halo": "Kitang-kitang matingkad na dilaw na bilog (chlorotic halo) sa paligid",
         "concentric_rings": "Wala",
-        "sporulation": "Parang basa at mamantikang bacterial ooze kapag maulan",
+        "sporulation": "Parang basa at mamantikang katas ng bakterya (bacterial ooze) kapag maulan",
         "leaf_texture": "Parang langib, medyo nakaumbok, at magaspang"
       },
       "remediation": {
@@ -2025,9 +2025,9 @@
         "chemical": "Use DA-registered copper + mancozeb combination sprays or bactericides if canopy infection exceeds threshold."
       },
       "remediation_fil": {
-        "cultural": "I-prune at ibaon ang mga malalang dahon sa ibaba; Iwasan ang overhead sprinkler; I-sanitize ang mga trellis at tulos.",
-        "organic": "Mag-spray ng copper hydroxide o copper sulfate sa umaga; Pwede ring mag-spray ng Bacillus subtilis.",
-        "chemical": "Gumamit ng DA-registered copper + mancozeb spray kung mabilis nang kumakalat sa mga dahon."
+        "cultural": "Putulin at ibaon ang mga malalang dahon sa ibaba; Iwasan ang pagdidilig mula sa itaas (overhead sprinkler); Linisin at i-sanitize ang mga balag at tulos.",
+        "organic": "Mag-spray ng copper hydroxide o copper sulfate sa umaga; Maaari ring mag-spray ng Bacillus subtilis.",
+        "chemical": "Gumamit ng DA-registered copper + mancozeb spray ayon sa tamang sukat sa label kung mabilis nang kumakalat sa mga dahon."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
@@ -2167,7 +2167,7 @@
       "vernacular_name": "Early Blight sa Kamatis",
       "scientific_name": "Alternaria solani Sorauer",
       "clinical_description_en": "Circular brown to black lesions showing distinctive dark concentric rings forming a classic 'bullseye' target-board pattern, surrounded by an extensive yellow chlorotic halo on older foliage.",
-      "clinical_description_fil": "Bilog na brown hanggang black spots na may malinaw na concentric rings sa loob (parang bullseye o target) at malapad na dilaw na halo sa paligid, lalo na sa matatandang dahon sa ibaba.",
+      "clinical_description_fil": "Bilog na tsokolate hanggang itim na batik na may malinaw na bilog-bilog na guhit sa loob (parang bullseye o target) at malapad na dilaw na gilid (chlorotic halo), lalo na sa matatandang dahon sa ibaba.",
       "symptoms_en": {
         "spot_diameter": "5-15mm expanding circular lesions",
         "chlorotic_halo": "Broad diffuse yellow chlorotic halo surrounding lesions",
@@ -2176,10 +2176,10 @@
         "leaf_texture": "Dry, papery, brittle necrotic tissue prone to cracking"
       },
       "symptoms_fil": {
-        "spot_diameter": "5-15mm na lumalaking bilog na spots",
-        "chlorotic_halo": "Malapad na dilaw na halo sa palibot ng spot",
-        "concentric_rings": "Kitang-kita ang bilog-bilog na target rings (bullseye)",
-        "sporulation": "Maitim at parang velvet na spores sa gitna ng spot",
+        "spot_diameter": "5-15mm na lumalaking bilog na batik",
+        "chlorotic_halo": "Malapad na dilaw na bilog (chlorotic halo) sa palibot ng batik",
+        "concentric_rings": "Kitang-kita ang bilog-bilog na guhit (parang target o bullseye)",
+        "sporulation": "Maitim at parang pelus na binhi ng amag (spores) sa gitna ng batik",
         "leaf_texture": "Tuyot, parang papel, malutong, at madaling mabiyak"
       },
       "remediation": {
@@ -2188,9 +2188,9 @@
         "chemical": "Rotate azoxystrobin, difenoconazole, and mancozeb to prevent fungal resistance."
       },
       "remediation_fil": {
-        "cultural": "Lagyan ng tulos o trellis ang kamatis para hindi sumayad sa lupa; Lagyan ng rice straw mulch; Tanggalin ang mga may sakit na dahon sa ibaba.",
+        "cultural": "Lagyan ng tulos o balag ang kamatis para hindi sumayad sa lupa; Takpan ng tuyong dayami (rice straw mulch) ang lupa; Tanggalin ang mga may sakit na dahon sa ibaba.",
         "organic": "Mag-spray ng Bacillus subtilis o copper soap bilang pang-agap; Tanggalin agad ang mga may sakit na dahon sa ibaba.",
-        "chemical": "Salit-salitang i-spray ang azoxystrobin, difenoconazole, at mancozeb para hindi magka-fungal resistance."
+        "chemical": "Salit-salitang i-spray ang azoxystrobin, difenoconazole, at mancozeb ayon sa tamang sukat sa label para hindi masanay ang amag."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
@@ -2330,7 +2330,7 @@
       "vernacular_name": "Healthy na Dahon ng Kamatis",
       "scientific_name": "Solanum lycopersicum L. (Healthy)",
       "clinical_description_en": "Deeply pinnatisect, vibrant emerald-green compound foliage possessing robust glandular hairs, crisp non-chlorotic margins, and total freedom from leaf spots, vascular wilts, or insect damage.",
-      "clinical_description_fil": "Healthy, matingkad na green, at buong dahon ng kamatis na matikas ang tangkay, malinis ang edges, at walang anumang signs ng sakit o peste.",
+      "clinical_description_fil": "Malusog, matingkad na berde, at buong dahon ng kamatis na matatag ang tangkay, malinis ang gilid, at walang anumang palatandaan ng sakit o peste.",
       "symptoms_en": {
         "spot_diameter": "None (zero lesions)",
         "chlorotic_halo": "None (uniform rich green coloration)",
@@ -2339,11 +2339,11 @@
         "leaf_texture": "Turgid, velvety aromatic glandular hairs, crisp margins"
       },
       "symptoms_fil": {
-        "spot_diameter": "Wala (zero spots)",
-        "chlorotic_halo": "Wala (pantay na matingkad na green)",
+        "spot_diameter": "Wala (walang batik)",
+        "chlorotic_halo": "Wala (pantay na matingkad na berde)",
         "concentric_rings": "Wala",
         "sporulation": "Wala",
-        "leaf_texture": "Firm at matikas, may mabangong fine hairs, malinis ang gilid"
+        "leaf_texture": "Matatag, may mabangong pinong balahibo, at malinis ang gilid"
       },
       "remediation": {
         "cultural": "Maintain drip irrigation, calcium-rich fertilizing to avoid blossom end issues, and staking.",
@@ -2351,9 +2351,9 @@
         "chemical": "No chemical intervention needed. Monitor regularly and maintain balanced nutrition."
       },
       "remediation_fil": {
-        "cultural": "I-maintain ang drip irrigation, maglagay ng calcium-rich fertilizer iwas sa blossom end rot, at lagyan ng tulos ang halaman.",
-        "organic": "Mag-spray ng seaweed foliar spray at Fermented Fruit Juice (FFJ) bilang dagdag na organic nutrition.",
-        "chemical": "Walang kailangang chemical. Mag-monitor lang regularly at panatilihing balanced ang nutrition."
+        "cultural": "Panatilihin ang drip irrigation, maglagay ng abonong mayaman sa calcium iwas sa pagkabulok ng bunga, at lagyan ng tulos ang halaman.",
+        "organic": "Mag-spray ng seaweed foliar spray at Fermented Fruit Juice (FFJ) bilang dagdag na organikong sustansya.",
+        "chemical": "Walang kailangang kemikal. Suriin lang nang regular at panatilihing balanse ang sustansya ng halaman."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [],
@@ -2445,7 +2445,7 @@
       "vernacular_name": "Late Blight sa Kamatis",
       "scientific_name": "Phytophthora infestans (Mont.) de Bary",
       "clinical_description_en": "Rapidly expanding irregular water-soaked pale-to-dark brown greasy lesions; under cool humid conditions, delicate white downy sporulation erupts along lesion margins on leaf undersides, followed by plant collapse.",
-      "clinical_description_fil": "Mabilis kumalat na basang-basa at dark brown na spots na parang greasy tingnan; kapag malamig at mataas ang humidity, may lumalabas na manipis na puting amag sa ilalim ng dahon bago tuluyang mabulok ang halaman.",
+      "clinical_description_fil": "Mabilis kumalat na parang nabasa at maitim na tsokolateng batik (water-soaked lesions — mukhang malambot at mamantika); kapag malamig at maalinsangan, may lumalabas na manipis na puting amag sa ilalim ng dahon bago tuluyang mabulok ang halaman.",
       "symptoms_en": {
         "spot_diameter": "Large rapidly expanding lesions (>25mm)",
         "chlorotic_halo": "Pale green to yellow border surrounding water-soaked center",
@@ -2454,11 +2454,11 @@
         "leaf_texture": "Greasy, water-soaked, limp, rapid total collapse"
       },
       "symptoms_fil": {
-        "spot_diameter": "Malalaking spots na mabilis lumaki (>25mm)",
-        "chlorotic_halo": "Maputlang green hanggang yellow border sa paligid ng basang spot",
+        "spot_diameter": "Malalaking batik na mabilis lumaki (>25mm)",
+        "chlorotic_halo": "Maputlang berde hanggang dilaw na gilid sa paligid ng basang batik",
         "concentric_rings": "Wala",
-        "sporulation": "Manipis na puting amag na parang frost sa gilid ng ilalim ng dahon",
-        "leaf_texture": "Greasy, basang-basa, malata, at mabilis mabulok"
+        "sporulation": "Manipis na puting amag na parang yelo sa gilid ng ilalim ng dahon",
+        "leaf_texture": "Mamantika, parang nabasa sa tubig (water-soaked), malata, at mabilis mabulok"
       },
       "remediation": {
         "cultural": "Avoid planting adjacent to potato fields; Destroy infected tomato culls; Provide maximum ventilation in wet weather.",
@@ -2466,9 +2466,9 @@
         "chemical": "Immediately apply systemic fungicides like cymoxanil, dimethomorph, or metalaxyl upon symptom detection."
       },
       "remediation_fil": {
-        "cultural": "Iwasang magtanim malapit sa taniman ng patatas; Tanggalin at i-dispose agad ang infected tomato plants; Siguraduhin na maganda ang airflow lalo na kapag tag-ulan.",
-        "organic": "Mag-spray ng copper sulfate o copper octanoate bago pa maging malamig at foggy ang umaga.",
-        "chemical": "Mag-spray agad ng systemic fungicide tulad ng cymoxanil, dimethomorph, o metalaxyl pagkakita pa lang ng unang symptoms, at sundin ang label ng produkto."
+        "cultural": "Iwasang magtanim malapit sa taniman ng patatas; Tanggalin at itapon agad ang may sakit na halaman; Siguraduhing maganda ang daloy ng hangin lalo na kapag tag-ulan.",
+        "organic": "Mag-spray ng copper sulfate o copper octanoate bago pa maging malamig at mahamog ang umaga.",
+        "chemical": "Mag-spray agad ng systemic fungicide tulad ng cymoxanil, dimethomorph, o metalaxyl pagkakita pa lang ng unang palatandaan, at sundin ang tamang sukat sa label ng produkto."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
@@ -2604,7 +2604,7 @@
       "vernacular_name": "Leaf Mold sa Kamatis (Amag sa Dahon)",
       "scientific_name": "Passalora fulva (Cooke) U. Braun",
       "clinical_description_en": "Indefinite pale green to yellowish chlorotic patches on the upper leaf surface matched by olive-green to grayish brown velvety fungal sporulation on the corresponding leaf undersides in high humidity.",
-      "clinical_description_fil": "Naninilaw na patches sa ibabaw ng dahon na may kasamang olive-green hanggang grayish brown na parang velvet na amag sa ilalim ng dahon kapag mataas ang humidity.",
+      "clinical_description_fil": "Naninilaw na patse sa ibabaw ng dahon na may kasamang kulay berde-oliba hanggang abong-tsokolateng amag na parang pelus sa ilalim ng dahon kapag maalinsangan ang hangin.",
       "symptoms_en": {
         "spot_diameter": "5-20mm diffuse chlorotic patches",
         "chlorotic_halo": "Diffuse yellowing covering upper lesion surface",
@@ -2613,11 +2613,11 @@
         "leaf_texture": "Soft velvety underside, upper surface wilts and dies"
       },
       "symptoms_fil": {
-        "spot_diameter": "5-20mm kalat na naninilaw na patches",
-        "chlorotic_halo": "Kalat na paninilaw sa ibabaw ng spot",
+        "spot_diameter": "5-20mm kalat na naninilaw na patse",
+        "chlorotic_halo": "Kalat na paninilaw sa ibabaw ng batik",
         "concentric_rings": "Wala",
-        "sporulation": "Makapal na olive-green hanggang brownish na velvety amag sa ilalim",
-        "leaf_texture": "Malambot at parang velvet sa ilalim, nalalanta at natutuyo sa ibabaw"
+        "sporulation": "Makapal na berde-oliba hanggang tsokolateng amag na parang pelus sa ilalim",
+        "leaf_texture": "Malambot at parang pelus sa ilalim, nalalanta at natutuyo sa ibabaw"
       },
       "remediation": {
         "cultural": "Ventilate greenhouses and open field rows; Keep relative humidity below 85%; Drip-irrigate.",
@@ -2625,7 +2625,7 @@
         "chemical": "Apply DA-registered fungicides like chlorothalonil or thiophanate-methyl."
       },
       "remediation_fil": {
-        "cultural": "Ayusin ang airflow sa greenhouse o taniman; Panatilihing below 85% ang humidity; Gumamit ng drip irrigation.",
+        "cultural": "Ayusin ang daloy ng hangin sa greenhouse o taniman; Panatilihing mababa sa 85% ang alinsangan (humidity); Gumamit ng drip irrigation.",
         "organic": "Mag-spray ng potassium bicarbonate o sulfur spray sa ibabaw at ilalim ng dahon.",
         "chemical": "Mag-spray ng DA-registered fungicide tulad ng chlorothalonil o thiophanate-methyl ayon sa tamang sukat sa label."
       },
@@ -2760,7 +2760,7 @@
       "vernacular_name": "Tomato Mosaic Virus sa Kamatis (ToMV)",
       "scientific_name": "Tomato mosaic virus (ToMV)",
       "clinical_description_en": "Contrasting light and dark green mosaic patterns, foliar blistering, distortion, and severe 'fern-leaf' or 'shoestring' narrowing of leaflets spread mechanically via handling and implements.",
-      "clinical_description_fil": "Halo-halong light at dark green na mosaic patterns sa dahon, kulubot o may bukol-bukol, at kumikitid na parang sintas (shoestring) ang mga dahon na mabilis kumalat sa paghawak at paggamit ng tools.",
+      "clinical_description_fil": "Halo-halong mapusyaw at matingkad na berdeng batik (mosaic pattern) sa dahon, kulubot o may umbok-umbok, at kumikitid na parang sintas ang mga dahon na mabilis kumalat sa paghawak at paggamit ng mga gamit sa taniman.",
       "symptoms_en": {
         "spot_diameter": "Systemic mosaic and shoestring foliar deformity",
         "chlorotic_halo": "Interveinal light green chlorosis",
@@ -2769,11 +2769,11 @@
         "leaf_texture": "Blistered, rugose, puckered, leathery, and narrowed"
       },
       "symptoms_fil": {
-        "spot_diameter": "Mosaic pattern sa buong dahon at pagkitid na parang sintas",
-        "chlorotic_halo": "Maputlang green na paninilaw sa pagitan ng mga ugat",
+        "spot_diameter": "Batik-batik sa buong dahon at pagkitid na parang sintas",
+        "chlorotic_halo": "Mapusyaw na paninilaw sa pagitan ng mga ugat",
         "concentric_rings": "Wala",
         "sporulation": "Wala (viral ang sakit)",
-        "leaf_texture": "May bukol-bukol, kulubot, makunat, at makitid"
+        "leaf_texture": "May umbok-umbok, kulubot, makunat, at makitid"
       },
       "remediation": {
         "cultural": "Wash hands and tools in skim milk or trisodium phosphate; Destroy infected plants; Isolate from tobacco.",
@@ -2781,9 +2781,9 @@
         "chemical": "No curative chemical treatment exists; Control insect vectors with registered insecticides."
       },
       "remediation_fil": {
-        "cultural": "Hugasan ang kamay at gamit sa skim milk o trisodium phosphate; Bunutin agad ang may sakit na halaman; Ihiwalay sa tabako o sigarilyo.",
-        "organic": "Gumamit ng reflective mulch para itaboy ang aphids; Maglagay ng mycorrhiza sa ugat.",
-        "chemical": "Walang gamot na chemical sa virus; I-control na lang ang mga insektong nagdadala nito gamit ang registered insecticide."
+        "cultural": "Hugasan ang kamay at gamit sa gatas o trisodium phosphate; Bunutin agad ang may sakit na halaman; Ihiwalay sa tabako o sigarilyo.",
+        "organic": "Gumamit ng silver reflective mulch para itaboy ang aphids; Maglagay ng mycorrhiza sa ugat.",
+        "chemical": "Walang gamot na kemikal sa virus; Kontrolin na lang ang mga insektong nagdadala nito gamit ang rehistradong pamatay-insekto."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [],
@@ -2891,7 +2891,7 @@
       "vernacular_name": "Septoria Leaf Spot sa Kamatis",
       "scientific_name": "Septoria lycopersici Speg.",
       "clinical_description_en": "Numerous small (2-5mm) circular spots with light gray or tan centers and sharp dark brown margins; distinct black speck-like pycnidia fruiting bodies embedded within lesion centers on lower foliage.",
-      "clinical_description_fil": "Maraming maliliit (2-5mm) at bilog na spots na light gray o tan ang gitna at dark brown ang gilid; may maliliit na itim na tuldok (parang paminta) sa loob ng spots sa ibabang mga dahon.",
+      "clinical_description_fil": "Maraming maliliit (2-5mm) at bilog na batik na mapusyaw na abo ang gitna at maitim na tsokolate ang gilid; may maliliit na itim na tuldok na parang paminta sa loob ng batik (pycnidia — sisidlan ng binhi ng amag) sa ibabang mga dahon.",
       "symptoms_en": {
         "spot_diameter": "2-5mm distinct circular spots",
         "chlorotic_halo": "Narrow chlorotic yellow margin around dark brown border",
@@ -2900,10 +2900,10 @@
         "leaf_texture": "Brittle, paper-like centers, premature chlorotic drop"
       },
       "symptoms_fil": {
-        "spot_diameter": "2-5mm na bilog na spots",
-        "chlorotic_halo": "Manipis na yellow halo sa paligid ng dark brown na gilid",
+        "spot_diameter": "2-5mm na bilog na batik",
+        "chlorotic_halo": "Manipis na dilaw na bilog (chlorotic halo) sa paligid ng maitim na gilid",
         "concentric_rings": "Wala o sobrang labo ng guhit",
-        "sporulation": "Kitang-kitang maliliit na itim na tuldok na parang paminta sa gitna",
+        "sporulation": "Kitang-kitang maliliit na itim na tuldok na parang paminta sa gitna (pycnidia — sisidlan ng binhi ng amag)",
         "leaf_texture": "Malutong, parang papel ang gitna, at maagang naninilaw at nalalagas"
       },
       "remediation": {
@@ -2912,9 +2912,9 @@
         "chemical": "Spray chlorothalonil, tebuconazole, or mancozeb immediately after spotting circular lesions with dark pycnidia centers."
       },
       "remediation_fil": {
-        "cultural": "Huwag magtrabaho sa taniman kapag basa ang mga dahon; Tanggalin agad ang infected na dahon sa ibaba; Mag-crop rotation ng at least 2 taon.",
+        "cultural": "Huwag magtrabaho sa taniman kapag basa ang mga dahon; Tanggalin agad ang may sakit na dahon sa ibaba; Magpalit-palit ng pananim (crop rotation) nang hindi bababa sa 2 taon.",
         "organic": "Mag-spray ng copper fungicide o bio-fungicide na may Bacillus subtilis.",
-        "chemical": "Mag-spray ng chlorothalonil, tebuconazole, o mancozeb agad kapag nakita na ang bilog na spots na may itim na tuldok sa gitna, ayon sa label ng produkto."
+        "chemical": "Mag-spray ng chlorothalonil, tebuconazole, o mancozeb agad kapag nakita na ang bilog na batik na may itim na tuldok sa gitna, ayon sa tamang sukat sa label ng produkto."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
@@ -3054,7 +3054,7 @@
       "vernacular_name": "Spider Mites sa Kamatis",
       "scientific_name": "Tetranychus urticae Koch",
       "clinical_description_en": "Fine yellow or white stippling and speckled chlorosis on upper leaf blades accompanied by delicate silken webbing, bronzing, and parched, brittle desiccation on the leaf undersides in hot dry spells.",
-      "clinical_description_fil": "Pinong puti o dilaw na tuldok-tuldok (stippling) sa ibabaw ng dahon, may manipis na sapot ng gagamba sa ilalim, at nagiging kulay tanso o natutuyo ang dahon kapag sobrang init at tag-init.",
+      "clinical_description_fil": "Pinong puti o dilaw na tuldok-tuldok (bakas ng sipsip ng peste) sa ibabaw ng dahon, may manipis na sapot ng gagamba sa ilalim, at nagiging kulay tanso o natutuyo ang dahon kapag sobrang init at tagtuyot.",
       "symptoms_en": {
         "spot_diameter": "Dense pinpoint stippling chlorosis (0.5-1mm)",
         "chlorotic_halo": "Diffuse speckling coalescing into golden bronzing",
@@ -3064,9 +3064,9 @@
       },
       "symptoms_fil": {
         "spot_diameter": "Pinong tuldok-tuldok na paninilaw (0.5-1mm)",
-        "chlorotic_halo": "Kumakalat na tuldok hanggang maging golden bronze ang kulay",
+        "chlorotic_halo": "Kumakalat na tuldok hanggang maging kulay tanso",
         "concentric_rings": "Wala",
-        "sporulation": "Manipis na sapot na may maliliit na gumagapang na mites sa ilalim ng dahon",
+        "sporulation": "Manipis na sapot na may maliliit na gumagapang na hanip (mites) sa ilalim ng dahon",
         "leaf_texture": "Parang liha, kulay tanso, tuyot, at madaling mabiyak"
       },
       "remediation": {
@@ -3075,7 +3075,7 @@
         "chemical": "Apply DA-registered acaricides such as abamectin or spirotetramat targeting undersides of foliage."
       },
       "remediation_fil": {
-        "cultural": "Basain ang daanan at paligid ng taniman para bawas alikabok; Alagaan ang natural predatory mites; Tanggalin ang mga dahong maraming sapot.",
+        "cultural": "Basain ang daanan at paligid ng taniman para mabawasan ang alikabok; Alagaan ang mga kakamping insekto na kumakain ng mites; Tanggalin ang mga dahong maraming sapot.",
         "organic": "Mag-spray ng insecticidal soap, mineral horticultural oil, o neem-based spray sa ilalim ng dahon.",
         "chemical": "Mag-spray ng DA-registered acaricide tulad ng abamectin o spirotetramat na nakatutok sa ilalim ng dahon, at sundin ang tamang sukat sa label."
       },
@@ -3205,7 +3205,7 @@
       "vernacular_name": "Target Spot sa Kamatis",
       "scientific_name": "Corynespora cassiicola (Berk. & M.A. Curtis) C.T. Wei",
       "clinical_description_en": "Circular brown to dark brown necrotic lesions with pale tan centers and defined concentric rings resembling target-boards, often surrounded by chlorosis; leaves turn yellow and drop prematurely.",
-      "clinical_description_fil": "Bilog na brown hanggang dark brown na spots na may maputlang gitna at malinaw na pabilog na guhit na parang target-board; naninilaw at maagang nalalagas ang mga dahon.",
+      "clinical_description_fil": "Bilog na kulay tsokolate hanggang maitim na batik na may maputlang gitna at malinaw na bilog-bilog na guhit na parang target; naninilaw at maagang nalalagas ang mga dahon.",
       "symptoms_en": {
         "spot_diameter": "4-10mm circular necrotic lesions",
         "chlorotic_halo": "Pronounced yellow chlorotic ring around outer margin",
@@ -3214,10 +3214,10 @@
         "leaf_texture": "Dry, papery, brittle necrotic areas that tear easily"
       },
       "symptoms_fil": {
-        "spot_diameter": "4-10mm na bilog na patay na spots",
-        "chlorotic_halo": "Malinaw na yellow ring sa labas ng gilid",
-        "concentric_rings": "Malinaw na pabilog na target-board rings",
-        "sporulation": "Dark brown spores sa gitna ng spots",
+        "spot_diameter": "4-10mm na bilog na tuyong batik",
+        "chlorotic_halo": "Malinaw na dilaw na bilog (chlorotic halo) sa labas ng gilid",
+        "concentric_rings": "Malinaw na bilog-bilog na guhit (parang target)",
+        "sporulation": "Maitim na binhi ng amag (spores) sa gitna ng mga batik",
         "leaf_texture": "Tuyot, parang papel, marupok, at madaling mapunit"
       },
       "remediation": {
@@ -3226,9 +3226,9 @@
         "chemical": "Spray FPA-registered pyraclostrobin or fluopyram fungicides according to recommended label intervals."
       },
       "remediation_fil": {
-        "cultural": "Bigyan ng magandang spacing ang mga tanim; Bawasan ang mga suwi para gumanda ang airflow; Iwasan ang sobrang nitrogen.",
+        "cultural": "Bigyan ng magandang agwat ang mga tanim; Bawasan ang mga sangang suwi para gumanda ang daloy ng hangin; Iwasan ang sobrang nitrogen.",
         "organic": "Mag-spray ng copper-based fungicide o Trichoderma foliar spray bilang pang-agap ayon sa gabay ng produkto.",
-        "chemical": "Mag-spray ng FPA-registered pyraclostrobin o fluopyram fungicide at sundin ang recommended interval sa label ng produkto."
+        "chemical": "Mag-spray ng FPA-registered pyraclostrobin o fluopyram fungicide at sundin ang tamang agwat at sukat sa label ng produkto."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
@@ -3356,7 +3356,7 @@
       "vernacular_name": "Yellow Leaf Curl Virus sa Kamatis (TYLCV / Kulot)",
       "scientific_name": "Tomato yellow leaf curl virus (TYLCV)",
       "clinical_description_en": "Severe upward cupping, curling, and puckering of leaves, accompanied by bright golden-yellow chlorosis along margins and interveinal areas, dramatic reduction in leaf size, and severe plant stunting.",
-      "clinical_description_fil": "Matinding pagkulot at pagtiklop pataas ng mga dahon ng kamatis, matingkad na paninilaw sa gilid at pagitan ng ugat, pagliit ng dahon, at pagkabansot ng halaman dahil sa whitefly.",
+      "clinical_description_fil": "Matinding pagkulot at pagtiklop pataas ng mga dahon ng kamatis, matingkad na paninilaw sa gilid at pagitan ng ugat, pagliit ng dahon, at pagkabansot ng halaman dahil sa maliliit na puting langaw (whitefly).",
       "symptoms_en": {
         "spot_diameter": "Systemic upward cupping and severe leaf size reduction",
         "chlorotic_halo": "Intense marginal and interveinal golden-yellow chlorosis",
@@ -3366,10 +3366,10 @@
       },
       "symptoms_fil": {
         "spot_diameter": "Pagtiklop pataas at sobrang pagliit ng buong dahon",
-        "chlorotic_halo": "Matingkad na golden-yellow sa gilid at pagitan ng mga ugat",
+        "chlorotic_halo": "Matingkad na dilaw sa gilid at pagitan ng mga ugat",
         "concentric_rings": "Wala",
-        "sporulation": "Wala (viral ang sakit)",
-        "leaf_texture": "Makunat, makapal, malutong, at nakatiklop pataas na parang tasa"
+        "sporulation": "Wala (virus ang sakit)",
+        "leaf_texture": "Makunat, makapal, malutong, at nakatikom pataas na parang tasa"
       },
       "remediation": {
         "cultural": "Install 50-mesh insect-proof netting in seedling nurseries; Eliminate weed hosts; Rogue infected plants.",
@@ -3377,9 +3377,9 @@
         "chemical": "Apply systemic insecticides (e.g. dinotefuran, cyantraniliprole) during initial transplanting."
       },
       "remediation_fil": {
-        "cultural": "Maglagay ng 50-mesh insect net sa punlaan; Tanggalin ang mga ligaw na damo; Bunutin agad ang may sakit na halaman.",
+        "cultural": "Maglagay ng 50-mesh insect net (pinong lambat) sa punlaan; Tanggalin ang mga ligaw na damo; Bunutin agad ang may sakit na halaman.",
         "organic": "Mag-spray ng neem-based formula at maglagay ng yellow sticky traps laban sa whitefly (Bemisia tabaci).",
-        "chemical": "Mag-apply ng systemic insecticide tulad ng dinotefuran o cyantraniliprole pagka-transplant ng punla, ayon sa tamang sukat sa label."
+        "chemical": "Mag-apply ng systemic insecticide tulad ng dinotefuran o cyantraniliprole pagkalipat ng punla, ayon sa tamang sukat sa label."
       },
       "allowlist_reviewed": true,
       "chemical_allowlist": [
@@ -3528,7 +3528,7 @@
     "vernacular_name": "Hindi Ma-recognize na Dahon o Bagay",
     "scientific_name": "Non-target specimen / Unrecognized foliage",
     "clinical_description_en": "The captured specimen falls outside the foliar morphological distribution of target Tomato, Eggplant, or Okra crops, or displays severe non-foliar occlusions (e.g. fruits, stems, soil, finger shadows).",
-    "clinical_description_fil": "Hindi tugma ang photo sa dahon ng Kamatis, Talong, o Okra, o baka may nakaharang gaya ng bunga, tangkay, lupa, o anino ng daliri.",
+    "clinical_description_fil": "Hindi tugma ang larawan sa dahon ng Kamatis, Talong, o Okra, o may nakaharang gaya ng bunga, tangkay, lupa, o anino ng daliri.",
     "symptoms_en": {
       "spot_diameter": "Unrecognized / Out of Distribution",
       "chlorotic_halo": "Uncalibrated foliar pattern",
@@ -3537,11 +3537,11 @@
       "leaf_texture": "Non-target specimen or unclassified background object"
     },
     "symptoms_fil": {
-      "spot_diameter": "Hindi ma-identify / Out of Distribution",
-      "chlorotic_halo": "Hindi standard ang pattern ng dahon",
-      "concentric_rings": "Hindi applicable",
-      "sporulation": "Hindi applicable",
-      "leaf_texture": "Hindi target na halaman o ibang bagay sa background"
+      "spot_diameter": "Hindi makilala / Hindi target na dahon",
+      "chlorotic_halo": "Hindi tugma ang hitsura ng dahon",
+      "concentric_rings": "Hindi naaangkop",
+      "sporulation": "Hindi naaangkop",
+      "leaf_texture": "Hindi target na halaman o ibang bagay sa likuran"
     },
     "remediation": {
       "cultural": "Ensure the camera is focused directly on a single leaf of Okra, Tomato, or Eggplant in good daylight.",
@@ -3549,8 +3549,8 @@
       "chemical": "Avoid photographing soil, weeds, background flora, or heavily shadowed foliage."
     },
     "remediation_fil": {
-      "cultural": "Siguraduhin na naka-focus ang camera sa iisang dahon lang ng Okra, Kamatis, o Talong sa maliwanag na lugar.",
-      "organic": "Kumuha ulit ng photo na sakop ng dahon ang at least 60% ng frame nang walang nakaharang na daliri o gamit.",
+      "cultural": "Siguraduhing nakatutok ang kamera sa iisang dahon lang ng Okra, Kamatis, o Talong sa maliwanag na lugar.",
+      "organic": "Kumuha ulit ng larawan na sakop ng dahon ang hindi bababa sa 60% ng kuha nang walang nakaharang na daliri o gamit.",
       "chemical": "Iwasang makuhanan ang lupa, damo, ibang halaman, o mga dahong sobrang madilim sa anino."
     }
   }

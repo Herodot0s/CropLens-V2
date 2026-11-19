@@ -670,5 +670,41 @@ def test_etiology_healthy_helpers_and_corpus_metadata_accessors():
     assert len(ood_fallback["fil"]["remediation"]["chemical"]) > 0
 
 
+def test_advisories_fil_natural_conversational_and_explained_pathology():
+    corpus = AdvisoryCorpus("advisories.json")
+    awkward_conyo = (
+        "nagiging cause",
+        "every week",
+        "friendly insects",
+        "after harvest",
+        "i-maintain",
+        "at least 2 taon",
+    )
+
+    for cid in range(24):
+        entry = corpus.get_class_entry_by_id(cid)
+        assert entry is not None
+        fil_blob = " ".join([
+            entry["clinical_description_fil"],
+            *entry["symptoms_fil"].values(),
+            *entry["remediation_fil"].values(),
+        ]).lower()
+        for phrase in awkward_conyo:
+            assert phrase not in fil_blob, (
+                f"Class {cid} contains awkward conyo phrase '{phrase}' in FIL copy"
+            )
+
+    # Retained English pathology terms must be paired with plain Tagalog explanations
+    assert "sooty mold (parang uling na amag)" in corpus.get_class_entry_by_id(0)["clinical_description_fil"].lower()
+    assert "shot-hole o parang pinutok ng bala" in corpus.get_class_entry_by_id(2)["clinical_description_fil"].lower()
+    assert "bacterial ooze" in corpus.get_class_entry_by_id(4)["clinical_description_fil"].lower()
+    assert "katas ng bakterya" in corpus.get_class_entry_by_id(4)["clinical_description_fil"].lower()
+    assert "water-soaked lesions" in corpus.get_class_entry_by_id(5)["clinical_description_fil"].lower()
+    assert "pycnidia" in corpus.get_class_entry_by_id(13)["clinical_description_fil"].lower()
+    assert "sisidlan ng binhi ng amag" in corpus.get_class_entry_by_id(13)["clinical_description_fil"].lower()
+    assert "pycnidia" in corpus.get_class_entry_by_id(20)["clinical_description_fil"].lower()
+    assert "sisidlan ng binhi ng amag" in corpus.get_class_entry_by_id(20)["clinical_description_fil"].lower()
+
+
 
 

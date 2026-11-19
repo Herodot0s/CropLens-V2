@@ -254,4 +254,35 @@ describe("Ticket 06: Scan Results Layout Cleanup and Accurate Disclosures", () =
       expect(html).not.toContain('data-testid="guest-signin-hint"');
     });
   });
+
+  describe("Slice 4: ADR-0031 unified single-card intake and telemetry header cleanup", () => {
+    it("removes DINOv3 Engine Ready, Inspection Complete, and Foliar Diagnostic Workstation from pre-scan and results headers", () => {
+      const preScanHtml = renderScanPage({
+        initialResult: null,
+        initialIsAuthenticated: false,
+      });
+
+      expect(preScanHtml).toContain("QCU Urban Agriculture");
+      expect(preScanHtml).not.toContain("Foliar Diagnostic Workstation");
+      expect(preScanHtml).not.toContain("DINOv3 Engine Ready");
+      expect(preScanHtml).not.toContain("Inspection Complete");
+      expect(preScanHtml).not.toContain("STEP 01");
+      expect(preScanHtml).not.toContain("STEP 02");
+      expect(preScanHtml).not.toContain("Solanum lycopersicum");
+      expect(preScanHtml).not.toContain("Solanum melongena");
+      expect(preScanHtml).not.toContain("Abelmoschus esculentus");
+      expect(preScanHtml).toContain('id="capture-triage"');
+      expect(preScanHtml).toContain("grid-cols-3");
+      expect(preScanHtml).toContain("Open Camera Viewfinder");
+      expect(preScanHtml).toContain("Upload from Gallery");
+
+      const resultHtml = renderScanPage({
+        initialResult: makeStandardGuestResult(),
+        initialIsAuthenticated: false,
+      });
+      expect(resultHtml).not.toContain("DINOv3 Engine Ready");
+      expect(resultHtml).not.toContain("Inspection Complete");
+      expect(resultHtml).not.toContain("Foliar Diagnostic Workstation");
+    });
+  });
 });

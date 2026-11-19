@@ -4,9 +4,9 @@ import { getAllDiagnosticClasses } from "@/lib/advisory-server";
 import { ClassesCatalogClient } from "./_components/ClassesCatalogClient";
 
 export const metadata: Metadata = {
-  title: "Diagnostic Class Catalog | CropLens V2",
+  title: "Leaf Disease & Pest Guide | CropLens V2",
   description:
-    "Browse all 24 foliar diseases, pest damage patterns, and healthy crop baselines detected by CropLens across Tomato, Eggplant, and Okra.",
+    "Browse all 24 leaf diseases, pests, and healthy leaf guides across Tomato, Eggplant, and Okra — with real leaf photos, symptoms to look for, and practical 3-step care.",
 };
 
 export default function ClassesPage() {
@@ -30,7 +30,7 @@ export default function ClassesPage() {
               <div className="h-10 w-80 max-w-full rounded-xs bg-canvas-soft animate-pulse" />
               <div className="w-10 h-1 bg-accent-gold rounded-none" aria-hidden="true" />
               <p className="font-mono text-xs text-ink/75 tabular-nums">
-                Loading 24 Diagnostic Classes...
+                Loading 24 Plant Conditions...
               </p>
             </div>
           </div>
@@ -60,7 +60,7 @@ export default function ClassesPage() {
           </div>
 
           {/* Band 3 Grid Skeleton */}
-          <div className="w-full pt-2 pb-12 bg-canvas">
+          <div className="w-full pt-2 pb-24 md:pb-12 bg-canvas">
             <div className="container max-w-[1140px] mx-auto px-4 sm:px-8">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
                 {[0, 1, 2, 3, 4, 5].map((idx) => (

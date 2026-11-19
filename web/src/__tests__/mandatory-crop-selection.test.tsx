@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { describe, it, expect, vi } from "vitest";
 import fs from "fs";
 import path from "path";
+import ScanPage from "@/app/scan/page";
 import { CropSelectorCard, CropChoice } from "@/app/scan/_components/CropSelectorCard";
 import { ViewfinderConsole } from "@/app/scan/_components/ViewfinderConsole";
 import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
@@ -72,32 +73,29 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
       expect(html).not.toContain('value="auto"');
     });
 
-    it("renders in a balanced 3-column grid", () => {
+    it("renders in a balanced single-row 3-column grid across all viewports without STEP 01 telemetry clutter", () => {
       const html = renderWithLanguage(
         <CropSelectorCard selectedCrop="tomato" onCropChange={() => {}} />
       );
       expect(html).toContain("grid-cols-3");
+      expect(html).not.toContain("grid-cols-1 sm:grid-cols-3");
+      expect(html).toContain("min-h-[48px]");
+      expect(html).toContain("field-touch-target");
+      expect(html).not.toContain("STEP 01");
+      expect(html).not.toContain("Taxonomic Filter");
+      expect(html).not.toContain("Step 1: Select Target Crop");
+      expect(html).toContain("Select Crop");
+      expect(html).toContain("Tap Tomato, Eggplant, or Okra");
     });
 
-    it("stacks crop choices in a single column on mobile and expands to 3 columns on sm+", () => {
-      const html = renderWithLanguage(
-        <CropSelectorCard selectedCrop="tomato" onCropChange={() => {}} />
-      );
-      expect(html).toContain("grid-cols-1 sm:grid-cols-3");
-    });
-
-    it("renders italicized Linnaean binomials for all three crops", () => {
+    it("omits scientific Latin binomial subtitles from the three crop pills", () => {
       const html = renderWithLanguage(
         <CropSelectorCard selectedCrop={null as any} onCropChange={() => {}} />
       );
 
-      // Italicized Linnaean binomials
-      expect(html).toContain("Solanum lycopersicum");
-      expect(html).toContain("Solanum melongena");
-      expect(html).toContain("Abelmoschus esculentus");
-      expect(html).toMatch(/<span[^>]*class="[^"]*italic[^"]*"[^>]*>[^<]*Solanum lycopersicum/);
-      expect(html).toMatch(/<span[^>]*class="[^"]*italic[^"]*"[^>]*>[^<]*Solanum melongena/);
-      expect(html).toMatch(/<span[^>]*class="[^"]*italic[^"]*"[^>]*>[^<]*Abelmoschus esculentus/);
+      expect(html).not.toContain("Solanum lycopersicum");
+      expect(html).not.toContain("Solanum melongena");
+      expect(html).not.toContain("Abelmoschus esculentus");
     });
 
     it("renders localized labels in Filipino without 'auto'", () => {
@@ -113,11 +111,19 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
       expect(htmlFil).not.toContain('value="auto"');
     });
 
-    it("displays an inline prompt when no crop is selected", () => {
+    it("displays an inline prompt when no crop is selected and highlights it when an image is staged", () => {
       const htmlUnselected = renderWithLanguage(
         <CropSelectorCard selectedCrop={null as any} onCropChange={() => {}} />
       );
       expect(htmlUnselected).toContain("step1-crop-required-prompt");
+      expect(htmlUnselected).toContain(en["crop.selectPrompt"]);
+
+      const htmlStaged = renderWithLanguage(
+        <CropSelectorCard selectedCrop={null as any} hasStagedImage={true} onCropChange={() => {}} />
+      );
+      expect(htmlStaged).toContain("step1-crop-required-prompt");
+      expect(htmlStaged).toContain("bg-accent-gold/20");
+      expect(htmlStaged).toContain("border-accent-gold");
 
       const htmlSelected = renderWithLanguage(
         <CropSelectorCard selectedCrop="tomato" onCropChange={() => {}} />
@@ -126,8 +132,8 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
     });
   });
 
-  describe("2. ViewfinderConsole crop gating", () => {
-    it("when selectedCrop is null, shows inline prompt and disables camera & upload triggers", () => {
+  describe("2. ViewfinderConsole camera-first intake & diagnosis gating", () => {
+    it("when selectedCrop is null and no image is staged, camera & upload triggers and inputs are ALWAYS enabled without step-gate clutter", () => {
       const html = renderWithLanguage(
         <ViewfinderConsole
           selectedCrop={null as any}
@@ -139,17 +145,21 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
         />
       );
 
-      // Must show Step 2 prompt
-      expect(html).toContain("step2-crop-required-prompt");
+      expect(html).not.toContain("step2-crop-required-prompt");
+      expect(html).not.toContain("STEP 02");
+      expect(html).not.toContain("Optical Alignment");
+      expect(html).not.toContain("Foliar Leaf Inspection Viewfinder");
+      expect(html).toContain('capture="environment"');
 
-      // Buttons must be disabled
-      expect(isButtonDisabled(html, "Open Camera Viewfinder")).toBe(true);
-      expect(isButtonDisabled(html, "Upload from Gallery")).toBe(true);
+      // Camera & Gallery buttons must remain enabled even before a crop is tapped
+      expect(isButtonDisabled(html, "Open Camera Viewfinder")).toBe(false);
+      expect(isButtonDisabled(html, "Upload from Gallery")).toBe(false);
     });
 
-    it("when selectedCrop is selected, camera & upload triggers are enabled and prompt is hidden", () => {
+    it("when embedded inside unified scan card, omits standalone heading while keeping Camera & Gallery enabled", () => {
       const html = renderWithLanguage(
         <ViewfinderConsole
+          embedded
           selectedCrop="okra"
           imagePreview={null}
           loading={false}
@@ -159,12 +169,13 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
         />
       );
 
+      expect(html).not.toContain("Snap or Upload a Leaf Photo");
       expect(html).not.toContain("step2-crop-required-prompt");
       expect(isButtonDisabled(html, "Open Camera Viewfinder")).toBe(false);
       expect(isButtonDisabled(html, "Upload from Gallery")).toBe(false);
     });
 
-    it("when image is staged but selectedCrop is null, diagnose trigger is disabled", () => {
+    it("when image is staged with selectedCrop=null, shows staged-crop-required-prompt and keeps Diagnose Leaf disabled", () => {
       const html = renderWithLanguage(
         <ViewfinderConsole
           selectedCrop={null as any}
@@ -176,11 +187,12 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
         />
       );
 
-      // Diagnose button must be disabled
+      expect(html).toContain('data-testid="staged-crop-required-prompt"');
+      expect(html).toContain(en["crop.selectPrompt"]);
       expect(isButtonDisabled(html, "Diagnose Leaf")).toBe(true);
     });
 
-    it("when image is staged and selectedCrop is selected, diagnose trigger is enabled", () => {
+    it("when image is staged and selectedCrop is selected, hides prompt and enables Diagnose Leaf", () => {
       const html = renderWithLanguage(
         <ViewfinderConsole
           selectedCrop="eggplant"
@@ -192,6 +204,7 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
         />
       );
 
+      expect(html).not.toContain('data-testid="staged-crop-required-prompt"');
       expect(isButtonDisabled(html, "Diagnose Leaf")).toBe(false);
     });
 
@@ -232,8 +245,8 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
       expect(demoTriggerMatch![2]).toMatch(/<span[^>]*class="[^"]*whitespace-nowrap[^"]*shrink-0[^"]*"[^>]*>\s*One-Click Test/);
     });
 
-    it("gates cameraInputRef behind selectedCrop and shows subtle pending camera hint when autoTriggerCamera is true", () => {
-      const pendingHtml = renderWithLanguage(
+    it("always mounts cameraInputRef with capture='environment' even when selectedCrop is null and omits pending hint", () => {
+      const unselectedHtml = renderWithLanguage(
         <ViewfinderConsole
           selectedCrop={null}
           imagePreview={null}
@@ -244,8 +257,8 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
           onDiagnose={() => {}}
         />
       );
-      expect(pendingHtml).toContain("camera-pending-hint");
-      expect(pendingHtml).not.toContain('capture="environment"');
+      expect(unselectedHtml).not.toContain("camera-pending-hint");
+      expect(unselectedHtml).toContain('capture="environment"');
 
       const armedHtml = renderWithLanguage(
         <ViewfinderConsole
@@ -262,7 +275,24 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
       expect(armedHtml).toContain('capture="environment"');
     });
 
-    it("launches startCamera() and invokes onCameraTriggered once when selectedCrop becomes non-null", async () => {
+    it("renders plain-language cold-start notice without DINOv3 or PyTorch when longWait is true", () => {
+      const html = renderWithLanguage(
+        <ViewfinderConsole
+          selectedCrop="tomato"
+          imagePreview={null}
+          loading={true}
+          longWait={true}
+          onImageCaptured={() => {}}
+          onClearImage={() => {}}
+          onDiagnose={() => {}}
+        />
+      );
+      expect(html).toContain("Starting the leaf analyzer. This takes about 20 seconds...");
+      expect(html).not.toContain("DINOv3");
+      expect(html).not.toContain("PyTorch");
+    });
+
+    it("launches startCamera() and invokes onCameraTriggered immediately when autoTriggerCamera is true even while selectedCrop is null", async () => {
       class MiniDomNode {
         childNodes: MiniDomNode[] = [];
         parentNode: MiniDomNode | null = null;
@@ -273,6 +303,7 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
         srcObject: any = null;
         disabled = false;
         type = "";
+        files: any = null;
         constructor(public nodeType: number, public nodeName: string) {}
         get tagName() { return this.nodeName; }
         get firstChild(): MiniDomNode | null { return this.childNodes[0] || null; }
@@ -301,14 +332,31 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
         getAttribute(k: string) { return this.attributes[k] ?? null; }
         addEventListener(t: string, fn: any) { (this.listeners[t] = this.listeners[t] || []).push(fn); }
         removeEventListener(t: string, fn: any) { this.listeners[t] = (this.listeners[t] || []).filter((f) => f !== fn); }
-        dispatchEvent(ev: any) { for (const fn of this.listeners[ev?.type] || []) fn(ev); return true; }
+        dispatchEvent(ev: any) {
+          const eventObj = ev || { type: "unknown" };
+          eventObj.target = eventObj.target || this;
+          eventObj.currentTarget = this;
+          for (const fn of this.listeners[eventObj.type] || []) fn(eventObj);
+          if (this.parentNode && eventObj.bubbles !== false) this.parentNode.dispatchEvent(eventObj);
+          return true;
+        }
+        querySelectorAll(pred: (n: MiniNodeLike) => boolean): MiniDomNode[] {
+          const out: MiniDomNode[] = [];
+          for (const c of this.childNodes) {
+            if (pred(c)) out.push(c);
+            out.push(...c.querySelectorAll(pred));
+          }
+          return out;
+        }
       }
+      type MiniNodeLike = MiniDomNode;
 
       const prevWindow = (globalThis as any).window;
       const prevDoc = (globalThis as any).document;
       const prevNav = Object.getOwnPropertyDescriptor(globalThis, "navigator");
       const prevLocalStorage = (globalThis as any).localStorage;
       const prevAct = (globalThis as any).IS_REACT_ACT_ENVIRONMENT;
+      const prevCreateObjectURL = globalThis.URL?.createObjectURL;
 
       const body = new MiniDomNode(1, "BODY");
       const doc: any = {
@@ -356,11 +404,15 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
         HTMLIFrameElement: win.HTMLIFrameElement,
       });
       Object.defineProperty(globalThis, "navigator", { value: win.navigator, configurable: true, writable: true });
+      if (globalThis.URL) {
+        globalThis.URL.createObjectURL = vi.fn(() => "blob:mock-staged");
+      }
 
       const container = doc.createElement("div");
       body.appendChild(container);
       const root = createRoot(container);
       const onCameraTriggered = vi.fn();
+      const onImageCaptured = vi.fn();
 
       try {
         await act(async () => {
@@ -372,30 +424,7 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
                 loading={false}
                 autoTriggerCamera={true}
                 onCameraTriggered={onCameraTriggered}
-                onImageCaptured={() => {}}
-                onClearImage={() => {}}
-                onDiagnose={() => {}}
-              />
-            </LanguageProvider>
-          );
-        });
-        await act(async () => {
-          await new Promise((r) => setTimeout(r, 250));
-        });
-
-        expect(getUserMedia).not.toHaveBeenCalled();
-        expect(onCameraTriggered).not.toHaveBeenCalled();
-
-        await act(async () => {
-          root.render(
-            <LanguageProvider initialLanguage="en">
-              <ViewfinderConsole
-                selectedCrop="tomato"
-                imagePreview={null}
-                loading={false}
-                autoTriggerCamera={true}
-                onCameraTriggered={onCameraTriggered}
-                onImageCaptured={() => {}}
+                onImageCaptured={onImageCaptured}
                 onClearImage={() => {}}
                 onDiagnose={() => {}}
               />
@@ -409,6 +438,20 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
         expect(getUserMedia).toHaveBeenCalledTimes(1);
         expect(onCameraTriggered).toHaveBeenCalledTimes(1);
 
+        // Selecting a file from gallery while selectedCrop === null must stage immediately
+        const fileInput = container.querySelectorAll(
+          (n: MiniDomNode) => n.nodeName === "INPUT" && n.attributes?.type === "file"
+        )[0];
+        expect(fileInput).toBeDefined();
+        expect(fileInput.disabled).toBe(false);
+        const fakeFile = new File(["leaf"], "staged.jpg", { type: "image/jpeg" });
+        await act(async () => {
+          fileInput.files = [fakeFile];
+          fileInput.dispatchEvent({ type: "change", target: fileInput, bubbles: true });
+        });
+        expect(onImageCaptured).toHaveBeenCalledTimes(1);
+        expect(onImageCaptured).toHaveBeenCalledWith(fakeFile, "blob:mock-staged");
+
         await act(async () => {
           root.unmount();
         });
@@ -418,6 +461,7 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
         (globalThis as any).document = prevDoc;
         (globalThis as any).localStorage = prevLocalStorage;
         if (prevNav) Object.defineProperty(globalThis, "navigator", prevNav);
+        if (globalThis.URL && prevCreateObjectURL) globalThis.URL.createObjectURL = prevCreateObjectURL;
       }
     });
   });
@@ -485,6 +529,24 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
       expect(onCapturedStart).toBeGreaterThan(-1);
       expect(onCapturedEnd).toBeGreaterThan(onCapturedStart);
       expect(scanPageSrc.slice(onCapturedStart, onCapturedEnd)).toContain("setAutoTriggerCamera(false)");
+    });
+
+    it("renders unified single-card intake without DINOv3 Engine Ready, Foliar Diagnostic Workstation, or Latin binomials", () => {
+      const html = renderWithLanguage(<ScanPage />);
+
+      expect(html).not.toContain("DINOv3 Engine Ready");
+      expect(html).not.toContain("Inspection Complete");
+      expect(html).not.toContain("Foliar Diagnostic Workstation");
+      expect(html).not.toContain("STEP 01");
+      expect(html).not.toContain("STEP 02");
+      expect(html).not.toContain("Solanum lycopersicum");
+      expect(html).not.toContain("Solanum melongena");
+      expect(html).not.toContain("Abelmoschus esculentus");
+      expect(html).toContain("QCU Urban Agriculture");
+      expect(html).toContain('id="capture-triage"');
+      expect(html).toContain("grid-cols-3");
+      expect(isButtonDisabled(html, "Open Camera Viewfinder")).toBe(false);
+      expect(isButtonDisabled(html, "Upload from Gallery")).toBe(false);
     });
   });
 

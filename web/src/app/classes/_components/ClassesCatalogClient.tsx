@@ -59,25 +59,36 @@ export interface ClassesCatalogClientProps {
 
 const CROP_FILTERS: Array<{
   id: "all" | "tomato" | "eggplant" | "okra";
-  label: string;
-  mobileLabel: string;
+  key: string;
+  defaultLabel: string;
 }> = [
-  { id: "all", label: "All Crops", mobileLabel: "All Crops" },
-  { id: "tomato", label: "Tomato • Kamatis", mobileLabel: "Tomato" },
-  { id: "eggplant", label: "Eggplant • Talong", mobileLabel: "Eggplant" },
-  { id: "okra", label: "Okra", mobileLabel: "Okra" },
+  { id: "all", key: "classes.allCrops", defaultLabel: "All Crops" },
+  { id: "tomato", key: "crop.tomato", defaultLabel: "Tomato" },
+  { id: "eggplant", key: "crop.eggplant", defaultLabel: "Eggplant" },
+  { id: "okra", key: "crop.okra", defaultLabel: "Okra" },
 ];
 
 const TAXONOMY_FILTERS: Array<{
   id: EtiologyCategory | "all";
-  label: string;
+  key: string;
+  defaultLabel: string;
 }> = [
-  { id: "all", label: "All Categories" },
-  { id: "Fungal", label: "Fungal" },
-  { id: "Viral & Pests", label: "Viral & Pests" },
-  { id: "Bacterial", label: "Bacterial" },
-  { id: "Healthy", label: "Healthy Baselines" },
+  { id: "all", key: "classes.allCategories", defaultLabel: "All Categories" },
+  { id: "Fungal", key: "classes.categoryFungal", defaultLabel: "Fungal" },
+  { id: "Viral & Pests", key: "classes.categoryViralPests", defaultLabel: "Viral & Pests" },
+  { id: "Bacterial", key: "classes.categoryBacterial", defaultLabel: "Bacterial" },
+  { id: "Healthy", key: "classes.categoryHealthy", defaultLabel: "Healthy Leaves" },
 ];
+
+const CATEGORY_LABEL_MAP: Record<
+  EtiologyCategory,
+  { key: string; defaultLabel: string }
+> = {
+  Fungal: { key: "classes.categoryFungal", defaultLabel: "Fungal" },
+  "Viral & Pests": { key: "classes.categoryViralPests", defaultLabel: "Viral & Pests" },
+  Bacterial: { key: "classes.categoryBacterial", defaultLabel: "Bacterial" },
+  Healthy: { key: "classes.categoryHealthy", defaultLabel: "Healthy Leaves" },
+};
 
 const ETIOLOGY_THEME: Record<
   EtiologyCategory,
@@ -185,7 +196,16 @@ export function ClassesCatalogClient({
 }: ClassesCatalogClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { diagnosticLanguage } = useLanguage();
+  const { t, tDiagnostic, diagnosticLanguage } = useLanguage();
+  const tDiag = tDiagnostic ?? t;
+
+  const getCategoryLabel = useCallback(
+    (category: EtiologyCategory): string => {
+      const meta = CATEGORY_LABEL_MAP[category];
+      return tDiag(meta.key, meta.defaultLabel);
+    },
+    [tDiag]
+  );
 
   const [selectedCrop, setSelectedCrop] = useState<string>(initialCrop);
   const [selectedCategory, setSelectedCategory] = useState<EtiologyCategory | "all">(
@@ -361,29 +381,32 @@ export function ClassesCatalogClient({
           BAND 1: Seamless Catalog Header & Scoped [EN | FIL] Toggle
           ===================================================================== */}
       <section
-        aria-label="Diagnostic Class Catalog Header"
+        aria-label="Leaf Disease & Pest Guide Header"
         className="w-full bg-canvas pt-4 sm:pt-6 pb-6"
       >
-        <div className="container max-w-[1140px] mx-auto px-4 sm:px-8 space-y-3">
+        <div className="container max-w-[1140px] mx-auto px-4 sm:px-8 space-y-3" lang={diagnosticLanguage}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="inline-flex items-center gap-2 text-xs font-mono font-medium text-ink/75 tabular-nums">
               <BookOpen className="h-3.5 w-3.5 text-brand-mark shrink-0" aria-hidden="true" />
-              <span>QCU Herbarium Reference • 24 Diagnostic Classes</span>
+              <span>
+                {tDiag("classes.eyebrow", "QCU Urban Farming Guide • 24 Plant Conditions")}
+              </span>
             </p>
             <DiagnosticLanguageToggle size="sm" />
           </div>
 
           <div className="space-y-2.5 max-w-2xl">
             <h1 className="font-serif text-3xl sm:text-4xl font-normal text-ink leading-[1.18]">
-              Diagnostic Class Catalog
+              {tDiag("classes.title", "Leaf Disease & Pest Guide")}
             </h1>
 
             <div className="w-10 h-1 bg-accent-gold rounded-none" aria-hidden="true" />
 
             <p className="text-sm sm:text-base text-ink/80 leading-relaxed">
-              Explore every foliar disease, arthropod pest damage pattern, and healthy leaf
-              baseline CropLens detects across Tomato, Eggplant, and Okra — each paired with
-              a real leaf photograph, morphological symptom traits, and Philippine IPM remediation.
+              {tDiag(
+                "classes.subtitle",
+                "Browse all 24 leaf diseases, pests, and healthy leaf guides across Tomato, Eggplant, and Okra — with real leaf photos, symptoms to look for, and practical 3-step care."
+              )}
             </p>
           </div>
         </div>
@@ -395,6 +418,7 @@ export function ClassesCatalogClient({
       <section
         aria-label="Catalog Filters"
         className="w-full bg-canvas pb-6"
+        lang={diagnosticLanguage}
       >
         <div className="container max-w-[1140px] mx-auto px-4 sm:px-8">
           <div className="rounded-md bg-canvas-soft p-3 sm:p-4 space-y-3">
@@ -411,8 +435,14 @@ export function ClassesCatalogClient({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   data-testid="classes-search-input"
-                  aria-label="Search diseases, pests, Tagalog names, or scientific taxa"
-                  placeholder="Search disease, pest, Tagalog, or species..."
+                  aria-label={tDiag(
+                    "classes.searchPlaceholder",
+                    "Search disease, pest, Tagalog, or crop..."
+                  )}
+                  placeholder={tDiag(
+                    "classes.searchPlaceholder",
+                    "Search disease, pest, Tagalog, or crop..."
+                  )}
                   className="field-touch-target min-h-[48px] w-full rounded-xs border border-field-border bg-canvas pl-10 pr-11 py-2 text-sm text-ink placeholder:text-ink/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus shadow-none"
                 />
                 {searchQuery.length > 0 && (
@@ -437,6 +467,7 @@ export function ClassesCatalogClient({
                   const isActive = selectedCrop === cropOption.id;
                   const cropKey = CROP_ID_TO_KEY[cropOption.id];
                   const cropTheme = cropKey ? CROP_THEME[cropKey] : null;
+                  const cropLabel = tDiag(cropOption.key, cropOption.defaultLabel);
                   return (
                     <button
                       key={cropOption.id}
@@ -461,10 +492,7 @@ export function ClassesCatalogClient({
                             aria-hidden="true"
                           />
                         )}
-                        <span className="sm:hidden truncate">{cropOption.mobileLabel}</span>
-                        <span className="hidden sm:inline whitespace-nowrap">
-                          {cropOption.label}
-                        </span>
+                        <span className="truncate sm:whitespace-nowrap">{cropLabel}</span>
                       </span>
                       <span
                         className={cn(
@@ -503,6 +531,7 @@ export function ClassesCatalogClient({
                     cat.id === "all"
                       ? totalForSelectedCrop
                       : categoryCounts[cat.id] ?? 0;
+                  const catLabel = tDiag(cat.key, cat.defaultLabel);
 
                   return (
                     <button
@@ -537,7 +566,7 @@ export function ClassesCatalogClient({
                         </>
                       )}
                       <span className="tabular-nums font-bold">{catCount}</span>
-                      <span>{cat.label}</span>
+                      <span>{catLabel}</span>
                     </button>
                   );
                 })}
@@ -548,7 +577,12 @@ export function ClassesCatalogClient({
                   data-testid="classes-count-summary"
                   className="font-mono text-xs text-ink/85 tabular-nums"
                 >
-                  {`Showing ${filteredClasses.length} of ${classes.length} Diagnostic Classes`}
+                  {tDiag(
+                    "classes.showingCount",
+                    "Showing {shown} of {total} Plant Conditions"
+                  )
+                    .replace("{shown}", String(filteredClasses.length))
+                    .replace("{total}", String(classes.length))}
                 </span>
                 {hasActiveFilters && (
                   <button
@@ -558,7 +592,7 @@ export function ClassesCatalogClient({
                     className="field-touch-target min-h-[48px] px-3 rounded-xs border border-hairline bg-canvas text-xs font-mono text-link hover:underline inline-flex items-center gap-1.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
                   >
                     <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Reset</span>
+                    <span>{tDiag("classes.reset", "Reset")}</span>
                   </button>
                 )}
               </div>
@@ -568,13 +602,14 @@ export function ClassesCatalogClient({
       </section>
 
       {/* =====================================================================
-          BAND 3: 24-Class Visual Catalog Grid
+          BAND 3: 24-Class Visual Catalog Grid (Compact Touch Rows on <640px)
           ===================================================================== */}
       <section aria-label="Diagnostic Class Catalog Grid" className="w-full pt-2 pb-12 bg-canvas">
         <div className="container max-w-[1140px] mx-auto px-4 sm:px-8">
           {filteredClasses.length === 0 ? (
             <div
               data-testid="classes-empty-state"
+              lang={diagnosticLanguage}
               className="rounded-md border border-dashed border-field-border bg-canvas-soft p-8 sm:p-16 text-center space-y-4 shadow-none"
             >
               <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xs bg-canvas border border-hairline text-ink">
@@ -582,11 +617,13 @@ export function ClassesCatalogClient({
               </div>
               <div className="space-y-1.5 max-w-md mx-auto">
                 <h2 className="font-serif text-xl sm:text-2xl font-normal text-ink">
-                  No matching classes found
+                  {tDiag("classes.emptyTitle", "No matching conditions found")}
                 </h2>
                 <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">
-                  Try clearing your search query or switching crop and pathology category filters
-                  to browse all 24 Diagnostic Classes.
+                  {tDiag(
+                    "classes.emptyDesc",
+                    "Try clearing your search or switching crop and category filters to browse all 24 plant conditions."
+                  )}
                 </p>
               </div>
               <Button
@@ -594,13 +631,13 @@ export function ClassesCatalogClient({
                 onClick={resetFilters}
                 className="field-touch-target min-h-[48px] px-6 rounded-xs bg-[#2a2e2a] hover:bg-[#3e443e] text-white text-xs font-semibold shadow-none"
               >
-                Show All 24 Classes
+                {tDiag("classes.showAll", "Show All 24 Conditions")}
               </Button>
             </div>
           ) : (
             <div
               data-testid="classes-grid"
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6"
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6"
             >
               {filteredClasses.map((entry) => {
                 const langBlock =
@@ -614,6 +651,7 @@ export function ClassesCatalogClient({
                   diagnosticLanguage,
                   entry.crop_fil
                 );
+                const localizedCategory = getCategoryLabel(entry.category);
                 const formattedId = `#${String(entry.classId).padStart(2, "0")}`;
                 const theme = ETIOLOGY_THEME[entry.category];
                 const CategoryIcon = theme.Icon;
@@ -625,140 +663,200 @@ export function ClassesCatalogClient({
                     data-testid={`class-card-${entry.classId}`}
                     className="group flex flex-col justify-between overflow-hidden rounded-md border border-hairline bg-canvas hover:border-ink transition-colors shadow-none"
                   >
-                    <div>
-                      {/* 3px Semantic Etiology Top Accent Bar */}
-                      <div
-                        className={cn("h-[3px] w-full", theme.accentBarClass)}
-                        aria-hidden="true"
-                      />
-
-                      {/* Reference Specimen Image (4:3, Flush Under Accent Bar, Zero Dividers) */}
-                      <button
-                        type="button"
-                        onClick={() => openClassModal(entry)}
-                        aria-label={`Inspect ${langBlock.title} (${entry.crop})`}
-                        className="relative aspect-[4/3] w-full overflow-hidden bg-canvas-warm block text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
-                      >
+                    {/* Compact Mobile Horizontal Touch Row (<640px) */}
+                    <button
+                      type="button"
+                      onClick={() => openClassModal(entry)}
+                      aria-label={`${tDiag("classes.inspectCta", "View Symptoms & Care")}: ${langBlock.title} (${cropDisplay})`}
+                      className="flex sm:hidden items-center gap-3 p-3 min-h-[76px] w-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+                    >
+                      <div className="h-16 w-16 shrink-0 rounded-xs overflow-hidden border border-hairline bg-canvas-warm">
                         <img
                           src={entry.imagePath}
-                          alt={`${entry.crop} — ${langBlock.title}`}
-                          width={640}
-                          height={480}
+                          alt={`${cropDisplay} — ${langBlock.title}`}
+                          width={64}
+                          height={64}
                           loading="lazy"
                           decoding="async"
-                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          className="h-full w-full object-cover"
                         />
-                      </button>
+                      </div>
 
-                      {/* Taxonomy Badges, Title & Clinical Summary (No Internal Boxed Headers) */}
-                      <div className="p-4 sm:p-5 space-y-3" lang={diagnosticLanguage}>
-                        <div className="flex flex-wrap items-center justify-between gap-1.5">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <Badge
-                              variant="outline"
-                              className="bg-canvas-soft text-ink border border-hairline rounded-xs font-mono text-xs tabular-nums px-2 py-0.5 shadow-none"
-                            >
-                              {formattedId}
-                            </Badge>
-                            <Badge
-                              variant="secondary"
-                              className={cn(
-                                "rounded-xs font-mono text-xs px-2 py-0.5 shadow-none inline-flex items-center gap-1.5 border",
-                                cropTheme.bgClass,
-                                cropTheme.inkClass,
-                                cropTheme.borderClass
-                              )}
-                            >
-                              <span
-                                className={cn("h-2 w-2 rounded-full shrink-0", cropTheme.dotClass)}
-                                aria-hidden="true"
-                              />
-                              <span>{cropDisplay}</span>
-                            </Badge>
-                          </div>
-
+                      <div className="min-w-0 flex-1 space-y-1" lang={diagnosticLanguage}>
+                        <h2 className="font-serif text-base text-ink leading-snug line-clamp-1">
+                          {langBlock.title}
+                        </h2>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge
+                            variant="secondary"
+                            className={cn(
+                              "rounded-xs font-mono text-[11px] px-1.5 py-0.5 shadow-none inline-flex items-center gap-1 border",
+                              cropTheme.bgClass,
+                              cropTheme.inkClass,
+                              cropTheme.borderClass
+                            )}
+                          >
+                            <span
+                              className={cn("h-1.5 w-1.5 rounded-full shrink-0", cropTheme.dotClass)}
+                              aria-hidden="true"
+                            />
+                            <span>{cropDisplay}</span>
+                          </Badge>
                           <Badge
                             variant="outline"
                             className={cn(
-                              "rounded-xs font-mono text-xs px-2 py-0.5 shadow-none inline-flex items-center gap-1 border",
+                              "rounded-xs font-mono text-[11px] px-1.5 py-0.5 shadow-none inline-flex items-center gap-1 border",
                               theme.bgClass,
                               theme.inkClass,
                               theme.borderClass
                             )}
                           >
-                            <CategoryIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                            <span>{entry.category}</span>
+                            <CategoryIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            <span>{localizedCategory}</span>
                           </Badge>
                         </div>
-
-                        <div className="space-y-1">
-                          <h2 className="font-serif text-lg sm:text-xl font-normal text-ink leading-snug">
-                            {langBlock.title}
-                          </h2>
-                          <p className="text-xs font-medium text-ink/75">{secondaryTitle}</p>
-                          <p className="font-serif italic text-xs text-ink/70">
-                            {entry.scientific_name}
-                          </p>
-                        </div>
-
-                        <p className="text-xs sm:text-sm text-ink/80 leading-relaxed line-clamp-2">
+                        <p className="text-xs text-ink/75 line-clamp-1">
                           {langBlock.clinical_description}
                         </p>
+                      </div>
 
-                        {/* Quick Morphological Cues (Borderless Tonal Well) */}
-                        <div className="rounded-xs bg-canvas-soft p-2.5 space-y-1 text-xs">
-                          <div className="flex items-start gap-2">
-                            <span
-                              className={cn(
-                                "h-2 w-2 rounded-full shrink-0 mt-1",
-                                theme.accentBarClass
-                              )}
-                              aria-hidden="true"
-                            />
-                            <div className="min-w-0">
-                              <span className="font-mono font-semibold text-ink/80">
-                                {diagnosticLanguage === "fil"
-                                  ? "Spot / Sintomas: "
-                                  : "Lesion / Spot: "}
-                              </span>
-                              <span className="text-ink">
-                                {langBlock.symptom_profile.spot_diameter}
-                              </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-ink/60" aria-hidden="true" />
+                    </button>
+
+                    {/* Desktop / Tablet Visual Card Layout (sm:+) */}
+                    <div className="hidden sm:flex sm:flex-col sm:justify-between sm:flex-1">
+                      <div>
+                        {/* 3px Semantic Etiology Top Accent Bar */}
+                        <div
+                          className={cn("h-[3px] w-full", theme.accentBarClass)}
+                          aria-hidden="true"
+                        />
+
+                        {/* Reference Specimen Image (4:3, Flush Under Accent Bar, Zero Dividers) */}
+                        <button
+                          type="button"
+                          onClick={() => openClassModal(entry)}
+                          aria-label={`Inspect ${langBlock.title} (${cropDisplay})`}
+                          className="relative aspect-[4/3] w-full overflow-hidden bg-canvas-warm block text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus"
+                        >
+                          <img
+                            src={entry.imagePath}
+                            alt={`${entry.crop} — ${langBlock.title}`}
+                            width={640}
+                            height={480}
+                            loading="lazy"
+                            decoding="async"
+                            className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                        </button>
+
+                        {/* Taxonomy Badges, Title & Clinical Summary (No Latin Binomials on Card) */}
+                        <div className="p-4 sm:p-5 space-y-3" lang={diagnosticLanguage}>
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Badge
+                                variant="outline"
+                                className="bg-canvas-soft text-ink border border-hairline rounded-xs font-mono text-xs tabular-nums px-2 py-0.5 shadow-none"
+                              >
+                                {formattedId}
+                              </Badge>
+                              <Badge
+                                variant="secondary"
+                                className={cn(
+                                  "rounded-xs font-mono text-xs px-2 py-0.5 shadow-none inline-flex items-center gap-1.5 border",
+                                  cropTheme.bgClass,
+                                  cropTheme.inkClass,
+                                  cropTheme.borderClass
+                                )}
+                              >
+                                <span
+                                  className={cn("h-2 w-2 rounded-full shrink-0", cropTheme.dotClass)}
+                                  aria-hidden="true"
+                                />
+                                <span>{cropDisplay}</span>
+                              </Badge>
                             </div>
-                          </div>
-                          <div className="flex items-start gap-2">
-                            <span
+
+                            <Badge
+                              variant="outline"
                               className={cn(
-                                "h-2 w-2 rounded-full shrink-0 mt-1",
-                                theme.accentBarClass
+                                "rounded-xs font-mono text-xs px-2 py-0.5 shadow-none inline-flex items-center gap-1 border",
+                                theme.bgClass,
+                                theme.inkClass,
+                                theme.borderClass
                               )}
-                              aria-hidden="true"
-                            />
-                            <div className="min-w-0">
-                              <span className="font-mono font-semibold text-ink/80">
-                                {diagnosticLanguage === "fil" ? "Texture: " : "Leaf Texture: "}
-                              </span>
-                              <span className="text-ink">
-                                {langBlock.symptom_profile.leaf_texture}
-                              </span>
+                            >
+                              <CategoryIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                              <span>{localizedCategory}</span>
+                            </Badge>
+                          </div>
+
+                          <div className="space-y-1">
+                            <h2 className="font-serif text-lg sm:text-xl font-normal text-ink leading-snug">
+                              {langBlock.title}
+                            </h2>
+                            <p className="text-xs font-medium text-ink/75">{secondaryTitle}</p>
+                          </div>
+
+                          <p className="text-xs sm:text-sm text-ink/80 leading-relaxed line-clamp-2">
+                            {langBlock.clinical_description}
+                          </p>
+
+                          {/* Quick Morphological Cues (Borderless Tonal Well) */}
+                          <div className="rounded-xs bg-canvas-soft p-2.5 space-y-1 text-xs">
+                            <div className="flex items-start gap-2">
+                              <span
+                                className={cn(
+                                  "h-2 w-2 rounded-full shrink-0 mt-1",
+                                  theme.accentBarClass
+                                )}
+                                aria-hidden="true"
+                              />
+                              <div className="min-w-0">
+                                <span className="font-mono font-semibold text-ink/80">
+                                  {diagnosticLanguage === "fil"
+                                    ? "Spot / Sintomas: "
+                                    : "Spot Size: "}
+                                </span>
+                                <span className="text-ink">
+                                  {langBlock.symptom_profile.spot_diameter}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="flex items-start gap-2">
+                              <span
+                                className={cn(
+                                  "h-2 w-2 rounded-full shrink-0 mt-1",
+                                  theme.accentBarClass
+                                )}
+                                aria-hidden="true"
+                              />
+                              <div className="min-w-0">
+                                <span className="font-mono font-semibold text-ink/80">
+                                  {diagnosticLanguage === "fil" ? "Texture: " : "Leaf Texture: "}
+                                </span>
+                                <span className="text-ink">
+                                  {langBlock.symptom_profile.leaf_texture}
+                                </span>
+                              </div>
                             </div>
                           </div>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Card Action Button (Flush Without Horizontal Divider) */}
-                    <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-0">
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        data-testid={`inspect-class-${entry.classId}`}
-                        onClick={() => openClassModal(entry)}
-                        className="field-touch-target min-h-[48px] w-full rounded-xs border border-hairline bg-canvas-soft text-ink hover:bg-canvas-tint hover:border-ink text-xs font-semibold justify-between px-4 shadow-none"
-                      >
-                        <span>Inspect Class &amp; IPM</span>
-                        <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      </Button>
+                      {/* Card Action Button (Flush Without Horizontal Divider) */}
+                      <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-0">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          data-testid={`inspect-class-${entry.classId}`}
+                          onClick={() => openClassModal(entry)}
+                          className="field-touch-target min-h-[48px] w-full rounded-xs border border-hairline bg-canvas-soft text-ink hover:bg-canvas-tint hover:border-ink text-xs font-semibold justify-between px-4 shadow-none"
+                        >
+                          <span>{tDiag("classes.inspectCta", "View Symptoms & Care")}</span>
+                          <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        </Button>
+                      </div>
                     </div>
                   </article>
                 );
@@ -774,24 +872,28 @@ export function ClassesCatalogClient({
       <section
         aria-label="Live Leaf Diagnostic Dispatch"
         data-testid="classes-field-dispatch-band"
-        className="w-full bg-band-forest text-on-primary py-10 sm:py-12"
+        lang={diagnosticLanguage}
+        className="w-full bg-band-forest text-on-primary pt-10 md:pt-12 pb-24 md:pb-12"
       >
         <div className="container max-w-[1140px] mx-auto px-4 sm:px-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
             <div className="space-y-3 max-w-xl">
               <div className="w-10 h-1 bg-accent-gold rounded-none" aria-hidden="true" />
               <h2 className="font-serif text-2xl sm:text-3xl font-normal text-white leading-tight">
-                Inspecting a live leaf in the field?
+                {tDiag("classes.dispatchTitle", "Checking a real leaf in your garden?")}
               </h2>
               <p className="text-sm sm:text-base text-band-teal leading-relaxed">
-                Open the CropLens diagnostic workstation to evaluate a fresh leaf photo with
-                Hierarchical Crop Gating and localized 3-Tier IPM remediation.
+                {tDiag(
+                  "classes.dispatchDesc",
+                  "Open the leaf scanner to snap or upload a leaf photo and get 3-step care guidance."
+                )}
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-stretch sm:items-center gap-2.5 w-full lg:w-auto shrink-0">
               {(["Tomato", "Eggplant", "Okra"] as const).map((cropName) => {
                 const cTheme = CROP_THEME[cropName];
+                const localizedCrop = getCropDisplayName(cropName, diagnosticLanguage);
                 return (
                   <Button
                     key={cropName}
@@ -805,7 +907,12 @@ export function ClassesCatalogClient({
                       aria-hidden="true"
                     />
                     <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{`Scan ${cropName} Leaf →`}</span>
+                    <span>
+                      {tDiag("classes.scanCropCta", "Scan {crop} Leaf →").replace(
+                        "{crop}",
+                        localizedCrop
+                      )}
+                    </span>
                   </Button>
                 );
               })}
@@ -828,12 +935,12 @@ export function ClassesCatalogClient({
           }}
         >
           <Portal>
-            <DialogBackdrop className="fixed inset-0 z-50 bg-ink/65 backdrop-blur-none pointer-events-auto" />
-            <DialogPositioner className="fixed inset-0 z-50 p-0 sm:p-6 flex items-end sm:items-center justify-center overflow-y-auto pointer-events-auto">
+            <DialogBackdrop className="fixed inset-0 z-[60] bg-ink/65 backdrop-blur-none pointer-events-auto" />
+            <DialogPositioner className="fixed inset-0 z-[60] pt-4 pb-4 px-2 sm:p-6 flex items-end sm:items-center justify-center overflow-y-auto pointer-events-auto">
               <DialogContent
                 data-testid="class-detail-modal"
                 lang={diagnosticLanguage}
-                className="relative max-w-3xl w-full max-h-[92dvh] sm:max-h-[92vh] overflow-y-auto rounded-t-xl sm:rounded-md bg-canvas border-t sm:border border-hairline shadow-none p-0"
+                className="relative z-[60] max-w-3xl w-full max-h-[88dvh] sm:max-h-[92vh] overflow-y-auto rounded-t-xl sm:rounded-md bg-canvas border-t sm:border border-hairline shadow-none p-0"
               >
                 {/* 4px Semantic Etiology Top Accent Bar */}
                 <div
@@ -841,9 +948,19 @@ export function ClassesCatalogClient({
                   aria-hidden="true"
                 />
 
-                <div className="p-4 sm:p-8 space-y-5 sm:space-y-6">
+                {/* Sticky Top Close Trigger */}
+                <div className="sticky top-2 z-20 flex justify-end px-4 sm:px-6 pointer-events-none -mb-12">
+                  <DialogCloseTrigger
+                    aria-label={tDiag("common.close", "Close")}
+                    className="pointer-events-auto static field-touch-target min-h-[44px] min-w-[44px] sm:min-h-[48px] sm:min-w-[48px] h-11 w-11 sm:h-12 sm:w-12 flex items-center justify-center rounded-xs bg-canvas/95 border border-hairline hover:bg-canvas-soft text-ink/70 hover:text-ink shadow-none"
+                  >
+                    <X className="h-5 w-5" aria-hidden="true" />
+                  </DialogCloseTrigger>
+                </div>
+
+                <div className="p-4 sm:p-8 pb-6 sm:pb-8 space-y-5 sm:space-y-6">
                   {/* Modal Header (Clean Spacing Without Bottom Divider Line) */}
-                  <div className="space-y-3 pr-12">
+                  <div className="space-y-3 pr-14">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge
                         variant="outline"
@@ -882,14 +999,14 @@ export function ClassesCatalogClient({
                         )}
                       >
                         <ActiveCategoryIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>{activeClass.category}</span>
+                        <span>{getCategoryLabel(activeClass.category)}</span>
                       </Badge>
                       <Badge
                         variant="secondary"
                         data-testid="class-modal-standard-badge"
                         className="bg-band-teal text-ink border border-etiology-healthy-border rounded-xs font-mono text-xs px-2.5 py-0.5 shadow-none"
                       >
-                        Standard Advisory
+                        {tDiag("rx.standardAdvisory", "Standard advisory")}
                       </Badge>
                     </div>
 
@@ -912,7 +1029,9 @@ export function ClassesCatalogClient({
                     <div className="pt-1 flex flex-wrap items-center gap-3">
                       <DiagnosticLanguageToggle size="default" />
                       <span className="text-xs text-ink/70">
-                        Toggle condition details, traits &amp; IPM between English and Tagalog
+                        {diagnosticLanguage === "fil"
+                          ? "Palitan ang detalye at hakbang sa English o Tagalog"
+                          : "Switch condition details and care steps between English and Tagalog"}
                       </span>
                     </div>
                   </div>
@@ -922,7 +1041,9 @@ export function ClassesCatalogClient({
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-mono text-xs font-semibold text-ink/80 flex items-center gap-1.5">
                         <Maximize2 className="h-3.5 w-3.5 text-ink" aria-hidden="true" />
-                        <span>Reference Specimen Image</span>
+                        <span>
+                          {tDiag("history.highResPreview", "Reference Leaf Photo")}
+                        </span>
                       </span>
 
                       <Button
@@ -935,12 +1056,12 @@ export function ClassesCatalogClient({
                         {isZoomed ? (
                           <>
                             <ZoomOut className="h-4 w-4" aria-hidden="true" />
-                            <span>Fit 1x</span>
+                            <span>{tDiag("history.zoomOut", "Fit 1x")}</span>
                           </>
                         ) : (
                           <>
                             <ZoomIn className="h-4 w-4" aria-hidden="true" />
-                            <span>Zoom 2x</span>
+                            <span>{tDiag("history.zoomIn", "Zoom 2x")}</span>
                           </>
                         )}
                       </Button>
@@ -988,7 +1109,7 @@ export function ClassesCatalogClient({
                       <h3 className="font-mono text-xs font-semibold">
                         {diagnosticLanguage === "fil"
                           ? "Tungkol sa Sakit / Peste"
-                          : "Clinical Pathology Summary"}
+                          : "Condition Overview"}
                       </h3>
                     </div>
                     <div className="bg-canvas p-4 sm:p-5">
@@ -1084,7 +1205,16 @@ export function ClassesCatalogClient({
                       className="field-touch-target min-h-[48px] w-full sm:w-auto px-6 rounded-xs bg-[#2a2e2a] hover:bg-[#3e443e] text-white font-semibold text-xs justify-center gap-2 shadow-none sm:order-2"
                     >
                       <Camera className="h-4 w-4" aria-hidden="true" />
-                      <span>{`Scan ${activeClass.crop} Leaf →`}</span>
+                      <span>
+                        {tDiag("classes.scanCropCta", "Scan {crop} Leaf →").replace(
+                          "{crop}",
+                          getCropDisplayName(
+                            activeClass.crop,
+                            diagnosticLanguage,
+                            activeClass.crop_fil
+                          )
+                        )}
+                      </span>
                     </Button>
 
                     <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 w-full sm:w-auto sm:order-1">
@@ -1097,7 +1227,7 @@ export function ClassesCatalogClient({
                         }}
                         className="field-touch-target min-h-[48px] px-4 sm:px-5 rounded-xs border border-hairline bg-canvas text-ink hover:bg-canvas-soft font-semibold text-xs shadow-none"
                       >
-                        Close
+                        {tDiag("common.close", "Close")}
                       </Button>
 
                       {filteredClasses.length > 1 && (
@@ -1106,12 +1236,12 @@ export function ClassesCatalogClient({
                             type="button"
                             variant="outline"
                             data-testid="modal-prev-class"
-                            aria-label="Previous diagnostic class"
+                            aria-label={tDiag("classes.prev", "Prev")}
                             onClick={() => stepActiveClass(-1)}
                             className="field-touch-target min-h-[48px] px-3 rounded-xs border border-hairline bg-canvas text-ink hover:bg-canvas-soft font-mono text-xs font-semibold gap-1 shadow-none"
                           >
                             <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-                            <span>Prev</span>
+                            <span>{tDiag("classes.prev", "Prev")}</span>
                           </Button>
                           <span
                             data-testid="modal-class-position"
@@ -1123,11 +1253,11 @@ export function ClassesCatalogClient({
                             type="button"
                             variant="outline"
                             data-testid="modal-next-class"
-                            aria-label="Next diagnostic class"
+                            aria-label={tDiag("classes.next", "Next")}
                             onClick={() => stepActiveClass(1)}
                             className="field-touch-target min-h-[48px] px-3 rounded-xs border border-hairline bg-canvas text-ink hover:bg-canvas-soft font-mono text-xs font-semibold gap-1 shadow-none"
                           >
-                            <span>Next</span>
+                            <span>{tDiag("classes.next", "Next")}</span>
                             <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                           </Button>
                         </div>
@@ -1135,11 +1265,6 @@ export function ClassesCatalogClient({
                     </div>
                   </div>
                 </div>
-
-                <DialogCloseTrigger
-                  aria-label="Close class inspection dialog"
-                  className="field-touch-target min-h-[48px] min-w-[48px] h-12 w-12 flex items-center justify-center rounded-xs hover:bg-canvas-soft text-ink/70 hover:text-ink absolute top-5 right-4"
-                />
               </DialogContent>
             </DialogPositioner>
           </Portal>

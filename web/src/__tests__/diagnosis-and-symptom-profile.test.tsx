@@ -493,6 +493,12 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
       expect(html).not.toContain("Authoritative");
       expect(html).not.toContain("Confirmed Diagnosis");
       expect(html.match(/Flea Beetle Feeding Damage/g)).toHaveLength(1);
+
+      const remStart = html.indexOf('data-testid="phased-remediation"');
+      const sourcesStart = html.indexOf('data-testid="advisory-sources-section"');
+      expect(remStart).toBeGreaterThan(-1);
+      expect(sourcesStart).toBeGreaterThan(remStart);
+      expect(html.slice(remStart, sourcesStart)).not.toContain('data-testid="citation-chip-list"');
     });
 
     it("keeps Botanical Physical Symptom Profile free of citation chips even when symptomRows carry resolved citations", () => {

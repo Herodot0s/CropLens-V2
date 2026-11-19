@@ -393,7 +393,7 @@ export function SupportedCropsRoster({ isProcessing = false }: SupportedCropsRos
                     aria-expanded={Boolean(expandedCrops.tomato)}
                     aria-controls="crop-conditions-tomato"
                     data-testid="toggle-conditions-tomato"
-                    className="inline-flex items-center gap-1 min-h-[36px] px-2 -ml-2 rounded-xs hover:bg-canvas-soft transition-colors text-xs font-mono text-link hover:underline mt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
+                    className="inline-flex items-center gap-1 min-h-[44px] px-2 -ml-2 rounded-xs hover:bg-canvas-soft transition-colors text-xs font-mono text-link hover:underline mt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
                   >
                     {expandedCrops.tomato ? (
                       <>
@@ -528,7 +528,7 @@ export function SupportedCropsRoster({ isProcessing = false }: SupportedCropsRos
                     aria-expanded={Boolean(expandedCrops.eggplant)}
                     aria-controls="crop-conditions-eggplant"
                     data-testid="toggle-conditions-eggplant"
-                    className="inline-flex items-center gap-1 min-h-[36px] px-2 -ml-2 rounded-xs hover:bg-canvas-soft transition-colors text-xs font-mono text-link hover:underline mt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
+                    className="inline-flex items-center gap-1 min-h-[44px] px-2 -ml-2 rounded-xs hover:bg-canvas-soft transition-colors text-xs font-mono text-link hover:underline mt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
                   >
                     {expandedCrops.eggplant ? (
                       <>
@@ -663,7 +663,7 @@ export function SupportedCropsRoster({ isProcessing = false }: SupportedCropsRos
                     aria-expanded={Boolean(expandedCrops.okra)}
                     aria-controls="crop-conditions-okra"
                     data-testid="toggle-conditions-okra"
-                    className="inline-flex items-center gap-1 min-h-[36px] px-2 -ml-2 rounded-xs hover:bg-canvas-soft transition-colors text-xs font-mono text-link hover:underline mt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
+                    className="inline-flex items-center gap-1 min-h-[44px] px-2 -ml-2 rounded-xs hover:bg-canvas-soft transition-colors text-xs font-mono text-link hover:underline mt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer"
                   >
                     {expandedCrops.okra ? (
                       <>
@@ -723,7 +723,7 @@ function ConditionPill({
   return (
     <Link
       href={`/classes?crop=${encodeURIComponent(crop)}&condition=${encodeURIComponent(condition)}`}
-      className="inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-xs border border-hairline text-ink bg-canvas-soft font-medium shadow-none hover:border-ink/60 hover:bg-canvas-tint transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+      className="inline-flex items-center gap-1.5 min-h-[44px] text-xs font-mono px-2.5 py-1 rounded-xs border border-hairline text-ink bg-canvas-soft font-medium shadow-none hover:border-ink/60 hover:bg-canvas-tint transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
     >
       <span className={cn("h-2 w-2 rounded-full shrink-0", dotClass)} aria-hidden="true" />
       {label}

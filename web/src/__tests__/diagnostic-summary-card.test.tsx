@@ -574,25 +574,16 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
       expect(stdMatrixBlock).not.toContain("citation-chip-");
 
       const stdRemediationBlock = standardHtml.slice(stdRemediationStart, stdSourcesStart);
-      expect(stdRemediationBlock).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
-      expect(stdRemediationBlock).toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
-      expect(stdRemediationBlock).toContain('data-testid="citation-chip-psu-tomato-diseases"');
-      expect(stdRemediationBlock).toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
-      expect(stdRemediationBlock).toContain("[1 · FPA 2026]");
+      expect(stdRemediationBlock).toContain("Prune lower affected leaves.");
+      expect(stdRemediationBlock).toContain("Water at soil level and mulch beds.");
+      expect(stdRemediationBlock).not.toContain('data-testid="citation-chip-list"');
+      expect(stdRemediationBlock).not.toContain("citation-chip-");
+      expect(stdRemediationBlock).not.toContain("[1 · FPA 2026]");
 
-      // Verify per-directive citation specificity inside cultural tier (step 1 != step 2)
-      const step1Start = stdRemediationBlock.indexOf("Prune lower affected leaves.");
-      const step2Start = stdRemediationBlock.indexOf("Water at soil level and mulch beds.");
-      const organicStart = stdRemediationBlock.indexOf('data-phase="organic"');
-      expect(step1Start).toBeGreaterThan(-1);
-      expect(step2Start).toBeGreaterThan(step1Start);
-      expect(organicStart).toBeGreaterThan(step2Start);
-      const step1Html = stdRemediationBlock.slice(step1Start, step2Start);
-      const step2Html = stdRemediationBlock.slice(step2Start, organicStart);
-      expect(step1Html).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
-      expect(step1Html).not.toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
-      expect(step2Html).toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
-      expect(step2Html).not.toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
+      const stdSourcesBlock = standardHtml.slice(stdSourcesStart);
+      expect(stdSourcesBlock).toContain("Tomato Production Guide");
+      expect(stdSourcesBlock).toContain("Early Blight of Tomato");
+      expect(stdSourcesBlock).toContain("List of Registered Agricultural Pesticides");
 
       const specimenHtml = renderWithLang(
         <PrescriptionCardDialog
@@ -623,10 +614,9 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
       expect(spMatrixBlock).not.toContain("citation-chip-");
 
       const spRemediationBlock = specimenHtml.slice(spRemediationStart, spSourcesStart);
-      expect(spRemediationBlock).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
-      expect(spRemediationBlock).toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
-      expect(spRemediationBlock).toContain('data-testid="citation-chip-psu-tomato-diseases"');
-      expect(spRemediationBlock).toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
+      expect(spRemediationBlock).toContain("Remove affected lower leaves cleanly.");
+      expect(spRemediationBlock).not.toContain('data-testid="citation-chip-list"');
+      expect(spRemediationBlock).not.toContain("citation-chip-");
     });
   });
 
@@ -811,7 +801,7 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
       expect(historyHtml).not.toContain("sa Talong");
     });
 
-    it("renders per-directive citation chips in PhasedRemediation when given a resolved history scan record", () => {
+    it("renders clean PhasedRemediation directives without inline citation chips when given a resolved history scan record", () => {
       const standardScan = makeHistoryScan({
         id: "scan-hist-citations",
         advisorySource: "standard",
@@ -826,10 +816,12 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
       );
 
       expect(html).toContain('data-testid="phased-remediation"');
-      expect(html).toContain('data-testid="citation-chip-uc-ipm-tomato-early-blight"');
-      expect(html).toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
-      expect(html).toContain("[1 ·");
-      expect(html).toContain("[2 · FPA 2026]");
+      expect(html).toContain("Prune lower affected leaves.");
+      expect(html).not.toContain('data-testid="citation-chip-list"');
+      expect(html).not.toContain('data-testid="citation-chip-uc-ipm-tomato-early-blight"');
+      expect(html).not.toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
+      expect(html).not.toContain("[1 ·");
+      expect(html).not.toContain("[2 · FPA 2026]");
     });
   });
 });
@@ -1025,7 +1017,34 @@ describe("Ticket 05: Vernacular localization parity, demo references, and summar
     expect(demoDialogHtml).toContain('data-testid="summary-source-item-');
   });
 
-  it("localizes demo and English boilerplate rationales in FIL and labels dynamic untranslated English verifier records accurately", () => {
+  it("omits Cloud Verifier Rationale, Cloud Verifier Reviewed, and DINOv3 telemetry from farmer-facing PrescriptionCardDialog in EN and FIL while preserving z-[60] modal clearance", () => {
+    const demoEnHtml = renderWithLang(
+      <PrescriptionCardDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        scanId="QCU-DEMO-EN-1"
+        crop={TOMATO_BACTERIAL_SAMPLE.crop}
+        condition={TOMATO_BACTERIAL_SAMPLE.condition}
+        confidence={TOMATO_BACTERIAL_SAMPLE.confidence}
+        verifierUsed={true}
+        verifierRationale={TOMATO_BACTERIAL_SAMPLE.diagnostic_rationale}
+        advisorySource={TOMATO_BACTERIAL_SAMPLE.advisory_source}
+        specimenAdvisory={TOMATO_BACTERIAL_SAMPLE.specimen_advisory}
+        standardAdvisory={TOMATO_BACTERIAL_SAMPLE.standard_advisory}
+      />,
+      "en"
+    );
+
+    expect(demoEnHtml).toContain("z-[60]");
+    expect(demoEnHtml).toContain("pt-4 pb-4");
+    expect(demoEnHtml).toContain("max-h-[88dvh]");
+    expect(demoEnHtml).toContain("CropLens is decision support, not a guaranteed diagnosis or cure.");
+    expect(demoEnHtml).toContain('data-testid="summary-sources-review"');
+    expect(demoEnHtml).not.toContain("Cloud Verifier Rationale");
+    expect(demoEnHtml).not.toContain("Cloud Verifier Reviewed");
+    expect(demoEnHtml).not.toContain("On-Device DINOv3");
+    expect(demoEnHtml).not.toContain("DINOv3");
+
     const demoFilHtml = renderWithLang(
       <PrescriptionCardDialog
         open={true}
@@ -1034,7 +1053,7 @@ describe("Ticket 05: Vernacular localization parity, demo references, and summar
         crop={TOMATO_BACTERIAL_SAMPLE.crop}
         condition={TOMATO_BACTERIAL_SAMPLE.condition}
         confidence={TOMATO_BACTERIAL_SAMPLE.confidence}
-        verifierUsed={TOMATO_BACTERIAL_SAMPLE.verifier_used}
+        verifierUsed={true}
         verifierRationale={TOMATO_BACTERIAL_SAMPLE.diagnostic_rationale}
         advisorySource={TOMATO_BACTERIAL_SAMPLE.advisory_source}
         specimenAdvisory={TOMATO_BACTERIAL_SAMPLE.specimen_advisory}
@@ -1043,70 +1062,13 @@ describe("Ticket 05: Vernacular localization parity, demo references, and summar
       "fil"
     );
 
+    expect(demoFilHtml).not.toContain("Cloud Verifier Rationale");
+    expect(demoFilHtml).not.toContain("Paliwanag ng Cloud Verifier");
+    expect(demoFilHtml).not.toContain("Cloud Verifier Reviewed");
+    expect(demoFilHtml).not.toContain("Sinuri ng Cloud Verifier");
     expect(demoFilHtml).not.toContain("Physical botanical examination reveals");
-    expect(demoFilHtml).not.toContain("DINOv3 foliar feature vectors");
-    expect(demoFilHtml).toContain("Sa pisikal na pagsusuri ng dahon");
-
-    const failOpenFilHtml = renderWithLang(
-      <PrescriptionCardDialog
-        open={true}
-        onOpenChange={vi.fn()}
-        scanId="QCU-FAILOPEN-FIL-2"
-        crop="Tomato"
-        condition="Early Blight"
-        confidence={0.81}
-        verifierUsed={false}
-        verifierRationale="Fail-open fallback: Verifier timed out"
-        advisorySource="standard"
-        standardAdvisory={makeEarlyBlightStandardAdvisory()}
-      />,
-      "fil"
-    );
-    expect(failOpenFilHtml).not.toContain("Fail-open fallback");
-    expect(failOpenFilHtml).toContain("Na-resolve ng lokal na modelo ang pagsusuri");
-
-    const englishFallbackWithVerifierFalseHtml = renderWithLang(
-      <PrescriptionCardDialog
-        open={true}
-        onOpenChange={vi.fn()}
-        scanId="QCU-LOCAL-FIL-3"
-        crop="Tomato"
-        condition="Early Blight"
-        confidence={0.93}
-        verifierUsed={false}
-        verifierRationale="Observed foliar physical symptoms align with reference markers for Early Blight."
-        advisorySource="standard"
-        standardAdvisory={makeEarlyBlightStandardAdvisory()}
-      />,
-      "fil"
-    );
-    expect(englishFallbackWithVerifierFalseHtml).not.toContain(
-      "Observed foliar physical symptoms align"
-    );
-    expect(englishFallbackWithVerifierFalseHtml).toContain(
-      "Tugma ang nakitang mga pisikal na sintomas sa dahon"
-    );
-
-    const dynamicEnglishVerifierHtml = renderWithLang(
-      <PrescriptionCardDialog
-        open={true}
-        onOpenChange={vi.fn()}
-        scanId="QCU-CLOUD-FIL-4"
-        crop="Tomato"
-        condition="Early Blight"
-        confidence={0.78}
-        verifierUsed={true}
-        verifierRationale="Concentric target rings and chlorotic margins observed on lower lamina."
-        advisorySource="specimen"
-        specimenAdvisory={makeEarlyBlightSpecimenAdvisory()}
-        standardAdvisory={makeEarlyBlightStandardAdvisory()}
-      />,
-      "fil"
-    );
-    expect(dynamicEnglishVerifierHtml).toContain("Paliwanag ng Cloud Verifier");
-    expect(dynamicEnglishVerifierHtml).toContain("(Tala sa Ingles)");
-    expect(dynamicEnglishVerifierHtml).toContain(
-      "Concentric target rings and chlorotic margins observed on lower lamina."
-    );
+    expect(demoFilHtml).not.toContain("DINOv3");
+    expect(demoFilHtml).toContain("Gabay lang sa desisyon ang CropLens, hindi garantisadong diagnosis o lunas.");
+    expect(demoFilHtml).toContain('data-testid="summary-sources-review"');
   });
 });

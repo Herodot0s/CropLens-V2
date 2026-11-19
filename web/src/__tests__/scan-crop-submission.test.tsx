@@ -610,4 +610,98 @@ describe("ScanPage crop submission regression across Tomato, Eggplant, and Okra"
       root.unmount();
     });
   });
+
+  it.each(["tomato", "eggplant", "okra"] as const)(
+    "stages image first with selectedCrop=null, shows staged prompt, and immediately submits '%s' upon tapping crop pill",
+    async (crop) => {
+      const { body } = installMinimalDom();
+      const container = (globalThis as any).document.createElement("div");
+      body.appendChild(container);
+
+      const submittedCrops: Array<FormDataEntryValue | null> = [];
+      globalThis.fetch = vi.fn(async (_url: any, init?: RequestInit) => {
+        const fd = init?.body as FormData;
+        submittedCrops.push(fd?.get("crop") ?? null);
+        return new Response(
+          JSON.stringify({
+            crop: crop.charAt(0).toUpperCase() + crop.slice(1),
+            condition: "Healthy",
+            vernacular_name: "Malusog",
+            confidence: 0.94,
+            is_ood: false,
+            crop_mismatch: false,
+            detected_crop: null,
+            remediation: { cultural: "Keep clean", organic: "Neem", chemical: "None" },
+            verifier_used: false,
+            verification_status: "local_resolved",
+            advisory_source: "standard",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }) as any;
+
+      const { default: ScanPage } = await import("@/app/scan/page");
+      const root = createRoot(container);
+
+      await act(async () => {
+        root.render(
+          <LanguageProvider initialLanguage="en">
+            <ScanPage />
+          </LanguageProvider>
+        );
+      });
+
+      // 1. Camera & Gallery buttons are enabled immediately while selectedCrop === null
+      const cameraBtn = container.querySelectorAll(
+        (n: any) => n.nodeName === "BUTTON" && n.textContent.includes("Open Camera Viewfinder")
+      )[0];
+      const galleryBtn = container.querySelectorAll(
+        (n: any) => n.nodeName === "BUTTON" && n.textContent.includes("Upload from Gallery")
+      )[0];
+      expect(cameraBtn).toBeDefined();
+      expect(galleryBtn).toBeDefined();
+      expect(cameraBtn.disabled).toBe(false);
+      expect(galleryBtn.disabled).toBe(false);
+
+      // 2. Stage photo BEFORE selecting a crop
+      const fileInput = container.querySelectorAll(
+        (n: any) => n.nodeName === "INPUT" && n.attributes?.type === "file"
+      )[0];
+      expect(fileInput).toBeDefined();
+      expect(fileInput.disabled).toBe(false);
+      const fakeFile = new File(["leaf-bytes"], `${crop}-first.jpg`, { type: "image/jpeg" });
+      await act(async () => {
+        fileInput.files = [fakeFile];
+        fileInput.dispatchEvent({ type: "change", target: fileInput, bubbles: true });
+      });
+
+      // Staged preview + prompt are shown; Diagnose Leaf remains disabled until crop is tapped
+      const stagedPrompt = container.querySelectorAll(
+        (n: any) => n.attributes?.["data-testid"] === "staged-crop-required-prompt"
+      )[0];
+      expect(stagedPrompt).toBeDefined();
+      const diagnoseBtn = container.querySelectorAll(
+        (n: any) => n.nodeName === "BUTTON" && n.textContent.includes("Diagnose Leaf")
+      )[0];
+      expect(diagnoseBtn).toBeDefined();
+      expect(diagnoseBtn.disabled).toBe(true);
+      expect(submittedCrops).toEqual([]);
+
+      // 3. Tapping crop pill immediately runs executeDiagnosis(crop)
+      const cropBtn = container.querySelectorAll(
+        (n: any) => n.attributes?.["data-value"] === crop
+      )[0];
+      expect(cropBtn).toBeDefined();
+      await act(async () => {
+        cropBtn.click();
+        await new Promise((r) => setTimeout(r, 30));
+      });
+
+      expect(submittedCrops).toEqual([crop]);
+
+      await act(async () => {
+        root.unmount();
+      });
+    }
+  );
 });

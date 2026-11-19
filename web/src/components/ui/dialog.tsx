@@ -39,7 +39,7 @@ const DialogBackdrop = React.forwardRef<HTMLDivElement, DialogBackdropProps>(
     <ArkDialog.Backdrop
       ref={ref}
       className={cn(
-        "fixed inset-0 z-50 bg-black/60 backdrop-blur-sm pointer-events-auto",
+        "fixed inset-0 z-[60] bg-black/60 backdrop-blur-sm pointer-events-auto",
         "data-[state=open]:animate-in data-[state=open]:fade-in-0",
         "data-[state=closed]:animate-out data-[state=closed]:fade-out-0",
         className
@@ -64,12 +64,12 @@ const DialogPositioner = React.forwardRef<HTMLDivElement, DialogPositionerProps>
       <ArkDialog.Positioner
         ref={ref}
         className={cn(
-          "fixed inset-0 z-50 pointer-events-auto",
+          "fixed inset-0 z-[60] pointer-events-auto",
           isDrawer
             ? "flex justify-end p-0 sm:p-0 overflow-hidden items-stretch"
             : isBottomSheet
-            ? "flex items-end justify-center p-0 overflow-hidden"
-            : "flex items-center justify-center p-4 sm:p-6 overflow-y-auto",
+            ? "flex items-end justify-center pt-4 px-0 pb-0 overflow-hidden"
+            : "flex items-center justify-center px-3 pt-4 pb-4 sm:p-6 overflow-y-auto",
           className
         )}
         {...props}
@@ -90,12 +90,12 @@ const DialogContent = React.forwardRef<HTMLDivElement, DialogContentProps>(
       <ArkDialog.Content
         ref={ref}
         className={cn(
-          "relative z-50 bg-canvas text-ink focus-visible:outline-none pointer-events-auto",
+          "relative z-[60] bg-canvas text-ink focus-visible:outline-none pointer-events-auto",
           isDrawer
             ? "h-full h-[100dvh] w-full max-w-full sm:max-w-md border-l border-divider rounded-none bg-canvas p-6 flex flex-col data-[state=open]:animate-in data-[state=open]:slide-in-from-right data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right duration-300"
             : isBottomSheet
-            ? "w-full max-w-full rounded-t-xl border-t border-hairline bg-canvas text-ink p-6 max-h-[88vh] overflow-y-auto data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom duration-300"
-            : "w-full max-w-lg rounded-md border border-hairline bg-canvas text-ink p-6 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
+            ? "w-full max-w-full rounded-t-xl border-t border-hairline bg-canvas text-ink p-6 max-h-[88dvh] overflow-y-auto data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom duration-300"
+            : "w-full max-w-lg rounded-md border border-hairline bg-canvas text-ink p-6 max-h-[88dvh] sm:max-h-[92vh] overflow-y-auto data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
           className
         )}
         {...props}

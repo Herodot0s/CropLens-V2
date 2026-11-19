@@ -470,8 +470,8 @@ describe("Ticket 04: Honest Suggested IPM Actions (PhasedRemediation)", () => {
     });
   });
 
-  describe("6. Per-directive citation chips and semicolon capitalization in PhasedRemediation", () => {
-    it("renders per-directive citation chips inside <ol><li> cards when explicit directiveCitations are passed and filters unsafe non-https URLs", () => {
+  describe("6. Clean treatment bullets without inline citation brackets and semicolon capitalization in PhasedRemediation", () => {
+    it("omits inline <CitationChipList> brackets inside <ol><li> remediation bullets even when explicit directiveCitations are passed", () => {
       const explicitCitations: Partial<Record<"cultural" | "organic" | "chemical", ResolvedCitationChip[][]>> = {
         cultural: [
           [
@@ -487,18 +487,6 @@ describe("Ticket 04: Honest Suggested IPM Actions (PhasedRemediation)", () => {
                 "Tomato Production Guide — Department of Agriculture - Bureau of Plant Industry (DA-BPI) (2024)",
               url: "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
               tier: 1,
-            },
-            {
-              id: "bad-http-ref",
-              index: 2,
-              shortPublisher: "Unsafe",
-              year: 2021,
-              label: "2 · Unsafe 2021",
-              title: "Unsafe Link",
-              publisher: "Unsafe",
-              tooltip: "Unsafe Link — Unsafe (2021)",
-              url: "http://insecure.example.com/guide",
-              tier: 2,
             },
           ],
           [],
@@ -534,33 +522,18 @@ describe("Ticket 04: Honest Suggested IPM Actions (PhasedRemediation)", () => {
         "en"
       );
 
-      // Chips appear inside the <ol><li> directive cards, stacked cleanly below full-width directive text
       const olMatch = html.match(/<ol[^>]*>[\s\S]*?<\/ol>/);
       expect(olMatch).not.toBeNull();
       expect(olMatch![0]).toContain("<li");
-      expect(olMatch![0]).not.toContain("sm:flex-row");
-      expect(olMatch![0]).toContain("flex-col");
-      expect(olMatch![0]).toContain("w-full");
-      expect(olMatch![0]).toContain('data-testid="citation-chip-list"');
-      expect(olMatch![0]).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
-      expect(olMatch![0]).toContain('target="_blank"');
-      expect(olMatch![0]).toContain('rel="noopener noreferrer"');
-      expect(olMatch![0]).toContain(
-        'href="https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf"'
-      );
-      expect(olMatch![0]).toContain("[1 · DA-BPI 2024]");
-      expect(olMatch![0]).toContain(
-        'title="Tomato Production Guide — Department of Agriculture - Bureau of Plant Industry (DA-BPI) (2024)"'
-      );
-
-      expect(html).toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
-      expect(html).toContain("[3 · NC State Extension 2025]");
-      expect(html).not.toContain("bad-http-ref");
-      expect(html).not.toContain("http://insecure.example.com");
+      expect(olMatch![0]).toContain("Prune lower affected leaves.");
+      expect(olMatch![0]).not.toContain('data-testid="citation-chip-list"');
+      expect(olMatch![0]).not.toContain('data-testid="citation-chip-');
+      expect(html).not.toContain("[1 · DA-BPI 2024]");
+      expect(html).not.toContain("[3 · NC State Extension 2025]");
       expect(html).not.toContain('type="checkbox"');
     });
 
-    it("resolves per-directive citation chips automatically from standardAdvisory even when visibleTiers/isHealthy/chemicalWithheldReason are already supplied", () => {
+    it("omits inline citation brackets from PhasedRemediation bullets when standardAdvisory with remediation_references is supplied", () => {
       const earlyBlightAdv = buildStandardAdvisory("Tomato", "Early Blight");
 
       const html = renderRemediation(
@@ -576,14 +549,14 @@ describe("Ticket 04: Honest Suggested IPM Actions (PhasedRemediation)", () => {
         "en"
       );
 
-      expect(html).toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
-      expect(html).toContain("[1 · FPA 2026]");
-      expect(html).toContain('data-testid="citation-chip-da-bpi-tomato-2024"');
-      expect(html).toContain("[2 · DA-BPI 2024]");
-      expect(html).toContain('data-testid="citation-chip-ncsu-tomato-early-blight"');
-      expect(html).toContain("[3 · NC State Extension 2025]");
-      expect(html).toContain('data-testid="citation-chip-psu-tomato-diseases"');
-      expect(html).toContain("[4 · Penn State 2025]");
+      expect(html).toContain('data-testid="phased-remediation"');
+      expect(html).toContain("<ol");
+      expect(html).not.toContain('data-testid="citation-chip-list"');
+      expect(html).not.toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
+      expect(html).not.toContain("[1 · FPA 2026]");
+      expect(html).not.toContain("[2 · DA-BPI 2024]");
+      expect(html).not.toContain("[3 · NC State Extension 2025]");
+      expect(html).not.toContain("[4 · Penn State 2025]");
     });
 
     it("capitalizes lowercase directives after semicolons when rendering PhasedRemediation", () => {

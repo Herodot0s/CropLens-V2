@@ -16,14 +16,14 @@ def parse_typescript_object(ts_text: str, object_name: str) -> dict[str, str]:
     assert match, f"Object {object_name} not found in TypeScript source"
 
     block = match.group(1)
-    # Match entries like: "nav.home": "Home" or 'nav.home': 'Home'
-    kv_pattern = re.compile(r'["\']([^"\']+)["\']\s*:\s*["\']([^"\']*)["\']')
+    kv_pattern = re.compile(r'^"([^"]+)"\s*:\s*"(.*)"$')
     result = {}
-    for line in block.splitlines():
-        line = line.strip()
-        kv_match = kv_pattern.search(line)
+    for raw_line in block.splitlines():
+        line = raw_line.strip().rstrip(",")
+        kv_match = kv_pattern.match(line)
         if kv_match:
-            result[kv_match.group(1)] = kv_match.group(2)
+            val = kv_match.group(2).replace("\\u007D", "}").replace("\\u0027", "'")
+            result[kv_match.group(1)] = val
     return result
 
 
@@ -91,6 +91,58 @@ def test_i18n_required_navigation_keys(i18n_source):
     for key in required:
         assert key in en_dict, f"Missing required navigation key: {key}"
         assert len(en_dict[key].strip()) > 0, f"Empty value for key {key}"
+    assert en_dict.get("nav.classes") == "Guide"
+    assert en_dict.get("dock.classes") == "Guide"
+    assert en_dict.get("dock.guide") == "Guide"
+
+
+def test_i18n_plain_language_en_and_scoped_fil_guide_and_history_keys(i18n_source):
+    en_dict = parse_typescript_object(i18n_source, "en")
+    fil_dict = parse_typescript_object(i18n_source, "fil")
+
+    assert en_dict["crop.tomato"] == "Tomato"
+    assert en_dict["crop.eggplant"] == "Eggplant"
+    assert en_dict["crop.okra"] == "Okra"
+    assert fil_dict["crop.tomato"] == "Kamatis"
+    assert fil_dict["crop.eggplant"] == "Talong"
+    assert fil_dict["crop.okra"] == "Okra"
+
+    assert en_dict["auth.emailLabel"] == "Email Address"
+    assert en_dict["auth.emailPlaceholder"] == "farmer@qcu.edu.ph or personal email"
+    assert en_dict["auth.institutionalSeal"] == "QCU Urban Farming Community"
+    assert "organic pest and disease remedies" in en_dict["home.subheadline"]
+
+    for key in (
+        "classes.eyebrow",
+        "classes.title",
+        "classes.subtitle",
+        "classes.searchPlaceholder",
+        "classes.allCrops",
+        "classes.allCategories",
+        "classes.categoryFungal",
+        "classes.categoryViralPests",
+        "classes.categoryBacterial",
+        "classes.categoryHealthy",
+        "classes.showingCount",
+        "classes.reset",
+        "classes.emptyTitle",
+        "classes.emptyDesc",
+        "classes.showAll",
+        "classes.inspectCta",
+        "classes.dispatchTitle",
+        "classes.dispatchDesc",
+        "classes.scanCropCta",
+        "classes.prev",
+        "classes.next",
+        "history.archiveEyebrow",
+        "history.title",
+        "history.subtitle",
+        "history.allCrops",
+        "history.recordsCount",
+    ):
+        assert key in en_dict and len(en_dict[key].strip()) > 0, f"Missing en key {key}"
+        assert key in fil_dict and len(fil_dict[key].strip()) > 0, f"Missing fil key {key}"
+        assert en_dict[key] != fil_dict[key], f"Expected distinct fil translation for {key}"
 
 
 def test_i18n_required_crop_species_keys(i18n_source):

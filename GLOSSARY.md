@@ -69,7 +69,7 @@ The ungenerated, class-level advisory drawn directly from the Curated Advisory C
 _Avoid_: Offline card, fallback text, default info
 
 **Diagnostic Class Catalog**:
-The public, browseable reference library cataloging all 24 Diagnostic Classes across Okra, Tomato, and Eggplant, pairing each class's Reference Specimen Image with its bilingual Standard Advisory.
+The public, browseable reference library cataloging all 24 Diagnostic Classes across Okra, Tomato, and Eggplant, pairing each class's Reference Specimen Image with its bilingual Standard Advisory; presented to Urban Farmers in the UI as the Leaf Disease & Pest Guide ("Guide").
 _Avoid_: Disease wiki, static encyclopedia, plant blog
 
 **Etiology Category**:
@@ -113,7 +113,7 @@ A taxonomic guardrail that withholds disease diagnosis and alerts the urban farm
 _Avoid_: Wrong crop error, silent crop override, cross-crop fallback
 
 **Urban Farmer**:
-The primary campus user role for QCU faculty, students, and urban agriculture handlers who scan crop foliage, view their personal diagnostic scan history, and access remediation protocols.
+The primary user role for QCU students, faculty, and partner barangay or community urban agriculture growers who scan crop foliage, view their personal diagnostic scan history, and access remediation protocols.
 _Avoid_: Grower, Student user, Operator
 
 **Admin**:
@@ -149,8 +149,8 @@ An interactive visual framing guide rendered over the camera viewfinder that ass
 _Avoid_: Camera box, crosshair, photo frame
 
 **Vernacular Localization**:
-A scoped bilingual presentation capability allowing instantaneous toggling between English and everyday conversational Taglish (`FIL`) exclusively across diagnostic findings (Primary Diagnosis, botanical physical symptoms), Philippine Integrated Pest Management (IPM) remediation protocols, and the Diagnostic Class Catalog, while the overarching web application shell defaults strictly to English.
-_Avoid_: Full-site translation, archaic literary Tagalog, coined Tagalog disease names, untranslated remediation
+A scoped bilingual presentation capability allowing instantaneous toggling between English and natural conversational Filipino/Taglish (`FIL`) across diagnostic findings, Philippine Integrated Pest Management (IPM) remediation protocols, and all supporting filter controls, badges, and actions within `/scan`, `/classes`, and `/history`, pairing retained English pathology or chemical terms with plain Tagalog explanations while keeping the overarching navigation shell concise in English.
+_Avoid_: Full-site translation, archaic literary Tagalog, conyo filler Taglish, unexplained pathology jargon, coined Tagalog disease names, untranslated remediation
 
 **Foliar Saliency Map**:
 A spatial activation grid (16x16 to 32x32 patch resolution) mapped onto foliar imagery indicating high-weight DINOv3 Vision Transformer attention patches, retained for offline model evaluation rather than client-facing scan views.

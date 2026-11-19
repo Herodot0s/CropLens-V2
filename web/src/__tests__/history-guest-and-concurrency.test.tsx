@@ -561,9 +561,9 @@ describe("Ticket 03 & 06: History Guest Gate, Abort-Safe Filtering, and Crop San
       });
 
       expect(container.textContent).toContain("Cercospora Leaf Spot");
-      expect(container.textContent).toContain("1 campus diagnostic examinations");
-      expect(container.textContent).not.toContain("No Diagnostic Scans Found");
-      expect(container.textContent).not.toContain("Loading diagnostic scan records...");
+      expect(container.textContent).toContain("1 saved scans");
+      expect(container.textContent).not.toContain("No Saved Scans Yet");
+      expect(container.textContent).not.toContain("Loading saved leaf scans...");
 
       await act(async () => {
         root.unmount();
@@ -717,7 +717,7 @@ describe("Ticket 03 & 06: History Guest Gate, Abort-Safe Filtering, and Crop San
           tomatoItem.click();
         });
 
-        expect(container.textContent).toContain("1 campus diagnostic examinations");
+        expect(container.textContent).toContain("1 saved scans");
         expect(container.textContent).not.toContain("[object object]");
 
         await act(async () => {
@@ -728,7 +728,7 @@ describe("Ticket 03 & 06: History Guest Gate, Abort-Safe Filtering, and Crop San
       }
     });
 
-    it("suppresses duplicate vernacularName subtitle in FIL and when matching conditionTitle, and localizes FIL modal specimen labels", () => {
+    it("suppresses duplicate vernacularName subtitle, hides pipeline badges & verifier rationale, renders compact mobile rows, and localizes FIL controls & modal labels", () => {
       const filScan = makeScan({ id: "scan-fil-1" });
       const filHtml = ReactDOMServer.renderToString(
         <LanguageProvider initialLanguage="fil">
@@ -740,42 +740,71 @@ describe("Ticket 03 & 06: History Guest Gate, Abort-Safe Filtering, and Crop San
         </LanguageProvider>
       );
 
-      // Condition title appears once per card + once in modal (never duplicated as subtitle underneath)
-      const occurrences = filHtml.match(/Early Blight sa Kamatis/g) || [];
-      // Card h3 (1) + Modal DialogTitle (1) + PrescriptionCardDialog (1) = at most 3, and definitely no <p class="font-sans text-xs text-ink/75 truncate">Early Blight sa Kamatis</p>
+      // Compact mobile row + desktop card + bottom dock clearance + language toggle
+      expect(filHtml).toContain('data-testid="history-record-scan-fil-1"');
+      expect(filHtml).toContain("flex sm:hidden");
+      expect(filHtml).toContain("min-h-[76px]");
+      expect(filHtml).toContain("hidden sm:flex");
+      expect(filHtml).toContain("pb-24 md:pb-8");
+      expect(filHtml).toContain('data-testid="diagnostic-language-toggle"');
+
+      // Duplicate vernacular subtitle must not render under conditionTitle
       expect(filHtml).not.toMatch(
         /<p[^>]*class="[^"]*text-ink\/75[^"]*"[^>]*>Early Blight sa Kamatis<\/p>/
       );
       expect(filHtml).not.toMatch(/<span>Early Blight sa Kamatis<\/span>/);
-      expect(occurrences.length).toBeLessThanOrEqual(3);
 
-      // FIL modal labels localized
+      // Farmer views must omit pipeline badges and Cloud Verifier Rationale
+      expect(filHtml).not.toContain("On-Device DINOv3");
+      expect(filHtml).not.toContain("Cloud Verified");
+      expect(filHtml).not.toContain("Sinuri ng Cloud Verifier");
+      expect(filHtml).not.toContain("Cloud Verifier Rationale");
+      expect(filHtml).not.toContain("Paliwanag ng Cloud Verifier");
+      expect(filHtml).not.toContain("Solanum lycopersicum");
+
+      // FIL controls & modal labels localized
+      expect(filHtml).toContain("Mga Naka-save na Scan");
+      expect(filHtml).toContain("History ng Pag-scan");
+      expect(filHtml).toContain("Salain sa Pananim");
+      expect(filHtml).toContain("Lahat ng Pananim");
+      expect(filHtml).toContain("Kamatis");
+      expect(filHtml).toContain("Talong");
+      expect(filHtml).toContain("Mag-scan ng Dahon");
+      expect(filHtml).toContain("Detalye");
+      expect(filHtml).toContain("naka-save na scan");
       expect(filHtml).toContain("Lala ng Sakit sa Dahon");
       expect(filHtml).toContain("Stage ng Sakit");
       expect(filHtml).toContain("Kalat ng mga Batik");
-      expect(filHtml).toContain("Sinuri ng Cloud Verifier");
+      expect(filHtml).toContain("Isara");
       expect(filHtml).not.toContain("Foliar Severity");
       expect(filHtml).not.toContain("Disease Stage");
       expect(filHtml).not.toContain("Lesion Distribution");
 
-      // EN mode when vernacularName matches conditionTitle (e.g. "Early Blight")
+      // EN mode when vernacularName matches conditionTitle (e.g. "Early Blight") and without open modal
       const sameNameEnScan = makeScan({
         id: "scan-same-en",
         vernacularName: "Early Blight",
       });
-      const enHtml = ReactDOMServer.renderToString(
+      const enHtmlNoModal = ReactDOMServer.renderToString(
         <LanguageProvider initialLanguage="en">
           <HistoryPage
             initialScans={[sameNameEnScan]}
-            initialModalScan={sameNameEnScan}
+            initialModalScan={null}
             initialIsAuthenticated={true}
           />
         </LanguageProvider>
       );
-      expect(enHtml).not.toMatch(
+      expect(enHtmlNoModal).toContain("Scan History");
+      expect(enHtmlNoModal).toContain("Saved Leaf Scans");
+      expect(enHtmlNoModal).not.toContain("Alternaria solani Sorauer");
+      expect(enHtmlNoModal).not.toContain("Solanum lycopersicum");
+      expect(enHtmlNoModal).not.toContain("On-Device DINOv3");
+      expect(enHtmlNoModal).not.toContain("Cloud Verified");
+      expect(enHtmlNoModal).not.toContain("Specimen Advisory");
+      expect(enHtmlNoModal).not.toMatch(
         /<p[^>]*class="[^"]*text-ink\/75[^"]*"[^>]*>Early Blight<\/p>/
       );
-      expect(enHtml).not.toMatch(/<span>Early Blight<\/span>/);
+      expect(enHtmlNoModal).not.toMatch(/<span>Early Blight<\/span>/);
     });
   });
 });

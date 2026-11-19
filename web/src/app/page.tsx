@@ -1,21 +1,12 @@
 "use client";
 
 import React from "react";
-import { Badge } from "@/components/ui/badge";
-import {
-  AccordionRoot,
-  AccordionItem,
-  AccordionItemTrigger,
-  AccordionItemContent,
-  AccordionItemIndicator,
-} from "@/components/ui/accordion";
 import { useLanguage } from "@/components/language-provider";
 import {
   Camera,
   Leaf,
   ShieldCheck,
   Sprout,
-  BookOpen,
   Layers,
 } from "lucide-react";
 import {
@@ -37,13 +28,6 @@ const GUARANTEE_CARDS = [
   { icon: Layers, subKey: "home.telemetry.controlsTitle", titleKey: "home.guarantees.offlineTitle", descKey: "home.guarantees.offlineDesc" },
 ] as const;
 
-const RESEARCH_CARDS = [
-  { titleKey: "home.research.backboneTitle", badge: "ViT-B/16", valKey: "home.research.backboneVal", descKey: "home.research.backboneDesc" },
-  { titleKey: "home.research.lossTitle", badge: "s=64, m=0.5", valKey: "home.research.lossVal", descKey: "home.research.lossDesc" },
-  { titleKey: "home.research.datasetTitle", badge: "24 Classes", valKey: "home.research.datasetVal", descKey: "home.research.datasetDesc" },
-  { titleKey: "home.research.ipmTitle", badge: "DA-BAR", valKey: "home.research.ipmVal", descKey: "home.research.ipmDesc" },
-] as const;
-
 export default function HomePage() {
   const { tDiagnostic } = useLanguage();
   const t = tDiagnostic;
@@ -52,13 +36,13 @@ export default function HomePage() {
     <div className="relative min-h-screen bg-canvas text-ink antialiased overflow-x-hidden selection:bg-accent-gold-soft selection:text-ink">
       {/* =========================================================================
           BAND 1: Asymmetric 2-Column Hero & Field Diagnostic Intake (Above-the-fold)
-          Rung 4 on Botanical Neutral Ladder: bg-canvas-warm, py-8 sm:py-10 lg:py-14, border-b border-hairline
+          Rung 4 on Botanical Neutral Ladder: bg-canvas-warm, py-5 sm:py-10 lg:py-14, border-b border-hairline
           ========================================================================= */}
-      <section aria-label="Field Diagnostic Intake" className="w-full bg-canvas-warm py-8 sm:py-10 lg:py-14 border-b border-hairline">
+      <section aria-label="Field Diagnostic Intake" className="w-full bg-canvas-warm py-5 sm:py-10 lg:py-14 border-b border-hairline">
         <div className="container max-w-[1140px] mx-auto px-6 sm:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_auto] gap-8 xl:gap-12 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_auto] gap-5 lg:gap-8 xl:gap-12 items-start">
             {/* Left Column Part 1: Headline Block (Row 1 on Desktop, 1st on Mobile) */}
-            <div className="col-span-1 lg:col-span-5 lg:col-start-1 lg:row-start-1 order-1 space-y-4 text-left min-w-0">
+            <div className="col-span-1 lg:col-span-5 lg:col-start-1 lg:row-start-1 order-1 space-y-3 sm:space-y-4 text-left min-w-0">
               {/* QCU Urban Agriculture Eyebrow */}
               <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-xs bg-canvas-soft border border-hairline text-ink text-xs font-mono font-medium shadow-none">
                 <Leaf className="h-3.5 w-3.5 text-brand-mark shrink-0" />
@@ -66,13 +50,13 @@ export default function HomePage() {
               </div>
 
               {/* Georgia display serif headline */}
-              <h1 className="font-serif text-3xl sm:text-4xl lg:text-4xl xl:text-[42px] font-normal text-ink leading-[1.18]">
+              <h1 className="font-serif text-2xl sm:text-4xl lg:text-4xl xl:text-[42px] font-normal text-ink leading-[1.18]">
                 {t("home.headline")}
               </h1>
 
               {/* 40x4px Harvest Gold rule directly under the headline */}
               <div
-                className="w-10 h-1 bg-accent-gold rounded-none my-4 hero-eyebrow-rule"
+                className="w-10 h-1 bg-accent-gold rounded-none my-2.5 sm:my-4 hero-eyebrow-rule"
                 aria-hidden="true"
               />
 
@@ -93,7 +77,10 @@ export default function HomePage() {
               <div className="text-xs font-mono uppercase text-ink/70 font-semibold mb-1">
                 Diagnostic Pipeline
               </div>
-              <div className="space-y-2.5">
+              <div className="sm:hidden rounded-md border border-hairline bg-canvas-soft px-3.5 py-2.5 text-xs font-semibold text-ink">
+                1. Snap Leaf → 2. Get Diagnosis → 3. Follow Care Steps
+              </div>
+              <div className="hidden sm:block space-y-2.5">
                 {WORKFLOW_STEPS.map(({ step, icon: Icon, titleKey, descKey }) => (
                   <div
                     key={step}
@@ -155,49 +142,6 @@ export default function HomePage() {
               </div>
             ))}
           </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          BAND 7: Research & Methodology Drawer
-          Rung 3 on Botanical Neutral Ladder: bg-canvas-tint, py-12, border-b border-hairline
-          ========================================================================= */}
-      <section aria-label={t("home.research.title")} className="w-full bg-canvas-tint py-12 border-b border-hairline">
-        <div className="container max-w-[1140px] mx-auto px-6 sm:px-8">
-          <AccordionRoot defaultValue={[]} multiple collapsible className="border border-hairline bg-canvas rounded-md shadow-none overflow-hidden divide-y divide-hairline">
-            <AccordionItem value="methodology" className="border-none">
-              <AccordionItemTrigger className="px-5 py-4 hover:bg-canvas-soft transition-colors">
-                <div className="flex items-center gap-3.5 text-left">
-                  <div className="p-2.5 rounded-xs bg-canvas-soft text-ink border border-hairline shrink-0 shadow-none">
-                    <BookOpen className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <h3 className="text-sm sm:text-base font-bold text-ink">{t("home.research.title")}</h3>
-                    <p className="text-xs text-ink/70 mt-0.5">{t("home.research.badge")}</p>
-                  </div>
-                </div>
-                <AccordionItemIndicator />
-              </AccordionItemTrigger>
-
-              <AccordionItemContent className="px-5 pb-6 pt-4 border-t border-hairline bg-canvas-soft">
-                <p className="text-xs text-ink/75 mb-4 leading-relaxed">{t("home.research.subtitle")}</p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {RESEARCH_CARDS.map(({ titleKey, badge, valKey, descKey }) => (
-                    <div key={titleKey} className="rounded-sm bg-canvas-tint p-4 space-y-1 shadow-none">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-ink">{t(titleKey)}</span>
-                        <span className="font-mono text-xs bg-canvas px-2 py-0.5 text-ink rounded-xs">
-                          {badge}
-                        </span>
-                      </div>
-                      <p className="text-xs font-mono font-bold text-ink">{t(valKey)}</p>
-                      <p className="text-xs text-ink/75 leading-normal pt-1">{t(descKey)}</p>
-                    </div>
-                  ))}
-                </div>
-              </AccordionItemContent>
-            </AccordionItem>
-          </AccordionRoot>
         </div>
       </section>
     </div>

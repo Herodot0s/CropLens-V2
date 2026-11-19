@@ -7,6 +7,7 @@ import fs from "fs";
 import path from "path";
 import HomePage from "@/app/page";
 import { Navbar, UserProfile } from "@/components/navbar";
+import { BottomActionDock } from "@/components/bottom-action-dock";
 import { HeroIntakeConsole } from "@/app/_components/HeroIntakeConsole";
 import { PhotographyDirectives } from "@/app/_components/PhotographyDirectives";
 import { SupportedCropsRoster } from "@/app/_components/SupportedCropsRoster";
@@ -85,11 +86,10 @@ function renderWithLanguage(ui: React.ReactElement, lang: "en" | "fil" = "en"): 
 describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hierarchy", () => {
   const pageSrc = fs.readFileSync(path.resolve(__dirname, "../app/page.tsx"), "utf-8");
   const navbarSrc = fs.readFileSync(path.resolve(__dirname, "../components/navbar.tsx"), "utf-8");
+  const bottomDockSrc = fs.readFileSync(path.resolve(__dirname, "../components/bottom-action-dock.tsx"), "utf-8");
   const heroSrc = fs.readFileSync(path.resolve(__dirname, "../app/_components/HeroIntakeConsole.tsx"), "utf-8");
   const photoSrc = fs.readFileSync(path.resolve(__dirname, "../app/_components/PhotographyDirectives.tsx"), "utf-8");
   const rosterSrc = fs.readFileSync(path.resolve(__dirname, "../app/_components/SupportedCropsRoster.tsx"), "utf-8");
-  const enJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../locales/en.json"), "utf-8"));
-  const filJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../locales/fil.json"), "utf-8"));
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -116,8 +116,11 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
       expect(pageSrc).toContain('section aria-label={t("home.guarantees.title")} className="w-full bg-band-forest text-white py-12 border-b border-hairline"');
       expect(pageSrc).toContain('container max-w-[1140px] mx-auto px-6 sm:px-8');
 
-      // Research & Methodology Drawer container
-      expect(pageSrc).toContain('section aria-label={t("home.research.title")} className="w-full bg-canvas-tint py-12 border-b border-hairline"');
+      // Research & ML Architecture Methodology Band 7 removed from farmer Home page
+      expect(pageSrc).not.toContain("home.research");
+      expect(pageSrc).not.toContain("RESEARCH_CARDS");
+      expect(html).not.toContain("Research &amp; ML Architecture Methodology");
+      expect(html).not.toContain("Research & ML Architecture Methodology");
     });
 
     it("expands co-located section containers in sub-components to max-w-[1140px] px-6 sm:px-8", () => {
@@ -138,9 +141,10 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
   // 2. 2-Column Asymmetric Hero Structure
   // =========================================================================
   describe("2. Two-Column Asymmetric Hero Structure (Above-the-fold)", () => {
-    it("renders desktop 12-column asymmetric grid layout in hero section", () => {
+    it("renders desktop 12-column asymmetric grid layout with compact mobile hero spacing", () => {
       const html = renderWithLanguage(<HomePage />);
-      expect(html).toContain("grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_auto] gap-8 xl:gap-12 items-start");
+      expect(html).toContain("py-5 sm:py-10 lg:py-14");
+      expect(html).toContain("grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_auto] gap-5 lg:gap-8 xl:gap-12 items-start");
     });
 
     it("places institutional QCU badge, Georgia headline, Harvest Gold rule, and subheadline in left column (col-span-5)", () => {
@@ -152,9 +156,9 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
       // Institutional badge
       expect(html).toContain(en["home.badge"]);
 
-      // Georgia display serif headline
+      // Georgia display serif headline with compact mobile sizing
       expect(html).toContain(en["home.headline"]);
-      expect(html).toContain("font-serif text-3xl sm:text-4xl lg:text-4xl xl:text-[42px]");
+      expect(html).toContain("font-serif text-2xl sm:text-4xl lg:text-4xl xl:text-[42px]");
 
       // Signature 40x4px Harvest Gold rule
       expect(html).toContain("w-10 h-1 bg-accent-gold");
@@ -164,13 +168,18 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
       expect(html).toContain(en["home.subheadline"]);
     });
 
-    it("vertically stacks 01 -> 02 -> 03 Diagnostic Pipeline Stepper in left column below headline", () => {
+    it("collapses Diagnostic Pipeline into a 1-line strip on mobile and stacks 01 -> 02 -> 03 cards on sm:+", () => {
       const html = renderWithLanguage(<HomePage />, "en");
 
       // Left column row 2 placement
       expect(html).toContain("col-span-1 lg:col-span-5 lg:col-start-1 lg:row-start-2 order-3");
 
-      // Step badges: 01, 02, 03
+      // Mobile compact 1-line summary strip
+      expect(html).toContain('class="sm:hidden rounded-md border border-hairline bg-canvas-soft px-3.5 py-2.5 text-xs font-semibold text-ink"');
+      expect(html).toContain("1. Snap Leaf → 2. Get Diagnosis → 3. Follow Care Steps");
+
+      // Desktop / tablet 3-card stack
+      expect(html).toContain("hidden sm:block space-y-2.5");
       expect(html).toContain("01");
       expect(html).toContain("02");
       expect(html).toContain("03");
@@ -193,7 +202,7 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
     });
 
     it("implements mobile stack ordering: headline (order-1) -> console (order-2) -> pipeline (order-3)", () => {
-      expect(pageSrc).toContain("order-1 space-y-4 text-left");
+      expect(pageSrc).toContain("order-1 space-y-3 sm:space-y-4 text-left");
       expect(pageSrc).toContain("order-2 w-full max-w-[640px]");
       expect(pageSrc).toContain("order-3 space-y-3 pt-2");
     });
@@ -219,6 +228,8 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
     });
 
     it("contains bilingual locale translations for the primary dropzone button", () => {
+      const enJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../locales/en.json"), "utf-8"));
+      const filJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../locales/fil.json"), "utf-8"));
       expect(enJson["home.console.selectFileCta"]).toBe("Select Leaf Photo");
       expect(filJson["home.console.selectFileCta"]).toBe("Pumili ng Larawan ng Dahon");
     });
@@ -261,16 +272,35 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
       expect(html).toContain(en["nav.logout"]);
     });
 
-    it("reserves high-contrast buttercup yellow styling exclusively for the SCAN CTA", () => {
+    it("reserves high-contrast buttercup yellow styling exclusively for the desktop SCAN CTA and hides duplicate mobile pill", () => {
       const html = renderWithLanguage(<Navbar initialProfile={testProfile} />);
 
-      // Yellow pill for SCAN CTA
+      // Single top-masthead SCAN pill hidden on mobile (<768px)
       expect(html).toContain("bg-[#fef08a]");
+      expect(html).toContain("hidden md:inline-flex");
       expect(html).toContain(en["nav.scanCta"]);
+      const scanMatches = html.match(/href="\/scan"/g) ?? [];
+      expect(scanMatches.length).toBe(1);
 
       // Verify sign out button does NOT use yellow styling
       expect(html).not.toMatch(/Sign Out[^>]*bg-\[#fef08a\]/);
       expect(html).not.toMatch(/bg-\[#fef08a\][^>]*Sign Out/);
+    });
+
+    it("enforces >=44px touch targets on brand logo and hamburger toggle and labels /classes as Guide", () => {
+      const html = renderWithLanguage(<Navbar initialProfile={testProfile} />, "en");
+      const dockHtml = renderWithLanguage(<BottomActionDock />, "en");
+
+      // Brand logo & hamburger >= 44px
+      expect(navbarSrc).toContain('min-h-[44px] min-w-[44px] inline-flex items-center');
+      expect(navbarSrc).toContain('min-h-[44px] min-w-[44px] h-11 w-11');
+      expect(html).toContain("min-h-[44px] min-w-[44px] h-11 w-11");
+
+      // Guide fallback label in Navbar and BottomActionDock
+      expect(navbarSrc).toContain('t("nav.classes", "Guide")');
+      expect(bottomDockSrc).toContain('t("dock.classes", "Guide")');
+      expect(dockHtml).toContain('data-testid="dock-classes-button"');
+      expect(dockHtml).toContain('href="/classes"');
     });
 
     it("renders guest sign in link when unauthenticated", () => {
@@ -283,22 +313,25 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
   // =========================================================================
   // 5. Photo Tips Micro-Checklist Header Drawer
   // =========================================================================
-  describe("5. Simplified Hero Header, Toggleable Crop Scope & Clipboard Intake", () => {
-    it("renders simplified single-row console header without duplicate badge or photo-tips accordion", () => {
+  describe("5. Simplified Hero Header, Single-Row Crop Scope & Clean Sample Chips", () => {
+    it("renders simplified console header without status pill, telemetry badge, or photo-tips accordion", () => {
       const html = renderWithLanguage(<HeroIntakeConsole />, "en");
 
       expect(html).toContain(en["home.console.title"]);
-      expect(html).toContain(en["home.console.statusOnline"]);
+      expect(html).not.toContain("COOPERATIVE DIAGNOSTIC ENGINE: READY");
+      expect(heroSrc).not.toContain("statusOnline");
       expect(html).not.toContain('id="hero-photo-tips-drawer"');
       expect(heroSrc).not.toContain("hero-photo-tips-drawer");
       expect(heroSrc).not.toContain("animate-pulse");
-      expect(heroSrc).toContain("bg-link");
     });
 
-    it("wires toggleable Action Charcoal crop scope pills and clipboard image paste handler", () => {
+    it("renders 3 crop scope pills in a single-row grid-cols-3 bar with >=44px touch targets and clipboard paste", () => {
       const html = renderWithLanguage(<HeroIntakeConsole />, "en");
 
       expect(html).toContain("scroll-mt-24");
+      expect(html).toContain("grid grid-cols-3 gap-2 w-full");
+      expect(html).toContain("min-h-[44px]");
+      expect(html).toContain("py-5 sm:py-10");
       expect(heroSrc).toContain("onPaste={handlePaste}");
       expect(heroSrc).toContain('sessionStorage.removeItem("croplens_selected_crop")');
       expect(heroSrc).toContain("bg-primary text-on-primary border-primary");
@@ -306,17 +339,20 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
       expect(heroSrc).not.toContain("#fef08a");
     });
 
-    it("enlarges quick demonstration specimen chips to 40x40px with balanced 3-crop specimens", () => {
+    it("enlarges quick demonstration specimen chips to 40x40px without scientific Latin binomials", () => {
       const html = renderWithLanguage(<HeroIntakeConsole />, "en");
 
       // 40x40px thumbnail container
       expect(html).toContain("w-10 h-10 rounded-xs overflow-hidden shrink-0 border border-hairline bg-canvas");
 
-      // Balanced 3-crop quick demo row: Tomato, Eggplant, Okra
+      // Balanced 3-crop quick demo row: Tomato, Eggplant, Okra without Latin binomials
       expect(html).toContain("Tomato Bacterial Spot");
       expect(html).toContain("Eggplant Phytophthora Blight");
       expect(html).toContain("Okra Alternaria Leaf Spot");
-      expect(html).toContain("Solanum lycopersicum");
+      expect(html).not.toContain("Solanum lycopersicum");
+      expect(html).not.toContain("Solanum melongena");
+      expect(html).not.toContain("Abelmoschus esculentus");
+      expect(heroSrc).not.toContain("sample.scientific_name");
     });
   });
 
@@ -395,7 +431,7 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
   // 7. Supported Crops Condition Categorization & Directional Navigation
   // =========================================================================
   describe("7. Supported Crops Condition Categorization, Expander & Directional Navigation", () => {
-    it("renders top campus conditions initially with toggleable disclosure button", () => {
+    it("renders top campus conditions initially with >=44px toggleable disclosure buttons and condition pills", () => {
       const html = renderWithLanguage(<SupportedCropsRoster />, "en");
 
       // Toggle disclosure button
@@ -404,6 +440,12 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
       expect(html).toContain('data-testid="toggle-conditions-okra"');
       expect(html).toContain('aria-controls="crop-conditions-tomato"');
       expect(html).toContain('aria-expanded="false"');
+
+      // >=44px touch targets on ConditionPill links and disclosure buttons
+      expect(rosterSrc).not.toContain("min-h-[36px]");
+      const min44Matches = html.match(/min-h-\[44px\]/g) ?? [];
+      // 12 initial condition pills + 3 toggle buttons = 15 instances
+      expect(min44Matches.length).toBeGreaterThanOrEqual(15);
 
       // Show more label
       expect(html).toMatch(/\+\d+\s+more conditions/i);
@@ -432,6 +474,8 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
     });
 
     it("contains bilingual locale translations for all directional scan CTAs", () => {
+      const enJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../locales/en.json"), "utf-8"));
+      const filJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../locales/fil.json"), "utf-8"));
       expect(enJson["home.crops.scanTomatoAction"]).toBe("Scan Tomato Leaf ↑");
       expect(enJson["home.crops.scanEggplantAction"]).toBe("Scan Eggplant Leaf ↑");
       expect(enJson["home.crops.scanOkraAction"]).toBe("Scan Okra Leaf ↑");
@@ -450,9 +494,9 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
   });
 
   // =========================================================================
-  // 8. Removal of Redundant Specimen Tray Component
+  // 8. Removal of Redundant Specimen Tray & Research Methodology Band
   // =========================================================================
-  describe("8. Removal of Redundant Specimen Tray Component", () => {
+  describe("8. Removal of Redundant Specimen Tray & Research Methodology Band", () => {
     it("removes HerbariumSpecimenTray.tsx from _components and does not render it on HomePage", () => {
       const trayPath = path.resolve(__dirname, "../app/_components/HerbariumSpecimenTray.tsx");
       const barrelSrc = fs.readFileSync(path.resolve(__dirname, "../app/_components/index.ts"), "utf-8");
@@ -462,6 +506,17 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
       expect(barrelSrc).not.toContain("HerbariumSpecimenTray");
       expect(pageSrc).not.toContain("HerbariumSpecimenTray");
       expect(html).not.toContain('data-testid="sample-output-preview"');
+    });
+
+    it("removes Band 7 Research & ML Architecture Methodology and unused Accordion/BookOpen imports from page.tsx", () => {
+      const html = renderWithLanguage(<HomePage />, "en");
+
+      expect(pageSrc).not.toContain("RESEARCH_CARDS");
+      expect(pageSrc).not.toContain("AccordionRoot");
+      expect(pageSrc).not.toContain("BookOpen");
+      expect(pageSrc).not.toContain("home.research");
+      expect(html).not.toContain("Research &amp; ML Architecture Methodology");
+      expect(html).not.toContain("Research & ML Architecture Methodology");
     });
   });
 });

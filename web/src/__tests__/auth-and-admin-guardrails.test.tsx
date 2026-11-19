@@ -620,6 +620,9 @@ describe("RootLayout and Navbar shared auth integration, loading state, and admi
     expect(html).toContain("overflow-x-hidden");
     expect(html).toContain('class="flex-1 pb-24 md:pb-0"');
     expect(html).toContain("pb-28 md:pb-6");
+    expect(html).toContain("Leaf Disease &amp; Pest Guide");
+    expect(html).toContain("Practical 3-Step IPM Care");
+    expect(html).not.toContain("DINOv3 ViT-B/16 Metric Taxonomy");
     // While AuthProfileProvider initializes loading=true, Navbar must NOT flash Sign In
     expect(html).not.toContain("Sign In");
     expect(html).toContain("animate-pulse");
@@ -1036,6 +1039,16 @@ describe("LoginPage password toggle, Forgot Password link, and safe ?next redire
       "utf-8"
     );
     expect(loginSrc).not.toContain("DiagnosticLanguageToggle");
+    expect(loginSrc).not.toContain("Campus Email Address");
+    expect(loginSrc).toContain("pb-24 md:pb-10");
+    expect(container.textContent).toContain("Email Address");
+    expect(container.textContent).not.toContain("Campus Email Address");
+    const loginEmailInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.id === "login-email"
+    )[0] as any;
+    expect(loginEmailInput.getAttribute("placeholder")).toBe(
+      "farmer@qcu.edu.ph or personal email"
+    );
 
     await act(async () => {
       root.unmount();
@@ -1234,6 +1247,14 @@ describe("RegisterPage password toggles and confirm-password validation", () => 
       "utf-8"
     );
     expect(registerSrc).not.toContain("DiagnosticLanguageToggle");
+    expect(registerSrc).not.toContain("Campus Email Address");
+    expect(registerSrc).not.toContain("campus email address");
+    expect(registerSrc).toContain("pb-24 md:pb-10");
+    expect(container.textContent).toContain("Email Address");
+    expect(container.textContent).not.toContain("Campus Email Address");
+    expect(emailInput.getAttribute("placeholder")).toBe(
+      "farmer@qcu.edu.ph or personal email"
+    );
 
     await act(async () => {
       root.unmount();
