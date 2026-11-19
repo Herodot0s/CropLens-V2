@@ -6,7 +6,6 @@ import { useAdminSession } from "@/components/admin/admin-shell";
 import {
   AdminScanRecord,
   AdminScanReviewRecord,
-  getScanFarmerDisplay,
   ScanDetailDrawer,
 } from "@/components/admin/scan-detail-drawer";
 import { useLanguage } from "@/components/language-provider";
@@ -14,6 +13,7 @@ import {
   classifyConditionTier,
   formatLatencyDisplay,
   getResolutionStageMeta,
+  getScanFarmerDisplay,
   OutbreakSignal,
   sanitizeCropLabel,
 } from "@/lib/admin-domain";

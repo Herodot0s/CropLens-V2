@@ -6,6 +6,67 @@ import { OOD_RECAPTURE_METADATA, normalizeCropName } from "@/lib/taxonomy";
 import { resolveAdvisorySource } from "@/lib/advisory";
 import { buildStandardAdvisory } from "@/lib/advisory-server";
 
+const baseScanSelect = {
+  id: true,
+  userId: true,
+  imageUrl: true,
+  storagePath: true,
+  cropContext: true,
+  predictedCrop: true,
+  predictedCondition: true,
+  confidence: true,
+  isOod: true,
+  cropMismatch: true,
+  verifierUsed: true,
+  verificationStatus: true,
+  inferenceLatencyMs: true,
+  createdAt: true,
+} as const;
+
+const listSelect = {
+  ...baseScanSelect,
+  detectedCrop: true,
+  topDiagnoses: true,
+  diagnosticRationale: true,
+  advisorySource: true,
+  specimenAdvisory: true,
+  verifierDissent: true,
+  archivedByUser: true,
+  user: {
+    select: {
+      id: true,
+      fullName: true,
+      email: true,
+      role: true,
+      status: true,
+    },
+  },
+  review: {
+    include: {
+      reviewer: {
+        select: {
+          id: true,
+          fullName: true,
+          email: true,
+        },
+      },
+    },
+  },
+} as const;
+
+const exportSelect = {
+  ...baseScanSelect,
+  review: {
+    select: {
+      verdict: true,
+      correctedCrop: true,
+      correctedCondition: true,
+      notes: true,
+      updatedAt: true,
+    },
+  },
+} as const;
+
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
@@ -111,76 +172,6 @@ export async function GET(request: Request) {
 
     const whereClause = andFilters.length > 0 ? { AND: andFilters } : {};
     const isExport = exportMode === "telemetry" || exportMode === "reviewed_manifest";
-
-    const listSelect = {
-      id: true,
-      userId: true,
-      imageUrl: true,
-      storagePath: true,
-      cropContext: true,
-      predictedCrop: true,
-      predictedCondition: true,
-      confidence: true,
-      isOod: true,
-      cropMismatch: true,
-      detectedCrop: true,
-      topDiagnoses: true,
-      verifierUsed: true,
-      verificationStatus: true,
-      diagnosticRationale: true,
-      advisorySource: true,
-      specimenAdvisory: true,
-      verifierDissent: true,
-      inferenceLatencyMs: true,
-      archivedByUser: true,
-      createdAt: true,
-      user: {
-        select: {
-          id: true,
-          fullName: true,
-          email: true,
-          role: true,
-          status: true,
-        },
-      },
-      review: {
-        include: {
-          reviewer: {
-            select: {
-              id: true,
-              fullName: true,
-              email: true,
-            },
-          },
-        },
-      },
-    } as const;
-
-    const exportSelect = {
-      id: true,
-      userId: true,
-      imageUrl: true,
-      storagePath: true,
-      cropContext: true,
-      predictedCrop: true,
-      predictedCondition: true,
-      confidence: true,
-      isOod: true,
-      cropMismatch: true,
-      verifierUsed: true,
-      verificationStatus: true,
-      inferenceLatencyMs: true,
-      createdAt: true,
-      review: {
-        select: {
-          verdict: true,
-          correctedCrop: true,
-          correctedCondition: true,
-          notes: true,
-          updatedAt: true,
-        },
-      },
-    } as const;
 
     const [totalCount, scans] = await Promise.all([
       prisma.diagnosticScan.count({ where: whereClause }),

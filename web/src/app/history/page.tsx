@@ -343,7 +343,7 @@ export default function HistoryPage(props: any = {}) {
                 )}
               >
                 <User className="h-4 w-4" aria-hidden="true" />
-                <span>My Profile</span>
+                <span>{tDiag("history.myProfile", "My Profile")}</span>
               </Link>
             )}
             <Link

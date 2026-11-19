@@ -1758,6 +1758,15 @@ describe("Ticket 03 Seam 1: Navbar and History /profile navigation and role fall
     expect(authedHtml).toContain("My Profile");
     expect(authedHtml).not.toMatch(/<a\b[^>]*>(?:(?!<\/a>)[\s\S])*?<button\b/i);
 
+    const filAuthedHtml = ReactDOMServer.renderToString(
+      <LanguageProvider initialLanguage="fil">
+        <HistoryPage initialScans={[]} initialIsAuthenticated={true} />
+      </LanguageProvider>
+    );
+    expect(filAuthedHtml).toContain('href="/profile"');
+    expect(filAuthedHtml).toContain("Aking Profile");
+    expect(filAuthedHtml).not.toContain("My Profile");
+
     const guestHtml = ReactDOMServer.renderToString(
       <LanguageProvider>
         <HistoryPage initialScans={[]} initialIsAuthenticated={false} />
@@ -2398,6 +2407,234 @@ describe("Ticket 03 Seam 3: /profile current-password-verified password change a
       return n.querySelectorAll((c: any) => c.nodeName === "BUTTON").length > 0;
     });
     expect(linksWithNestedButtons).toHaveLength(0);
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("sets noValidate on both /profile forms so empty/short inputs render plain-language role=alert validation banners", async () => {
+    mockPathname.value = "/profile";
+    const { body, doc, setInputValue } = installMinimalDom(
+      "http://localhost:3000/profile"
+    );
+    const container = doc.createElement("div");
+    body.appendChild(container);
+    const root = createRoot(container);
+
+    mockGetSession.mockResolvedValue({
+      data: {
+        session: {
+          access_token: "tok-novalidate",
+          user: { id: "farmer-nv", email: "nv@qcu.edu.ph" },
+        },
+      },
+    });
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === "/api/auth/profile") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            profile: {
+              id: "farmer-nv",
+              email: "nv@qcu.edu.ph",
+              fullName: "Maria Santos",
+              role: "urban_farmer",
+              status: "active",
+            },
+          }),
+        };
+      }
+      if (url === "/api/auth/profile?include=summary") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            profile: { id: "farmer-nv", email: "nv@qcu.edu.ph", status: "active" },
+            scanSummary: { totalScans: 0, lastScanAt: null, byCrop: { Tomato: 0, Eggplant: 0, Okra: 0 } },
+          }),
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    });
+    globalThis.fetch = fetchMock as any;
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider>
+          <AuthProfileProvider>
+            <ProfilePage />
+          </AuthProfileProvider>
+        </LanguageProvider>
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const forms = container.querySelectorAll((n: any) => n.nodeName === "FORM");
+    expect(forms).toHaveLength(2);
+    for (const form of forms) {
+      expect(
+        "noValidate" in form.attributes ||
+          "novalidate" in form.attributes ||
+          (form as any).noValidate === true
+      ).toBe(true);
+    }
+
+    const nameInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.id === "profile-fullname"
+    )[0] as any;
+    const saveNameBtn = container.querySelectorAll(
+      (n: any) =>
+        n.nodeName === "BUTTON" &&
+        n.type === "submit" &&
+        n.textContent.includes("Save Name")
+    )[0];
+
+    await act(async () => {
+      setInputValue(nameInput, "   ");
+    });
+    await act(async () => {
+      saveNameBtn.click();
+      await Promise.resolve();
+    });
+    expect(container.textContent).toContain("between 2 and 100 characters");
+
+    const updatePassBtn = container.querySelectorAll(
+      (n: any) =>
+        n.nodeName === "BUTTON" &&
+        n.type === "submit" &&
+        n.textContent.includes("Update Password")
+    )[0];
+    await act(async () => {
+      updatePassBtn.click();
+      await Promise.resolve();
+    });
+    expect(container.textContent).toContain("Please enter your current password.");
+    expect(mockSignInWithPassword).not.toHaveBeenCalled();
+    expect(mockUpdateUser).not.toHaveBeenCalled();
+
+    const alerts = container.querySelectorAll(
+      (n: any) => n.getAttribute("role") === "alert"
+    );
+    expect(alerts.length).toBeGreaterThanOrEqual(2);
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("blocks updateUser and enforces suspension when /api/auth/profile returns 403 ACCOUNT_SUSPENDED after signInWithPassword", async () => {
+    mockPathname.value = "/profile";
+    const { body, doc, setInputValue } = installMinimalDom(
+      "http://localhost:3000/profile"
+    );
+    const container = doc.createElement("div");
+    body.appendChild(container);
+    const root = createRoot(container);
+
+    const initialSession = {
+      access_token: "tok-active-before-susp",
+      user: { id: "farmer-susp-pw", email: "susp-pw@qcu.edu.ph" },
+    };
+    mockGetSession.mockResolvedValue({ data: { session: initialSession } });
+
+    let isNowSuspended = false;
+    globalThis.fetch = vi.fn(async (url: string) => {
+      if (url === "/api/auth/profile" && isNowSuspended) {
+        return {
+          ok: false,
+          status: 403,
+          json: async () => ({ code: "ACCOUNT_SUSPENDED" }),
+        };
+      }
+      if (url === "/api/auth/profile") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            profile: {
+              id: "farmer-susp-pw",
+              email: "susp-pw@qcu.edu.ph",
+              fullName: "Suspended Mid-Session",
+              role: "urban_farmer",
+              status: "active",
+            },
+          }),
+        };
+      }
+      if (url === "/api/auth/profile?include=summary") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            profile: { id: "farmer-susp-pw", email: "susp-pw@qcu.edu.ph", status: "active" },
+            scanSummary: { totalScans: 0, lastScanAt: null, byCrop: { Tomato: 0, Eggplant: 0, Okra: 0 } },
+          }),
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    }) as any;
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider>
+          <AuthProfileProvider>
+            <ProfilePage />
+          </AuthProfileProvider>
+        </LanguageProvider>
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const currentInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.id === "profile-current-password"
+    )[0] as any;
+    const newInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.id === "profile-new-password"
+    )[0] as any;
+    const confirmInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.id === "profile-confirm-password"
+    )[0] as any;
+    const updatePassBtn = container.querySelectorAll(
+      (n: any) =>
+        n.nodeName === "BUTTON" &&
+        n.type === "submit" &&
+        n.textContent.includes("Update Password")
+    )[0];
+
+    isNowSuspended = true;
+    mockSignInWithPassword.mockResolvedValueOnce({
+      data: {
+        session: {
+          access_token: "tok-verified-now-suspended",
+          user: { id: "farmer-susp-pw", email: "susp-pw@qcu.edu.ph" },
+        },
+      },
+      error: null,
+    });
+
+    await act(async () => {
+      setInputValue(currentInput, "valid-current-pw");
+      setInputValue(newInput, "new-pw-123");
+      setInputValue(confirmInput, "new-pw-123");
+    });
+    await act(async () => {
+      updatePassBtn.click();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(mockSignInWithPassword).toHaveBeenCalledTimes(1);
+    expect(mockUpdateUser).not.toHaveBeenCalled();
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toContain("Account Suspended");
 
     await act(async () => {
       root.unmount();

@@ -631,4 +631,106 @@ describe("ScanDetailDrawer unified taxonomy crop normalization", () => {
       scansRoot.unmount();
     });
   });
+
+  it("hydrates slim /admin recentScans rows via /api/admin/scans so differential candidates and advisories render intact", async () => {
+    const { body, doc } = installMinimalDom();
+    const container = doc.createElement("div");
+    body.appendChild(container);
+    const root = createRoot(container);
+
+    const slimScan: AdminScanRecord = {
+      id: "slim-hydrate-11111111",
+      userId: "user-1",
+      imageUrl: "",
+      cropContext: "Tomato",
+      predictedCrop: "Tomato",
+      predictedCondition: "Late Blight",
+      confidence: 0.92,
+      isOod: false,
+      cropMismatch: false,
+      detectedCrop: null,
+      verifierUsed: true,
+      verificationStatus: "cloud_verified",
+      diagnosticRationale: null,
+      advisorySource: "specimen",
+      verifierDissent: null,
+      inferenceLatencyMs: 210,
+      archivedByUser: false,
+      createdAt: "2026-11-18T10:00:00Z",
+      user: { fullName: "Juan Farmer", email: "juan@qcu.edu.ph" },
+      review: null,
+    };
+
+    const hydratedDetail: AdminScanRecord = {
+      ...slimScan,
+      topDiagnoses: [
+        { crop: "Tomato", condition: "Late Blight", confidence: 0.92 },
+        { crop: "Tomato", condition: "Early Blight", confidence: 0.06 },
+      ],
+      advisorySource: "specimen",
+      specimenAdvisory: {
+        foliar_severity_pct: 38,
+        disease_stage: "Mid",
+        en: {
+          title: "Late Blight",
+          clinical_description: "Water-soaked dark foliar lesions expanding along leaf margins.",
+          remediation: {
+            cultural: ["Prune heavily blighted leaves immediately."],
+            organic: ["Apply copper-based organic foliar protectant."],
+            chemical: [],
+          },
+        },
+      },
+    };
+
+    let capturedSignal: AbortSignal | undefined;
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      capturedSignal = init?.signal ?? undefined;
+      return {
+        ok: true,
+        json: async () => ({
+          scans: [hydratedDetail],
+          pagination: { page: 1, pageSize: 1, totalCount: 1, totalPages: 1 },
+        }),
+      } as any;
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await act(async () => {
+      root.render(
+        <ScanDetailDrawer
+          scan={slimScan}
+          open={true}
+          onOpenChange={() => {}}
+          accessToken="tok-admin-hydrate"
+          onReviewSaved={() => {}}
+        />
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe(
+      `/api/admin/scans?q=${encodeURIComponent(slimScan.id)}&pageSize=1`
+    );
+    expect((fetchMock.mock.calls[0][1] as RequestInit)?.headers).toEqual({
+      Authorization: "Bearer tok-admin-hydrate",
+    });
+    expect(container.textContent).toContain("#1 Tomato — Late Blight");
+    expect(container.textContent).toContain("#2 Tomato — Early Blight");
+    expect(container.textContent).toContain("Farmer Advisory Summary");
+    expect(container.textContent).toContain(
+      "Water-soaked dark foliar lesions expanding along leaf margins."
+    );
+    expect(container.textContent).toContain("Severity: 38%");
+    expect(container.textContent).toContain("Stage: Mid");
+    expect(container.textContent).toContain("specimen");
+
+    await act(async () => {
+      root.unmount();
+    });
+    expect(capturedSignal?.aborted).toBe(true);
+  });
 });

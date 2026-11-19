@@ -346,6 +346,45 @@ export interface ResolutionStageMeta {
   tone: "default" | "secondary" | "warning" | "destructive";
 }
 
+export interface ScanFarmerAttributionInput {
+  userId: string | null;
+  user?: {
+    id?: string;
+    fullName: string | null;
+    email: string;
+  } | null;
+}
+
+export interface ScanFarmerDisplay {
+  isAnonymized: boolean;
+  primaryLabel: string;
+  secondaryLabel: string;
+}
+
+/**
+ * Formats farmer attribution for admin scan tables and drawers, distinguishing
+ * deleted/anonymized accounts (`userId === null` or missing `user`) from active
+ * accounts with blank profile names.
+ */
+export function getScanFarmerDisplay(
+  scan: ScanFarmerAttributionInput
+): ScanFarmerDisplay {
+  if (scan.userId === null || !scan.user) {
+    return {
+      isAnonymized: true,
+      primaryLabel: "Anonymized Farmer",
+      secondaryLabel: "Account removed",
+    };
+  }
+  const fullName = scan.user.fullName?.trim();
+  const email = scan.user.email?.trim();
+  return {
+    isAnonymized: false,
+    primaryLabel: fullName || email || "Urban Farmer",
+    secondaryLabel: email || "—",
+  };
+}
+
 export function getResolutionStageMeta(scan: {
   isOod?: boolean;
   cropMismatch?: boolean;

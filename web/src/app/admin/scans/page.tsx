@@ -5,12 +5,12 @@ import { useAdminSession } from "@/components/admin/admin-shell";
 import {
   AdminScanRecord,
   AdminScanReviewRecord,
-  getScanFarmerDisplay,
   ScanDetailDrawer,
 } from "@/components/admin/scan-detail-drawer";
 import {
   formatLatencyDisplay,
   getResolutionStageMeta,
+  getScanFarmerDisplay,
   sanitizeCropLabel,
 } from "@/lib/admin-domain";
 import {

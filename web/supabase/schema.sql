@@ -8,11 +8,12 @@
 --
 -- THIS FILE IS AN IDEMPOTENT OVERLAY ONLY:
 --   1. Row-Level Security (RLS) enablement & active-user / admin policies
---   2. SECURITY DEFINER authorization helpers (`public.is_admin()`, `public.is_active_user()`)
+--   2. SECURITY DEFINER authorization helpers (`public.is_admin()`, `public.is_active_user()`,
+--      `public.get_my_profile_role()`, `public.get_my_profile_email()`)
 --   3. Triggers (`on_auth_user_created`, `updated_at` maintenance, append-only audit log
---      immutability, and non-admin `diagnostic_scans` column immutability)
+--      immutability, and client `diagnostic_scans` column immutability)
 --   4. Storage bucket `scan-images` hardening (`5 MB` limit, MIME allowlist, folder-scoped
---      active-user INSERT/UPDATE, public read, no client DELETE)
+--      active-user INSERT, public read, no client UPDATE overwrite or DELETE)
 
 -- =============================================================================
 -- 1. Enable Row-Level Security on All Application Tables
@@ -75,6 +76,21 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.get_my_profile_role() FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.get_my_profile_role() TO authenticated;
 
+CREATE OR REPLACE FUNCTION public.get_my_profile_email()
+RETURNS TEXT
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+STABLE
+AS $$
+    SELECT email FROM public.profiles
+    WHERE id = (SELECT auth.uid())
+    LIMIT 1;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.get_my_profile_email() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.get_my_profile_email() TO authenticated;
+
 -- =============================================================================
 -- 3. Row-Level Security Policies
 -- =============================================================================
@@ -107,6 +123,7 @@ CREATE POLICY "Users can update own profile"
         (SELECT auth.uid()) = id
         AND status = 'active'
         AND role = (SELECT public.get_my_profile_role())
+        AND email = (SELECT public.get_my_profile_email())
     );
 
 DROP POLICY IF EXISTS "Admins can update all profiles" ON public.profiles;
@@ -247,7 +264,7 @@ CREATE TRIGGER trg_admin_audit_logs_immutable
     BEFORE UPDATE OR DELETE ON public.admin_audit_logs
     FOR EACH ROW EXECUTE FUNCTION public.prevent_admin_audit_log_mutation();
 
--- 4d. Non-admin column immutability on diagnostic_scans (only archived_by_user may change)
+-- 4d. Client column immutability on diagnostic_scans (only archived_by_user may change)
 CREATE OR REPLACE FUNCTION public.enforce_diagnostic_scan_immutability()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -255,10 +272,9 @@ SET search_path = public
 AS $$
 BEGIN
     -- Allow privileged backend/system execution (Prisma postgres, service_role, auth cascade SET NULL)
-    -- and active Admins to perform authorized updates.
+    -- only; even admin JWTs via PostgREST cannot alter immutable scan records.
     IF current_user IN ('postgres', 'service_role', 'supabase_admin', 'supabase_auth_admin')
-       OR COALESCE(auth.role(), '') = 'service_role'
-       OR public.is_admin() THEN
+       OR COALESCE(auth.role(), '') = 'service_role' THEN
         RETURN NEW;
     END IF;
 
@@ -284,7 +300,7 @@ BEGIN
        OR NEW.verifier_dissent IS DISTINCT FROM OLD.verifier_dissent
        OR NEW.inference_latency_ms IS DISTINCT FROM OLD.inference_latency_ms
        OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
-        RAISE EXCEPTION 'Non-admin updates to diagnostic_scans may only modify archived_by_user'
+        RAISE EXCEPTION 'Direct client updates to diagnostic_scans may only modify archived_by_user'
             USING ERRCODE = '42501';
     END IF;
 
@@ -329,18 +345,4 @@ CREATE POLICY "Allow authenticated uploads to scan-images"
     );
 
 DROP POLICY IF EXISTS "Allow authenticated updates to scan-images" ON storage.objects;
-CREATE POLICY "Allow authenticated updates to scan-images"
-    ON storage.objects FOR UPDATE
-    TO authenticated
-    USING (
-        bucket_id = 'scan-images'
-        AND (SELECT auth.uid())::text = (storage.foldername(name))[1]
-        AND (SELECT public.is_active_user())
-    )
-    WITH CHECK (
-        bucket_id = 'scan-images'
-        AND (SELECT auth.uid())::text = (storage.foldername(name))[1]
-        AND (SELECT public.is_active_user())
-    );
-
 DROP POLICY IF EXISTS "Allow users to delete own scan images" ON storage.objects;

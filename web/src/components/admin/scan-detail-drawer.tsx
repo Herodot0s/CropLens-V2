@@ -8,7 +8,10 @@ import {
   CanonicalCrop,
   formatLatencyDisplay,
   getResolutionStageMeta,
+  getScanFarmerDisplay,
 } from "@/lib/admin-domain";
+
+export { getScanFarmerDisplay } from "@/lib/admin-domain";
 import { normalizeCropName } from "@/lib/taxonomy";
 import { resolveActiveAdvisory } from "@/lib/advisory";
 import {
@@ -93,34 +96,6 @@ export interface AdminScanRecord {
   review?: AdminScanReviewRecord | null;
 }
 
-/**
- * Formats farmer attribution for admin scan tables and drawers, distinguishing
- * deleted/anonymized accounts (`userId === null` or missing `user`) from active
- * accounts with blank profile names.
- */
-export function getScanFarmerDisplay(
-  scan: Pick<AdminScanRecord, "userId" | "user">
-): {
-  isAnonymized: boolean;
-  primaryLabel: string;
-  secondaryLabel: string;
-} {
-  if (scan.userId === null || !scan.user) {
-    return {
-      isAnonymized: true,
-      primaryLabel: "Anonymized Farmer",
-      secondaryLabel: "Account removed",
-    };
-  }
-  const fullName = scan.user.fullName?.trim();
-  const email = scan.user.email?.trim();
-  return {
-    isAnonymized: false,
-    primaryLabel: fullName || email || "Urban Farmer",
-    secondaryLabel: email || "—",
-  };
-}
-
 interface ScanDetailDrawerProps {
   scan: AdminScanRecord | null;
   open: boolean;
@@ -137,6 +112,8 @@ export function ScanDetailDrawer({
   onReviewSaved,
 }: ScanDetailDrawerProps) {
   const [isZoomed, setIsZoomed] = useState(false);
+  const [hydratedScan, setHydratedScan] = useState<AdminScanRecord | null>(null);
+  const [hydrating, setHydrating] = useState(false);
   const [verdict, setVerdict] = useState<"confirmed" | "disputed" | "unusable_specimen">(
     "confirmed"
   );
@@ -144,6 +121,69 @@ export function ScanDetailDrawer({
   const [correctedCondition, setCorrectedCondition] = useState<string>("Healthy");
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!open || !scan || scan.topDiagnoses !== undefined || !accessToken) {
+      setHydratedScan(null);
+      setHydrating(false);
+      return;
+    }
+
+    if (typeof fetch !== "function") {
+      return;
+    }
+
+    let active = true;
+    const controller =
+      typeof AbortController !== "undefined" ? new AbortController() : null;
+
+    setHydratedScan(null);
+    setHydrating(true);
+
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/admin/scans?q=${encodeURIComponent(scan.id)}&pageSize=1`,
+          {
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+            },
+            signal: controller?.signal,
+          }
+        );
+
+        if (!active || !res?.ok) {
+          return;
+        }
+
+        const json = await res.json().catch(() => null);
+        if (!active || !json || !Array.isArray(json.scans)) {
+          return;
+        }
+
+        const matched = json.scans.find(
+          (item: AdminScanRecord) => item?.id === scan.id
+        );
+        if (matched && active) {
+          setHydratedScan(matched);
+        }
+      } catch (err: any) {
+        if (err?.name === "AbortError") {
+          return;
+        }
+      } finally {
+        if (active) {
+          setHydrating(false);
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+      controller?.abort();
+      setHydrating(false);
+    };
+  }, [open, scan?.id, scan?.topDiagnoses, accessToken]);
 
   useEffect(() => {
     if (!scan) return;
@@ -181,10 +221,20 @@ export function ScanDetailDrawer({
     return null;
   }
 
-  const stage = getResolutionStageMeta(scan);
-  const candidates = Array.isArray(scan.topDiagnoses) ? scan.topDiagnoses : [];
-  const advisory = resolveActiveAdvisory(scan, "en");
-  const farmer = getScanFarmerDisplay(scan);
+  const activeScan: AdminScanRecord =
+    hydratedScan && hydratedScan.id === scan.id
+      ? {
+          ...hydratedScan,
+          review: scan.review ?? hydratedScan.review,
+        }
+      : scan;
+
+  const stage = getResolutionStageMeta(activeScan);
+  const candidates = Array.isArray(activeScan.topDiagnoses)
+    ? activeScan.topDiagnoses
+    : [];
+  const advisory = resolveActiveAdvisory(activeScan, "en");
+  const farmer = getScanFarmerDisplay(activeScan);
   const conditionChoices = CANONICAL_CROP_CONDITIONS[correctedCrop];
 
   const handleCropChange = (nextCrop: CanonicalCrop) => {
@@ -201,7 +251,7 @@ export function ScanDetailDrawer({
 
     setSaving(true);
     try {
-      const res = await fetch(`/api/admin/scans/${scan.id}/review`, {
+      const res = await fetch(`/api/admin/scans/${activeScan.id}/review`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -221,10 +271,13 @@ export function ScanDetailDrawer({
         throw new Error(json.error || "Failed to save Admin Review");
       }
 
-      onReviewSaved(scan.id, json.review);
+      setHydratedScan((prev) =>
+        prev && prev.id === activeScan.id ? { ...prev, review: json.review } : prev
+      );
+      onReviewSaved(activeScan.id, json.review);
       toaster.create({
         title: "Admin Review Saved",
-        description: `Scan ${scan.id.slice(0, 8)} marked as ${verdict.replace("_", " ")}.`,
+        description: `Scan ${activeScan.id.slice(0, 8)} marked as ${verdict.replace("_", " ")}.`,
         type: "success",
       });
     } catch (err: any) {
@@ -251,30 +304,30 @@ export function ScanDetailDrawer({
             <div className="p-6 border-b border-hairline bg-canvas-soft pr-14">
               <div className="flex flex-wrap items-center gap-2 mb-1.5">
                 <Badge variant="outline" className="font-mono text-xs">
-                  {scan.predictedCrop}
+                  {activeScan.predictedCrop}
                 </Badge>
                 <Badge
                   variant={stage.tone === "destructive" ? "destructive" : stage.tone === "warning" ? "warning" : "outline"}
                   className="font-mono text-xs gap-1"
                 >
-                  {scan.verifierUsed ? (
+                  {activeScan.verifierUsed ? (
                     <Sparkles className="h-3 w-3" />
                   ) : (
                     <Cpu className="h-3 w-3" />
                   )}
                   <span>{stage.label}</span>
                 </Badge>
-                {scan.archivedByUser && (
+                {activeScan.archivedByUser && (
                   <Badge variant="secondary" className="font-mono text-xs">
                     Archived by Farmer
                   </Badge>
                 )}
               </div>
               <DialogTitle className="font-serif text-2xl font-normal text-ink">
-                {scan.predictedCondition}
+                {activeScan.predictedCondition}
               </DialogTitle>
               <DialogDescription className="font-mono text-xs text-ink/70 mt-1">
-                Scan {scan.id.slice(0, 8)} • {formatDate(scan.createdAt)} •{" "}
+                Scan {activeScan.id.slice(0, 8)} • {formatDate(activeScan.createdAt)} •{" "}
                 {farmer.primaryLabel}
               </DialogDescription>
               <DialogCloseTrigger />
@@ -285,11 +338,11 @@ export function ScanDetailDrawer({
               {/* 1. Leaf Image & Metadata */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
                 <div className="relative rounded-xs border border-hairline bg-canvas-tint overflow-hidden">
-                  {scan.imageUrl ? (
+                  {activeScan.imageUrl ? (
                     <div className="relative">
                       <img
-                        src={scan.imageUrl}
-                        alt={scan.predictedCondition}
+                        src={activeScan.imageUrl}
+                        alt={activeScan.predictedCondition}
                         className={`w-full transition-transform duration-200 object-cover ${
                           isZoomed ? "h-72 scale-125 cursor-zoom-out" : "h-48 cursor-zoom-in"
                         }`}
@@ -324,33 +377,33 @@ export function ScanDetailDrawer({
                   <div className="flex justify-between gap-2">
                     <dt className="text-ink/70 font-sans">Selected Crop</dt>
                     <dd className="font-mono font-semibold text-ink capitalize">
-                      {scan.cropContext || "auto"}
+                      {activeScan.cropContext || "auto"}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
                     <dt className="text-ink/70 font-sans">Predicted Crop</dt>
                     <dd className="font-mono font-semibold text-ink">
-                      {scan.predictedCrop}
+                      {activeScan.predictedCrop}
                     </dd>
                   </div>
-                  {scan.cropMismatch && scan.detectedCrop && (
+                  {activeScan.cropMismatch && activeScan.detectedCrop && (
                     <div className="flex justify-between gap-2">
                       <dt className="text-ink/70 font-sans">Detected Species</dt>
                       <dd className="font-mono font-semibold text-amber-800">
-                        {scan.detectedCrop}
+                        {activeScan.detectedCrop}
                       </dd>
                     </div>
                   )}
                   <div className="flex justify-between gap-2">
                     <dt className="text-ink/70 font-sans">Confidence</dt>
                     <dd className="font-mono font-bold text-ink tabular-nums">
-                      {formatPercent(scan.confidence)}
+                      {formatPercent(activeScan.confidence)}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
                     <dt className="text-ink/70 font-sans">Response Time</dt>
                     <dd className="font-mono font-semibold text-ink tabular-nums">
-                      {formatLatencyDisplay(scan.inferenceLatencyMs)}
+                      {formatLatencyDisplay(activeScan.inferenceLatencyMs)}
                     </dd>
                   </div>
                   <div className="flex justify-between gap-2">
@@ -368,8 +421,15 @@ export function ScanDetailDrawer({
                   <h3 className="font-sans text-sm font-semibold text-ink">
                     Differential Diagnosis Candidates
                   </h3>
-                  <span className="font-mono text-xs text-ink/60">
-                    Top {candidates.length || 0} recorded
+                  <span className="font-mono text-xs text-ink/60 inline-flex items-center gap-1.5">
+                    {hydrating && (
+                      <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                    )}
+                    <span>
+                      {hydrating
+                        ? "Loading details..."
+                        : `Top ${candidates.length || 0} recorded`}
+                    </span>
                   </span>
                 </div>
                 {candidates.length > 0 ? (
@@ -400,17 +460,17 @@ export function ScanDetailDrawer({
               </section>
 
               {/* 3. Cascade Rationale & Verifier Dissent */}
-              {(scan.diagnosticRationale || scan.verifierDissent) && (
+              {(activeScan.diagnosticRationale || activeScan.verifierDissent) && (
                 <section className="rounded-xs border border-hairline bg-canvas p-4 space-y-3">
                   <h3 className="font-sans text-sm font-semibold text-ink">
                     Cloud Verifier Inspection
                   </h3>
-                  {scan.diagnosticRationale && (
+                  {activeScan.diagnosticRationale && (
                     <p className="font-sans text-xs text-ink/80 leading-relaxed">
-                      {scan.diagnosticRationale}
+                      {activeScan.diagnosticRationale}
                     </p>
                   )}
-                  {scan.verifierDissent && (
+                  {activeScan.verifierDissent && (
                     <div className="rounded-xs border border-amber-600/30 bg-canvas-warm p-3 space-y-1">
                       <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-900">
                         <AlertTriangle className="h-3.5 w-3.5" />
@@ -419,13 +479,13 @@ export function ScanDetailDrawer({
                       <p className="font-sans text-xs text-ink/80">
                         Suggested:{" "}
                         <span className="font-semibold">
-                          {scan.verifierDissent.suggested_crop}{" "}
-                          {scan.verifierDissent.suggested_condition}
+                          {activeScan.verifierDissent.suggested_crop}{" "}
+                          {activeScan.verifierDissent.suggested_condition}
                         </span>
                       </p>
-                      {scan.verifierDissent.rationale && (
+                      {activeScan.verifierDissent.rationale && (
                         <p className="font-sans text-xs text-ink/70">
-                          {scan.verifierDissent.rationale}
+                          {activeScan.verifierDissent.rationale}
                         </p>
                       )}
                     </div>
@@ -495,9 +555,9 @@ export function ScanDetailDrawer({
                       Record your agronomic verdict without altering the original scan log.
                     </p>
                   </div>
-                  {scan.review && (
+                  {activeScan.review && (
                     <Badge variant="outline" className="font-mono text-xs capitalize">
-                      Reviewed: {scan.review.verdict.replace("_", " ")}
+                      Reviewed: {activeScan.review.verdict.replace("_", " ")}
                     </Badge>
                   )}
                 </div>
@@ -613,8 +673,8 @@ export function ScanDetailDrawer({
 
                 <div className="flex items-center justify-between gap-3 pt-1">
                   <span className="font-sans text-xs text-ink/60">
-                    {scan.review?.reviewer?.email
-                      ? `Last reviewed by ${scan.review.reviewer.email}`
+                    {activeScan.review?.reviewer?.email
+                      ? `Last reviewed by ${activeScan.review.reviewer.email}`
                       : "Logged to Admin Action Log on save"}
                   </span>
                   <Button
