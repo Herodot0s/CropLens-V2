@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/components/language-provider";
+import { useOptionalAuthProfile } from "@/components/auth-provider";
 import { DiagnosticLanguageToggle } from "@/components/diagnostic-language-toggle";
 import { cn, formatDate, formatPercent } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -44,6 +45,7 @@ import {
   FileCheck2,
   Archive,
   LogIn,
+  User,
   X,
 } from "lucide-react";
 
@@ -131,6 +133,7 @@ export default function HistoryPage(props: any = {}) {
     initialIsAuthenticated,
   } = (props ?? {}) as HistoryPageInputProps;
   const { t, tDiagnostic, diagnosticLanguage } = useLanguage();
+  const sharedAuth = useOptionalAuthProfile();
   const tDiag = tDiagnostic ?? t;
   const resolvedInitialAuth: boolean | null =
     typeof initialIsAuthenticated === "boolean"
@@ -330,6 +333,19 @@ export default function HistoryPage(props: any = {}) {
 
           <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 shrink-0">
             <DiagnosticLanguageToggle size="sm" />
+            {(isAuthenticated === true ||
+              (isAuthenticated !== false && Boolean(sharedAuth?.profile))) && (
+              <Link
+                href="/profile"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "lg" }),
+                  "min-h-[48px] px-4 rounded-xs border border-hairline bg-canvas hover:bg-canvas-soft text-ink font-semibold gap-2 shadow-none field-touch-target"
+                )}
+              >
+                <User className="h-4 w-4" aria-hidden="true" />
+                <span>My Profile</span>
+              </Link>
+            )}
             <Link
               href="/scan"
               className={cn(

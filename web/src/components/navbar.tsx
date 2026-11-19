@@ -17,6 +17,7 @@ import {
   LogIn,
   LogOut,
   Menu,
+  User,
   X,
 } from "lucide-react";
 
@@ -55,6 +56,10 @@ export function Navbar({ initialProfile }: NavbarProps = {}) {
       : null
     : standaloneProfile;
   const loading = isSharedAuthMode ? sharedAuth.loading : standaloneLoading;
+  const roleLabel = profile?.role === "admin" ? "Admin" : "Urban Farmer";
+  const displayName = profile
+    ? profile.fullName?.trim() || profile.email?.trim() || roleLabel
+    : "";
 
   useEffect(() => {
     if (initialProfile !== undefined) {
@@ -250,14 +255,24 @@ export function Navbar({ initialProfile }: NavbarProps = {}) {
             />
           ) : profile ? (
             <div className="flex items-center gap-2 sm:gap-3">
-              <div className="flex flex-col items-end leading-none">
+              <Link
+                href="/profile"
+                title="My Profile"
+                aria-label={`My Profile (${displayName})`}
+                className={cn(
+                  "flex flex-col items-end leading-none px-3 py-1.5 rounded-full transition-colors min-h-[44px] justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80",
+                  pathname === "/profile"
+                    ? "bg-white/20 text-white"
+                    : "hover:bg-white/10"
+                )}
+              >
                 <span className="text-xs font-semibold text-white/95 max-w-[220px] lg:max-w-[260px] truncate">
-                  {profile.fullName || profile.email || "Campus User"}
+                  {displayName}
                 </span>
                 <span className="text-xs text-white/70 font-mono mt-0.5">
-                  {profile.role === "admin" ? "Admin" : "Urban Farmer"}
+                  {roleLabel}
                 </span>
-              </div>
+              </Link>
               <Button
                 type="button"
                 variant="ghost"
@@ -370,6 +385,22 @@ export function Navbar({ initialProfile }: NavbarProps = {}) {
               <span>{t("nav.classes", "Guide")}</span>
             </Link>
 
+            {profile && (
+              <Link
+                href="/profile"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className={cn(
+                  "flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors min-h-[48px]",
+                  pathname === "/profile"
+                    ? "bg-white/20 text-white font-semibold"
+                    : "text-white/85 hover:text-white hover:bg-white/10"
+                )}
+              >
+                <User className="h-4 w-4 text-[#fef08a] shrink-0" aria-hidden="true" />
+                <span>My Profile</span>
+              </Link>
+            )}
+
             {profile?.role === "admin" && (
               <Link
                 href="/admin"
@@ -395,10 +426,10 @@ export function Navbar({ initialProfile }: NavbarProps = {}) {
               <div className="flex items-center justify-between p-2.5 rounded-xl bg-white/10">
                 <div className="flex flex-col min-w-0">
                   <span className="text-xs font-semibold text-white truncate max-w-[240px]">
-                    {profile.fullName || profile.email || "Campus User"}
+                    {displayName}
                   </span>
                   <span className="text-xs text-white/70 font-mono mt-0.5">
-                    {profile.role === "admin" ? "Admin" : "Urban Farmer"}
+                    {roleLabel}
                   </span>
                 </div>
                 <Button
