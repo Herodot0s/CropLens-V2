@@ -596,6 +596,104 @@ describe("AuthProfileProvider deduplication, loading, and suspension handling", 
       root.unmount();
     });
   });
+
+  it("maps createdAt on AuthProfile (server and fallback) and refreshProfile forces fresh fetch for live updates", async () => {
+    const { body, doc } = installMinimalDom();
+    const container = doc.createElement("div");
+    body.appendChild(container);
+    const root = createRoot(container);
+
+    const mockSession = {
+      access_token: "tok-refresh-1",
+      user: {
+        id: "farmer-refresh-1",
+        email: "maria@qcu.edu.ph",
+        created_at: "2026-09-15T10:00:00.000Z",
+        user_metadata: { full_name: "Maria Old" },
+      },
+    };
+    mockGetSession.mockResolvedValue({ data: { session: mockSession } });
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          profile: {
+            id: "farmer-refresh-1",
+            email: "maria@qcu.edu.ph",
+            fullName: "Maria Old",
+            role: "urban_farmer",
+            status: "active",
+            createdAt: "2026-09-15T10:05:00.000Z",
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          profile: {
+            id: "farmer-refresh-1",
+            email: "maria@qcu.edu.ph",
+            fullName: "Maria Updated",
+            role: "urban_farmer",
+            status: "active",
+            createdAt: "2026-09-15T10:05:00.000Z",
+          },
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        json: async () => ({ error: "temporary error" }),
+      });
+    globalThis.fetch = fetchMock as any;
+
+    let triggerRefresh!: () => Promise<any>;
+    function ProfileReader() {
+      const { profile, loading, refreshProfile } = useAuthProfile();
+      triggerRefresh = refreshProfile;
+      return (
+        <div>
+          <span data-testid="name">{loading ? "loading" : profile?.fullName}</span>|
+          <span data-testid="created">{profile?.createdAt ?? "missing"}</span>
+        </div>
+      );
+    }
+
+    await act(async () => {
+      root.render(
+        <AuthProfileProvider>
+          <ProfileReader />
+        </AuthProfileProvider>
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(container.textContent).toBe("Maria Old|2026-09-15T10:05:00.000Z");
+
+    await act(async () => {
+      await triggerRefresh();
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toBe("Maria Updated|2026-09-15T10:05:00.000Z");
+
+    await act(async () => {
+      await triggerRefresh();
+    });
+
+    // On fallback after 500, createdAt preserves session.user.created_at
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(container.textContent).toBe("Maria Old|2026-09-15T10:00:00.000Z");
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
 });
 
 describe("RootLayout and Navbar shared auth integration, loading state, and admin name display", () => {

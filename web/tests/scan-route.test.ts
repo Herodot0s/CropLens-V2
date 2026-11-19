@@ -490,4 +490,42 @@ describe("POST /api/scan route", () => {
     expect((createArgs.data as any).standardAdvisory).toBeUndefined();
     expect((createArgs.data as any).references).toBeUndefined();
   });
+
+  it("persists canonical 'auto' as cropContext for authenticated auto-alias scans ('awtomatiko', 'none')", async () => {
+    vi.mocked(getAuthenticatedUser).mockResolvedValue({
+      id: "user-auto-1",
+      email: "farmer@croplens.ai",
+    } as any);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            crop: "Tomato",
+            condition: "Healthy",
+            confidence: 0.96,
+            is_ood: false,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+    );
+
+    vi.mocked(prisma.diagnosticScan.create).mockResolvedValue({
+      id: "scan-auto-1",
+    } as any);
+
+    for (const autoAlias of ["awtomatiko", "none"]) {
+      const res = await POST(
+        createScanRequest({ crop: autoAlias, authHeader: "Bearer valid" })
+      );
+      expect(res.status).toBe(200);
+    }
+
+    const calls = vi.mocked(prisma.diagnosticScan.create).mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[0][0].data.cropContext).toBe("auto");
+    expect(calls[1][0].data.cropContext).toBe("auto");
+  });
 });

@@ -9,6 +9,22 @@ import {
 
 export const dynamic = "force-dynamic";
 
+interface TelemetryAggregateRow {
+  totalUsers: number;
+  totalFarmers: number;
+  totalAdmins: number;
+  suspendedUsers: number;
+  totalScans: number;
+  verifierEscalations: number;
+  cropMismatchCount: number;
+  oodRejectedCount: number;
+  cloudOverriddenCount: number;
+  verifierDissentCount: number;
+  confirmedReviews: number;
+  disputedReviews: number;
+  unusableReviews: number;
+}
+
 export async function GET(request: Request) {
   try {
     const auth = await requireAdminUser(request);
@@ -30,95 +46,114 @@ export async function GET(request: Request) {
 
     const windowCutoff = new Date(Date.now() - windowDays * 24 * 60 * 60 * 1000);
 
-    const [
-      totalScans,
-      totalUsers,
-      totalFarmers,
-      totalAdmins,
-      suspendedUsers,
-      verifierEscalations,
-      cropMismatchCount,
-      oodRejectedCount,
-      cloudOverriddenCount,
-      cropGroups,
-      conditionGroups,
-      windowScans,
-      recentScans,
-      reviewGroups,
-    ] = await Promise.all([
-      prisma.diagnosticScan.count(),
-      prisma.profile.count(),
-      prisma.profile.count({ where: { role: "urban_farmer" } }),
-      prisma.profile.count({ where: { role: "admin" } }),
-      prisma.profile.count({ where: { status: "suspended" } }),
-      prisma.diagnosticScan.count({ where: { verifierUsed: true } }),
-      prisma.diagnosticScan.count({
-        where: {
-          OR: [{ cropMismatch: true }, { verificationStatus: "crop_mismatch" }],
-        },
-      }),
-      prisma.diagnosticScan.count({
-        where: {
-          isOod: true,
-          cropMismatch: false,
-          NOT: { verificationStatus: "crop_mismatch" },
-        },
-      }),
-      prisma.diagnosticScan.count({
-        where: { verificationStatus: "cloud_overridden" },
-      }),
-      prisma.diagnosticScan.groupBy({
-        by: ["predictedCrop", "cropContext"],
-        _count: { id: true },
-      }),
-      prisma.diagnosticScan.groupBy({
-        by: ["predictedCondition", "predictedCrop", "cropContext"],
-        _count: { id: true },
-        orderBy: { _count: { id: "desc" } },
-      }),
-      prisma.diagnosticScan.findMany({
-        where: { createdAt: { gte: windowCutoff } },
-        select: {
-          id: true,
-          userId: true,
-          cropContext: true,
-          predictedCrop: true,
-          predictedCondition: true,
-          confidence: true,
-          isOod: true,
-          cropMismatch: true,
-          createdAt: true,
-          inferenceLatencyMs: true,
-          verifierDissent: true,
-          review: {
-            select: {
-              verdict: true,
-              correctedCrop: true,
-              correctedCondition: true,
+    const [aggregateRows, conditionGroups, windowScans, recentScans] =
+      await Promise.all([
+        prisma.$queryRaw<TelemetryAggregateRow[]>`
+          SELECT
+            (SELECT COUNT(*)::int FROM public.profiles) AS "totalUsers",
+            (SELECT COUNT(*)::int FROM public.profiles WHERE role = 'urban_farmer') AS "totalFarmers",
+            (SELECT COUNT(*)::int FROM public.profiles WHERE role = 'admin') AS "totalAdmins",
+            (SELECT COUNT(*)::int FROM public.profiles WHERE status = 'suspended') AS "suspendedUsers",
+            COUNT(*)::int AS "totalScans",
+            COUNT(*) FILTER (WHERE verifier_used = true)::int AS "verifierEscalations",
+            COUNT(*) FILTER (WHERE crop_mismatch = true OR verification_status = 'crop_mismatch')::int AS "cropMismatchCount",
+            COUNT(*) FILTER (WHERE is_ood = true AND crop_mismatch = false AND verification_status IS DISTINCT FROM 'crop_mismatch')::int AS "oodRejectedCount",
+            COUNT(*) FILTER (WHERE verification_status = 'cloud_overridden')::int AS "cloudOverriddenCount",
+            COUNT(*) FILTER (WHERE verifier_dissent IS NOT NULL AND verifier_dissent::text <> 'null')::int AS "verifierDissentCount",
+            (SELECT COUNT(*)::int FROM public.admin_scan_reviews WHERE verdict = 'confirmed') AS "confirmedReviews",
+            (SELECT COUNT(*)::int FROM public.admin_scan_reviews WHERE verdict = 'disputed') AS "disputedReviews",
+            (SELECT COUNT(*)::int FROM public.admin_scan_reviews WHERE verdict = 'unusable_specimen') AS "unusableReviews"
+          FROM public.diagnostic_scans
+        `,
+        prisma.diagnosticScan.groupBy({
+          by: ["predictedCondition", "predictedCrop", "cropContext"],
+          _count: { id: true },
+          orderBy: { _count: { id: "desc" } },
+        }),
+        prisma.diagnosticScan.findMany({
+          where: { createdAt: { gte: windowCutoff } },
+          select: {
+            id: true,
+            userId: true,
+            cropContext: true,
+            predictedCrop: true,
+            predictedCondition: true,
+            confidence: true,
+            isOod: true,
+            cropMismatch: true,
+            createdAt: true,
+            inferenceLatencyMs: true,
+            review: {
+              select: {
+                verdict: true,
+                correctedCrop: true,
+                correctedCondition: true,
+              },
             },
           },
-        },
-      }),
-      prisma.diagnosticScan.findMany({
-        orderBy: { createdAt: "desc" },
-        take: 100,
-        include: {
-          user: {
-            select: {
-              fullName: true,
-              email: true,
+        }),
+        prisma.diagnosticScan.findMany({
+          orderBy: { createdAt: "desc" },
+          take: 100,
+          select: {
+            id: true,
+            userId: true,
+            imageUrl: true,
+            cropContext: true,
+            predictedCrop: true,
+            predictedCondition: true,
+            confidence: true,
+            isOod: true,
+            cropMismatch: true,
+            detectedCrop: true,
+            verifierUsed: true,
+            verificationStatus: true,
+            diagnosticRationale: true,
+            advisorySource: true,
+            verifierDissent: true,
+            inferenceLatencyMs: true,
+            archivedByUser: true,
+            createdAt: true,
+            user: {
+              select: {
+                fullName: true,
+                email: true,
+              },
+            },
+            review: {
+              select: {
+                id: true,
+                scanId: true,
+                reviewerId: true,
+                verdict: true,
+                correctedCrop: true,
+                correctedCondition: true,
+                notes: true,
+                createdAt: true,
+                updatedAt: true,
+                reviewer: {
+                  select: {
+                    id: true,
+                    fullName: true,
+                    email: true,
+                  },
+                },
+              },
             },
           },
-          review: true,
-        },
-      }),
-      prisma.adminScanReview?.groupBy
-        ? prisma.adminScanReview.groupBy({
-            by: ["verdict"],
-            _count: { id: true },
-          })
-        : Promise.resolve([]),
-    ]);
+        }),
+      ]);
+
+    const agg = aggregateRows?.[0];
+    const totalUsers = Number(agg?.totalUsers ?? 0);
+    const totalFarmers = Number(agg?.totalFarmers ?? 0);
+    const totalAdmins = Number(agg?.totalAdmins ?? 0);
+    const suspendedUsers = Number(agg?.suspendedUsers ?? 0);
+    const totalScans = Number(agg?.totalScans ?? 0);
+    const verifierEscalations = Number(agg?.verifierEscalations ?? 0);
+    const cropMismatchCount = Number(agg?.cropMismatchCount ?? 0);
+    const oodRejectedCount = Number(agg?.oodRejectedCount ?? 0);
+    const cloudOverriddenCount = Number(agg?.cloudOverriddenCount ?? 0);
 
     const verifierEscalationRate =
       totalScans > 0 ? verifierEscalations / totalScans : 0;
@@ -126,6 +161,7 @@ export async function GET(request: Request) {
     const sanitizedRecentScans = recentScans.map((scan) => ({
       ...scan,
       predictedCrop: sanitizeCropLabel(scan.predictedCrop, scan.cropContext),
+      user: scan.user ?? null,
     }));
 
     const signalSourceScans = (
@@ -161,14 +197,24 @@ export async function GET(request: Request) {
     ]);
     const avgLatencyMs = latency.p50Ms;
 
-    const cloudVerifiedCount = Math.max(0, verifierEscalations - cloudOverriddenCount - cropMismatchCount);
+    const cloudVerifiedCount = Math.max(
+      0,
+      verifierEscalations - cloudOverriddenCount - cropMismatchCount
+    );
     const localResolvedCount = Math.max(
       0,
-      totalScans - cloudVerifiedCount - cloudOverriddenCount - oodRejectedCount - cropMismatchCount
+      totalScans -
+        cloudVerifiedCount -
+        cloudOverriddenCount -
+        oodRejectedCount -
+        cropMismatchCount
     );
-    const verifierDissentCount = recentScans.filter(
-      (s) => s.verifierDissent !== null && s.verifierDissent !== undefined
-    ).length;
+    const verifierDissentCount =
+      agg?.verifierDissentCount !== undefined && agg?.verifierDissentCount !== null
+        ? Number(agg.verifierDissentCount)
+        : recentScans.filter(
+            (s) => s.verifierDissent !== null && s.verifierDissent !== undefined
+          ).length;
 
     const cascadeBreakdown = {
       localResolved: localResolvedCount,
@@ -179,13 +225,9 @@ export async function GET(request: Request) {
       oodRejected: oodRejectedCount,
     };
 
-    const reviewCountsByVerdict: Record<string, number> = {};
-    for (const grp of reviewGroups as Array<{ verdict: string; _count: { id: number } }>) {
-      reviewCountsByVerdict[grp.verdict] = grp._count.id;
-    }
-    const confirmedCount = reviewCountsByVerdict["confirmed"] || 0;
-    const disputedCount = reviewCountsByVerdict["disputed"] || 0;
-    const unusableCount = reviewCountsByVerdict["unusable_specimen"] || 0;
+    const confirmedCount = Number(agg?.confirmedReviews ?? 0);
+    const disputedCount = Number(agg?.disputedReviews ?? 0);
+    const unusableCount = Number(agg?.unusableReviews ?? 0);
     const totalReviewed = confirmedCount + disputedCount + unusableCount;
 
     const reviewSummary = {
@@ -197,18 +239,6 @@ export async function GET(request: Request) {
     };
 
     const cropCounts = new Map<string, number>();
-    for (const g of cropGroups as Array<{
-      predictedCrop: string;
-      cropContext?: string | null;
-      _count: { id: number };
-    }>) {
-      const crop = sanitizeCropLabel(g.predictedCrop, g.cropContext);
-      cropCounts.set(crop, (cropCounts.get(crop) || 0) + g._count.id);
-    }
-    const cropDistribution = Array.from(cropCounts.entries())
-      .map(([crop, count]) => ({ crop, count }))
-      .sort((a, b) => b.count - a.count);
-
     const conditionCounts = new Map<
       string,
       { condition: string; crop: string; count: number }
@@ -220,15 +250,23 @@ export async function GET(request: Request) {
       _count: { id: number };
     }>) {
       const crop = sanitizeCropLabel(g.predictedCrop, g.cropContext);
+      const count = g._count.id;
+      cropCounts.set(crop, (cropCounts.get(crop) || 0) + count);
+
       const condition = g.predictedCondition;
       const key = `${crop.toLowerCase()}:::${condition.trim().toLowerCase()}`;
       const existing = conditionCounts.get(key);
       if (existing) {
-        existing.count += g._count.id;
+        existing.count += count;
       } else {
-        conditionCounts.set(key, { condition, crop, count: g._count.id });
+        conditionCounts.set(key, { condition, crop, count });
       }
     }
+
+    const cropDistribution = Array.from(cropCounts.entries())
+      .map(([crop, count]) => ({ crop, count }))
+      .sort((a, b) => b.count - a.count);
+
     const conditionFrequency = Array.from(conditionCounts.values())
       .sort((a, b) => b.count - a.count)
       .slice(0, 16);

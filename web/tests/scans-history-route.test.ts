@@ -286,4 +286,73 @@ describe("GET /api/scans route", () => {
       data: { archivedByUser: true },
     });
   });
+
+  it("projects slim select fields on GET /api/scans omitting topDiagnoses, verifierDissent, storagePath, and inferenceLatencyMs", async () => {
+    vi.mocked(getAuthenticatedUser).mockResolvedValue({
+      id: "user-123",
+      email: "farmer@croplens.ai",
+    } as any);
+    vi.mocked(prisma.profile.findUnique).mockResolvedValue({
+      id: "user-123",
+      role: "urban_farmer",
+      status: "active",
+    } as any);
+    vi.mocked(prisma.diagnosticScan.findMany).mockResolvedValue([]);
+
+    const res = await GET(new Request("http://localhost:3000/api/scans"));
+    expect(res.status).toBe(200);
+
+    const findManyArgs = vi.mocked(prisma.diagnosticScan.findMany).mock.calls[0][0] as any;
+    expect(findManyArgs.select).toBeDefined();
+    expect(findManyArgs.select).toMatchObject({
+      id: true,
+      userId: true,
+      imageUrl: true,
+      cropContext: true,
+      predictedCrop: true,
+      predictedCondition: true,
+      vernacularName: true,
+      confidence: true,
+      isOod: true,
+      remediation: true,
+      verifierUsed: true,
+      verificationStatus: true,
+      diagnosticRationale: true,
+      advisorySource: true,
+      specimenAdvisory: true,
+      createdAt: true,
+    });
+    expect(findManyArgs.select.topDiagnoses).toBeUndefined();
+    expect(findManyArgs.select.verifierDissent).toBeUndefined();
+    expect(findManyArgs.select.storagePath).toBeUndefined();
+    expect(findManyArgs.select.inferenceLatencyMs).toBeUndefined();
+    expect(findManyArgs.select.archivedByUser).toBeUndefined();
+  });
+
+  it("blocks non-admin DELETE /api/scans on anonymized scans (userId: null) with 403 and uses minimal lookup select", async () => {
+    vi.mocked(getAuthenticatedUser).mockResolvedValue({
+      id: "user-123",
+      email: "farmer@croplens.ai",
+    } as any);
+    vi.mocked(prisma.profile.findUnique).mockResolvedValue({
+      id: "user-123",
+      role: "urban_farmer",
+      status: "active",
+    } as any);
+    vi.mocked(prisma.diagnosticScan.findUnique).mockResolvedValue({
+      id: "scan-anon-1",
+      userId: null,
+    } as any);
+
+    const res = await DELETE(
+      new Request("http://localhost:3000/api/scans?id=scan-anon-1", {
+        method: "DELETE",
+      })
+    );
+    expect(res.status).toBe(403);
+    expect(prisma.diagnosticScan.update).not.toHaveBeenCalled();
+
+    const lookupArgs = vi.mocked(prisma.diagnosticScan.findUnique).mock.calls[0][0] as any;
+    expect(lookupArgs.select).toEqual({ id: true, userId: true });
+  });
 });

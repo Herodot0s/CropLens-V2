@@ -470,6 +470,130 @@ describe("Auth Hardening & Admin Console API Routes", () => {
     });
   });
 
+  it("GET /api/admin/scans uses explicit optional relation filter { user: { is: ... } }, slim list select, and handles anonymized user: null scans", async () => {
+    vi.mocked(getAuthenticatedUser).mockResolvedValue({ id: "admin-1" } as any);
+    vi.mocked(prisma.profile.findUnique).mockResolvedValue({
+      id: "admin-1",
+      role: "admin",
+      status: "active",
+    } as any);
+    vi.mocked(prisma.diagnosticScan.count).mockResolvedValueOnce(1);
+    vi.mocked(prisma.diagnosticScan.findMany).mockResolvedValueOnce([
+      {
+        id: "scan-anon-1",
+        userId: null,
+        imageUrl: "https://storage.supabase.co/scan-images/anon/1.jpg",
+        storagePath: "anon/1.jpg",
+        cropContext: "tomato",
+        predictedCrop: "Tomato",
+        predictedCondition: "Early Blight",
+        confidence: 0.86,
+        isOod: false,
+        cropMismatch: false,
+        detectedCrop: null,
+        topDiagnoses: [],
+        verifierUsed: false,
+        verificationStatus: "local_resolved",
+        diagnosticRationale: null,
+        advisorySource: "standard",
+        specimenAdvisory: null,
+        verifierDissent: null,
+        inferenceLatencyMs: 185,
+        archivedByUser: false,
+        createdAt: "2026-11-18T10:00:00Z",
+        user: null,
+        review: null,
+      },
+    ] as any);
+
+    const res = await getAdminScans(
+      new Request("http://localhost:3000/api/admin/scans?q=maria&page=1")
+    );
+    expect(res.status).toBe(200);
+
+    const countCall = vi.mocked(prisma.diagnosticScan.count).mock.calls[0][0] as any;
+    expect(countCall.where).toEqual({
+      AND: [
+        {
+          OR: [
+            { predictedCondition: { contains: "maria", mode: "insensitive" } },
+            { predictedCrop: { contains: "maria", mode: "insensitive" } },
+            { user: { is: { email: { contains: "maria", mode: "insensitive" } } } },
+            { user: { is: { fullName: { contains: "maria", mode: "insensitive" } } } },
+          ],
+        },
+      ],
+    });
+
+    const findManyArgs = vi.mocked(prisma.diagnosticScan.findMany).mock.calls[0][0] as any;
+    expect(findManyArgs.select).toBeDefined();
+    expect(findManyArgs.include).toBeUndefined();
+    expect(findManyArgs.select.remediation).toBeUndefined();
+    expect(findManyArgs.select.vernacularName).toBeUndefined();
+
+    const data = await res.json();
+    expect(data.scans).toHaveLength(1);
+    expect(data.scans[0].userId).toBeNull();
+    expect(data.scans[0].user).toBeNull();
+  });
+
+  it("GET /api/admin/scans uses ultra-slim export projection omitting JSONB blobs and user PII in telemetry/reviewed_manifest exportMode", async () => {
+    vi.mocked(getAuthenticatedUser).mockResolvedValue({ id: "admin-1" } as any);
+    vi.mocked(prisma.profile.findUnique).mockResolvedValue({
+      id: "admin-1",
+      role: "admin",
+      status: "active",
+    } as any);
+    vi.mocked(prisma.diagnosticScan.count).mockResolvedValueOnce(1);
+    vi.mocked(prisma.diagnosticScan.findMany).mockResolvedValueOnce([
+      {
+        id: "scan-exp-1",
+        userId: null,
+        imageUrl: "https://storage.supabase.co/scan-images/anon/1.jpg",
+        storagePath: "anon/1.jpg",
+        cropContext: "okra",
+        predictedCrop: "Okra",
+        predictedCondition: "Yellow Vein Mosaic",
+        confidence: 0.91,
+        isOod: false,
+        cropMismatch: false,
+        verifierUsed: false,
+        verificationStatus: "local_resolved",
+        inferenceLatencyMs: 220,
+        createdAt: "2026-11-18T11:00:00Z",
+        review: {
+          verdict: "confirmed",
+          correctedCrop: "Okra",
+          correctedCondition: "Yellow Vein Mosaic",
+          notes: "Clear chlorotic venation",
+          updatedAt: "2026-11-18T12:00:00Z",
+        },
+      },
+    ] as any);
+
+    const res = await getAdminScans(
+      new Request("http://localhost:3000/api/admin/scans?exportMode=reviewed_manifest")
+    );
+    expect(res.status).toBe(200);
+
+    const findManyArgs = vi.mocked(prisma.diagnosticScan.findMany).mock.calls[0][0] as any;
+    expect(findManyArgs.take).toBe(5000);
+    expect(findManyArgs.select).toBeDefined();
+    expect(findManyArgs.select.topDiagnoses).toBeUndefined();
+    expect(findManyArgs.select.remediation).toBeUndefined();
+    expect(findManyArgs.select.specimenAdvisory).toBeUndefined();
+    expect(findManyArgs.select.user).toBeUndefined();
+
+    const data = await res.json();
+    expect(data.scans[0]).toMatchObject({
+      id: "scan-exp-1",
+      predictedCrop: "Okra",
+      userId: null,
+      user: null,
+    });
+    expect(data.scans[0].standardAdvisory).toBeUndefined();
+  });
+
   it("PUT /api/admin/scans/[id]/review validates disputed corrections, upserts review, and writes AdminAuditLog", async () => {
     vi.mocked(getAuthenticatedUser).mockResolvedValue({ id: "admin-1" } as any);
     vi.mocked(prisma.profile.findUnique).mockResolvedValue({

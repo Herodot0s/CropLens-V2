@@ -169,7 +169,9 @@ export async function POST(request: Request) {
             userId: user.id,
             imageUrl: storedImageUrl || "",
             storagePath: storagePath,
-            cropContext: parsedCrop.canonicalCrop ?? (crop || "auto"),
+            cropContext: parsedCrop.isAuto
+              ? "auto"
+              : (parsedCrop.canonicalCrop ?? (crop || "auto")),
             predictedCrop: diagnosis.crop,
             predictedCondition: diagnosis.condition,
             vernacularName: diagnosis.vernacular_name || null,

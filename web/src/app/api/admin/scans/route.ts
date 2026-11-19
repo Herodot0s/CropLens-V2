@@ -103,8 +103,8 @@ export async function GET(request: Request) {
           ...(isUuidQuery ? [{ id: { equals: q } }] : []),
           { predictedCondition: { contains: q, mode: "insensitive" } },
           { predictedCrop: { contains: q, mode: "insensitive" } },
-          { user: { email: { contains: q, mode: "insensitive" } } },
-          { user: { fullName: { contains: q, mode: "insensitive" } } },
+          { user: { is: { email: { contains: q, mode: "insensitive" } } } },
+          { user: { is: { fullName: { contains: q, mode: "insensitive" } } } },
         ],
       });
     }
@@ -112,40 +112,105 @@ export async function GET(request: Request) {
     const whereClause = andFilters.length > 0 ? { AND: andFilters } : {};
     const isExport = exportMode === "telemetry" || exportMode === "reviewed_manifest";
 
-    const [totalCount, scans] = await Promise.all([
-      prisma.diagnosticScan.count({ where: whereClause }),
-      prisma.diagnosticScan.findMany({
-        where: whereClause,
-        orderBy: { createdAt: "desc" },
-        skip: isExport ? 0 : (page - 1) * pageSize,
-        take: isExport ? 5000 : pageSize,
+    const listSelect = {
+      id: true,
+      userId: true,
+      imageUrl: true,
+      storagePath: true,
+      cropContext: true,
+      predictedCrop: true,
+      predictedCondition: true,
+      confidence: true,
+      isOod: true,
+      cropMismatch: true,
+      detectedCrop: true,
+      topDiagnoses: true,
+      verifierUsed: true,
+      verificationStatus: true,
+      diagnosticRationale: true,
+      advisorySource: true,
+      specimenAdvisory: true,
+      verifierDissent: true,
+      inferenceLatencyMs: true,
+      archivedByUser: true,
+      createdAt: true,
+      user: {
+        select: {
+          id: true,
+          fullName: true,
+          email: true,
+          role: true,
+          status: true,
+        },
+      },
+      review: {
         include: {
-          user: {
+          reviewer: {
             select: {
               id: true,
               fullName: true,
               email: true,
-              role: true,
-              status: true,
-            },
-          },
-          review: {
-            include: {
-              reviewer: {
-                select: {
-                  id: true,
-                  fullName: true,
-                  email: true,
-                },
-              },
             },
           },
         },
-      }),
+      },
+    } as const;
+
+    const exportSelect = {
+      id: true,
+      userId: true,
+      imageUrl: true,
+      storagePath: true,
+      cropContext: true,
+      predictedCrop: true,
+      predictedCondition: true,
+      confidence: true,
+      isOod: true,
+      cropMismatch: true,
+      verifierUsed: true,
+      verificationStatus: true,
+      inferenceLatencyMs: true,
+      createdAt: true,
+      review: {
+        select: {
+          verdict: true,
+          correctedCrop: true,
+          correctedCondition: true,
+          notes: true,
+          updatedAt: true,
+        },
+      },
+    } as const;
+
+    const [totalCount, scans] = await Promise.all([
+      prisma.diagnosticScan.count({ where: whereClause }),
+      isExport
+        ? prisma.diagnosticScan.findMany({
+            where: whereClause,
+            orderBy: { createdAt: "desc" },
+            skip: 0,
+            take: 5000,
+            select: exportSelect,
+          })
+        : prisma.diagnosticScan.findMany({
+            where: whereClause,
+            orderBy: { createdAt: "desc" },
+            skip: (page - 1) * pageSize,
+            take: pageSize,
+            select: listSelect,
+          }),
     ]);
 
-    const enrichedScans = scans.map((scan) => {
+    const enrichedScans = scans.map((scan: Record<string, any>) => {
       const predictedCrop = sanitizeCropLabel(scan.predictedCrop, scan.cropContext);
+      if (isExport) {
+        return {
+          ...scan,
+          predictedCrop,
+          user: null,
+        };
+      }
+
       const advisorySource = resolveAdvisorySource(scan);
       const standardAdvisory = scan.isOod
         ? null
@@ -154,6 +219,7 @@ export async function GET(request: Request) {
       return {
         ...scan,
         predictedCrop,
+        user: scan.user ?? null,
         advisorySource,
         standardAdvisory,
       };

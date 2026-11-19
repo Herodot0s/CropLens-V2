@@ -18,6 +18,7 @@ export interface AuthProfile {
   fullName?: string | null;
   role: "urban_farmer" | "admin";
   status?: string;
+  createdAt?: string | null;
 }
 
 export interface AuthProfileContextValue {
@@ -45,6 +46,7 @@ function buildFallbackProfile(session: Session): AuthProfile {
     fullName: session.user.user_metadata?.full_name || undefined,
     role: "urban_farmer",
     status: "active",
+    createdAt: session.user.created_at ?? null,
   };
 }
 
@@ -55,6 +57,7 @@ function normalizeServerProfile(raw: any, session: Session): AuthProfile {
     fullName: raw.fullName ?? undefined,
     role: raw.role === "admin" ? "admin" : "urban_farmer",
     status: raw.status || "active",
+    createdAt: raw.createdAt ?? session.user?.created_at ?? null,
   };
 }
 
@@ -101,7 +104,8 @@ export function AuthProfileProvider({
         return inFlightRef.current.promise;
       }
 
-      const promise = (async (): Promise<ProfileFetchOutcome> => {
+      let promise: Promise<ProfileFetchOutcome> | null = null;
+      promise = (async (): Promise<ProfileFetchOutcome> => {
         try {
           const res = await fetch("/api/auth/profile", {
             headers: {
@@ -141,7 +145,7 @@ export function AuthProfileProvider({
             profile: buildFallbackProfile(targetSession),
           };
         } finally {
-          if (inFlightRef.current?.token === token) {
+          if (promise && inFlightRef.current?.promise === promise) {
             inFlightRef.current = null;
           }
         }

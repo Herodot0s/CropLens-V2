@@ -49,6 +49,26 @@ export async function GET(request: Request) {
       where: whereClause,
       orderBy: { createdAt: "desc" },
       take: 100,
+      select: {
+        id: true,
+        userId: true,
+        imageUrl: true,
+        cropContext: true,
+        predictedCrop: true,
+        predictedCondition: true,
+        vernacularName: true,
+        confidence: true,
+        isOod: true,
+        cropMismatch: true,
+        detectedCrop: true,
+        remediation: true,
+        verifierUsed: true,
+        verificationStatus: true,
+        diagnosticRationale: true,
+        advisorySource: true,
+        specimenAdvisory: true,
+        createdAt: true,
+      },
     });
 
     const enrichedScans = scans.map((scan) => {
@@ -115,6 +135,7 @@ export async function DELETE(request: Request) {
 
     const scan = await prisma.diagnosticScan.findUnique({
       where: { id: scanId },
+      select: { id: true, userId: true },
     });
 
     if (!scan) {

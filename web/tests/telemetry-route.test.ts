@@ -9,6 +9,7 @@ vi.mock("@/lib/supabase", () => ({
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
+    $queryRaw: vi.fn(),
     profile: {
       findUnique: vi.fn(),
       count: vi.fn(),
@@ -57,7 +58,7 @@ describe("GET /api/admin/telemetry route", () => {
     expect(body.code).toBe("ACCOUNT_SUSPENDED");
   });
 
-  it("returns telemetry metrics for admin user", async () => {
+  it("returns telemetry metrics using consolidated aggregate queries and slim recentScans projection", async () => {
     vi.mocked(getAuthenticatedUser).mockResolvedValue({ id: "admin-1" } as any);
     vi.mocked(prisma.profile.findUnique).mockResolvedValue({
       id: "admin-1",
@@ -65,24 +66,27 @@ describe("GET /api/admin/telemetry route", () => {
       status: "active",
     } as any);
 
-    vi.mocked(prisma.diagnosticScan.count)
-      .mockResolvedValueOnce(10) // totalScans
-      .mockResolvedValueOnce(3) // verifierEscalations
-      .mockResolvedValueOnce(1) // cropMismatchCount
-      .mockResolvedValueOnce(1) // oodRejectedCount
-      .mockResolvedValueOnce(1); // cloudOverriddenCount
+    vi.mocked(prisma.$queryRaw).mockResolvedValueOnce([
+      {
+        totalUsers: 5,
+        totalFarmers: 4,
+        totalAdmins: 1,
+        suspendedUsers: 1,
+        totalScans: 10,
+        verifierEscalations: 3,
+        cropMismatchCount: 1,
+        oodRejectedCount: 1,
+        cloudOverriddenCount: 1,
+        verifierDissentCount: 0,
+        confirmedReviews: 2,
+        disputedReviews: 1,
+        unusableReviews: 0,
+      },
+    ]);
 
-    vi.mocked(prisma.profile.count)
-      .mockResolvedValueOnce(5) // totalUsers
-      .mockResolvedValueOnce(4) // totalFarmers
-      .mockResolvedValueOnce(1) // totalAdmins
-      .mockResolvedValueOnce(1); // suspendedUsers
-
-    vi.mocked(prisma.diagnosticScan.groupBy)
-      .mockResolvedValueOnce([{ predictedCrop: "Tomato", _count: { id: 10 } }] as any)
-      .mockResolvedValueOnce([
-        { predictedCondition: "Bacterial Spot", predictedCrop: "Tomato", _count: { id: 10 } },
-      ] as any);
+    vi.mocked(prisma.diagnosticScan.groupBy).mockResolvedValueOnce([
+      { predictedCondition: "Bacterial Spot", predictedCrop: "Tomato", cropContext: "tomato", _count: { id: 10 } },
+    ] as any);
 
     const recentTs = new Date().toISOString();
     vi.mocked(prisma.diagnosticScan.findMany)
@@ -91,6 +95,7 @@ describe("GET /api/admin/telemetry route", () => {
         {
           id: "scan-1",
           userId: "u1",
+          cropContext: "tomato",
           predictedCrop: "Tomato",
           predictedCondition: "Bacterial Spot",
           confidence: 0.9,
@@ -98,12 +103,12 @@ describe("GET /api/admin/telemetry route", () => {
           cropMismatch: false,
           createdAt: recentTs,
           inferenceLatencyMs: 240,
-          verifierDissent: null,
           review: null,
         },
         {
           id: "scan-2",
           userId: "u2",
+          cropContext: "tomato",
           predictedCrop: "Tomato",
           predictedCondition: "Bacterial Spot",
           confidence: 0.88,
@@ -111,12 +116,12 @@ describe("GET /api/admin/telemetry route", () => {
           cropMismatch: false,
           createdAt: recentTs,
           inferenceLatencyMs: 360,
-          verifierDissent: null,
           review: null,
         },
         {
           id: "scan-3",
           userId: "u3",
+          cropContext: "tomato",
           predictedCrop: "Tomato",
           predictedCondition: "Bacterial Spot",
           confidence: 0.92,
@@ -124,37 +129,61 @@ describe("GET /api/admin/telemetry route", () => {
           cropMismatch: false,
           createdAt: recentTs,
           inferenceLatencyMs: 300,
-          verifierDissent: null,
           review: null,
         },
       ] as any)
-      // recentScans
+      // recentScans (slim summary projection)
       .mockResolvedValueOnce([
         {
           id: "scan-1",
+          userId: "u1",
+          imageUrl: "https://storage.supabase.co/scan-images/u1/1.jpg",
+          cropContext: "tomato",
           predictedCrop: "Tomato",
           predictedCondition: "Bacterial Spot",
           confidence: 0.9,
+          isOod: false,
+          cropMismatch: false,
+          detectedCrop: null,
+          verifierUsed: true,
+          verificationStatus: "cloud_verified",
+          diagnosticRationale: "Verified",
           advisorySource: "specimen",
-          specimenAdvisory: { foliar_severity_pct: 20 },
           verifierDissent: null,
           inferenceLatencyMs: 240,
+          archivedByUser: false,
+          createdAt: recentTs,
           user: { fullName: "Juan Dela Cruz", email: "juan@example.com" },
           review: null,
         },
       ] as any);
 
-    vi.mocked(prisma.adminScanReview.groupBy).mockResolvedValueOnce([
-      { verdict: "confirmed", _count: { id: 2 } },
-      { verdict: "disputed", _count: { id: 1 } },
-    ] as any);
-
     const req = new Request("http://localhost:3000/api/admin/telemetry?windowDays=7&minCount=3");
     const res = await GET(req);
     expect(res.status).toBe(200);
 
+    // Consolidated query assertions: 1 $queryRaw + 1 groupBy + 2 findMany = 4 telemetry queries
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(prisma.diagnosticScan.groupBy).toHaveBeenCalledTimes(1);
+    expect(prisma.diagnosticScan.findMany).toHaveBeenCalledTimes(2);
+    expect(prisma.profile.count).not.toHaveBeenCalled();
+    expect(prisma.diagnosticScan.count).not.toHaveBeenCalled();
+    expect(prisma.adminScanReview.groupBy).not.toHaveBeenCalled();
+
+    // Slim recentScans projection must use `select` and omit heavy JSONB blobs
+    const recentQueryArgs = vi.mocked(prisma.diagnosticScan.findMany).mock.calls[1]?.[0] as any;
+    expect(recentQueryArgs.select).toBeDefined();
+    expect(recentQueryArgs.include).toBeUndefined();
+    expect(recentQueryArgs.select.remediation).toBeUndefined();
+    expect(recentQueryArgs.select.topDiagnoses).toBeUndefined();
+    expect(recentQueryArgs.select.specimenAdvisory).toBeUndefined();
+
     const data = await res.json();
     expect(data.telemetry.totalScans).toBe(10);
+    expect(data.telemetry.totalUsers).toBe(5);
+    expect(data.telemetry.totalFarmers).toBe(4);
+    expect(data.telemetry.totalAdmins).toBe(1);
+    expect(data.telemetry.suspendedUsers).toBe(1);
     expect(data.telemetry.verifierEscalationRate).toBe(0.3);
     expect(data.telemetry.outbreakAlerts).toBe(1);
     expect(data.telemetry.outbreakSignals[0]).toMatchObject({
@@ -169,6 +198,7 @@ describe("GET /api/admin/telemetry route", () => {
       localResolved: 6,
       cloudVerified: 1,
       cloudOverridden: 1,
+      verifierDissent: 0,
       cropMismatch: 1,
       oodRejected: 1,
     });
@@ -176,8 +206,13 @@ describe("GET /api/admin/telemetry route", () => {
       totalReviewed: 3,
       confirmed: 2,
       disputed: 1,
+      unusable: 0,
       pendingReview: 7,
     });
+    expect(data.telemetry.cropDistribution).toEqual([{ crop: "Tomato", count: 10 }]);
+    expect(data.telemetry.conditionFrequency).toEqual([
+      { condition: "Bacterial Spot", crop: "Tomato", count: 10 },
+    ]);
     expect(data.telemetry.recentScans).toHaveLength(1);
     expect(data.telemetry.recentScans[0].advisorySource).toBe("specimen");
   });
@@ -190,51 +225,57 @@ describe("GET /api/admin/telemetry route", () => {
       status: "active",
     } as any);
 
-    vi.mocked(prisma.diagnosticScan.count)
-      .mockResolvedValueOnce(8)
-      .mockResolvedValueOnce(6)
-      .mockResolvedValueOnce(6)
-      .mockResolvedValueOnce(0)
-      .mockResolvedValueOnce(0);
+    vi.mocked(prisma.$queryRaw).mockResolvedValueOnce([
+      {
+        totalUsers: 2,
+        totalFarmers: 1,
+        totalAdmins: 1,
+        suspendedUsers: 0,
+        totalScans: 8,
+        verifierEscalations: 6,
+        cropMismatchCount: 6,
+        oodRejectedCount: 0,
+        cloudOverriddenCount: 0,
+        verifierDissentCount: 0,
+        confirmedReviews: 0,
+        disputedReviews: 0,
+        unusableReviews: 0,
+      },
+    ]);
 
-    vi.mocked(prisma.profile.count)
-      .mockResolvedValueOnce(2)
-      .mockResolvedValueOnce(1)
-      .mockResolvedValueOnce(1)
-      .mockResolvedValueOnce(0);
-
-    vi.mocked(prisma.diagnosticScan.groupBy)
-      .mockResolvedValueOnce([
-        { predictedCrop: "Tomato", cropContext: "tomato", _count: { id: 2 } },
-        { predictedCrop: "[object object]", cropContext: "tomato", _count: { id: 4 } },
-        { predictedCrop: "[object Object]", cropContext: "auto", _count: { id: 2 } },
-      ] as any)
-      .mockResolvedValueOnce([
-        {
-          predictedCondition: "Crop Mismatch",
-          predictedCrop: "[object object]",
-          cropContext: "tomato",
-          _count: { id: 4 },
-        },
-        {
-          predictedCondition: "Crop Mismatch",
-          predictedCrop: "[object Object]",
-          cropContext: "tomato",
-          _count: { id: 1 },
-        },
-        {
-          predictedCondition: "Out of Distribution",
-          predictedCrop: "[object object]",
-          cropContext: "auto",
-          _count: { id: 2 },
-        },
-      ] as any);
+    vi.mocked(prisma.diagnosticScan.groupBy).mockResolvedValueOnce([
+      {
+        predictedCondition: "Crop Mismatch",
+        predictedCrop: "[object object]",
+        cropContext: "tomato",
+        _count: { id: 4 },
+      },
+      {
+        predictedCondition: "Crop Mismatch",
+        predictedCrop: "[object Object]",
+        cropContext: "tomato",
+        _count: { id: 1 },
+      },
+      {
+        predictedCondition: "Healthy",
+        predictedCrop: "Tomato",
+        cropContext: "tomato",
+        _count: { id: 1 },
+      },
+      {
+        predictedCondition: "Out of Distribution",
+        predictedCrop: "[object object]",
+        cropContext: "auto",
+        _count: { id: 2 },
+      },
+    ] as any);
 
     vi.mocked(prisma.diagnosticScan.findMany)
       .mockResolvedValueOnce([] as any)
       .mockResolvedValueOnce([
         {
           id: "scan-legacy-1",
+          userId: "u1",
           predictedCrop: "[object object]",
           cropContext: "eggplant",
           predictedCondition: "Crop Mismatch",
@@ -246,6 +287,7 @@ describe("GET /api/admin/telemetry route", () => {
         },
         {
           id: "scan-legacy-2",
+          userId: "u2",
           predictedCrop: "[object Object]",
           cropContext: "auto",
           predictedCondition: "Out of Distribution",
@@ -256,8 +298,6 @@ describe("GET /api/admin/telemetry route", () => {
           review: null,
         },
       ] as any);
-
-    vi.mocked(prisma.adminScanReview.groupBy).mockResolvedValueOnce([] as any);
 
     const res = await GET(new Request("http://localhost:3000/api/admin/telemetry"));
     expect(res.status).toBe(200);
@@ -270,11 +310,125 @@ describe("GET /api/admin/telemetry route", () => {
     expect(data.telemetry.conditionFrequency).toEqual([
       { crop: "Tomato", condition: "Crop Mismatch", count: 5 },
       { crop: "Unknown", condition: "Out of Distribution", count: 2 },
+      { crop: "Tomato", condition: "Healthy", count: 1 },
     ]);
     expect(data.telemetry.recentScans.map((s: any) => s.predictedCrop)).toEqual([
       "Eggplant",
       "Unknown",
     ]);
     expect(JSON.stringify(data.telemetry).toLowerCase()).not.toContain("[object object]");
+  });
+
+  it("handles anonymized scans with userId: null and user: null safely across outbreak signals and recentScans", async () => {
+    vi.mocked(getAuthenticatedUser).mockResolvedValue({ id: "admin-1" } as any);
+    vi.mocked(prisma.profile.findUnique).mockResolvedValue({
+      id: "admin-1",
+      role: "admin",
+      status: "active",
+    } as any);
+
+    vi.mocked(prisma.$queryRaw).mockResolvedValueOnce([
+      {
+        totalUsers: 1,
+        totalFarmers: 0,
+        totalAdmins: 1,
+        suspendedUsers: 0,
+        totalScans: 3,
+        verifierEscalations: 0,
+        cropMismatchCount: 0,
+        oodRejectedCount: 0,
+        cloudOverriddenCount: 0,
+        verifierDissentCount: 0,
+        confirmedReviews: 0,
+        disputedReviews: 0,
+        unusableReviews: 0,
+      },
+    ]);
+
+    vi.mocked(prisma.diagnosticScan.groupBy).mockResolvedValueOnce([
+      { predictedCondition: "Early Blight", predictedCrop: "Tomato", cropContext: "tomato", _count: { id: 3 } },
+    ] as any);
+
+    const recentTs = new Date().toISOString();
+    vi.mocked(prisma.diagnosticScan.findMany)
+      .mockResolvedValueOnce([
+        {
+          id: "anon-1",
+          userId: null,
+          cropContext: "tomato",
+          predictedCrop: "Tomato",
+          predictedCondition: "Early Blight",
+          confidence: 0.85,
+          isOod: false,
+          cropMismatch: false,
+          createdAt: recentTs,
+          inferenceLatencyMs: 200,
+          review: null,
+        },
+        {
+          id: "anon-2",
+          userId: null,
+          cropContext: "tomato",
+          predictedCrop: "Tomato",
+          predictedCondition: "Early Blight",
+          confidence: 0.89,
+          isOod: false,
+          cropMismatch: false,
+          createdAt: recentTs,
+          inferenceLatencyMs: 220,
+          review: null,
+        },
+        {
+          id: "anon-3",
+          userId: "u-active",
+          cropContext: "tomato",
+          predictedCrop: "Tomato",
+          predictedCondition: "Early Blight",
+          confidence: 0.91,
+          isOod: false,
+          cropMismatch: false,
+          createdAt: recentTs,
+          inferenceLatencyMs: 210,
+          review: null,
+        },
+      ] as any)
+      .mockResolvedValueOnce([
+        {
+          id: "anon-1",
+          userId: null,
+          imageUrl: "https://storage.supabase.co/scan-images/deleted/1.jpg",
+          cropContext: "tomato",
+          predictedCrop: "Tomato",
+          predictedCondition: "Early Blight",
+          confidence: 0.85,
+          isOod: false,
+          cropMismatch: false,
+          detectedCrop: null,
+          verifierUsed: false,
+          verificationStatus: "local_resolved",
+          diagnosticRationale: null,
+          advisorySource: "standard",
+          verifierDissent: null,
+          inferenceLatencyMs: 200,
+          archivedByUser: false,
+          createdAt: recentTs,
+          user: null,
+          review: null,
+        },
+      ] as any);
+
+    const res = await GET(new Request("http://localhost:3000/api/admin/telemetry"));
+    expect(res.status).toBe(200);
+    const data = await res.json();
+
+    expect(data.telemetry.outbreakSignals).toHaveLength(1);
+    expect(data.telemetry.outbreakSignals[0]).toMatchObject({
+      crop: "Tomato",
+      condition: "Early Blight",
+      count: 3,
+      uniqueFarmers: 1,
+    });
+    expect(data.telemetry.recentScans[0].userId).toBeNull();
+    expect(data.telemetry.recentScans[0].user).toBeNull();
   });
 });
