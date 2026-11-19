@@ -1,7 +1,13 @@
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
-import { describe, it, expect, vi } from "vitest";
-import { ScanDetailDrawer, type AdminScanRecord } from "@/components/admin/scan-detail-drawer";
+import { describe, it, expect, vi, afterEach } from "vitest";
+import {
+  ScanDetailDrawer,
+  getScanFarmerDisplay,
+  type AdminScanRecord,
+} from "@/components/admin/scan-detail-drawer";
+import AdminOverviewPage from "@/app/admin/page";
+import AdminScansPage from "@/app/admin/scans/page";
 
 (globalThis as any).React = React;
 
@@ -20,6 +26,34 @@ vi.mock("@/components/ui/toast", () => ({
   toaster: { create: vi.fn() },
 }));
 
+vi.mock("@/components/ui/tabs", () => ({
+  TabsRoot: ({ children }: any) => <div>{children}</div>,
+  TabsList: ({ children }: any) => <div>{children}</div>,
+  TabsTrigger: ({ children, ...p }: any) => <button {...p}>{children}</button>,
+  TabsContent: ({ children }: any) => <div>{children}</div>,
+}));
+
+vi.mock("@/components/admin/admin-shell", () => ({
+  useAdminSession: () => ({ accessToken: "tok-admin-test" }),
+}));
+
+vi.mock("@/components/language-provider", () => ({
+  useLanguage: () => ({ t: (_k: string, fallback?: string) => fallback ?? _k }),
+}));
+
+vi.mock("next/link", () => ({
+  default: ({ href, children, ...p }: any) => (
+    <a href={href} {...p}>
+      {children}
+    </a>
+  ),
+}));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
 function installMinimalDom() {
   class MiniNode {
     childNodes: MiniNode[] = [];
@@ -27,7 +61,14 @@ function installMinimalDom() {
     nodeType: number;
     nodeName: string;
     textContentValue = "";
-    style: Record<string, string> = {};
+    style: Record<string, any> = {
+      setProperty(k: string, v: string) {
+        this[k] = v;
+      },
+      removeProperty(k: string) {
+        delete this[k];
+      },
+    };
     attributes: Record<string, string> = {};
     listeners: Record<string, Array<(ev: any) => void>> = {};
     className = "";
@@ -185,6 +226,7 @@ function installMinimalDom() {
     defaultView: null,
     createElement(tag: string) {
       const upper = tag.toUpperCase();
+      if (upper === "INPUT") return new MiniHTMLInputElement(1, upper);
       if (upper === "SELECT") return new MiniHTMLSelectElement(1, upper);
       if (upper === "TEXTAREA") return new MiniHTMLTextAreaElement(1, upper);
       return new MiniHTMLElement(1, upper);
@@ -322,6 +364,271 @@ describe("ScanDetailDrawer unified taxonomy crop normalization", () => {
 
     await act(async () => {
       root.unmount();
+    });
+  });
+
+  it("renders anonymized scans as 'Anonymized Farmer' and active blank-name farmers as email or 'Urban Farmer'", async () => {
+    const { body, doc } = installMinimalDom();
+    const container = doc.createElement("div");
+    body.appendChild(container);
+    const root = createRoot(container);
+
+    const anonymizedScan: AdminScanRecord = {
+      ...makeScan("Tomato", "Early Blight"),
+      userId: null,
+      user: null,
+    };
+
+    expect(getScanFarmerDisplay(anonymizedScan)).toEqual({
+      isAnonymized: true,
+      primaryLabel: "Anonymized Farmer",
+      secondaryLabel: "Account removed",
+    });
+
+    await act(async () => {
+      root.render(
+        <ScanDetailDrawer
+          scan={anonymizedScan}
+          open={true}
+          onOpenChange={() => {}}
+          accessToken="tok"
+          onReviewSaved={() => {}}
+        />
+      );
+    });
+
+    expect(container.textContent).toContain("Anonymized Farmer");
+    expect(container.textContent).not.toContain("Campus Farmer");
+    expect(container.textContent).not.toContain("Campus Handler");
+
+    const emailFallbackScan: AdminScanRecord = {
+      ...makeScan("Okra", "Healthy"),
+      userId: "user-2",
+      user: { fullName: null, email: "farmer@qcu.edu.ph" },
+    };
+
+    expect(getScanFarmerDisplay(emailFallbackScan)).toEqual({
+      isAnonymized: false,
+      primaryLabel: "farmer@qcu.edu.ph",
+      secondaryLabel: "farmer@qcu.edu.ph",
+    });
+
+    await act(async () => {
+      root.render(
+        <ScanDetailDrawer
+          scan={emailFallbackScan}
+          open={true}
+          onOpenChange={() => {}}
+          accessToken="tok"
+          onReviewSaved={() => {}}
+        />
+      );
+    });
+
+    expect(container.textContent).toContain("farmer@qcu.edu.ph");
+
+    const blankUserScan: AdminScanRecord = {
+      ...makeScan("Eggplant", "Healthy"),
+      userId: "user-3",
+      user: { fullName: "   ", email: "" },
+    };
+
+    expect(getScanFarmerDisplay(blankUserScan)).toEqual({
+      isAnonymized: false,
+      primaryLabel: "Urban Farmer",
+      secondaryLabel: "—",
+    });
+
+    await act(async () => {
+      root.render(
+        <ScanDetailDrawer
+          scan={blankUserScan}
+          open={true}
+          onOpenChange={() => {}}
+          accessToken="tok"
+          onReviewSaved={() => {}}
+        />
+      );
+    });
+
+    expect(container.textContent).toContain("Urban Farmer");
+    expect(container.textContent).not.toContain("Campus Farmer");
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("renders a slim-projection anonymized scan (absent topDiagnoses/specimenAdvisory/remediation) cleanly", async () => {
+    const { body, doc } = installMinimalDom();
+    const container = doc.createElement("div");
+    body.appendChild(container);
+    const root = createRoot(container);
+
+    const slimScan: AdminScanRecord = {
+      id: "slim-scan-99999999",
+      userId: null,
+      imageUrl: "",
+      cropContext: "Tomato",
+      predictedCrop: "Tomato",
+      predictedCondition: "Late Blight",
+      confidence: 0.91,
+      isOod: false,
+      cropMismatch: false,
+      detectedCrop: null,
+      verifierUsed: true,
+      verificationStatus: "cloud_verified",
+      diagnosticRationale: null,
+      advisorySource: "standard",
+      verifierDissent: null,
+      inferenceLatencyMs: null,
+      archivedByUser: false,
+      createdAt: "2026-11-18T10:00:00Z",
+      user: null,
+      review: null,
+    };
+
+    await act(async () => {
+      root.render(
+        <ScanDetailDrawer
+          scan={slimScan}
+          open={true}
+          onOpenChange={() => {}}
+          accessToken="tok"
+          onReviewSaved={() => {}}
+        />
+      );
+    });
+
+    expect(container.textContent).toContain("Late Blight");
+    expect(container.textContent).toContain("Anonymized Farmer");
+    expect(container.textContent).toContain(
+      "No ranked differential candidates were recorded for this scan."
+    );
+    expect(container.textContent).not.toContain("Farmer Advisory Summary");
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("renders anonymized and active blank-name farmer rows cleanly in AdminOverviewPage and AdminScansPage", async () => {
+    const { body, doc } = installMinimalDom();
+    (globalThis as any).window.location = { search: "" };
+
+    const sampleScans: AdminScanRecord[] = [
+      {
+        ...makeScan("Tomato", "Early Blight"),
+        id: "anon-scan-11111111",
+        userId: null,
+        user: null,
+      },
+      {
+        ...makeScan("Okra", "Healthy"),
+        id: "blank-name-22222222",
+        userId: "user-2",
+        user: { fullName: null, email: "farmer@qcu.edu.ph" },
+      },
+      {
+        ...makeScan("Eggplant", "Healthy"),
+        id: "blank-all-33333333",
+        userId: "user-3",
+        user: { fullName: "", email: "" },
+      },
+    ];
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (String(url).includes("/api/admin/telemetry")) {
+          return {
+            ok: true,
+            json: async () => ({
+              telemetry: {
+                totalScans: 3,
+                totalUsers: 2,
+                totalFarmers: 1,
+                totalAdmins: 1,
+                suspendedUsers: 0,
+                verifierEscalations: 0,
+                verifierEscalationRate: 0,
+                outbreakAlerts: 0,
+                outbreakSignals: [],
+                windowDays: 7,
+                minCount: 3,
+                avgLatencyMs: 120,
+                latency: { p50Ms: 120, p95Ms: 140, meanMs: 120, sampleCount: 3 },
+                cascadeBreakdown: {
+                  localResolved: 3,
+                  cloudVerified: 0,
+                  cloudOverridden: 0,
+                  verifierDissent: 0,
+                  cropMismatch: 0,
+                  oodRejected: 0,
+                },
+                reviewSummary: {
+                  totalReviewed: 0,
+                  confirmed: 0,
+                  disputed: 0,
+                  unusable: 0,
+                  pendingReview: 3,
+                },
+                cropDistribution: [{ crop: "Tomato", count: 1 }],
+                conditionFrequency: [{ condition: "Early Blight", crop: "Tomato", count: 1 }],
+                recentScans: sampleScans,
+              },
+            }),
+          } as any;
+        }
+        return {
+          ok: true,
+          json: async () => ({
+            scans: sampleScans,
+            pagination: { page: 1, pageSize: 25, totalCount: 3, totalPages: 1 },
+          }),
+        } as any;
+      })
+    );
+
+    const overviewContainer = doc.createElement("div");
+    body.appendChild(overviewContainer);
+    const overviewRoot = createRoot(overviewContainer);
+
+    await act(async () => {
+      overviewRoot.render(<AdminOverviewPage />);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(overviewContainer.textContent).toContain("Anonymized Farmer");
+    expect(overviewContainer.textContent).toContain("farmer@qcu.edu.ph");
+    expect(overviewContainer.textContent).toContain("Urban Farmer");
+    expect(overviewContainer.textContent).not.toContain("Campus Handler");
+
+    await act(async () => {
+      overviewRoot.unmount();
+    });
+
+    const scansContainer = doc.createElement("div");
+    body.appendChild(scansContainer);
+    const scansRoot = createRoot(scansContainer);
+
+    await act(async () => {
+      scansRoot.render(<AdminScansPage />);
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(scansContainer.textContent).toContain("Anonymized Farmer");
+    expect(scansContainer.textContent).toContain("Account removed");
+    expect(scansContainer.textContent).toContain("farmer@qcu.edu.ph");
+    expect(scansContainer.textContent).toContain("Urban Farmer");
+    expect(scansContainer.textContent).not.toContain("Campus Farmer");
+
+    await act(async () => {
+      scansRoot.unmount();
     });
   });
 });

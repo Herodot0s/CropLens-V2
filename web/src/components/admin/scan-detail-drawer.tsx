@@ -55,7 +55,7 @@ export interface AdminScanReviewRecord {
 
 export interface AdminScanRecord {
   id: string;
-  userId: string;
+  userId: string | null;
   imageUrl: string;
   storagePath?: string | null;
   cropContext: string;
@@ -69,13 +69,14 @@ export interface AdminScanRecord {
     crop: string;
     condition: string;
     confidence: number;
-  }>;
+  }> | null;
   verifierUsed: boolean;
   verificationStatus: string;
   diagnosticRationale?: string | null;
   advisorySource?: string | null;
   specimenAdvisory?: any;
   standardAdvisory?: any;
+  remediation?: any;
   verifierDissent?: {
     suggested_crop?: string;
     suggested_condition?: string;
@@ -88,8 +89,36 @@ export interface AdminScanRecord {
     id?: string;
     fullName: string | null;
     email: string;
-  };
+  } | null;
   review?: AdminScanReviewRecord | null;
+}
+
+/**
+ * Formats farmer attribution for admin scan tables and drawers, distinguishing
+ * deleted/anonymized accounts (`userId === null` or missing `user`) from active
+ * accounts with blank profile names.
+ */
+export function getScanFarmerDisplay(
+  scan: Pick<AdminScanRecord, "userId" | "user">
+): {
+  isAnonymized: boolean;
+  primaryLabel: string;
+  secondaryLabel: string;
+} {
+  if (scan.userId === null || !scan.user) {
+    return {
+      isAnonymized: true,
+      primaryLabel: "Anonymized Farmer",
+      secondaryLabel: "Account removed",
+    };
+  }
+  const fullName = scan.user.fullName?.trim();
+  const email = scan.user.email?.trim();
+  return {
+    isAnonymized: false,
+    primaryLabel: fullName || email || "Urban Farmer",
+    secondaryLabel: email || "—",
+  };
 }
 
 interface ScanDetailDrawerProps {
@@ -155,6 +184,7 @@ export function ScanDetailDrawer({
   const stage = getResolutionStageMeta(scan);
   const candidates = Array.isArray(scan.topDiagnoses) ? scan.topDiagnoses : [];
   const advisory = resolveActiveAdvisory(scan, "en");
+  const farmer = getScanFarmerDisplay(scan);
   const conditionChoices = CANONICAL_CROP_CONDITIONS[correctedCrop];
 
   const handleCropChange = (nextCrop: CanonicalCrop) => {
@@ -245,7 +275,7 @@ export function ScanDetailDrawer({
               </DialogTitle>
               <DialogDescription className="font-mono text-xs text-ink/70 mt-1">
                 Scan {scan.id.slice(0, 8)} • {formatDate(scan.createdAt)} •{" "}
-                {scan.user?.fullName || scan.user?.email || "Campus Farmer"}
+                {farmer.primaryLabel}
               </DialogDescription>
               <DialogCloseTrigger />
             </div>

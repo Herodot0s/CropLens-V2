@@ -5,6 +5,7 @@ import { useAdminSession } from "@/components/admin/admin-shell";
 import {
   AdminScanRecord,
   AdminScanReviewRecord,
+  getScanFarmerDisplay,
   ScanDetailDrawer,
 } from "@/components/admin/scan-detail-drawer";
 import {
@@ -484,6 +485,7 @@ export default function AdminScansPage() {
                 scans.map((scan) => {
                   const stage = getResolutionStageMeta(scan);
                   const cropLabel = sanitizeCropLabel(scan.predictedCrop, scan.cropContext);
+                  const farmer = getScanFarmerDisplay(scan);
                   return (
                     <tr
                       key={scan.id}
@@ -506,10 +508,12 @@ export default function AdminScansPage() {
                         </div>
                       </td>
                       <td className="py-3 px-3 text-xs text-ink/85">
-                        <div className="font-medium text-ink">
-                          {scan.user?.fullName || "Campus Farmer"}
+                        <div className={farmer.isAnonymized ? "font-medium text-ink/70 italic" : "font-medium text-ink"}>
+                          {farmer.primaryLabel}
                         </div>
-                        <div className="text-ink/65">{scan.user?.email || "—"}</div>
+                        <div className={farmer.isAnonymized ? "text-ink/55" : "text-ink/65"}>
+                          {farmer.secondaryLabel}
+                        </div>
                       </td>
                       <td className="py-3 px-3">
                         <div className="font-medium text-ink">
