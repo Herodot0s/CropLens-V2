@@ -75,6 +75,55 @@ vi.mock("@/components/ui/toast", () => ({
   toaster: { create: vi.fn() },
 }));
 
+vi.mock("@/components/ui/segment-group", async () => {
+  const React = await import("react");
+  const Ctx = React.createContext<{
+    value: string;
+    onValueChange?: (details: { value: string }) => void;
+  }>({ value: "", onValueChange: undefined });
+  const SegmentGroupRoot = ({ value, onValueChange, children, ...props }: any) => (
+    <Ctx.Provider value={{ value, onValueChange }}>
+      <div data-testid="mock-segment-group" {...props}>
+        {children}
+      </div>
+    </Ctx.Provider>
+  );
+  const SegmentGroupItem = ({ value, children, ...props }: any) => {
+    const ctx = React.useContext(Ctx);
+    return (
+      <label
+        data-part="item"
+        data-value={value}
+        data-state={ctx.value === value ? "checked" : "unchecked"}
+        onClick={() => ctx.onValueChange?.({ value })}
+        {...props}
+      >
+        {children}
+      </label>
+    );
+  };
+  const SegmentGroup = Object.assign(SegmentGroupRoot, {
+    Root: SegmentGroupRoot,
+    Item: SegmentGroupItem,
+    ItemText: ({ children, ...p }: any) => <span {...p}>{children}</span>,
+    ItemControl: () => null,
+    Indicator: () => null,
+    Label: ({ children, ...p }: any) => <span {...p}>{children}</span>,
+  });
+  return { SegmentGroup };
+});
+
+vi.mock("@/components/ui/dialog", () => ({
+  DialogRoot: ({ open, children }: any) => (open ? <div>{children}</div> : null),
+  DialogBackdrop: () => null,
+  DialogPositioner: ({ children }: any) => <div>{children}</div>,
+  DialogContent: ({ children, ...p }: any) => <div {...p}>{children}</div>,
+  DialogTitle: ({ children, ...p }: any) => <h2 {...p}>{children}</h2>,
+  DialogDescription: ({ children, ...p }: any) => <p {...p}>{children}</p>,
+  DialogCloseTrigger: ({ children, ...p }: any) => <button {...p}>{children}</button>,
+  Portal: ({ children }: any) => <>{children}</>,
+}));
+
 vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: {
@@ -392,6 +441,8 @@ import { AdminShell } from "@/components/admin/admin-shell";
 import LoginPage from "@/app/auth/login/page";
 import RegisterPage from "@/app/auth/register/page";
 import ResetPasswordPage from "@/app/auth/reset-password/page";
+import HistoryPage from "@/app/history/page";
+import ProfilePage from "@/app/profile/page";
 import {
   AuthProfileProvider,
   useAuthProfile,
@@ -1571,6 +1622,782 @@ describe("ResetPasswordPage recovery request and password update modes", () => {
         (n: any) => n.nodeName === "INPUT" && n.id === "reset-new-password"
       )
     ).toHaveLength(1);
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+});
+
+describe("Ticket 03 Seam 1: Navbar and History /profile navigation and role fallbacks", () => {
+  const originalFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    resetMocks();
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("links desktop identity chip and mobile My Profile entry to /profile, uses Urban Farmer / Admin fallbacks without Campus User, and keeps zero nested buttons or language toggles", async () => {
+    mockPathname.value = "/profile";
+    const { body, doc } = installMinimalDom("http://localhost:3000/profile");
+    const container = doc.createElement("div");
+    body.appendChild(container);
+    const root = createRoot(container);
+
+    mockGetSession.mockResolvedValue({
+      data: {
+        session: {
+          access_token: "tok-blank-farmer",
+          user: { id: "farmer-blank", email: "" },
+        },
+      },
+    });
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        profile: {
+          id: "farmer-blank",
+          email: "",
+          fullName: "   ",
+          role: "urban_farmer",
+          status: "active",
+        },
+      }),
+    }) as any;
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider>
+          <AuthProfileProvider>
+            <Navbar />
+          </AuthProfileProvider>
+        </LanguageProvider>
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // Desktop identity block links to /profile with active state and Urban Farmer fallback (never Campus User)
+    expect(container.textContent).not.toContain("Campus User");
+    expect(container.textContent).toContain("Urban Farmer");
+    expect(container.textContent).not.toContain("Language selector");
+
+    const desktopProfileLinks = container.querySelectorAll(
+      (n: any) => n.nodeName === "A" && n.href === "/profile"
+    );
+    expect(desktopProfileLinks.length).toBeGreaterThanOrEqual(1);
+    expect(desktopProfileLinks[0].className).toContain("bg-white/20");
+
+    // Open mobile menu and verify My Profile entry
+    const menuBtn = container.querySelectorAll(
+      (n: any) =>
+        n.nodeName === "BUTTON" && n.getAttribute("aria-label") === "Open menu"
+    )[0];
+    expect(menuBtn).toBeDefined();
+
+    await act(async () => {
+      menuBtn.click();
+    });
+
+    const mobileProfileLinks = container.querySelectorAll(
+      (n: any) =>
+        n.nodeName === "A" &&
+        n.href === "/profile" &&
+        n.textContent.includes("My Profile")
+    );
+    expect(mobileProfileLinks).toHaveLength(1);
+    expect(mobileProfileLinks[0].className).toContain("min-h-[48px]");
+
+    // Zero <button> nested inside <a>
+    const linksWithNestedButtons = container.querySelectorAll((n: any) => {
+      if (n.nodeName !== "A") return false;
+      return n.querySelectorAll((c: any) => c.nodeName === "BUTTON").length > 0;
+    });
+    expect(linksWithNestedButtons).toHaveLength(0);
+
+    // Admin blank-name fallback renders "Admin" rather than "Campus User"
+    const adminHtml = ReactDOMServer.renderToString(
+      <LanguageProvider>
+        <Navbar
+          initialProfile={{
+            id: "admin-blank",
+            email: "",
+            fullName: "",
+            role: "admin",
+          }}
+        />
+      </LanguageProvider>
+    );
+    expect(adminHtml).toContain("Admin");
+    expect(adminHtml).not.toContain("Campus User");
+
+    // Navbar source must never include DiagnosticLanguageToggle or Campus User
+    const navbarSrc = fs.readFileSync(
+      path.resolve(__dirname, "../components/navbar.tsx"),
+      "utf-8"
+    );
+    expect(navbarSrc).not.toContain("DiagnosticLanguageToggle");
+    expect(navbarSrc).not.toContain("Campus User");
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("renders My Profile link in /history header only when authenticated and never nests <button> inside <a>", () => {
+    const authedHtml = ReactDOMServer.renderToString(
+      <LanguageProvider>
+        <HistoryPage initialScans={[]} initialIsAuthenticated={true} />
+      </LanguageProvider>
+    );
+    expect(authedHtml).toContain('href="/profile"');
+    expect(authedHtml).toContain("My Profile");
+    expect(authedHtml).not.toMatch(/<a\b[^>]*>(?:(?!<\/a>)[\s\S])*?<button\b/i);
+
+    const guestHtml = ReactDOMServer.renderToString(
+      <LanguageProvider>
+        <HistoryPage initialScans={[]} initialIsAuthenticated={false} />
+      </LanguageProvider>
+    );
+    expect(guestHtml).not.toContain('href="/profile"');
+    expect(guestHtml).not.toContain("My Profile");
+  });
+});
+
+describe("Ticket 03 Seam 2: /profile auth guard, suspension lockout, botanical summary, and inline fullName sync", () => {
+  const originalFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    resetMocks();
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("redirects signed-out guests from /profile to /auth/login?next=/profile without fetching summary", async () => {
+    mockPathname.value = "/profile";
+    const { body, doc } = installMinimalDom("http://localhost:3000/profile");
+    const container = doc.createElement("div");
+    body.appendChild(container);
+    const root = createRoot(container);
+
+    mockGetSession.mockResolvedValue({ data: { session: null } });
+    const fetchMock = vi.fn();
+    globalThis.fetch = fetchMock as any;
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider>
+          <AuthProfileProvider>
+            <ProfilePage />
+          </AuthProfileProvider>
+        </LanguageProvider>
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(mockReplace).toHaveBeenCalledWith("/auth/login?next=/profile");
+    expect(container.textContent).toContain("Redirecting to Sign In...");
+    expect(container.textContent).not.toContain("Personal Scan Summary");
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("blocks suspended users on /profile, signs out session, and hides profile forms", async () => {
+    mockPathname.value = "/profile";
+    const { body, doc } = installMinimalDom("http://localhost:3000/profile");
+    const container = doc.createElement("div");
+    body.appendChild(container);
+    const root = createRoot(container);
+
+    mockGetSession.mockResolvedValue({
+      data: {
+        session: {
+          access_token: "tok-susp-profile",
+          user: { id: "farmer-susp", email: "susp@qcu.edu.ph" },
+        },
+      },
+    });
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 403,
+      json: async () => ({ code: "ACCOUNT_SUSPENDED" }),
+    });
+    globalThis.fetch = fetchMock as any;
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider>
+          <AuthProfileProvider>
+            <ProfilePage />
+          </AuthProfileProvider>
+        </LanguageProvider>
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toContain("Account Suspended");
+    expect(container.textContent).toContain("Return to Sign In");
+    expect(container.textContent).not.toContain("Personal Scan Summary");
+    expect(container.textContent).not.toContain("Change Password");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("renders botanical initials, read-only metadata, Personal Scan Summary, coordinator notice, and updates Navbar live after PATCH /api/auth/profile", async () => {
+    mockPathname.value = "/profile";
+    const { body, doc, setInputValue } = installMinimalDom(
+      "http://localhost:3000/profile"
+    );
+    const container = doc.createElement("div");
+    body.appendChild(container);
+    const root = createRoot(container);
+
+    mockGetSession.mockResolvedValue({
+      data: {
+        session: {
+          access_token: "tok-farmer-profile",
+          user: {
+            id: "farmer-1",
+            email: "maria@qcu.edu.ph",
+            created_at: "2026-09-15T10:05:00.000Z",
+          },
+        },
+      },
+    });
+
+    let currentFullName = "Maria Santos";
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === "/api/auth/profile" && (!init?.method || init.method === "GET")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            profile: {
+              id: "farmer-1",
+              email: "maria@qcu.edu.ph",
+              fullName: currentFullName,
+              role: "urban_farmer",
+              status: "active",
+              createdAt: "2026-09-15T10:05:00.000Z",
+            },
+          }),
+        };
+      }
+      if (url === "/api/auth/profile?include=summary") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            profile: {
+              id: "farmer-1",
+              email: "maria@qcu.edu.ph",
+              fullName: currentFullName,
+              role: "urban_farmer",
+              status: "active",
+              createdAt: "2026-09-15T10:05:00.000Z",
+            },
+            scanSummary: {
+              totalScans: 7,
+              lastScanAt: "2026-11-18T14:30:00.000Z",
+              byCrop: {
+                Tomato: 4,
+                Eggplant: 2,
+                Okra: 1,
+              },
+            },
+          }),
+        };
+      }
+      if (url === "/api/auth/profile" && init?.method === "PATCH") {
+        const parsed = JSON.parse(String(init.body));
+        currentFullName = parsed.fullName;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            profile: {
+              id: "farmer-1",
+              email: "maria@qcu.edu.ph",
+              fullName: currentFullName,
+              role: "urban_farmer",
+              status: "active",
+              createdAt: "2026-09-15T10:05:00.000Z",
+            },
+          }),
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    });
+    globalThis.fetch = fetchMock as any;
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider>
+          <AuthProfileProvider>
+            <Navbar />
+            <ProfilePage />
+          </AuthProfileProvider>
+        </LanguageProvider>
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // Botanical initials monogram, metadata, and coordinator notice (no self-delete)
+    const initialsBadge = container.querySelectorAll(
+      (n: any) => n.attributes?.["data-testid"] === "profile-initials-badge"
+    )[0];
+    expect(initialsBadge).toBeDefined();
+    expect(initialsBadge.textContent).toBe("MS");
+    expect(container.textContent).toContain("maria@qcu.edu.ph");
+    expect(container.textContent).toContain("Urban Farmer");
+    expect(container.textContent).toContain("Active");
+    expect(container.textContent).toContain("2026");
+    expect(container.textContent).toMatch(/QCU urban agriculture coordinator/i);
+    expect(container.textContent).not.toContain("Delete Account");
+    expect(container.textContent).not.toContain("Open Admin Console");
+    expect(container.textContent).not.toContain("Language selector");
+
+    // Personal Scan Summary counts & View Saved Scans link
+    expect(container.textContent).toContain("Personal Scan Summary");
+    const totalEl = container.querySelectorAll(
+      (n: any) => n.attributes?.["data-testid"] === "profile-total-scans"
+    )[0];
+    expect(totalEl?.textContent).toContain("7");
+    expect(
+      container.querySelectorAll(
+        (n: any) => n.attributes?.["data-testid"] === "profile-crop-count-tomato"
+      )[0]?.textContent
+    ).toContain("4");
+    expect(
+      container.querySelectorAll(
+        (n: any) => n.attributes?.["data-testid"] === "profile-crop-count-eggplant"
+      )[0]?.textContent
+    ).toContain("2");
+    expect(
+      container.querySelectorAll(
+        (n: any) => n.attributes?.["data-testid"] === "profile-crop-count-okra"
+      )[0]?.textContent
+    ).toContain("1");
+    expect(
+      container.querySelectorAll(
+        (n: any) =>
+          n.nodeName === "A" &&
+          n.href === "/history" &&
+          n.textContent.includes("View Saved Scans")
+      )
+    ).toHaveLength(1);
+
+    // Inline fullName validation (<2 chars rejected locally without PATCH)
+    const nameInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.id === "profile-fullname"
+    )[0] as any;
+    const saveNameBtn = container.querySelectorAll(
+      (n: any) =>
+        n.nodeName === "BUTTON" &&
+        n.type === "submit" &&
+        n.textContent.includes("Save Name")
+    )[0];
+    expect(nameInput).toBeDefined();
+    expect(saveNameBtn).toBeDefined();
+
+    await act(async () => {
+      setInputValue(nameInput, "A");
+    });
+    await act(async () => {
+      saveNameBtn.click();
+      await Promise.resolve();
+    });
+
+    const patchCallsBefore = fetchMock.mock.calls.filter(
+      (c) => (c[1] as any)?.method === "PATCH"
+    );
+    expect(patchCallsBefore).toHaveLength(0);
+    expect(container.textContent).toContain("between 2 and 100 characters");
+
+    // Valid name update triggers PATCH /api/auth/profile + refreshProfile() -> Navbar updates
+    await act(async () => {
+      setInputValue(nameInput, "  Maria Clara Reyes  ");
+    });
+    await act(async () => {
+      saveNameBtn.click();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const patchCallsAfter = fetchMock.mock.calls.filter(
+      (c) => (c[1] as any)?.method === "PATCH"
+    );
+    expect(patchCallsAfter).toHaveLength(1);
+    expect(patchCallsAfter[0][0]).toBe("/api/auth/profile");
+    expect(JSON.parse(String((patchCallsAfter[0][1] as any).body))).toEqual({
+      fullName: "Maria Clara Reyes",
+    });
+
+    const navbarNameSpans = container.querySelectorAll(
+      (n: any) =>
+        n.nodeName === "SPAN" &&
+        n.className.includes("max-w-[220px]") &&
+        n.textContent.includes("Maria Clara Reyes")
+    );
+    expect(navbarNameSpans).toHaveLength(1);
+    expect(initialsBadge.textContent).toBe("MR");
+
+    // Source contracts on /profile
+    const profileSrc = fs.readFileSync(
+      path.resolve(__dirname, "../app/profile/page.tsx"),
+      "utf-8"
+    );
+    expect(profileSrc).not.toContain("DiagnosticLanguageToggle");
+    expect(profileSrc).toContain("pb-24 md:pb-10");
+    expect(profileSrc).toContain("min-h-[48px]");
+
+    // Zero <button> nested inside <a>
+    const linksWithNestedButtons = container.querySelectorAll((n: any) => {
+      if (n.nodeName !== "A") return false;
+      return n.querySelectorAll((c: any) => c.nodeName === "BUTTON").length > 0;
+    });
+    expect(linksWithNestedButtons).toHaveLength(0);
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+});
+
+describe("Ticket 03 Seam 3: /profile current-password-verified password change and Admin Console shortcut", () => {
+  const originalFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    resetMocks();
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("validates password fields, enforces 48px show/hide toggles, verifies current password via signInWithPassword before updateUser, and blocks updateUser on wrong current password", async () => {
+    mockPathname.value = "/profile";
+    const { body, doc, setInputValue } = installMinimalDom(
+      "http://localhost:3000/profile"
+    );
+    const container = doc.createElement("div");
+    body.appendChild(container);
+    const root = createRoot(container);
+
+    mockGetSession.mockResolvedValue({
+      data: {
+        session: {
+          access_token: "tok-pw-farmer",
+          user: { id: "farmer-1", email: "maria@qcu.edu.ph" },
+        },
+      },
+    });
+    globalThis.fetch = vi.fn(async (url: string) => {
+      if (url === "/api/auth/profile") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            profile: {
+              id: "farmer-1",
+              email: "maria@qcu.edu.ph",
+              fullName: "Maria Santos",
+              role: "urban_farmer",
+              status: "active",
+              createdAt: "2026-09-15T10:05:00.000Z",
+            },
+          }),
+        };
+      }
+      if (url === "/api/auth/profile?include=summary") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            profile: {
+              id: "farmer-1",
+              email: "maria@qcu.edu.ph",
+              fullName: "Maria Santos",
+              role: "urban_farmer",
+              status: "active",
+              createdAt: "2026-09-15T10:05:00.000Z",
+            },
+            scanSummary: {
+              totalScans: 0,
+              lastScanAt: null,
+              byCrop: { Tomato: 0, Eggplant: 0, Okra: 0 },
+            },
+          }),
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    }) as any;
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider>
+          <AuthProfileProvider>
+            <ProfilePage />
+          </AuthProfileProvider>
+        </LanguageProvider>
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const currentInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.id === "profile-current-password"
+    )[0] as any;
+    const newInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.id === "profile-new-password"
+    )[0] as any;
+    const confirmInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.id === "profile-confirm-password"
+    )[0] as any;
+
+    expect(currentInput).toBeDefined();
+    expect(newInput).toBeDefined();
+    expect(confirmInput).toBeDefined();
+    expect(currentInput.type).toBe("password");
+    expect(newInput.type).toBe("password");
+    expect(confirmInput.type).toBe("password");
+
+    const currentToggle = container.querySelectorAll(
+      (n: any) =>
+        n.nodeName === "BUTTON" &&
+        n.getAttribute("aria-label") === "Show current password"
+    )[0] as any;
+    const newToggle = container.querySelectorAll(
+      (n: any) =>
+        n.nodeName === "BUTTON" &&
+        n.getAttribute("aria-label") === "Show new password"
+    )[0] as any;
+    const confirmToggle = container.querySelectorAll(
+      (n: any) =>
+        n.nodeName === "BUTTON" &&
+        n.getAttribute("aria-label") === "Show confirm password"
+    )[0] as any;
+
+    for (const btn of [currentToggle, newToggle, confirmToggle]) {
+      expect(btn).toBeDefined();
+      expect(btn.type).toBe("button");
+      expect(btn.className).toContain("min-h-[48px]");
+      expect(btn.className).toContain("min-w-[48px]");
+    }
+
+    await act(async () => {
+      currentToggle.click();
+      newToggle.click();
+      confirmToggle.click();
+    });
+    expect(currentInput.type).toBe("text");
+    expect(newInput.type).toBe("text");
+    expect(confirmInput.type).toBe("text");
+    expect(currentToggle.getAttribute("aria-label")).toBe("Hide current password");
+
+    const updatePassBtn = container.querySelectorAll(
+      (n: any) =>
+        n.nodeName === "BUTTON" &&
+        n.type === "submit" &&
+        n.textContent.includes("Update Password")
+    )[0];
+    expect(updatePassBtn).toBeDefined();
+
+    // 1. Short new password blocked locally
+    await act(async () => {
+      setInputValue(currentInput, "oldpass123");
+      setInputValue(newInput, "123");
+      setInputValue(confirmInput, "123");
+    });
+    await act(async () => {
+      updatePassBtn.click();
+      await Promise.resolve();
+    });
+    expect(mockSignInWithPassword).not.toHaveBeenCalled();
+    expect(mockUpdateUser).not.toHaveBeenCalled();
+    expect(container.textContent).toContain("at least 6 characters");
+
+    // 2. Mismatched confirm password blocked locally
+    await act(async () => {
+      setInputValue(newInput, "newpass123");
+      setInputValue(confirmInput, "different123");
+    });
+    await act(async () => {
+      updatePassBtn.click();
+      await Promise.resolve();
+    });
+    expect(mockSignInWithPassword).not.toHaveBeenCalled();
+    expect(mockUpdateUser).not.toHaveBeenCalled();
+    expect(container.textContent).toContain("do not match");
+
+    // 3. Wrong current password blocks updateUser
+    mockSignInWithPassword.mockResolvedValueOnce({
+      data: { session: null, user: null },
+      error: { message: "Invalid login credentials" },
+    });
+    await act(async () => {
+      setInputValue(currentInput, "wrong-current");
+      setInputValue(newInput, "newpass123");
+      setInputValue(confirmInput, "newpass123");
+    });
+    await act(async () => {
+      updatePassBtn.click();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(mockSignInWithPassword).toHaveBeenCalledWith({
+      email: "maria@qcu.edu.ph",
+      password: "wrong-current",
+    });
+    expect(mockUpdateUser).not.toHaveBeenCalled();
+    expect(container.textContent).toMatch(/current password is incorrect/i);
+
+    // 4. Valid current password verifies first, then calls updateUser and clears inputs
+    const callOrder: string[] = [];
+    mockSignInWithPassword.mockImplementationOnce(async () => {
+      callOrder.push("signInWithPassword");
+      return {
+        data: {
+          session: {
+            access_token: "tok-pw-farmer",
+            user: { id: "farmer-1", email: "maria@qcu.edu.ph" },
+          },
+        },
+        error: null,
+      };
+    });
+    mockUpdateUser.mockImplementationOnce(async () => {
+      callOrder.push("updateUser");
+      return { data: { user: { id: "farmer-1" } }, error: null };
+    });
+
+    await act(async () => {
+      setInputValue(currentInput, "correct-current");
+    });
+    await act(async () => {
+      updatePassBtn.click();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(callOrder).toEqual(["signInWithPassword", "updateUser"]);
+    expect(mockUpdateUser).toHaveBeenCalledWith({ password: "newpass123" });
+    expect(container.textContent).toContain("Your password has been updated.");
+    expect(currentInput.value).toBe("");
+    expect(newInput.value).toBe("");
+    expect(confirmInput.value).toBe("");
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("renders Admin badge and Open Admin Console shortcut on /profile for admins without nested buttons", async () => {
+    mockPathname.value = "/profile";
+    const { body, doc } = installMinimalDom("http://localhost:3000/profile");
+    const container = doc.createElement("div");
+    body.appendChild(container);
+    const root = createRoot(container);
+
+    mockGetSession.mockResolvedValue({
+      data: {
+        session: {
+          access_token: "tok-admin-profile",
+          user: { id: "admin-1", email: "admin@qcu.edu.ph" },
+        },
+      },
+    });
+    globalThis.fetch = vi.fn(async (url: string) => {
+      if (url === "/api/auth/profile") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            profile: {
+              id: "admin-1",
+              email: "admin@qcu.edu.ph",
+              fullName: "QCU Campus Administrator",
+              role: "admin",
+              status: "active",
+              createdAt: "2026-08-01T08:00:00.000Z",
+            },
+          }),
+        };
+      }
+      if (url === "/api/auth/profile?include=summary") {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            profile: {
+              id: "admin-1",
+              email: "admin@qcu.edu.ph",
+              fullName: "QCU Campus Administrator",
+              role: "admin",
+              status: "active",
+              createdAt: "2026-08-01T08:00:00.000Z",
+            },
+            scanSummary: {
+              totalScans: 2,
+              lastScanAt: "2026-11-10T09:00:00.000Z",
+              byCrop: { Tomato: 2, Eggplant: 0, Okra: 0 },
+            },
+          }),
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({}) };
+    }) as any;
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider>
+          <AuthProfileProvider>
+            <ProfilePage />
+          </AuthProfileProvider>
+        </LanguageProvider>
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(container.textContent).toContain("QCU Campus Administrator");
+    expect(container.textContent).toContain("Admin");
+    const adminLinks = container.querySelectorAll(
+      (n: any) =>
+        n.nodeName === "A" &&
+        n.href === "/admin" &&
+        n.textContent.includes("Open Admin Console")
+    );
+    expect(adminLinks).toHaveLength(1);
+    expect(adminLinks[0].className).toContain("min-h-[48px]");
+
+    const linksWithNestedButtons = container.querySelectorAll((n: any) => {
+      if (n.nodeName !== "A") return false;
+      return n.querySelectorAll((c: any) => c.nodeName === "BUTTON").length > 0;
+    });
+    expect(linksWithNestedButtons).toHaveLength(0);
 
     await act(async () => {
       root.unmount();
