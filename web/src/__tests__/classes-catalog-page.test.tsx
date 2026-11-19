@@ -330,12 +330,12 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
       const dockHtml = renderWithLanguage(<BottomActionDock />);
 
       expect(navHtml).toContain('href="/classes"');
-      expect(navHtml).toContain("Guide");
+      expect(navHtml).toContain("Classes");
       expect(navHtml).not.toContain(">Soon<");
 
       expect(dockHtml).toContain('data-testid="dock-classes-button"');
       expect(dockHtml).toContain('href="/classes"');
-      expect(dockHtml).toContain("Guide");
+      expect(dockHtml).toContain("Classes");
       expect(dockHtml).not.toContain('aria-disabled="true"');
     });
 

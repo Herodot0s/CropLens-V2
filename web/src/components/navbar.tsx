@@ -172,7 +172,7 @@ export function Navbar({ initialProfile }: NavbarProps = {}) {
   };
 
   return (
-    <header className="flex sticky top-0 z-50 w-full py-2.5 sm:py-4 px-3 sm:px-6 flex-col items-center pointer-events-none select-none">
+    <header className="hidden md:flex sticky top-0 z-50 w-full py-2.5 sm:py-4 px-3 sm:px-6 flex-col items-center pointer-events-none select-none">
       {/* Floating Pill Navbar Container */}
       <div
         className="pointer-events-auto relative w-full max-w-[1140px] rounded-full bg-[#144222] border border-white/15 px-3.5 sm:px-5 py-2 sm:py-2.5 flex items-center justify-between shadow-none transition-all duration-200"
@@ -227,7 +227,7 @@ export function Navbar({ initialProfile }: NavbarProps = {}) {
                 : "text-white/80 hover:text-white hover:bg-white/10"
             )}
           >
-            {t("nav.classes", "Guide")}
+            {t("nav.classes", "Classes")}
           </Link>
 
           {profile?.role === "admin" && (
@@ -382,7 +382,7 @@ export function Navbar({ initialProfile }: NavbarProps = {}) {
               )}
             >
               <BookOpen className="h-4 w-4 text-[#fef08a] shrink-0" aria-hidden="true" />
-              <span>{t("nav.classes", "Guide")}</span>
+              <span>{t("nav.classes", "Classes")}</span>
             </Link>
 
             {profile && (

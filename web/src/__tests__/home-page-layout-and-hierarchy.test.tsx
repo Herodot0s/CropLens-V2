@@ -287,20 +287,31 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
       expect(html).not.toMatch(/bg-\[#fef08a\][^>]*Sign Out/);
     });
 
-    it("enforces >=44px touch targets on brand logo and hamburger toggle and labels /classes as Guide", () => {
+    it("hides upper navbar on mobile, renders Canopy Forest bottom pill with logo & Buttercup Scan CTA, and labels /classes as Classes", () => {
       const html = renderWithLanguage(<Navbar initialProfile={testProfile} />, "en");
       const dockHtml = renderWithLanguage(<BottomActionDock />, "en");
+
+      // Upper green pill masthead hidden on mobile (<768px) and visible on md+
+      expect(navbarSrc).toContain("hidden md:flex sticky top-0");
 
       // Brand logo & hamburger >= 44px
       expect(navbarSrc).toContain('min-h-[44px] min-w-[44px] inline-flex items-center');
       expect(navbarSrc).toContain('min-h-[44px] min-w-[44px] h-11 w-11');
       expect(html).toContain("min-h-[44px] min-w-[44px] h-11 w-11");
 
-      // Guide fallback label in Navbar and BottomActionDock
-      expect(navbarSrc).toContain('t("nav.classes", "Guide")');
-      expect(bottomDockSrc).toContain('t("dock.classes", "Guide")');
+      // Classes label in Navbar and BottomActionDock
+      expect(navbarSrc).toContain('t("nav.classes", "Classes")');
+      expect(bottomDockSrc).toContain('t("dock.classes", "Classes")');
+
+      // Mobile-only Canopy Forest floating bottom pill with CropLens logo and Buttercup Scan CTA
+      expect(dockHtml).toContain("md:hidden");
+      expect(dockHtml).toContain("bg-[#144222]");
+      expect(dockHtml).toContain("bg-[#fef08a]");
+      expect(dockHtml).toContain('data-testid="dock-brand-logo"');
       expect(dockHtml).toContain('data-testid="dock-classes-button"');
+      expect(dockHtml).toContain('data-testid="dock-account-button"');
       expect(dockHtml).toContain('href="/classes"');
+      expect(dockHtml).toContain("Classes");
     });
 
     it("renders guest sign in link when unauthenticated", () => {

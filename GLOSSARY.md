@@ -69,7 +69,7 @@ The ungenerated, class-level advisory drawn directly from the Curated Advisory C
 _Avoid_: Offline card, fallback text, default info
 
 **Diagnostic Class Catalog**:
-The public, browseable reference library cataloging all 24 Diagnostic Classes across Okra, Tomato, and Eggplant, pairing each class's Reference Specimen Image with its bilingual Standard Advisory; presented to Urban Farmers in the UI as the Leaf Disease & Pest Guide ("Guide").
+The public, browseable reference library cataloging all 24 Diagnostic Classes across Okra, Tomato, and Eggplant, pairing each class's Reference Specimen Image with its bilingual Standard Advisory; presented to Urban Farmers in the UI as the Leaf Disease & Pest Guide (labeled "Classes" in the navigation shell).
 _Avoid_: Disease wiki, static encyclopedia, plant blog
 
 **Etiology Category**:

@@ -454,7 +454,7 @@ components:
 
 CropLens V2 adopts Oracle's Redwood design language, translating its enterprise discipline into an authoritative botanical research instrument. The system is built on a six-step ladder of warm botanical neutrals that runs from pure herbarium white through three subtle off-whites to a deep near-black forest loam. That ladder performs virtually all structural work: sections are distinguished not by floating drop shadows or heavy colored fills, but by which rung of the ladder they sit on, stacked full-bleed and square-cornered so the page reads as a succession of calm, clinical tonal shifts.
 
-To avoid generic white SaaS header boilerplate, the global application chrome uses an intentional **Canopy Forest Floating Pill Masthead** (`{colors.mast-forest}` — `#144222`, `rounded-full`, `max-w-[1140px]`) paired with a monochrome white wordmark, concise navigation (`Home`, `History`, `Classes (Soon)`), quiet ghost session controls, and a single **Buttercup Gold** `SCAN` pill CTA (`{colors.mast-cta}` — `#fef08a`). Beneath that masthead, every in-page primary action across CropLens is carried by `{colors.primary}`, a warm dark Action Charcoal (`#2a2e2a`), inside a small 4px-radius button (`rounded-xs`) that never competes with the foliar specimen or the diagnostic data. QCU Leaf Green (`{colors.brand-mark}` — `#15803d`) is reserved for light-ground brand lockups, PWA icons, and the institutional hero eyebrow leaf mark—never applied to CTA buttons or generic badges. When chromatic color arrives inside the page body, it arrives at full-band scale as `{colors.band-forest}` or `{colors.band-teal}`, providing a calm atmospheric anchor before returning to neutral ground.
+To avoid generic white SaaS header boilerplate, the global application chrome uses an intentional **Canopy Forest Floating Pill Masthead** (`{colors.mast-forest}` — `#144222`, `rounded-full`, `max-w-[1140px]`) on desktop (`md+`)—and shifts to a mobile-only Canopy Forest floating bottom navigation pill (`<768px`, with the upper pill removed on mobile)—paired with a crisp CropLens logo/wordmark, concise navigation (`Home`, `History`, `Classes`), quiet session controls, and a single **Buttercup Gold** `SCAN` pill/shutter CTA (`{colors.mast-cta}` — `#fef08a`). Beneath that navigation chrome, every in-page primary action across CropLens is carried by `{colors.primary}`, a warm dark Action Charcoal (`#2a2e2a`), inside a small 4px-radius button (`rounded-xs`) that never competes with the foliar specimen or the diagnostic data. QCU Leaf Green (`{colors.brand-mark}` — `#15803d`) is reserved for light-ground brand lockups, PWA icons, and the institutional hero eyebrow leaf mark—never applied to CTA buttons or generic badges. When chromatic color arrives inside the page body, it arrives at full-band scale as `{colors.band-forest}` or `{colors.band-teal}`, providing a calm atmospheric anchor before returning to neutral ground.
 
 Per **ADR-0025 (Scoped Vernacular Localization)**, the masthead and overarching application shell are strictly English (`en`) and **never** render a global `[EN | FIL]` language switcher. Bilingual English/Filipino (`EN | FIL`) toggling is strictly scoped to diagnostic scan cards, the `/scan` workstation, and historical scan inspection dialogs.
 
@@ -473,10 +473,10 @@ Typographic hierarchy runs in two distinct registers. Diagnostic headlines, crop
 ## Colors
 
 ### Brand & Accent
-- **Canopy Forest Masthead** (`{colors.mast-forest}` — `#144222`): the intentional floating pill masthead surface and mobile expandable navigation drawer, anchored cleanly with a subtle `1px` `rgba(255,255,255,0.15)` border and zero colored glow shadow. Never reused for in-page hero crop pills or secondary card buttons.
-- **Masthead Buttercup CTA** (`{colors.mast-cta}` — `#fef08a`, hover `{colors.mast-cta-hover}` — `#fef9c3`): reserved exclusively for the `SCAN` pill action inside the top Canopy Forest masthead, carrying `{colors.ink}` (`#141813`) text.
+- **Canopy Forest Masthead & Mobile Dock** (`{colors.mast-forest}` — `#144222`): the intentional floating pill masthead surface on desktop (`md+`) and the mobile-only floating bottom navigation pill + upward account sheet (`<768px`), anchored cleanly with a subtle `1px` `rgba(255,255,255,0.15)` border and zero colored glow shadow. Never reused for in-page hero crop pills or secondary card buttons.
+- **Masthead Buttercup CTA** (`{colors.mast-cta}` — `#fef08a`, hover `{colors.mast-cta-hover}` — `#fef9c3`): reserved exclusively for the `SCAN` pill action inside the top Canopy Forest masthead and the mobile bottom navigation shutter trigger, carrying `{colors.ink}` (`#141813`) text.
 - **QCU Leaf Green** (`{colors.brand-mark}` — `#15803d`): reserved for light-ground brand lockups, PWA app icons, and the institutional hero leaf mark—never used for CTA buttons, status dots, or condition pills.
-- **Action Charcoal** (`{colors.primary}` — `#2a2e2a`): the fill behind every in-page primary action, crop scope active state, and the mobile camera shutter dock in CropLens. CSS `--primary` MUST resolve to Action Charcoal (`120 5% 17%`), never legacy emerald green.
+- **Action Charcoal** (`{colors.primary}` — `#2a2e2a`): the fill behind every in-page primary action and crop scope active state in CropLens. CSS `--primary` MUST resolve to Action Charcoal (`120 5% 17%`), never legacy emerald green.
 - **Action Charcoal Pressed** (`{colors.primary-pressed}` — `#3e443e`): the active pressed state of that button.
 - **On Primary** (`{colors.on-primary}` — `#ffffff`): the label on a filled charcoal action, and the text color on every inverted dark surface.
 - **Gold Rule** (`{colors.accent-gold}` — `#f0cc71`): a 40 × 4px bar sitting directly under the hero headline. The system's single ornamental gesture, symbolizing sunlight and harvest amber.
@@ -571,7 +571,7 @@ Three typefaces manage the cognitive load of plant pathology:
 ### Principles
 - **Zero Letter-Spacing**: Letter-spacing is zero (`tracking-normal`) on every single role without exception. There are no tracked-out uppercase eyebrows (`tracking-wider` / `tracking-widest`) or tightened display numbers (`tracking-tight`); the typefaces' natural metrics are preserved across every scale.
 - **12px Functional Text Floor**: `{typography.caption}` (`12px` / `text-xs`) is the strict minimum size for all user-facing functional text, badges, photo captions, table cells, and mobile dock labels. Sub-12px micro-text (`8px`–`11px`) is prohibited because it fails readability under 100,000-lux tropical sunlight.
-- **Opaque Surface & RGB Alpha Integrity**: All neutral ladder tokens (`canvas`, `canvas-soft`, `canvas-tint`, `canvas-warm`, `hairline`, `divider`, `field-border`, `ink`, `ink-deep`) must expose RGB channel triplets (`rgb(var(--*-rgb) / <alpha-value>)`) in Tailwind configuration so text hierarchy modifiers (`text-ink/80`, `text-ink/70`) compile cleanly. Simultaneously, photographic caption strips and sticky mobile docks MUST use opaque solid fills (`bg-canvas`, never `bg-canvas/95` + `backdrop-blur`) so dark ink never renders transparently over dark foliage imagery.
+- **Opaque Surface & RGB Alpha Integrity**: All neutral ladder tokens (`canvas`, `canvas-soft`, `canvas-tint`, `canvas-warm`, `hairline`, `divider`, `field-border`, `ink`, `ink-deep`) must expose RGB channel triplets (`rgb(var(--*-rgb) / <alpha-value>)`) in Tailwind configuration so text hierarchy modifiers (`text-ink/80`, `text-ink/70`) compile cleanly. Simultaneously, photographic caption strips MUST use opaque solid fills (`bg-canvas`, never `bg-canvas/95` + `backdrop-blur`) so dark ink never renders transparently over dark foliage imagery, while the mobile floating Canopy Forest bottom pill (`bg-[#144222]`) uses solid `#144222` for crisp contrast over scrolled field content.
 
 Line-height moves in two exact registers:
 - Headings and display titles maintain a tight ratio of **1.2** (e.g. 67.2/56, 48/40, 28.8/24, 21.6/18 all equal 1.2).
@@ -596,7 +596,7 @@ Georgia ships as a system serif across Windows, macOS, and Linux; when a webfont
 - **Context container**: 1140px (`max-w-[1140px]`, `px-6 sm:px-8`) for the primary home editorial bands and floating masthead, expanding up to 1280px (`max-w-7xl`) for the post-scan split-plane diagnostic workstation.
 - **Minimum container**: 272px floor on compact mobile devices.
 - **Grid gap**: 32px between columns, used in the 3-up remediation protocol columns and crop selector tiles.
-- **Masthead**: Floating Canopy Forest (`#144222`) pill container (`max-w-[1140px]`, `rounded-full`) sticky at top (`z-50`), keeping full-bleed bands visible behind its margins.
+- **Masthead**: Floating Canopy Forest (`#144222`) pill container (`max-w-[1140px]`, `rounded-full`) sticky at top (`z-50`) on desktop/tablet (`md+`) and hidden on mobile (`<768px`), keeping full-bleed bands visible behind its margins while mobile navigation consolidates into the bottom thumb-zone pill.
 - **Anchor Scroll Clearance**: Anchored sections (such as `#hero-intake-console` and `#photography-directives`) MUST apply `scroll-mt-24` (`96px`) so smooth-scrolling beneath the sticky floating masthead never occludes the target card header.
 - **Footer**: 105px minimum height, full-width, pure white canvas (`#ffffff`) aligned to the `1140px` editorial grid, with zero dead desktop bottom-dock padding (`pb-24 md:pb-0` on `<main>`).
 - Bands are full-bleed and square-cornered; containers only constrain content width, never the band itself.
@@ -609,7 +609,7 @@ Space makes the neutral ladder legible. Because adjacent ladder rungs differ by 
 #### Breakpoints
 | Name | Width | Key Diagnostic Layout Behaviors |
 |---|---|---|
-| Small mobile | ≤ 450px | Single column layout; floating pill masthead displays white CropLens wordmark, compact `SCAN` pill, and menu drawer toggle; bottom thumb-zone dock provides `Home`, `Scan` shutter, `History`, and `Classes (Soon)` |
+| Small mobile | ≤ 450px | Single column layout; upper top masthead is hidden (`<768px`) so pages open directly into content; floating Canopy Forest (`#144222`) bottom pill provides CropLens brandmark, `Home`, Buttercup Gold `Scan` shutter, `History`, `Classes`, and upward Account menu trigger |
 | Mobile | 451–600px | 3-step pipeline and photography/crop rails snap horizontally (`scroll-snap`); comparison grids collapse to 1-up |
 | Tablet | 601–770px | Grids expand to 2-up; remediation columns stack vertically without dividers |
 | Laptop | 771–974px | Multi-column diagnostic views activate; side gutters compress from 72px toward container bounds |
@@ -621,7 +621,7 @@ Space makes the neutral ladder legible. Because adjacent ladder rungs differ by 
 For outdoor agricultural field conditions, touch targets on buttons are expanded via surrounding padding to satisfy the 44×44px (`min-h-[48px]` / `field-touch-target` on primary field controls) touch envelope while retaining the sharp 4px border radius.
 
 #### Collapsing Strategy
-The floating Canopy Forest masthead maintains its horizontal presentation across breakpoints, collapsing secondary navigation and account controls into a `#144222` mobile drawer (`rounded-xl`, zero box-shadow). The 3-column IPM remediation cards drop their `{colors.divider}` 2px vertical separators when stacked into a single column. On desktop (`md+`), 3-column grids render as standard CSS grids without carousel ARIA roles (`aria-roledescription="carousel"` is restricted to active mobile horizontal rails).
+On desktop (`md+`), the floating Canopy Forest masthead maintains its horizontal presentation at top; on mobile (`<768px`), the upper masthead is hidden and navigation consolidates into a `#144222` floating bottom pill with an upward `#144222` account sheet (`rounded-xl`, zero box-shadow). The 3-column IPM remediation cards drop their `{colors.divider}` 2px vertical separators when stacked into a single column. On desktop (`md+`), 3-column grids render as standard CSS grids without carousel ARIA roles (`aria-roledescription="carousel"` is restricted to active mobile horizontal rails).
 
 #### Image Behavior
 Leaf specimen photography is full-bleed inside its container with square corners when spanning a section, and takes `{rounded.md}` (8px) when placed inside a diagnostic card. Photographic comparison captions use opaque solid `bg-canvas` strips (`border-t border-hairline`) rather than translucent overlays so text remains crisp over dark foliage. Saliency heatmap overlays and specimen previews never crop to a circle.
@@ -634,7 +634,7 @@ Leaf specimen photography is full-bleed inside its container with square corners
 | 1 | One rung step on the ladder | Diagnostic cards on a tinted band; floating Canopy Forest masthead (`border-white/15`) |
 | 2 | 1px `{colors.hairline}` border | Crop cultivar tiles, inspection modals, and disabled controls |
 
-**The system carries absolute zero box-shadows and zero colored glows**. Elevation is produced exclusively through tonal contrast: a pure white card on an aged linen band (`{colors.canvas-warm}`) reads as raised because it is lighter, and the Canopy Forest floating masthead (`#144222`) reads as an anchor because it is deeply saturated against warm linen. Even floating chrome (`navbar.tsx`, `#mobile-nav-menu`) MUST NOT apply colored `rgba(...)` drop shadows or `shadow-*` utilities; a `1px` border (`border-white/15`) and tonal polarity provide crisp separation. Where two content surfaces share the same rung, a `1px` hairline border (`{colors.hairline}` — #cfcabf) provides physical separation without nesting bordered cards inside bordered cards.
+**The system carries absolute zero box-shadows and zero colored glows**. Elevation is produced exclusively through tonal contrast: a pure white card on an aged linen band (`{colors.canvas-warm}`) reads as raised because it is lighter, and the Canopy Forest floating pills (`#144222`) read as anchors because they are deeply saturated against warm linen. Even floating chrome (`navbar.tsx`, `bottom-action-dock.tsx`, `#mobile-dock-account-sheet`) MUST NOT apply colored `rgba(...)` drop shadows or `shadow-*` utilities; a `1px` border (`border-white/15`) and tonal polarity provide crisp separation. Where two content surfaces share the same rung, a `1px` hairline border (`{colors.hairline}` — #cfcabf) provides physical separation without nesting bordered cards inside bordered cards.
 
 ### Decorative Depth
 Hero bands feature subtle, low-contrast topographic contour line overlays drawn one point away from the band fill. They read as natural organic texture (reminiscent of leaf vein venation or contour farming terraces) rather than loud graphics, preventing expansive neutral sections from feeling barren.
@@ -651,18 +651,22 @@ Hero bands feature subtle, low-contrast topographic contour line overlays drawn 
 | `{rounded.md}` | 8px | Specimen diagnostic cards, remediation protocol panels, and media frames |
 | `{rounded.lg}` | 12px | Crop selection cultivar tiles (Tomato, Eggplant, Okra) |
 | `{rounded.xl}` | 15px | High-level diagnostic intake console, mobile nav drawer, and summary metric wells |
-| `{rounded.full}` | 9999px | Floating Canopy Forest masthead (`navbar`), sole masthead `SCAN` pill CTA, and mobile camera shutter trigger |
+| `{rounded.full}` | 9999px | Floating Canopy Forest masthead (`navbar`) and mobile bottom dock pill (`bottom-action-dock`), sole `SCAN` pill CTA, and mobile camera shutter trigger |
 
-The radius scale is disciplined: `4px` for all in-page interactive buttons and tags, `6px` for form inputs and dropzones, `8px` for standard cards, `15px` for top-level consoles and mobile nav sheet, and `9999px` strictly reserved for the floating masthead pill, its sole `SCAN` CTA, and the circular mobile camera shutter. In-page buttons (`Select Leaf Photo`, `Scan [Crop] Leaf`) never use pill (`9999px`) geometry.
+The radius scale is disciplined: `4px` for all in-page interactive buttons and tags, `6px` for form inputs and dropzones, `8px` for standard cards, `15px` for top-level consoles and mobile account sheet, and `9999px` strictly reserved for the floating Canopy Forest navigation pills (desktop top masthead and mobile bottom dock), the sole `SCAN` CTA, and the circular mobile camera shutter. In-page buttons (`Select Leaf Photo`, `Scan [Crop] Leaf`) never use pill (`9999px`) geometry.
 
 ## Components
 
 ### Masthead & Navigation
 
 **`masthead`**
-- Floating container: `max-w-[1140px]`, background `{colors.mast-forest}` (`#144222`), text `{colors.on-primary}` (`#ffffff`), `1px` border `rgba(255,255,255,0.15)`, rounded `{rounded.full}`, **zero box-shadow / zero colored glow**
+- Floating container (desktop `md+`, hidden on mobile `<768px` via `hidden md:flex`): `max-w-[1140px]`, background `{colors.mast-forest}` (`#144222`), text `{colors.on-primary}` (`#ffffff`), `1px` border `rgba(255,255,255,0.15)`, rounded `{rounded.full}`, **zero box-shadow / zero colored glow**
 - Intentional design rationale: Replaced the generic full-bleed white 85px bar to avoid SaaS boilerplate while anchoring brand identity above the warm linen hero
-- English-only shell (ADR-0025): Contains monochrome white CropLens wordmark, focused navigation links (`Home`, `History`, `Classes` with `Soon` badge, conditional `Admin`), quiet ghost session controls (`Sign In` / user profile + `Sign Out`), and sole Buttercup Gold `SCAN` pill CTA. **Never** includes a global `[EN | FIL]` language switcher
+- English-only shell (ADR-0025): Contains monochrome white CropLens wordmark, focused navigation links (`Home`, `History`, `Classes`, conditional `Admin`), quiet ghost session controls (`Sign In` / user profile + `Sign Out`), and sole Buttercup Gold `SCAN` pill CTA. **Never** includes a global `[EN | FIL]` language switcher
+
+**`mobile-bottom-pill`** (`bottom-action-dock`)
+- Mobile-only (`md:hidden`) floating Canopy Forest pill (`bg-[#144222]`, `border-white/15`, `rounded-full`, zero box-shadow) anchored in the bottom thumb-zone, freeing mobile top-of-screen real estate by replacing the upper mobile pill
+- Houses the official `CropLensLogo` brandmark on the left, white navigation links (`Home`, `History`, `Classes`), a Buttercup Gold (`#fef08a`) `Scan` shutter trigger, and a right-end Account/Menu trigger opening an upward `#144222` session sheet (`CropLensWordmark`, `My Profile`, conditional `Admin Console`, `Sign In` / `Sign Out`)
 
 **`masthead-cta`**
 - Background `{colors.mast-cta}` (`#fef08a`), hover `{colors.mast-cta-hover}` (`#fef9c3`), text `{colors.ink}` (`#141813`), font-bold `text-xs`, rounded `{rounded.full}`, padding `8px 20px`
