@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-PARENT: urban-farmer-profile-and-supabase-optimization/spec.md -->
-<!-- DSH-STATUS: open -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-IDEMPOTENCY-KEY: urban-farmer-profile-supabase-ticket-02 -->
 <!-- DSH-CREATED: 2026-11-19T20:24:00.000Z -->
@@ -17,8 +17,8 @@
 
 **Blocked by:** `01-supabase-schema-migration-rls-triggers-and-storage-hardening.md`
 
-**Status:** open
+**Status:** done
 
-- [ ] `GET` and `PATCH /api/auth/profile` implemented with `fullName` validation, auth metadata sync, and opt-in `?include=summary`.
-- [ ] `/api/admin/telemetry` consolidated and list queries slimmed with full API contract parity.
-- [ ] Null/anonymized `userId` / `user` handled safely in all scan and telemetry routes.
+- [x] `GET` and `PATCH /api/auth/profile` implemented with `fullName` validation, auth metadata sync, and opt-in `?include=summary`.
+- [x] `/api/admin/telemetry` consolidated and list queries slimmed with full API contract parity.
+- [x] Null/anonymized `userId` / `user` handled safely in all scan and telemetry routes.

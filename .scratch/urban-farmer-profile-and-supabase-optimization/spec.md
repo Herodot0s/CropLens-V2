@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Urban Farmer Profile and Supabase Database Hardening & Optimization -->
-<!-- DSH-STATUS: ready-for-agent -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-IDEMPOTENCY-KEY: spec-urban-farmer-profile-and-supabase-optimization-20261119 -->
 <!-- DSH-CREATED: 2026-11-19T20:24:00.000Z -->

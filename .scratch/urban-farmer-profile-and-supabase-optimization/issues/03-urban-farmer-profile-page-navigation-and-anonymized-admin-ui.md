@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-PARENT: urban-farmer-profile-and-supabase-optimization/spec.md -->
-<!-- DSH-STATUS: open -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-IDEMPOTENCY-KEY: urban-farmer-profile-supabase-ticket-03 -->
 <!-- DSH-CREATED: 2026-11-19T20:24:00.000Z -->
@@ -20,9 +20,9 @@
 
 **Blocked by:** `02-profile-api-auth-sync-and-telemetry-query-optimization.md`
 
-**Status:** open
+**Status:** done
 
-- [ ] `/profile` route implemented with initials badge, name editor, Personal Scan Summary, and current-password-verified password change.
-- [ ] Desktop/mobile `Navbar` and `/history` linked to `/profile` with `"Urban Farmer"` fallback and 4-tab `BottomActionDock` untouched.
-- [ ] Admin scan tables & `ScanDetailDrawer` handle anonymized (`user === null`) scans cleanly.
-- [ ] All Vitest, `i18n:verify`, `db:verify`, Next.js build, and Pytest gates passing.
+- [x] `/profile` route implemented with initials badge, name editor, Personal Scan Summary, and current-password-verified password change.
+- [x] Desktop/mobile `Navbar` and `/history` linked to `/profile` with `"Urban Farmer"` fallback and 4-tab `BottomActionDock` untouched.
+- [x] Admin scan tables & `ScanDetailDrawer` handle anonymized (`user === null`) scans cleanly.
+- [x] All Vitest, `i18n:verify`, `db:verify`, Next.js build, and Pytest gates passing.

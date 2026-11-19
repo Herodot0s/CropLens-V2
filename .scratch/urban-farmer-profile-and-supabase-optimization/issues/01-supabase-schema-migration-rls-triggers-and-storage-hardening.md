@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-PARENT: urban-farmer-profile-and-supabase-optimization/spec.md -->
-<!-- DSH-STATUS: open -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-IDEMPOTENCY-KEY: urban-farmer-profile-supabase-ticket-01 -->
 <!-- DSH-CREATED: 2026-11-19T20:24:00.000Z -->
@@ -17,9 +17,9 @@
 
 **Blocked by:** None
 
-**Status:** open
+**Status:** done
 
-- [ ] `web/prisma/schema.prisma` and reconciled migration history updated cleanly (non-destructive on existing `45` scans / `3` profiles).
-- [ ] Duplicate indexes dropped, partial indexes added, legacy `crop_context` backfilled, and `CHECK` constraints + FK `ON DELETE` rules enforced.
-- [ ] `web/supabase/schema.sql` updated with active-user RLS, `updated_at` triggers, `admin_audit_logs` & `diagnostic_scans` immutability triggers, and `scan-images` bucket hardening.
-- [ ] Live Supabase database upgraded and `npm.cmd --prefix web run db:verify` passing all assertions.
+- [x] `web/prisma/schema.prisma` and reconciled migration history updated cleanly (non-destructive on existing `45` scans / `3` profiles).
+- [x] Duplicate indexes dropped, partial indexes added, legacy `crop_context` backfilled, and `CHECK` constraints + FK `ON DELETE` rules enforced.
+- [x] `web/supabase/schema.sql` updated with active-user RLS, `updated_at` triggers, `admin_audit_logs` & `diagnostic_scans` immutability triggers, and `scan-images` bucket hardening.
+- [x] Live Supabase database upgraded and `npm.cmd --prefix web run db:verify` passing all assertions.
