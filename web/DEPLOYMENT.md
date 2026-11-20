@@ -63,21 +63,29 @@ This updates credentials via Supabase Auth Admin API and promotes `role = 'admin
 
 ## Part 3: Local RTX 3070 Inference Backend + Cloudflare Tunnel
 
-1. **Configure root `.env`** (copy from `.env.example`):
+1. **One-Tap Startup on the Inference PC (Windows)**:
+   Double-click **`start-inference.bat`** at the repo root (or run `.\start-inference.bat` in PowerShell). It automatically:
+   - Discovers `cloudflared.exe` (or installs it via `winget` if missing).
+   - Ensures root `.env` has `FASTAPI_API_KEY` and `CORS_ALLOWED_ORIGINS` set.
+   - Clears any stale port `8000` process, starts FastAPI bound strictly to `127.0.0.1:8000`, and waits for `/api/health`.
+   - Opens a Cloudflare Tunnel (`Quick Tunnel` by default, copying the `https://*.trycloudflare.com` URL to your clipboard — and auto-updating Vercel + redeploying if `VERCEL_TOKEN` is set in `.env`; or runs your Named Tunnel automatically if `CLOUDFLARE_NAMED_TUNNEL` is set).
+
+2. **Configure root `.env`** (copy from `.env.example` or let `start-inference.bat` auto-populate defaults):
    - `GEMINI_API_KEY`: Google Gemini API key for cloud cascade verification & grounded specimen advisories.
    - `GEMINI_MODEL`: Optional model override (defaults to `gemini-4-hydrogen`).
-   - `FASTAPI_API_KEY`: Generate a strong random shared secret (e.g. 32+ hex chars). FastAPI enforces this via the `X-CropLens-Api-Key` header on `/api/predict`, `/api/advisory`, and `/api/metrics` whenever set (`/api/health` remains public/minimal for tunnel liveness checks).
-   - `CORS_ALLOWED_ORIGINS`: Set to your Vercel domain (e.g. `https://<your-vercel-project>.vercel.app`).
-
-2. **Install `cloudflared` on Windows**:
-   ```powershell
-   winget install --id Cloudflare.cloudflared
-   ```
+   - `FASTAPI_API_KEY`: Strong random shared secret enforced via the `X-CropLens-Api-Key` header on `/api/predict`, `/api/advisory`, and `/api/metrics` (`/api/health` remains public/minimal for tunnel liveness checks).
+   - `CORS_ALLOWED_ORIGINS`: Set to your Vercel domain (e.g. `https://croplens-v2.vercel.app`).
+   - `CLOUDFLARE_NAMED_TUNNEL`: *(Optional)* Persistent tunnel name so `start-inference.bat` launches your Named Tunnel automatically.
+   - `VERCEL_TOKEN`: *(Optional)* Vercel access token so `start-inference.bat` auto-syncs `FASTAPI_BACKEND_URL` and triggers a production redeploy whenever a Quick Tunnel starts.
 
 3. **Choose a Cloudflare Tunnel Mode**:
 
-   ### Option A: Named Cloudflare Tunnel (Recommended — Persistent URL)
-   Requires a free Cloudflare account and a domain managed on Cloudflare DNS. Your `FASTAPI_BACKEND_URL` never changes when you reboot:
+   ### Option A: Quick Tunnel (Default — Zero-Domain Setup)
+   Double-click **`start-inference.bat`** (or run `.\scripts\start-inference-tunnel.ps1 -QuickTunnel`).
+   It prints and copies the generated `https://<random>.trycloudflare.com` URL to your clipboard. Update `FASTAPI_BACKEND_URL` in Vercel and redeploy whenever you restart (or add `VERCEL_TOKEN` to `.env` to automate that step).
+
+   ### Option B: Named Cloudflare Tunnel (Recommended — Persistent URL)
+   Requires a free Cloudflare account and a domain managed on Cloudflare DNS so `FASTAPI_BACKEND_URL` never changes when you reboot:
    ```powershell
    cloudflared tunnel login
    cloudflared tunnel create croplens-api
@@ -93,17 +101,7 @@ This updates credentials via Supabase Auth Admin API and promotes `role = 'admin
        service: http://127.0.0.1:8000
      - service: http_status:404
    ```
-   Then launch both FastAPI (loopback-only) and the tunnel together:
-   ```powershell
-   .\scripts\start-inference-tunnel.ps1 -NamedTunnel croplens-api
-   ```
-
-   ### Option B: Quick Tunnel (Zero-Domain Fallback — Ephemeral URL)
-   Requires no domain or Cloudflare account, but generates a new `https://<random>.trycloudflare.com` URL on every start:
-   ```powershell
-   .\scripts\start-inference-tunnel.ps1 -QuickTunnel
-   ```
-   Copy the printed `https://*.trycloudflare.com` URL into Vercel's `FASTAPI_BACKEND_URL` environment variable and redeploy whenever you restart the tunnel.
+   Add `CLOUDFLARE_NAMED_TUNNEL=croplens-api` to root `.env` and double-click **`start-inference.bat`** (or run `.\scripts\start-inference-tunnel.ps1 -NamedTunnel croplens-api`).
 
 ---
 
