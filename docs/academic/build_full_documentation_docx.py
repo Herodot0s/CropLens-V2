@@ -290,7 +290,7 @@ def build_docx_from_markdown(md_path, output_docx_path):
     p_title.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_title.paragraph_format.space_before = Pt(24)
     p_title.paragraph_format.space_after = Pt(36)
-    run_title = p_title.add_run("CropLens: An Integrated Web-Based Plant Disease Diagnosis and Remediation Advisory System for Okra, Tomato, and Eggplant Using DinoV3 / DinoV2 and Gemini 2.5 Flash")
+    run_title = p_title.add_run("CropLens: An Integrated Web-Based Plant Disease Diagnosis and Remediation Suggestion System for Okra, Tomato, and Eggplant Using DINOv3 and Gemini 3.5 Flash-Lite")
     run_title.font.name = "Calibri"
     run_title.font.size = Pt(18)
     run_title.font.bold = True
@@ -308,7 +308,7 @@ def build_docx_from_markdown(md_path, output_docx_path):
     run_mem_lbl.font.color.rgb = COLOR_SECONDARY
 
     members_data = [
-        ["Sabinorio, Lhar Eric", "Gregory, Marion Stephen", "Picoc, Bryan C."],
+        ["Sabinorio, Lhar Eric M.", "Gregory, Marion Stephen", "Picoc, Bryan C."],
         ["Bogay, Joshua M.", "Martinez, Carlos James A.", "Rosal, Ronalyn B."],
         ["Camu, Chrisjim C.", "Pahunang, Pamela S.", "Samar, Liezel Joy T."]
     ]
@@ -345,7 +345,7 @@ def build_docx_from_markdown(md_path, output_docx_path):
     p_date.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p_date.paragraph_format.space_before = Pt(24)
     p_date.paragraph_format.space_after = Pt(12)
-    run_date = p_date.add_run("Academic Year 2026-2027 | First Semester")
+    run_date = p_date.add_run("November 2026 | Academic Year 2026-2027")
     run_date.font.name = "Calibri"
     run_date.font.size = Pt(10)
     run_date.font.italic = True
@@ -470,6 +470,20 @@ def build_docx_from_markdown(md_path, output_docx_path):
             run.font.size = Pt(11.5)
             run.font.bold = True
             run.font.color.rgb = COLOR_ACCENT
+            i += 1
+            continue
+
+        if stripped.startswith("##### "):
+            h_text = stripped[6:].strip()
+            p = doc.add_paragraph()
+            p.paragraph_format.space_before = Pt(8)
+            p.paragraph_format.space_after = Pt(2)
+            p.paragraph_format.keep_with_next = True
+            run = p.add_run(h_text)
+            run.font.name = "Calibri"
+            run.font.size = Pt(10.5)
+            run.font.bold = True
+            run.font.color.rgb = COLOR_PRIMARY
             i += 1
             continue
 

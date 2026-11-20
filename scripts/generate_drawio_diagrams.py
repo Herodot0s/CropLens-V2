@@ -1,12 +1,15 @@
 """
 CropLens V2 - DrawIO Architecture Diagram Generator (Production Master)
 Generates:
-1. croplens_erd.drawio (Entity Relationship Diagram)
-2. croplens_relational_model.drawio (Relational Model / Database Schema)
-3. croplens_db_deployment_architecture.drawio (Database Deployment Architecture)
-4. croplens_architecture_diagrams.drawio (Multi-page consolidated DrawIO file)
+1. croplens_erd.drawio (Native Crow's Foot Physical ERD)
+2. croplens_relational_model.drawio (Relational Model / Database Schema - 4 Public Tables)
+3. croplens_db_deployment_architecture.drawio (Database & System Deployment Architecture - ADR-0026/0027/0028/0032/0033)
+4. croplens_architecture_diagrams.drawio (Multi-page consolidated DrawIO workbook)
+5. view_deployment_architecture.html (Interactive Draw.io viewer for Deployment Architecture)
 """
 
+import html
+import json
 import os
 import sys
 from pathlib import Path
@@ -15,31 +18,31 @@ import xml.etree.ElementTree as ET
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-# Ensure workspace root and scripts are in sys.path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.abspath("."))
 
 try:
+    from generate_chen_crows_foot_erd import create_chen_crows_foot_erd_xml
     from generate_simple_erd import create_simple_erd_xml
-    def build_physical_erd_crows_foot_diagram():
-        return create_simple_erd_xml().find("diagram")
+    from generate_physical_erd_crows_foot import build_native_crows_foot_erd
 except ImportError:
+    from scripts.generate_chen_crows_foot_erd import create_chen_crows_foot_erd_xml
     from scripts.generate_simple_erd import create_simple_erd_xml
-    def build_physical_erd_crows_foot_diagram():
-        return create_simple_erd_xml().find("diagram")
+    from scripts.generate_physical_erd_crows_foot import build_native_crows_foot_erd
+
 
 def create_base_mxfile():
-    root = ET.Element(
+    return ET.Element(
         "mxfile",
         host="app.diagrams.net",
-        modified="2026-10-31T18:30:00.000Z",
+        modified="2026-11-20T10:40:00.000Z",
         agent="CropLens Diagram Architect V2",
         version="24.0.0",
         type="device"
     )
-    return root
 
-def create_diagram_element(name, diag_id, page_width=1800, page_height=1200):
+
+def create_diagram_element(name, diag_id, page_width=1980, page_height=1300):
     diagram = ET.Element("diagram", id=diag_id, name=name)
     model = ET.SubElement(
         diagram, "mxGraphModel",
@@ -51,6 +54,7 @@ def create_diagram_element(name, diag_id, page_width=1800, page_height=1200):
     ET.SubElement(root, "mxCell", id="0")
     ET.SubElement(root, "mxCell", id="1", parent="0")
     return diagram, root
+
 
 def add_vertex(root, cell_id, value, style, x, y, width, height, parent="1"):
     cell = ET.SubElement(
@@ -64,6 +68,7 @@ def add_vertex(root, cell_id, value, style, x, y, width, height, parent="1"):
     geo = ET.SubElement(cell, "mxGeometry", x=str(x), y=str(y), width=str(width), height=str(height))
     geo.set("as", "geometry")
     return cell
+
 
 def add_edge(root, edge_id, source, target, value="", style="", points=None, parent="1"):
     cell = ET.SubElement(
@@ -82,882 +87,530 @@ def add_edge(root, edge_id, source, target, value="", style="", points=None, par
         arr = ET.SubElement(geo, "Array")
         arr.set("as", "points")
         for pt in points:
-            p = ET.SubElement(arr, "mxPoint", x=str(pt[0]), y=str(pt[1]))
+            ET.SubElement(arr, "mxPoint", x=str(pt[0]), y=str(pt[1]))
     return cell
 
-# ==============================================================================
-# DIAGRAM 1: ENTITY RELATIONSHIP DIAGRAM (ERD)
-# ==============================================================================
-def build_erd_diagram():
-    diag, root = create_diagram_element("Entity Relationship Diagram (ERD)", "erd-page", 1780, 1180)
-    
-    # 1. Header Banner
-    add_vertex(
-        root, "erd_hdr",
-        "&lt;b style='font-size:22px;letter-spacing:0.5px;'&gt;CropLens V2 — Entity Relationship Diagram (ERD)&lt;/b&gt;&lt;br/&gt;"
-        "&lt;span style='font-size:13px;color:#93C5FD;'&gt;Conceptual &amp;amp; Logical Domain Model | Supabase PostgreSQL + Prisma ORM | Agricultural Foliar Pathology Domain&lt;/span&gt;",
-        "shape=rectangle;rounded=1;fillColor=#0F172A;strokeColor=#1E293B;fontColor=#FFFFFF;align=center;verticalAlign=middle;shadow=1;html=1;",
-        50, 20, 1680, 75
-    )
-    
-    # Meta badge
-    add_vertex(
-        root, "erd_meta",
-        "&lt;b&gt;Scope:&lt;/b&gt; 21 Foliar Pathologies &amp;bull; 3 Target Crops (Okra, Tomato, Eggplant) &amp;bull; 3-Tier IPM Protocols &amp;bull; Offline-First Telemetry",
-        "shape=label;rounded=1;fillColor=#1E293B;strokeColor=#38BDF8;fontColor=#F8FAFC;align=center;verticalAlign=middle;fontSize=11;html=1;",
-        1070, 37, 640, 40
-    )
-
-    # 2. Subsystem Background Containers
-    # Subsystem A: Operational Telemetry & Auth
-    add_vertex(
-        root, "subsys_a",
-        "&lt;b style='font-size:14px;color:#1E293B;'&gt;OPERATIONAL TELEMETRY &amp;amp; USER IDENTITY SUBSYSTEM&lt;/b&gt;&lt;br/&gt;"
-        "&lt;span style='font-size:11px;color:#64748B;'&gt;Captures field user interactions, device camera uploads, inference outcomes, and audit histories&lt;/span&gt;",
-        "shape=rectangle;rounded=1;dashed=1;dashPattern=6 4;strokeWidth=2;fillColor=#F8FAFC;strokeColor=#94A3B8;align=left;verticalAlign=top;spacingTop=12;spacingLeft=18;html=1;",
-        50, 115, 760, 840
-    )
-
-    # Subsystem B: Domain Catalog & Knowledge Base
-    add_vertex(
-        root, "subsys_b",
-        "&lt;b style='font-size:14px;color:#065F46;'&gt;BOTANICAL TAXONOMY &amp;amp; AGRONOMIC KNOWLEDGE BASE SUBSYSTEM&lt;/b&gt;&lt;br/&gt;"
-        "&lt;span style='font-size:11px;color:#059669;'&gt;Master agricultural taxonomy, foliar disease catalog, and 3-tiered integrated pest management protocols&lt;/span&gt;",
-        "shape=rectangle;rounded=1;dashed=1;dashPattern=6 4;strokeWidth=2;fillColor=#F0FDF4;strokeColor=#86EFAC;align=left;verticalAlign=top;spacingTop=12;spacingLeft=18;html=1;",
-        840, 115, 890, 840
-    )
-
-    # --- ENTITY: PROFILES ---
-    profiles_html = (
-        "&lt;div style='background-color:#1E293B;color:#FFFFFF;padding:8px;font-weight:bold;font-size:14px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "PROFILES / USERS&lt;br/&gt;&lt;span style='font-size:10px;font-weight:normal;color:#94A3B8;'&gt;[Operational User Entity / Supabase Auth]&lt;/span&gt;&lt;/div&gt;"
-        "&lt;div style='padding:8px 12px;font-size:11px;line-height:1.7;text-align:left;background-color:#FFFFFF;'&gt;"
-        "&lt;b style='color:#0284C7;'&gt;&amp;#128273; id: UUID [PK]&lt;/b&gt; &lt;i style='color:#64748B;'&gt;(auth.users.id)&lt;/i&gt;&lt;br/&gt;"
-        "&lt;b style='color:#0D9488;'&gt;&amp;#10041; email: VARCHAR(255) [UQ]&lt;/b&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; full_name: VARCHAR(100) [NULL]&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; role: VARCHAR(20) &lt;i style='color:#E11D48;'&gt;('urban_farmer' | 'admin')&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; created_at: TIMESTAMPTZ &lt;i style='color:#64748B;'&gt;(DEFAULT now())&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; updated_at: TIMESTAMPTZ &lt;i style='color:#64748B;'&gt;(DEFAULT now())&lt;/i&gt;&lt;br/&gt;"
-        "&lt;hr style='border:0;border-top:1px dashed #CBD5E1;margin:6px 0;'&gt;"
-        "&lt;span style='font-size:10px;color:#64748B;'&gt;&lt;b&gt;Security:&lt;/b&gt; Protected by Supabase RLS | Managed by Auth trigger&lt;/span&gt;"
-        "&lt;/div&gt;"
-    )
-    add_vertex(root, "ent_profiles", profiles_html, "shape=rectangle;rounded=1;strokeColor=#334155;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 80, 180, 330, 225)
-
-    # --- RELATIONSHIP DIAMOND 1: PROFILES -> DIAGNOSTIC_SCANS ---
-    rel_profile_scan = (
-        "&lt;b style='font-size:11px;color:#FFFFFF;'&gt;Performs &amp;amp;&lt;br/&gt;Records&lt;/b&gt;&lt;br/&gt;"
-        "&lt;span style='font-size:9px;color:#FEF3C7;'&gt;1 : 0..N&lt;/span&gt;"
-    )
-    add_vertex(root, "rel_p_s", rel_profile_scan, "shape=rhombus;perimeter=rhombusPerimeter;fillColor=#B45309;strokeColor=#92400E;fontColor=#FFFFFF;align=center;verticalAlign=middle;shadow=1;html=1;", 190, 445, 110, 80)
-
-    # --- ENTITY: DIAGNOSTIC_SCANS ---
-    scans_html = (
-        "&lt;div style='background-color:#9A3412;color:#FFFFFF;padding:8px;font-weight:bold;font-size:14px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "DIAGNOSTIC_SCANS / DIAGNOSIS_LOGS&lt;br/&gt;&lt;span style='font-size:10px;font-weight:normal;color:#FED7AA;'&gt;[Operational Telemetry &amp;amp; Inference Store]&lt;/span&gt;&lt;/div&gt;"
-        "&lt;div style='padding:8px 12px;font-size:11px;line-height:1.65;text-align:left;background-color:#FFFFFF;'&gt;"
-        "&lt;b style='color:#0284C7;'&gt;&amp;#128273; id: UUID [PK]&lt;/b&gt; &lt;i style='color:#64748B;'&gt;(gen_random_uuid())&lt;/i&gt;&lt;br/&gt;"
-        "&lt;b style='color:#C2410C;'&gt;&amp;#128279; user_id: UUID [FK -&amp;gt; profiles.id, CASCADE]&lt;/b&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; image_url: TEXT &lt;i style='color:#64748B;'&gt;(Public CDN endpoint)&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; storage_path: TEXT &lt;i style='color:#64748B;'&gt;('{user_id}/{uuid}.jpg')&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; crop_context: VARCHAR(30) &lt;i style='color:#64748B;'&gt;('auto'|'okra'|'tomato'|'eggplant')&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; predicted_crop: VARCHAR(50) &lt;i style='color:#166534;'&gt;(Vegetable species)&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; predicted_condition: VARCHAR(100) &lt;i style='color:#0E7490;'&gt;(Pathology class)&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; vernacular_name: VARCHAR(150) [NULL] &lt;i style='color:#64748B;'&gt;(Tagalog label)&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; confidence: FLOAT &lt;i style='color:#64748B;'&gt;(0.0000 - 1.0000)&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; is_ood: BOOLEAN &lt;i style='color:#DC2626;'&gt;(OOD Cosine Gate &amp;tau;&amp;lt;0.50)&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; top_diagnoses: JSONB &lt;i style='color:#64748B;'&gt;(Top-3 candidates array)&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; remediation: JSONB &lt;i style='color:#16A34A;'&gt;(Cultural/Organic/Chemical snapshot)&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; verifier_used: BOOLEAN &lt;i style='color:#7C3AED;'&gt;(Gemini 2.5 Flash cascade)&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; verification_status: VARCHAR(30) &lt;i style='color:#64748B;'&gt;('local'|'verified')&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; diagnostic_rationale: TEXT [NULL] &lt;i style='color:#64748B;'&gt;(Multimodal reasoning)&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; created_at: TIMESTAMPTZ &lt;i style='color:#64748B;'&gt;(DEFAULT now())&lt;/i&gt;&lt;br/&gt;"
-        "&lt;hr style='border:0;border-top:1px dashed #CBD5E1;margin:6px 0;'&gt;"
-        "&lt;span style='font-size:10px;color:#64748B;'&gt;&lt;b&gt;Indexes:&lt;/b&gt; (user_id, created_at DESC) [Composite], (predicted_crop)&lt;/span&gt;"
-        "&lt;/div&gt;"
-    )
-    add_vertex(root, "ent_scans", scans_html, "shape=rectangle;rounded=1;strokeColor=#EA580C;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 80, 565, 380, 370)
-
-    # --- ENTITY: CROPS ---
-    crops_html = (
-        "&lt;div style='background-color:#065F46;color:#FFFFFF;padding:8px;font-weight:bold;font-size:14px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "CROPS&lt;br/&gt;&lt;span style='font-size:10px;font-weight:normal;color:#A7F3D0;'&gt;[Domain Master Catalog]&lt;/span&gt;&lt;/div&gt;"
-        "&lt;div style='padding:8px 12px;font-size:11px;line-height:1.75;text-align:left;background-color:#FFFFFF;'&gt;"
-        "&lt;b style='color:#0284C7;'&gt;&amp;#128273; crop_id: INT [PK]&lt;/b&gt; &lt;i style='color:#64748B;'&gt;(Identity)&lt;/i&gt;&lt;br/&gt;"
-        "&lt;b style='color:#0D9488;'&gt;&amp;#10041; crop_name: VARCHAR(50) [UQ]&lt;/b&gt; &lt;i style='color:#166534;'&gt;('Okra'|'Tomato'|'Eggplant')&lt;/i&gt;&lt;br/&gt;"
-        "&lt;b style='color:#0D9488;'&gt;&amp;#10041; scientific_name: VARCHAR(100) [UQ]&lt;/b&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; local_name: VARCHAR(50) &lt;i style='color:#64748B;'&gt;('Okra'|'Kamatis'|'Talong')&lt;/i&gt;&lt;br/&gt;"
-        "&lt;hr style='border:0;border-top:1px dashed #CBD5E1;margin:6px 0;'&gt;"
-        "&lt;span style='font-size:10px;color:#047857;'&gt;&lt;b&gt;Domain Scope:&lt;/b&gt; 3 High-Value Philippine Vegetable Crops&lt;/span&gt;"
-        "&lt;/div&gt;"
-    )
-    add_vertex(root, "ent_crops", crops_html, "shape=rectangle;rounded=1;strokeColor=#059669;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 870, 180, 340, 205)
-
-    # --- RELATIONSHIP DIAMOND 2: CROPS -> FOLIAR_CONDITIONS ---
-    rel_crop_cond = (
-        "&lt;b style='font-size:11px;color:#FFFFFF;'&gt;Hosts &amp;amp;&lt;br/&gt;Categorizes&lt;/b&gt;&lt;br/&gt;"
-        "&lt;span style='font-size:9px;color:#D1FAE5;'&gt;1 : 1..N&lt;/span&gt;"
-    )
-    add_vertex(root, "rel_c_fc", rel_crop_cond, "shape=rhombus;perimeter=rhombusPerimeter;fillColor=#0D9488;strokeColor=#0F766E;fontColor=#FFFFFF;align=center;verticalAlign=middle;shadow=1;html=1;", 985, 420, 110, 80)
-
-    # --- ENTITY: FOLIAR_CONDITIONS ---
-    cond_html = (
-        "&lt;div style='background-color:#0E7490;color:#FFFFFF;padding:8px;font-weight:bold;font-size:14px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "FOLIAR_CONDITIONS&lt;br/&gt;&lt;span style='font-size:10px;font-weight:normal;color:#CFFAFE;'&gt;[Pathology Classification Catalog]&lt;/span&gt;&lt;/div&gt;"
-        "&lt;div style='padding:8px 12px;font-size:11px;line-height:1.7;text-align:left;background-color:#FFFFFF;'&gt;"
-        "&lt;b style='color:#0284C7;'&gt;&amp;#128273; condition_id: INT [PK]&lt;/b&gt; &lt;i style='color:#64748B;'&gt;(Identity)&lt;/i&gt;&lt;br/&gt;"
-        "&lt;b style='color:#C2410C;'&gt;&amp;#128279; crop_id: INT [FK -&amp;gt; crops.crop_id, RESTRICT]&lt;/b&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; condition_name: VARCHAR(100) &lt;i style='color:#64748B;'&gt;(e.g. 'Early Blight')&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; vernacular_name: VARCHAR(150) &lt;i style='color:#64748B;'&gt;(Tagalog translation)&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; pathogen_type: VARCHAR(30) &lt;i style='color:#B45309;'&gt;('Fungal'|'Bacterial'|'Viral'|'Pest'|'Healthy')&lt;/i&gt;&lt;br/&gt;"
-        "&lt;b style='color:#0D9488;'&gt;&amp;#10041; class_index: INT [UQ]&lt;/b&gt; &lt;i style='color:#4338CA;'&gt;(ViT Head Index 0..20)&lt;/i&gt;&lt;br/&gt;"
-        "&lt;hr style='border:0;border-top:1px dashed #CBD5E1;margin:6px 0;'&gt;"
-        "&lt;span style='font-size:10px;color:#0891B2;'&gt;&lt;b&gt;Taxonomy:&lt;/b&gt; 21 discrete diagnostic classes across 3 crops&lt;/span&gt;"
-        "&lt;/div&gt;"
-    )
-    add_vertex(root, "ent_conditions", cond_html, "shape=rectangle;rounded=1;strokeColor=#0891B2;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 870, 545, 340, 235)
-
-    # --- RELATIONSHIP DIAMOND 3: FOLIAR_CONDITIONS -> REMEDIATION_ADVISORIES ---
-    rel_cond_adv = (
-        "&lt;b style='font-size:11px;color:#FFFFFF;'&gt;Prescribes &amp;amp;&lt;br/&gt;Guides&lt;/b&gt;&lt;br/&gt;"
-        "&lt;span style='font-size:9px;color:#DCFCE7;'&gt;1 : 1 (Strict)&lt;/span&gt;"
-    )
-    add_vertex(root, "rel_fc_ra", rel_cond_adv, "shape=rhombus;perimeter=rhombusPerimeter;fillColor=#15803D;strokeColor=#166534;fontColor=#FFFFFF;align=center;verticalAlign=middle;shadow=1;html=1;", 1255, 622, 110, 80)
-
-    # --- ENTITY: REMEDIATION_ADVISORIES ---
-    adv_html = (
-        "&lt;div style='background-color:#166534;color:#FFFFFF;padding:8px;font-weight:bold;font-size:14px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "REMEDIATION_ADVISORIES&lt;br/&gt;&lt;span style='font-size:10px;font-weight:normal;color:#BBF7D0;'&gt;[Agronomic 3-Tier IPM Protocol]&lt;/span&gt;&lt;/div&gt;"
-        "&lt;div style='padding:8px 12px;font-size:11px;line-height:1.7;text-align:left;background-color:#FFFFFF;'&gt;"
-        "&lt;b style='color:#0284C7;'&gt;&amp;#128273; advisory_id: INT [PK]&lt;/b&gt; &lt;i style='color:#64748B;'&gt;(Identity)&lt;/i&gt;&lt;br/&gt;"
-        "&lt;b style='color:#C2410C;'&gt;&amp;#128279; condition_id: INT [FK, UQ -&amp;gt; foliar_conditions, CASCADE]&lt;/b&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; &lt;b style='color:#15803D;'&gt;cultural_remedy: TEXT&lt;/b&gt; &lt;i style='color:#64748B;'&gt;(Sanitation, spacing, pruning)&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; &lt;b style='color:#059669;'&gt;organic_remedy: TEXT&lt;/b&gt; &lt;i style='color:#64748B;'&gt;(Bio-controls, botanical teas)&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; &lt;b style='color:#DC2626;'&gt;chemical_remedy: TEXT&lt;/b&gt; &lt;i style='color:#64748B;'&gt;(DA/FPA approved active agents)&lt;/i&gt;&lt;br/&gt;"
-        "&amp;nbsp;&amp;nbsp;&amp;bull; last_updated: TIMESTAMPTZ &lt;i style='color:#64748B;'&gt;(DEFAULT now())&lt;/i&gt;&lt;br/&gt;"
-        "&lt;hr style='border:0;border-top:1px dashed #CBD5E1;margin:6px 0;'&gt;"
-        "&lt;span style='font-size:10px;color:#15803D;'&gt;&lt;b&gt;Standard:&lt;/b&gt; Compliant with PhilRice &amp;amp; BPI IPM standards&lt;/span&gt;"
-        "&lt;/div&gt;"
-    )
-    add_vertex(root, "ent_advisories", adv_html, "shape=rectangle;rounded=1;strokeColor=#15803D;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 1405, 545, 305, 235)
-
-    # --- RELATIONSHIP DIAMOND 4 (Cross-subsystem): FOLIAR_CONDITIONS -> DIAGNOSTIC_SCANS ---
-    rel_scan_cond = (
-        "&lt;b style='font-size:11px;color:#FFFFFF;'&gt;Identified&lt;br/&gt;In&lt;/b&gt;&lt;br/&gt;"
-        "&lt;span style='font-size:9px;color:#E0E7FF;'&gt;1 : 0..N&lt;/span&gt;"
-    )
-    add_vertex(root, "rel_fc_ds", rel_scan_cond, "shape=rhombus;perimeter=rhombusPerimeter;fillColor=#4338CA;strokeColor=#3730A3;fontColor=#FFFFFF;align=center;verticalAlign=middle;shadow=1;html=1;", 610, 680, 100, 75)
-
-    # --- BOTANICAL TAXA CALLOUT (Right of Crops) ---
-    taxa_card_html = (
-        "&lt;div style='background-color:#047857;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "21 CROPLENS TARGET CLASSES BY CROP&lt;/div&gt;"
-        "&lt;div style='padding:8px 10px;font-size:10px;line-height:1.5;background-color:#FFFFFF;'&gt;"
-        "&lt;b style='color:#065F46;'&gt;&amp;#127793; Okra (6 classes):&lt;/b&gt; YVMV, Enation Leaf Curl, Cercospora Spot, Powdery Mildew, Leaf Miner, Healthy&lt;br/&gt;"
-        "&lt;b style='color:#B45309;'&gt;&amp;#127813; Tomato (9 classes):&lt;/b&gt; Early Blight, Late Blight, Leaf Mold, Septoria Spot, Spider Mites, Target Spot, TYLCV, Bacterial Spot, Healthy&lt;br/&gt;"
-        "&lt;b style='color:#581C87;'&gt;&amp;#127814; Eggplant (6 classes):&lt;/b&gt; Phomopsis Blight, Cercospora Spot, Little Leaf, Flea Beetle, Mosaic Virus, Healthy&lt;br/&gt;"
-        "&lt;hr style='border:0;border-top:1px dashed #CBD5E1;margin:4px 0;'&gt;"
-        "&lt;span style='color:#64748B;'&gt;Model: DINOv3 ViT-B/16 (512x512 FixRes) with Sub-Center ArcMargin Cosine Head&lt;/span&gt;"
-        "&lt;/div&gt;"
-    )
-    add_vertex(root, "erd_taxa_card", taxa_card_html, "shape=rectangle;rounded=1;strokeColor=#059669;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 1255, 180, 455, 205)
-
-    # --- EDGES WITH CARDINALITIES ---
-    # 1. Profiles to Rel_P_S
-    add_edge(root, "e_p_rel", "ent_profiles", "rel_p_s", "1 (One User)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2;fontColor=#1E293B;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;")
-    # 2. Rel_P_S to Diagnostic Scans
-    add_edge(root, "e_rel_s", "rel_p_s", "ent_scans", "0..N (Many Scans)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=2;fontColor=#9A3412;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;")
-
-    # 3. Crops to Rel_C_FC
-    add_edge(root, "e_c_rel", "ent_crops", "rel_c_fc", "1 (One Crop)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;fontColor=#065F46;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;")
-    # 4. Rel_C_FC to Foliar Conditions
-    add_edge(root, "e_rel_fc", "rel_c_fc", "ent_conditions", "1..N (Pathologies)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0891B2;strokeWidth=2;fontColor=#0E7490;fontSize=11;exitX=0.5;exitY=1;entryX=0.5;entryY=0;")
-
-    # 5. Foliar Conditions to Rel_FC_RA
-    add_edge(root, "e_fc_rel_ra", "ent_conditions", "rel_fc_ra", "1 (Condition)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0891B2;strokeWidth=2;fontColor=#0E7490;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.5;")
-    # 6. Rel_FC_RA to Remediation Advisories
-    add_edge(root, "e_rel_ra_adv", "rel_fc_ra", "ent_advisories", "1 (IPM Protocol)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#15803D;strokeWidth=2;fontColor=#166534;fontSize=11;exitX=1;exitY=0.5;entryX=0;entryY=0.5;")
-
-    # 7. Foliar Conditions to Rel_FC_DS
-    add_edge(root, "e_fc_rel_ds", "ent_conditions", "rel_fc_ds", "1 (Diagnostic Class)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0891B2;strokeWidth=2;fontColor=#0E7490;fontSize=11;exitX=0;exitY=0.7;entryX=1;entryY=0.5;")
-    # 8. Rel_FC_DS to Diagnostic Scans
-    add_edge(root, "e_rel_ds_scans", "rel_fc_ds", "ent_scans", "0..N (Logged In)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#4338CA;strokeWidth=2;fontColor=#3730A3;fontSize=11;exitX=0;exitY=0.5;entryX=1;entryY=0.45;")
-
-    # --- DOMAIN INFORMATION & LEGEND CARDS ---
-    # Legend Box
-    legend_html = (
-        "&lt;b style='font-size:12px;color:#1E293B;'&gt;ERD NOTATION &amp;amp; ARCHITECTURE LEGEND&lt;/b&gt;&lt;br/&gt;"
-        "&lt;table style='font-size:10px;width:100%;margin-top:4px;border-collapse:collapse;'&gt;"
-        "&lt;tr&gt;&lt;td style='width:30%;'&gt;&lt;b style='color:#0284C7;'&gt;&amp;#128273; [PK]&lt;/b&gt; Primary Key&lt;/td&gt;&lt;td style='width:35%;'&gt;&lt;b style='color:#C2410C;'&gt;&amp;#128279; [FK]&lt;/b&gt; Foreign Key Constraint&lt;/td&gt;&lt;td style='width:35%;'&gt;&lt;b style='color:#0D9488;'&gt;&amp;#10041; [UQ]&lt;/b&gt; Unique Attribute&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td&gt;&lt;b&gt;1 : 0..N&lt;/b&gt; One-to-Zero-or-Many&lt;/td&gt;&lt;td&gt;&lt;b&gt;1 : 1..N&lt;/b&gt; One-to-One-or-Many&lt;/td&gt;&lt;td&gt;&lt;b&gt;1 : 1&lt;/b&gt; Strict One-to-One Mapping&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td colspan='3' style='padding-top:4px;color:#64748B;'&gt;&lt;i&gt;Note:&lt;/i&gt; User authentication and password hashes reside in Supabase managed &lt;b&gt;auth.users&lt;/b&gt;, isolating security credentials from application telemetry.&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;/table&gt;"
-    )
-    add_vertex(root, "erd_legend", legend_html, "shape=rectangle;rounded=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=8;html=1;shadow=1;", 50, 975, 760, 115)
-
-    # 3-Tier IPM Architecture Note
-    ipm_note_html = (
-        "&lt;b style='font-size:12px;color:#166534;'&gt;THREE-TIERED INTEGRATED PEST MANAGEMENT (IPM) PROTOCOL&lt;/b&gt;&lt;br/&gt;"
-        "&lt;table style='font-size:10px;width:100%;margin-top:4px;line-height:1.4;'&gt;"
-        "&lt;tr&gt;&lt;td style='color:#15803D;'&gt;&lt;b&gt;1. Cultural Tier:&lt;/b&gt; Preventive sanitation, crop rotation, solarization, infected leaf rogueing, drip irrigation.&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='color:#059669;'&gt;&lt;b&gt;2. Organic Tier:&lt;/b&gt; Certified organic bio-pesticides (Neem oil, Bacillus subtilis, copper soaps, Trichoderma).&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='color:#DC2626;'&gt;&lt;b&gt;3. Chemical Tier:&lt;/b&gt; Judicious curative intervention with FPA-registered active ingredients (e.g., Mancozeb, Chlorothalonil).&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;/table&gt;"
-    )
-    add_vertex(root, "erd_ipm_card", ipm_note_html, "shape=rectangle;rounded=1;fillColor=#F0FDF4;strokeColor=#86EFAC;strokeWidth=1.5;align=left;verticalAlign=top;spacing=8;html=1;shadow=1;", 840, 975, 890, 115)
-
-    return diag
 
 # ==============================================================================
-# DIAGRAM 2: RELATIONAL MODEL / SCHEMA DIAGRAM
+# DIAGRAM 2: RELATIONAL MODEL / SCHEMA DIAGRAM (4 Public Tables + Auth/Storage)
 # ==============================================================================
 def build_relational_diagram():
-    diag, root = create_diagram_element("Relational Model (Schema Diagram)", "relational-page", 1850, 1250)
-    
-    # 1. Header Banner
+    diag, root = create_diagram_element("Relational Model (Schema Diagram)", "relational-page", 1980, 1280)
+
     add_vertex(
         root, "rel_hdr",
-        "&lt;b style='font-size:22px;letter-spacing:0.5px;'&gt;CropLens V2 — Relational Database Schema &amp;amp; Physical Model&lt;/b&gt;&lt;br/&gt;"
-        "&lt;span style='font-size:13px;color:#93C5FD;'&gt;PostgreSQL 15 on Supabase Cloud | Prisma ORM Schema | Row Level Security (RLS) &amp;amp; Performance Indexes&lt;/span&gt;",
-        "shape=rectangle;rounded=1;fillColor=#0F172A;strokeColor=#1E293B;fontColor=#FFFFFF;align=center;verticalAlign=middle;shadow=1;html=1;",
-        50, 20, 1750, 75
+        "<b style='font-size:21px;letter-spacing:0.3px;'>CropLens V2 — Relational Database Schema &amp; Physical Model</b><br/>"
+        "<span style='font-size:12.5px;color:#93C5FD;'>Supabase Cloud PostgreSQL 15 (eu-north-1) | Prisma ORM 5.21 (DDL Owner) | Row Level Security &amp; Audit Immutability</span>",
+        "shape=rectangle;rounded=1;fillColor=#0F172A;strokeColor=#1E293B;fontColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=22;whiteSpace=wrap;shadow=1;html=1;",
+        50, 20, 1880, 75
     )
-    
-    # Subtitle Badge
+
     add_vertex(
         root, "rel_badge",
-        "&lt;b&gt;Engine:&lt;/b&gt; Supabase Cloud PostgreSQL 15 &amp;bull; &lt;b&gt;Connection Pooler:&lt;/b&gt; PgBouncer Port 6543 (Transaction) &amp;bull; &lt;b&gt;ORM:&lt;/b&gt; Prisma Client JS",
-        "shape=label;rounded=1;fillColor=#1E293B;strokeColor=#38BDF8;fontColor=#F8FAFC;align=center;verticalAlign=middle;fontSize=11;html=1;",
-        1050, 37, 730, 40
+        "<b>Tables:</b> 4 Public Tables &bull; <b>Pooler:</b> PgBouncer 6543 &bull; <b>Corpus:</b> advisories.json (24 Classes)",
+        "shape=label;rounded=1;fillColor=#1E293B;strokeColor=#38BDF8;fontColor=#F8FAFC;align=center;verticalAlign=middle;fontSize=11;whiteSpace=wrap;html=1;",
+        1250, 37, 660, 40
     )
 
-    # --- TABLE 1: auth.users (Supabase Auth System Table) ---
     auth_html = (
-        "&lt;table style='width:100%;border-collapse:collapse;font-size:11px;'&gt;"
-        "&lt;tr style='background-color:#581C87;color:#FFFFFF;'&gt;&lt;th colspan='4' style='padding:6px;font-size:13px;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;auth.users &lt;span style='font-size:10px;font-weight:normal;'&gt;[Supabase Auth]&lt;/span&gt;&lt;/th&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#F3E8FF;font-weight:bold;color:#581C87;border-bottom:1px solid #D8B4FE;'&gt;&lt;td style='padding:4px 6px;'&gt;Key&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Column&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Type&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Modifiers&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;color:#0284C7;font-weight:bold;'&gt;PK&lt;/td&gt;&lt;td style='padding:3px 6px;font-weight:bold;'&gt;id&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;UUID&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;NOT NULL&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#FAF5FF;'&gt;&lt;td style='padding:3px 6px;color:#0D9488;font-weight:bold;'&gt;UQ&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;email&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;VARCHAR(255)&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;NOT NULL&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;encrypted_password&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;VARCHAR(255)&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;Bcrypt hash&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#FAF5FF;'&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;raw_user_meta_data&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;JSONB&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;DEFAULT '{}'&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;created_at&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TIMESTAMPTZ&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;DEFAULT now()&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;/table&gt;"
+        "<table style='width:100%;border-collapse:collapse;font-size:11px;'>"
+        "<tr style='background-color:#581C87;color:#FFFFFF;'><th colspan='4' style='padding:6px;font-size:13px;'>auth.users <span style='font-size:10px;font-weight:normal;'>[Supabase GoTrue Auth]</span></th></tr>"
+        "<tr style='background-color:#F3E8FF;font-weight:bold;color:#581C87;border-bottom:1px solid #D8B4FE;'><td style='padding:4px 6px;'>Key</td><td style='padding:4px 6px;'>Column</td><td style='padding:4px 6px;'>Type</td><td style='padding:4px 6px;'>Modifiers</td></tr>"
+        "<tr><td style='padding:3px 6px;color:#0284C7;font-weight:bold;'>PK</td><td style='padding:3px 6px;font-weight:bold;'>id</td><td style='padding:3px 6px;'>UUID</td><td style='padding:3px 6px;color:#DC2626;'>NOT NULL</td></tr>"
+        "<tr style='background-color:#FAF5FF;'><td style='padding:3px 6px;color:#0D9488;font-weight:bold;'>UQ</td><td style='padding:3px 6px;'>email</td><td style='padding:3px 6px;'>VARCHAR(255)</td><td style='padding:3px 6px;color:#DC2626;'>NOT NULL</td></tr>"
+        "<tr><td style='padding:3px 6px;'></td><td style='padding:3px 6px;'>encrypted_password</td><td style='padding:3px 6px;'>VARCHAR(255)</td><td style='padding:3px 6px;'>Bcrypt hash</td></tr>"
+        "<tr style='background-color:#FAF5FF;'><td style='padding:3px 6px;'></td><td style='padding:3px 6px;'>raw_user_meta_data</td><td style='padding:3px 6px;'>JSONB</td><td style='padding:3px 6px;'>DEFAULT '{}'</td></tr>"
+        "<tr><td style='padding:3px 6px;'></td><td style='padding:3px 6px;'>created_at / updated_at</td><td style='padding:3px 6px;'>TIMESTAMPTZ</td><td style='padding:3px 6px;'>DEFAULT now()</td></tr>"
+        "</table>"
     )
-    add_vertex(root, "tbl_auth", auth_html, "shape=rectangle;rounded=1;strokeColor=#7E22CE;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 60, 130, 360, 175)
+    add_vertex(root, "tbl_auth", auth_html, "shape=rectangle;rounded=1;strokeColor=#7E22CE;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 50, 125, 420, 175)
 
-    # --- TABLE 2: public.profiles ---
     profiles_html = (
-        "&lt;table style='width:100%;border-collapse:collapse;font-size:11px;'&gt;"
-        "&lt;tr style='background-color:#1E293B;color:#FFFFFF;'&gt;&lt;th colspan='4' style='padding:6px;font-size:13px;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;public.profiles &lt;span style='font-size:10px;font-weight:normal;'&gt;[Prisma: Profile]&lt;/span&gt;&lt;/th&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#F1F5F9;font-weight:bold;color:#1E293B;border-bottom:1px solid #CBD5E1;'&gt;&lt;td style='padding:4px 6px;'&gt;Key&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Column&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Type&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Modifiers&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;color:#0284C7;font-weight:bold;'&gt;PK,FK&lt;/td&gt;&lt;td style='padding:3px 6px;font-weight:bold;'&gt;id&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;UUID&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;REFERENCES auth.users(id) ON DELETE CASCADE&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#F8FAFC;'&gt;&lt;td style='padding:3px 6px;color:#0D9488;font-weight:bold;'&gt;UQ&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;email&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TEXT&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;NOT NULL, UNIQUE&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;full_name&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TEXT&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;NULL&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#F8FAFC;'&gt;&lt;td style='padding:3px 6px;color:#B45309;font-weight:bold;'&gt;CHK&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;role&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TEXT&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;DEFAULT 'urban_farmer' CHECK ('urban_farmer'|'admin')&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;created_at&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TIMESTAMPTZ&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;NOT NULL DEFAULT timezone('utc', now())&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#F8FAFC;'&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;updated_at&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TIMESTAMPTZ&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;NOT NULL DEFAULT timezone('utc', now())&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#EFF6FF;'&gt;&lt;td colspan='4' style='padding:5px 6px;font-size:10px;color:#1E40AF;'&gt;&lt;b&gt;RLS Policies:&lt;/b&gt; SELECT/UPDATE for (auth.uid() = id); Admin full SELECT via is_admin()&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;/table&gt;"
+        "<table style='width:100%;border-collapse:collapse;font-size:11px;'>"
+        "<tr style='background-color:#1E293B;color:#FFFFFF;'><th colspan='4' style='padding:6px;font-size:13px;'>public.profiles <span style='font-size:10px;font-weight:normal;'>[Prisma: Profile]</span></th></tr>"
+        "<tr style='background-color:#F1F5F9;font-weight:bold;color:#1E293B;border-bottom:1px solid #CBD5E1;'><td style='padding:4px 6px;'>Key</td><td style='padding:4px 6px;'>Column</td><td style='padding:4px 6px;'>Type</td><td style='padding:4px 6px;'>Modifiers</td></tr>"
+        "<tr><td style='padding:3px 6px;color:#0284C7;font-weight:bold;'>PK,FK</td><td style='padding:3px 6px;font-weight:bold;'>id</td><td style='padding:3px 6px;'>UUID</td><td style='padding:3px 6px;color:#DC2626;'>REFERENCES auth.users(id) ON DELETE CASCADE</td></tr>"
+        "<tr style='background-color:#F8FAFC;'><td style='padding:3px 6px;color:#0D9488;font-weight:bold;'>UQ</td><td style='padding:3px 6px;'>email</td><td style='padding:3px 6px;'>TEXT</td><td style='padding:3px 6px;color:#DC2626;'>NOT NULL, UNIQUE</td></tr>"
+        "<tr><td style='padding:3px 6px;'></td><td style='padding:3px 6px;'>full_name</td><td style='padding:3px 6px;'>TEXT</td><td style='padding:3px 6px;'>NULL</td></tr>"
+        "<tr style='background-color:#F8FAFC;'><td style='padding:3px 6px;color:#B45309;font-weight:bold;'>CHK</td><td style='padding:3px 6px;'>role</td><td style='padding:3px 6px;'>TEXT</td><td style='padding:3px 6px;'>DEFAULT 'urban_farmer' ('urban_farmer'|'admin')</td></tr>"
+        "<tr><td style='padding:3px 6px;color:#B45309;font-weight:bold;'>CHK</td><td style='padding:3px 6px;'>status</td><td style='padding:3px 6px;'>TEXT</td><td style='padding:3px 6px;'>DEFAULT 'active' ('active'|'suspended')</td></tr>"
+        "<tr style='background-color:#F8FAFC;'><td style='padding:3px 6px;'></td><td style='padding:3px 6px;'>created_at / updated_at</td><td style='padding:3px 6px;'>TIMESTAMPTZ</td><td style='padding:3px 6px;'>NOT NULL DEFAULT CURRENT_TIMESTAMP</td></tr>"
+        "<tr style='background-color:#EFF6FF;'><td colspan='4' style='padding:5px 6px;font-size:10px;color:#1E40AF;'><b>RLS:</b> Self-update blocks role/email escalation; suspended blocked; Admins via is_admin()</td></tr>"
+        "</table>"
     )
-    add_vertex(root, "tbl_profiles", profiles_html, "shape=rectangle;rounded=1;strokeColor=#334155;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 60, 360, 380, 240)
+    add_vertex(root, "tbl_profiles", profiles_html, "shape=rectangle;rounded=1;strokeColor=#334155;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 50, 355, 420, 240)
 
-    # --- TABLE 3: storage.objects (Supabase S3 Object Storage) ---
     storage_html = (
-        "&lt;table style='width:100%;border-collapse:collapse;font-size:11px;'&gt;"
-        "&lt;tr style='background-color:#0369A1;color:#FFFFFF;'&gt;&lt;th colspan='4' style='padding:6px;font-size:13px;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;storage.objects &lt;span style='font-size:10px;font-weight:normal;'&gt;[Bucket: 'scan-images']&lt;/span&gt;&lt;/th&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#E0F2FE;font-weight:bold;color:#0369A1;border-bottom:1px solid #BAE6FD;'&gt;&lt;td style='padding:4px 6px;'&gt;Key&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Column&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Type&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Modifiers&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;color:#0284C7;font-weight:bold;'&gt;PK&lt;/td&gt;&lt;td style='padding:3px 6px;font-weight:bold;'&gt;id&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;UUID&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;NOT NULL&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#F0F9FF;'&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;bucket_id&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TEXT&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;REFERENCES storage.buckets('scan-images')&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;color:#0D9488;font-weight:bold;'&gt;UQ&lt;/td&gt;&lt;td style='padding:3px 6px;font-weight:bold;'&gt;name&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TEXT&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;Hierarchy: {user_id}/{scan_uuid}.jpg&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#F0F9FF;'&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;metadata&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;JSONB&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;Mime, width, height, size bytes&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#E0F2FE;'&gt;&lt;td colspan='4' style='padding:5px 6px;font-size:10px;color:#0369A1;'&gt;&lt;b&gt;Storage Policies:&lt;/b&gt; Public SELECT; INSERT/DELETE for auth user folder owner&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;/table&gt;"
+        "<table style='width:100%;border-collapse:collapse;font-size:11px;'>"
+        "<tr style='background-color:#0369A1;color:#FFFFFF;'><th colspan='4' style='padding:6px;font-size:13px;'>storage.objects <span style='font-size:10px;font-weight:normal;'>[Bucket: 'scan-images']</span></th></tr>"
+        "<tr style='background-color:#E0F2FE;font-weight:bold;color:#0369A1;border-bottom:1px solid #BAE6FD;'><td style='padding:4px 6px;'>Key</td><td style='padding:4px 6px;'>Column</td><td style='padding:4px 6px;'>Type</td><td style='padding:4px 6px;'>Modifiers</td></tr>"
+        "<tr><td style='padding:3px 6px;color:#0284C7;font-weight:bold;'>PK</td><td style='padding:3px 6px;font-weight:bold;'>id</td><td style='padding:3px 6px;'>UUID</td><td style='padding:3px 6px;color:#DC2626;'>NOT NULL</td></tr>"
+        "<tr style='background-color:#F0F9FF;'><td style='padding:3px 6px;'>FK</td><td style='padding:3px 6px;'>bucket_id</td><td style='padding:3px 6px;'>TEXT</td><td style='padding:3px 6px;'>REFERENCES storage.buckets('scan-images')</td></tr>"
+        "<tr><td style='padding:3px 6px;color:#0D9488;font-weight:bold;'>UQ</td><td style='padding:3px 6px;font-weight:bold;'>name</td><td style='padding:3px 6px;'>TEXT</td><td style='padding:3px 6px;'>Path: {user_id}/{scan_uuid}.jpg</td></tr>"
+        "<tr style='background-color:#F0F9FF;'><td style='padding:3px 6px;'></td><td style='padding:3px 6px;'>metadata</td><td style='padding:3px 6px;'>JSONB</td><td style='padding:3px 6px;'>5 MB max; image/jpeg|png|webp</td></tr>"
+        "<tr style='background-color:#E0F2FE;'><td colspan='4' style='padding:5px 6px;font-size:10px;color:#0369A1;'><b>Storage RLS:</b> Public SELECT; active-user INSERT scoped to uid; no client DELETE</td></tr>"
+        "</table>"
     )
-    add_vertex(root, "tbl_storage", storage_html, "shape=rectangle;rounded=1;strokeColor=#0284C7;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 480, 130, 440, 180)
+    add_vertex(root, "tbl_storage", storage_html, "shape=rectangle;rounded=1;strokeColor=#0284C7;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 540, 125, 510, 175)
 
-    # --- TABLE 4: public.diagnostic_scans ---
     scans_html = (
-        "&lt;table style='width:100%;border-collapse:collapse;font-size:11px;'&gt;"
-        "&lt;tr style='background-color:#9A3412;color:#FFFFFF;'&gt;&lt;th colspan='4' style='padding:6px;font-size:13px;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;public.diagnostic_scans &lt;span style='font-size:10px;font-weight:normal;'&gt;[Prisma: DiagnosticScan]&lt;/span&gt;&lt;/th&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#FFEDD5;font-weight:bold;color:#9A3412;border-bottom:1px solid #FDBA74;'&gt;&lt;td style='padding:4px 6px;'&gt;Key&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Column&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Type&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Modifiers / Defaults&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;color:#0284C7;font-weight:bold;'&gt;PK&lt;/td&gt;&lt;td style='padding:3px 6px;font-weight:bold;'&gt;id&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;UUID&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;DEFAULT gen_random_uuid()&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#FFF7ED;'&gt;&lt;td style='padding:3px 6px;color:#C2410C;font-weight:bold;'&gt;FK&lt;/td&gt;&lt;td style='padding:3px 6px;font-weight:bold;'&gt;user_id&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;UUID&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;REFERENCES profiles(id) ON DELETE CASCADE&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;image_url&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TEXT&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;NOT NULL (CDN Leaf Specimen URL)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#FFF7ED;'&gt;&lt;td style='padding:3px 6px;color:#0369A1;font-weight:bold;'&gt;REF&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;storage_path&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TEXT&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;NULL (storage.objects.name ref)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;crop_context&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TEXT&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;NOT NULL DEFAULT 'auto'&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#FFF7ED;'&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;predicted_crop&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TEXT&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;NOT NULL ('Okra'|'Tomato'|'Eggplant')&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;predicted_condition&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TEXT&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;NOT NULL (e.g. 'Early Blight')&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#FFF7ED;'&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;vernacular_name&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TEXT&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;NULL (Tagalog label)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;confidence&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;DOUBLE PRECISION&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;NOT NULL (Float8 probability)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#FFF7ED;'&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;is_ood&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;BOOLEAN&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;NOT NULL DEFAULT false&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;top_diagnoses&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;JSONB&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;NOT NULL DEFAULT '[]'::jsonb&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#FFF7ED;'&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;remediation&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;JSONB&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;NOT NULL DEFAULT '{}'::jsonb&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;verifier_used&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;BOOLEAN&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;NOT NULL DEFAULT false&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#FFF7ED;'&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;verification_status&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TEXT&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;NOT NULL DEFAULT 'local_resolved'&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;diagnostic_rationale&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TEXT&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;NULL (Gemini multi-modal reason)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#FFF7ED;'&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;created_at&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TIMESTAMPTZ&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;NOT NULL DEFAULT timezone('utc', now())&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#FFEDD5;'&gt;&lt;td colspan='4' style='padding:5px 6px;font-size:10px;color:#9A3412;'&gt;&lt;b&gt;Indexes:&lt;/b&gt; idx_scans_user_id, idx_scans_predicted_crop, idx_scans_created_at, idx_scans_user_created (user_id, created_at DESC)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#EFF6FF;'&gt;&lt;td colspan='4' style='padding:5px 6px;font-size:10px;color:#1E40AF;'&gt;&lt;b&gt;RLS Policies:&lt;/b&gt; SELECT/INSERT/UPDATE/DELETE FOR authenticated USING ((SELECT auth.uid()) = user_id); Admins via is_admin()&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;/table&gt;"
+        "<table style='width:100%;border-collapse:collapse;font-size:10.5px;'>"
+        "<tr style='background-color:#9A3412;color:#FFFFFF;'><th colspan='4' style='padding:6px;font-size:13px;'>public.diagnostic_scans <span style='font-size:10px;font-weight:normal;'>[Prisma: DiagnosticScan • 23 Columns]</span></th></tr>"
+        "<tr style='background-color:#FFEDD5;font-weight:bold;color:#9A3412;border-bottom:1px solid #FDBA74;'><td style='padding:3px 6px;'>Key</td><td style='padding:3px 6px;'>Column</td><td style='padding:3px 6px;'>Type</td><td style='padding:3px 6px;'>Modifiers / Defaults</td></tr>"
+        "<tr><td style='padding:2px 6px;color:#0284C7;font-weight:bold;'>PK</td><td style='padding:2px 6px;font-weight:bold;'>id</td><td style='padding:2px 6px;'>UUID</td><td style='padding:2px 6px;color:#DC2626;'>DEFAULT uuid()</td></tr>"
+        "<tr style='background-color:#FFF7ED;'><td style='padding:2px 6px;color:#C2410C;font-weight:bold;'>FK</td><td style='padding:2px 6px;font-weight:bold;'>user_id</td><td style='padding:2px 6px;'>UUID</td><td style='padding:2px 6px;'>NULLABLE, REFERENCES profiles(id) ON DELETE SET NULL</td></tr>"
+        "<tr><td style='padding:2px 6px;'></td><td style='padding:2px 6px;'>image_url</td><td style='padding:2px 6px;'>TEXT</td><td style='padding:2px 6px;color:#DC2626;'>NOT NULL (CDN Specimen Image URL)</td></tr>"
+        "<tr style='background-color:#FFF7ED;'><td style='padding:2px 6px;color:#0369A1;font-weight:bold;'>REF</td><td style='padding:2px 6px;'>storage_path</td><td style='padding:2px 6px;'>TEXT</td><td style='padding:2px 6px;'>NULL (storage.objects.name ref)</td></tr>"
+        "<tr><td style='padding:2px 6px;color:#B45309;font-weight:bold;'>CHK</td><td style='padding:2px 6px;'>crop_context</td><td style='padding:2px 6px;'>TEXT</td><td style='padding:2px 6px;'>DEFAULT 'auto' CHECK ('auto'|'tomato'|'eggplant'|'okra')</td></tr>"
+        "<tr style='background-color:#FFF7ED;'><td style='padding:2px 6px;'></td><td style='padding:2px 6px;'>predicted_crop / condition</td><td style='padding:2px 6px;'>TEXT</td><td style='padding:2px 6px;color:#DC2626;'>NOT NULL (Canonical crop &amp; 24-class condition)</td></tr>"
+        "<tr><td style='padding:2px 6px;'></td><td style='padding:2px 6px;'>vernacular_name</td><td style='padding:2px 6px;'>TEXT</td><td style='padding:2px 6px;'>NULL (FIL localized label)</td></tr>"
+        "<tr style='background-color:#FFF7ED;'><td style='padding:2px 6px;color:#B45309;font-weight:bold;'>CHK</td><td style='padding:2px 6px;'>confidence</td><td style='padding:2px 6px;'>DOUBLE PREC.</td><td style='padding:2px 6px;'>NOT NULL CHECK (0.0 &lt;= confidence &lt;= 1.0)</td></tr>"
+        "<tr><td style='padding:2px 6px;'></td><td style='padding:2px 6px;'>is_ood / crop_mismatch</td><td style='padding:2px 6px;'>BOOLEAN</td><td style='padding:2px 6px;'>NOT NULL DEFAULT false (Safety Gates)</td></tr>"
+        "<tr style='background-color:#FFF7ED;'><td style='padding:2px 6px;'></td><td style='padding:2px 6px;'>detected_crop</td><td style='padding:2px 6px;'>TEXT</td><td style='padding:2px 6px;'>NULL (Observed species on mismatch)</td></tr>"
+        "<tr><td style='padding:2px 6px;'></td><td style='padding:2px 6px;'>top_diagnoses / remediation</td><td style='padding:2px 6px;'>JSONB</td><td style='padding:2px 6px;'>NOT NULL (Differential telemetry &amp; 3-Tier IPM)</td></tr>"
+        "<tr style='background-color:#FFF7ED;'><td style='padding:2px 6px;'></td><td style='padding:2px 6px;'>verifier_used</td><td style='padding:2px 6px;'>BOOLEAN</td><td style='padding:2px 6px;'>NOT NULL DEFAULT false</td></tr>"
+        "<tr><td style='padding:2px 6px;color:#B45309;font-weight:bold;'>CHK</td><td style='padding:2px 6px;'>verification_status</td><td style='padding:2px 6px;'>TEXT</td><td style='padding:2px 6px;'>DEFAULT 'local_resolved' (7 valid statuses)</td></tr>"
+        "<tr style='background-color:#FFF7ED;'><td style='padding:2px 6px;'></td><td style='padding:2px 6px;'>diagnostic_rationale</td><td style='padding:2px 6px;'>TEXT</td><td style='padding:2px 6px;'>NULL (Cloud Verifier reasoning)</td></tr>"
+        "<tr><td style='padding:2px 6px;'></td><td style='padding:2px 6px;'>specimen_advisory</td><td style='padding:2px 6px;'>JSONB</td><td style='padding:2px 6px;'>NULL (Corpus-grounded bilingual EN/FIL)</td></tr>"
+        "<tr style='background-color:#FFF7ED;'><td style='padding:2px 6px;color:#B45309;font-weight:bold;'>CHK</td><td style='padding:2px 6px;'>advisory_source</td><td style='padding:2px 6px;'>TEXT</td><td style='padding:2px 6px;'>NULL ('standard'|'specimen'|'pending'|'none')</td></tr>"
+        "<tr><td style='padding:2px 6px;'></td><td style='padding:2px 6px;'>verifier_dissent</td><td style='padding:2px 6px;'>JSONB</td><td style='padding:2px 6px;'>NULL (Silent retraining candidate log)</td></tr>"
+        "<tr style='background-color:#FFF7ED;'><td style='padding:2px 6px;'></td><td style='padding:2px 6px;'>inference_latency_ms</td><td style='padding:2px 6px;'>INT4</td><td style='padding:2px 6px;'>NULL (Measured latency telemetry)</td></tr>"
+        "<tr><td style='padding:2px 6px;'></td><td style='padding:2px 6px;'>archived_by_user</td><td style='padding:2px 6px;'>BOOLEAN</td><td style='padding:2px 6px;'>NOT NULL DEFAULT false (Soft-archive only)</td></tr>"
+        "<tr style='background-color:#FFF7ED;'><td style='padding:2px 6px;'></td><td style='padding:2px 6px;'>created_at</td><td style='padding:2px 6px;'>TIMESTAMPTZ</td><td style='padding:2px 6px;'>NOT NULL DEFAULT CURRENT_TIMESTAMP</td></tr>"
+        "<tr style='background-color:#FFEDD5;'><td colspan='4' style='padding:4px 6px;font-size:10px;color:#9A3412;'><b>Partial Hot-Path Indexes:</b> idx_scans_active_user_created, idx_scans_surveillance_created</td></tr>"
+        "<tr style='background-color:#EFF6FF;'><td colspan='4' style='padding:4px 6px;font-size:10px;color:#1E40AF;'><b>Immutability:</b> Trigger restricts client UPDATE strictly to archived_by_user; zero client DELETE</td></tr>"
+        "</table>"
     )
-    add_vertex(root, "tbl_scans", scans_html, "shape=rectangle;rounded=1;strokeColor=#EA580C;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 480, 360, 440, 560)
+    add_vertex(root, "tbl_scans", scans_html, "shape=rectangle;rounded=1;strokeColor=#EA580C;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 540, 355, 510, 625)
 
-    # --- TABLE 5: public.crops ---
-    crops_html = (
-        "&lt;table style='width:100%;border-collapse:collapse;font-size:11px;'&gt;"
-        "&lt;tr style='background-color:#065F46;color:#FFFFFF;'&gt;&lt;th colspan='4' style='padding:6px;font-size:13px;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;public.crops &lt;span style='font-size:10px;font-weight:normal;'&gt;[Botanical Taxonomy]&lt;/span&gt;&lt;/th&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#D1FAE5;font-weight:bold;color:#065F46;border-bottom:1px solid #6EE7B7;'&gt;&lt;td style='padding:4px 6px;'&gt;Key&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Column&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Type&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Modifiers&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;color:#0284C7;font-weight:bold;'&gt;PK&lt;/td&gt;&lt;td style='padding:3px 6px;font-weight:bold;'&gt;crop_id&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;INT4&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;GENERATED ALWAYS AS IDENTITY&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#ECFDF5;'&gt;&lt;td style='padding:3px 6px;color:#0D9488;font-weight:bold;'&gt;UQ&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;crop_name&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;VARCHAR(50)&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;NOT NULL, UNIQUE&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;color:#0D9488;font-weight:bold;'&gt;UQ&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;scientific_name&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;VARCHAR(100)&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;NOT NULL, UNIQUE&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#ECFDF5;'&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;local_name&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;VARCHAR(50)&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;NOT NULL (Filipino Vernacular)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#D1FAE5;'&gt;&lt;td colspan='4' style='padding:5px 6px;font-size:10px;color:#065F46;'&gt;&lt;b&gt;Taxa Catalog:&lt;/b&gt; 1: Okra, 2: Tomato (Kamatis), 3: Eggplant (Talong)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;/table&gt;"
+    reviews_html = (
+        "<table style='width:100%;border-collapse:collapse;font-size:11px;'>"
+        "<tr style='background-color:#065F46;color:#FFFFFF;'><th colspan='4' style='padding:6px;font-size:13px;'>public.admin_scan_reviews <span style='font-size:10px;font-weight:normal;'>[Prisma: AdminScanReview]</span></th></tr>"
+        "<tr style='background-color:#D1FAE5;font-weight:bold;color:#065F46;border-bottom:1px solid #6EE7B7;'><td style='padding:4px 6px;'>Key</td><td style='padding:4px 6px;'>Column</td><td style='padding:4px 6px;'>Type</td><td style='padding:4px 6px;'>Modifiers</td></tr>"
+        "<tr><td style='padding:3px 6px;color:#0284C7;font-weight:bold;'>PK</td><td style='padding:3px 6px;font-weight:bold;'>id</td><td style='padding:3px 6px;'>UUID</td><td style='padding:3px 6px;color:#DC2626;'>DEFAULT gen_random_uuid()</td></tr>"
+        "<tr style='background-color:#ECFDF5;'><td style='padding:3px 6px;color:#C2410C;font-weight:bold;'>FK,UQ</td><td style='padding:3px 6px;font-weight:bold;'>scan_id</td><td style='padding:3px 6px;'>UUID</td><td style='padding:3px 6px;'>UNIQUE REFERENCES diagnostic_scans(id) CASCADE</td></tr>"
+        "<tr><td style='padding:3px 6px;color:#C2410C;font-weight:bold;'>FK</td><td style='padding:3px 6px;font-weight:bold;'>reviewer_id</td><td style='padding:3px 6px;'>UUID</td><td style='padding:3px 6px;'>REFERENCES profiles(id) ON DELETE RESTRICT</td></tr>"
+        "<tr style='background-color:#ECFDF5;'><td style='padding:3px 6px;color:#B45309;font-weight:bold;'>CHK</td><td style='padding:3px 6px;'>verdict</td><td style='padding:3px 6px;'>TEXT</td><td style='padding:3px 6px;'>CHECK ('confirmed'|'disputed'|'unusable_specimen')</td></tr>"
+        "<tr><td style='padding:3px 6px;'></td><td style='padding:3px 6px;'>corrected_crop / condition</td><td style='padding:3px 6px;'>TEXT</td><td style='padding:3px 6px;'>NULL (Field ground-truth export)</td></tr>"
+        "<tr style='background-color:#ECFDF5;'><td style='padding:3px 6px;'></td><td style='padding:3px 6px;'>notes</td><td style='padding:3px 6px;'>TEXT</td><td style='padding:3px 6px;'>NULL (Agronomist audit notes)</td></tr>"
+        "<tr><td style='padding:3px 6px;'></td><td style='padding:3px 6px;'>created_at / updated_at</td><td style='padding:3px 6px;'>TIMESTAMPTZ</td><td style='padding:3px 6px;'>NOT NULL DEFAULT CURRENT_TIMESTAMP</td></tr>"
+        "<tr style='background-color:#D1FAE5;'><td colspan='4' style='padding:5px 6px;font-size:10px;color:#065F46;'><b>RLS:</b> Active Admin only via public.is_admin(); non-destructive 1:1 verdict overlay</td></tr>"
+        "</table>"
     )
-    add_vertex(root, "tbl_crops", crops_html, "shape=rectangle;rounded=1;strokeColor=#059669;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 970, 130, 390, 195)
+    add_vertex(root, "tbl_reviews", reviews_html, "shape=rectangle;rounded=1;strokeColor=#059669;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 1130, 125, 510, 265)
 
-    # --- PRISMA SCHEMA & MIGRATION SPECIFICATION BOX (Right of Crops) ---
-    prisma_spec_html = (
-        "&lt;table style='width:100%;border-collapse:collapse;font-size:11px;'&gt;"
-        "&lt;tr style='background-color:#0F172A;color:#FFFFFF;'&gt;&lt;th colspan='2' style='padding:6px;font-size:13px;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;PRISMA &amp;amp; DATABASE ARCHITECTURE SPECS&lt;/th&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#F8FAFC;'&gt;&lt;td style='padding:4px 6px;font-weight:bold;color:#4338CA;width:35%;'&gt;ORM Engine:&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Prisma Client JS (v5.x / Next.js 14)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:4px 6px;font-weight:bold;color:#059669;'&gt;Connection:&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;PgBouncer Port 6543 (?pgbouncer=true)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#F8FAFC;'&gt;&lt;td style='padding:4px 6px;font-weight:bold;color:#DC2626;'&gt;Migrations:&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Direct TCP Port 5432 (DIRECT_URL)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:4px 6px;font-weight:bold;color:#0E7490;'&gt;Row Security:&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;PostgreSQL RLS with Supabase Auth UID&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#F8FAFC;'&gt;&lt;td style='padding:4px 6px;font-weight:bold;color:#B45309;'&gt;JSONB Fields:&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;top_diagnoses (array), remediation (IPM)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:4px 6px;font-weight:bold;color:#7C3AED;'&gt;Cascade Rules:&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;ON DELETE CASCADE on all user telemetry&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;/table&gt;"
+    audit_html = (
+        "<table style='width:100%;border-collapse:collapse;font-size:11px;'>"
+        "<tr style='background-color:#0E7490;color:#FFFFFF;'><th colspan='4' style='padding:6px;font-size:13px;'>public.admin_audit_logs <span style='font-size:10px;font-weight:normal;'>[Prisma: AdminAuditLog]</span></th></tr>"
+        "<tr style='background-color:#CFFAFE;font-weight:bold;color:#0E7490;border-bottom:1px solid #67E8F9;'><td style='padding:4px 6px;'>Key</td><td style='padding:4px 6px;'>Column</td><td style='padding:4px 6px;'>Type</td><td style='padding:4px 6px;'>Modifiers</td></tr>"
+        "<tr><td style='padding:3px 6px;color:#0284C7;font-weight:bold;'>PK</td><td style='padding:3px 6px;font-weight:bold;'>id</td><td style='padding:3px 6px;'>UUID</td><td style='padding:3px 6px;color:#DC2626;'>DEFAULT gen_random_uuid()</td></tr>"
+        "<tr style='background-color:#F0FDFA;'><td style='padding:3px 6px;color:#C2410C;font-weight:bold;'>FK</td><td style='padding:3px 6px;font-weight:bold;'>actor_id</td><td style='padding:3px 6px;'>UUID</td><td style='padding:3px 6px;'>REFERENCES profiles(id) ON DELETE RESTRICT</td></tr>"
+        "<tr><td style='padding:3px 6px;'></td><td style='padding:3px 6px;'>action</td><td style='padding:3px 6px;'>TEXT</td><td style='padding:3px 6px;'>NOT NULL ('scan.reviewed'|'user.role_changed'|...)</td></tr>"
+        "<tr style='background-color:#F0FDFA;'><td style='padding:3px 6px;'></td><td style='padding:3px 6px;'>target_type / target_id</td><td style='padding:3px 6px;'>TEXT</td><td style='padding:3px 6px;'>NOT NULL ('scan'|'user' + UUID)</td></tr>"
+        "<tr><td style='padding:3px 6px;'></td><td style='padding:3px 6px;'>summary / metadata</td><td style='padding:3px 6px;'>TEXT / JSONB</td><td style='padding:3px 6px;'>Summary + state delta (DEFAULT '{}')</td></tr>"
+        "<tr style='background-color:#F0FDFA;'><td style='padding:3px 6px;'></td><td style='padding:3px 6px;'>created_at</td><td style='padding:3px 6px;'>TIMESTAMPTZ</td><td style='padding:3px 6px;'>NOT NULL DEFAULT CURRENT_TIMESTAMP</td></tr>"
+        "<tr style='background-color:#CFFAFE;'><td colspan='4' style='padding:5px 6px;font-size:10px;color:#0E7490;'><b>Append-Only:</b> Trigger trg_admin_audit_logs_immutable blocks UPDATE and DELETE</td></tr>"
+        "</table>"
     )
-    add_vertex(root, "box_prisma_specs", prisma_spec_html, "shape=rectangle;rounded=1;strokeColor=#475569;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 1410, 130, 390, 195)
+    add_vertex(root, "tbl_audit", audit_html, "shape=rectangle;rounded=1;strokeColor=#0891B2;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 1130, 440, 510, 240)
 
-    # --- TABLE 6: public.foliar_conditions ---
-    cond_html = (
-        "&lt;table style='width:100%;border-collapse:collapse;font-size:11px;'&gt;"
-        "&lt;tr style='background-color:#0E7490;color:#FFFFFF;'&gt;&lt;th colspan='4' style='padding:6px;font-size:13px;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;public.foliar_conditions &lt;span style='font-size:10px;font-weight:normal;'&gt;[21 Classes]&lt;/span&gt;&lt;/th&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#CFFAFE;font-weight:bold;color:#0E7490;border-bottom:1px solid #67E8F9;'&gt;&lt;td style='padding:4px 6px;'&gt;Key&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Column&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Type&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Modifiers&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;color:#0284C7;font-weight:bold;'&gt;PK&lt;/td&gt;&lt;td style='padding:3px 6px;font-weight:bold;'&gt;condition_id&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;INT4&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;GENERATED ALWAYS AS IDENTITY&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#F0FDFA;'&gt;&lt;td style='padding:3px 6px;color:#C2410C;font-weight:bold;'&gt;FK&lt;/td&gt;&lt;td style='padding:3px 6px;font-weight:bold;'&gt;crop_id&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;INT4&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;REFERENCES crops(crop_id) ON DELETE RESTRICT&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;condition_name&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;VARCHAR(100)&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;NOT NULL (English botanical standard)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#F0FDFA;'&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;vernacular_name&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;VARCHAR(150)&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;NOT NULL (Tagalog vernacular label)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;color:#B45309;font-weight:bold;'&gt;CHK&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;pathogen_type&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;VARCHAR(30)&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;CHECK ('Fungal'|'Bacterial'|'Viral'|'Pest'|'Healthy')&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#F0FDFA;'&gt;&lt;td style='padding:3px 6px;color:#0D9488;font-weight:bold;'&gt;UQ&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;class_index&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;INT2&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;UNIQUE NOT NULL CHECK (0 &amp;lt;= class_index &amp;lt;= 20)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#CFFAFE;'&gt;&lt;td colspan='4' style='padding:5px 6px;font-size:10px;color:#0E7490;'&gt;&lt;b&gt;Indexes:&lt;/b&gt; idx_foliar_crop_id ON (crop_id), idx_foliar_class_index ON (class_index)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;/table&gt;"
-    )
-    add_vertex(root, "tbl_conditions", cond_html, "shape=rectangle;rounded=1;strokeColor=#0891B2;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 970, 380, 390, 245)
-
-    # --- TABLE 7: public.remediation_advisories ---
-    adv_html = (
-        "&lt;table style='width:100%;border-collapse:collapse;font-size:11px;'&gt;"
-        "&lt;tr style='background-color:#15803D;color:#FFFFFF;'&gt;&lt;th colspan='4' style='padding:6px;font-size:13px;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;public.remediation_advisories &lt;span style='font-size:10px;font-weight:normal;'&gt;[3-Tier IPM]&lt;/span&gt;&lt;/th&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#DCFCE7;font-weight:bold;color:#15803D;border-bottom:1px solid #86EFAC;'&gt;&lt;td style='padding:4px 6px;'&gt;Key&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Column&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Type&lt;/td&gt;&lt;td style='padding:4px 6px;'&gt;Modifiers&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;color:#0284C7;font-weight:bold;'&gt;PK&lt;/td&gt;&lt;td style='padding:3px 6px;font-weight:bold;'&gt;advisory_id&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;INT4&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;GENERATED ALWAYS AS IDENTITY&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#F0FDF4;'&gt;&lt;td style='padding:3px 6px;color:#C2410C;font-weight:bold;'&gt;FK,UQ&lt;/td&gt;&lt;td style='padding:3px 6px;font-weight:bold;'&gt;condition_id&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;INT4&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;REFERENCES foliar_conditions(condition_id) ON DELETE CASCADE, UNIQUE&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;cultural_remedy&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TEXT&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;NOT NULL (Sanitation, pruning, rotation)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#F0FDF4;'&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;organic_remedy&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TEXT&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;NOT NULL (Neem oil, Bacillus, organics)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;chemical_remedy&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TEXT&lt;/td&gt;&lt;td style='padding:3px 6px;color:#DC2626;'&gt;NOT NULL (DA registered chemical controls)&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#F0FDF4;'&gt;&lt;td style='padding:3px 6px;'&gt;&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;last_updated&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;TIMESTAMPTZ&lt;/td&gt;&lt;td style='padding:3px 6px;'&gt;NOT NULL DEFAULT timezone('utc', now())&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#DCFCE7;'&gt;&lt;td colspan='4' style='padding:5px 6px;font-size:10px;color:#15803D;'&gt;&lt;b&gt;Cardinality:&lt;/b&gt; UNIQUE constraint enforces 1:1 relationship between pathology and protocol&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;/table&gt;"
-    )
-    add_vertex(root, "tbl_advisories", adv_html, "shape=rectangle;rounded=1;strokeColor=#16A34A;strokeWidth=2;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 1410, 380, 390, 245)
-
-    # --- SECURITY HELPER FUNCTIONS BOX ---
     sec_funcs_html = (
-        "&lt;div style='background-color:#1E1E2E;color:#FFFFFF;padding:8px;font-weight:bold;font-size:13px;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "POSTGRESQL STORED PROCEDURES, TRIGGERS &amp;amp; SECURITY DEFINERS&lt;/div&gt;"
-        "&lt;div style='padding:10px 14px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&gt;"
-        "&lt;b style='color:#7C3AED;'&gt;1. FUNCTION public.is_admin() RETURNS BOOLEAN (SECURITY DEFINER)&lt;/b&gt;&lt;br/&gt;"
-        "&lt;pre style='margin:2px 0;background-color:#F8FAFC;padding:4px;border:1px solid #E2E8F0;font-size:10px;'&gt;SELECT EXISTS (SELECT 1 FROM public.profiles WHERE id = (SELECT auth.uid()) AND role = 'admin');&lt;/pre&gt;"
-        "&lt;span style='color:#64748B;'&gt;Prevents infinite RLS recursion by bypassing profile RLS during admin capability checks.&lt;/span&gt;&lt;br/&gt;&lt;br/&gt;"
-        "&lt;b style='color:#059669;'&gt;2. TRIGGER on_auth_user_created ON auth.users&lt;/b&gt;&lt;br/&gt;"
-        "&lt;span style='color:#64748B;'&gt;Executes &lt;code&gt;public.handle_new_user()&lt;/code&gt; after user insertion to automatically provision matching row in &lt;code&gt;public.profiles&lt;/code&gt;.&lt;/span&gt;&lt;br/&gt;&lt;br/&gt;"
-        "&lt;b style='color:#B45309;'&gt;3. Optimized RLS Expression: &lt;code&gt;((SELECT auth.uid()) = user_id)&lt;/code&gt;&lt;/b&gt;&lt;br/&gt;"
-        "&lt;span style='color:#64748B;'&gt;Executes session lookup once per query rather than once per evaluated row (100x+ faster sequential scans).&lt;/span&gt;"
-        "&lt;/div&gt;"
+        "<div style='background-color:#1E1E2E;color:#FFFFFF;padding:8px;font-weight:bold;font-size:13px;'>"
+        "POSTGRESQL GOVERNANCE, TRIGGERS &amp; CURATED ADVISORY CORPUS</div>"
+        "<div style='padding:10px 14px;font-size:10.5px;line-height:1.55;background-color:#FFFFFF;'>"
+        "<b style='color:#7C3AED;'>1. SECURITY DEFINER Helpers (search_path = public):</b><br/>"
+        "<span style='color:#475569;'><code>public.is_admin()</code> &amp; <code>public.is_active_user()</code> enforce <code>status='active'</code> and prevent RLS recursion.</span><br/><br/>"
+        "<b style='color:#059669;'>2. Triggers:</b> <code>on_auth_user_created</code> (provisions <code>urban_farmer</code>), <code>trg_admin_audit_logs_immutable</code> (blocks UPDATE/DELETE), <code>enforce_diagnostic_scan_immutability</code> (allows client soft-archive only).<br/><br/>"
+        "<b style='color:#B45309;'>3. File-Backed Corpus (advisories.json):</b><br/>"
+        "<span style='color:#475569;'>24 Diagnostic Classes (Okra 6, Tomato 10, Eggplant 8), bilingual Standard Advisories, active-ingredient allowlists, and Tier 1/2 Advisory References live outside Postgres and sync to <code>web/src/generated/</code>.</span>"
+        "</div>"
     )
-    add_vertex(root, "box_sec_funcs", sec_funcs_html, "shape=rectangle;rounded=1;strokeColor=#475569;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 970, 675, 830, 245)
+    add_vertex(root, "box_sec_funcs", sec_funcs_html, "shape=rectangle;rounded=1;strokeColor=#475569;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 1130, 720, 800, 260)
 
-    # --- FOREIGN KEY CONNECTORS ---
-    # 1. auth.users.id -> public.profiles.id
-    add_edge(root, "fk_auth_profiles", "tbl_auth", "tbl_profiles", "1:1 CASCADE (auth.users.id -> profiles.id)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7E22CE;strokeWidth=2;fontColor=#581C87;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;")
+    prisma_spec_html = (
+        "<table style='width:100%;border-collapse:collapse;font-size:11px;'>"
+        "<tr style='background-color:#0F172A;color:#FFFFFF;'><th colspan='2' style='padding:6px;font-size:13px;'>PRISMA ORM &amp; POOLING SPECS</th></tr>"
+        "<tr style='background-color:#F8FAFC;'><td style='padding:4px 6px;font-weight:bold;color:#4338CA;width:36%;'>DDL Owner:</td><td style='padding:4px 6px;'>Prisma Migrate 5.21 (Single Owner)</td></tr>"
+        "<tr><td style='padding:4px 6px;font-weight:bold;color:#059669;'>Pooler (6543):</td><td style='padding:4px 6px;'>PgBouncer (?pgbouncer=true&amp;connection_limit=1)</td></tr>"
+        "<tr style='background-color:#F8FAFC;'><td style='padding:4px 6px;font-weight:bold;color:#DC2626;'>Direct (5432):</td><td style='padding:4px 6px;'>DIRECT_URL for migrations &amp; db:verify</td></tr>"
+        "<tr><td style='padding:4px 6px;font-weight:bold;color:#0E7490;'>Overlay:</td><td style='padding:4px 6px;'>web/supabase/schema.sql (RLS &amp; Triggers)</td></tr>"
+        "<tr style='background-color:#F8FAFC;'><td style='padding:4px 6px;font-weight:bold;color:#7C3AED;'>Retention:</td><td style='padding:4px 6px;'>SET NULL on scan user_id; RESTRICT on audit/reviews</td></tr>"
+        "</table>"
+    )
+    add_vertex(root, "box_prisma_specs", prisma_spec_html, "shape=rectangle;rounded=1;strokeColor=#475569;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 50, 640, 420, 195)
 
-    # 2. profiles.id -> diagnostic_scans.user_id
-    add_edge(root, "fk_profiles_scans", "tbl_profiles", "tbl_scans", "1:N CASCADE (profiles.id -> scans.user_id)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=2;fontColor=#9A3412;fontSize=10;exitX=1;exitY=0.4;entryX=0;entryY=0.25;")
+    # Foreign Key Connectors
+    add_edge(root, "fk_auth_profiles", "tbl_auth", "tbl_profiles", "1:1 CASCADE", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7E22CE;strokeWidth=2;fontColor=#581C87;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;")
+    add_edge(root, "fk_profiles_scans", "tbl_profiles", "tbl_scans", "0..1:0..N SET NULL", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=2;fontColor=#9A3412;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.35;entryX=0;entryY=0.14;")
+    add_edge(root, "fk_storage_scans", "tbl_storage", "tbl_scans", "storage_path (0..1:1)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0284C7;strokeWidth=2;dashed=1;fontColor=#0369A1;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;")
+    add_edge(root, "fk_scans_reviews", "tbl_scans", "tbl_reviews", "1:0..1 CASCADE", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;fontColor=#065F46;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.15;entryX=0;entryY=0.35;")
+    add_edge(root, "fk_profiles_reviews", "tbl_profiles", "tbl_reviews", "1:0..N RESTRICT (reviewer_id)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=1.8;fontColor=#065F46;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.15;entryX=0;entryY=0.70;", points=[[505, 390], [505, 325], [1095, 325], [1095, 310]])
+    add_edge(root, "fk_profiles_audit", "tbl_profiles", "tbl_audit", "1:0..N RESTRICT (actor_id)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0891B2;strokeWidth=1.8;fontColor=#0E7490;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.75;entryX=0;entryY=0.50;", points=[[505, 535], [505, 1020], [1095, 1020], [1095, 560]])
 
-    # 3. storage.objects.name -> diagnostic_scans.storage_path
-    add_edge(root, "fk_storage_scans", "tbl_storage", "tbl_scans", "Object Path Reference (storage.objects.name)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0284C7;strokeWidth=2;fontColor=#0369A1;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;")
-
-    # 4. crops.crop_id -> foliar_conditions.crop_id
-    add_edge(root, "fk_crops_conditions", "tbl_crops", "tbl_conditions", "1:N RESTRICT (crops.crop_id -> conditions.crop_id)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;fontColor=#065F46;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;")
-
-    # 5. foliar_conditions.condition_id -> remediation_advisories.condition_id
-    add_edge(root, "fk_cond_adv", "tbl_conditions", "tbl_advisories", "1:1 CASCADE (conditions.condition_id -> advisories.condition_id)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#16A34A;strokeWidth=2;fontColor=#15803D;fontSize=10;exitX=1;exitY=0.4;entryX=0;entryY=0.4;")
-
-    # 6. foliar_conditions.condition_name -> diagnostic_scans.predicted_condition
-    add_edge(root, "fk_cond_scans", "tbl_conditions", "tbl_scans", "Logical Classification Link (predicted_condition)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0891B2;strokeWidth=1.5;dashed=1;fontColor=#0E7490;fontSize=10;exitX=0;exitY=0.6;entryX=1;entryY=0.55;", points=[[940, 527], [940, 668]])
-
-    # --- SUMMARY LEGEND & PRISMA MAPPING FOOTER ---
     footer_html = (
-        "&lt;b style='font-size:12px;color:#0F172A;'&gt;PHYSICAL SCHEMA DESIGN NOTES &amp;amp; PRISMA ORM SYNCHRONIZATION&lt;/b&gt;&lt;br/&gt;"
-        "&lt;table style='font-size:10px;width:100%;margin-top:4px;border-collapse:collapse;line-height:1.5;'&gt;"
-        "&lt;tr&gt;"
-        "&lt;td style='width:33%;vertical-align:top;'&gt;&lt;b style='color:#0284C7;'&gt;&amp;#9632; Prisma Schema Mapping:&lt;/b&gt;&lt;br/&gt;Model &lt;code&gt;Profile&lt;/code&gt; maps to &lt;code&gt;profiles&lt;/code&gt;. Model &lt;code&gt;DiagnosticScan&lt;/code&gt; maps to &lt;code&gt;diagnostic_scans&lt;/code&gt;. Prisma relations enforce cascade deletion on scans when a profile is purged.&lt;/td&gt;"
-        "&lt;td style='width:33%;vertical-align:top;'&gt;&lt;b style='color:#15803D;'&gt;&amp;#9632; Connection Pooling Configuration:&lt;/b&gt;&lt;br/&gt;Prisma connects via PgBouncer (&lt;code&gt;DATABASE_URL&lt;/code&gt;, port 6543, &lt;code&gt;?pgbouncer=true&lt;/code&gt;) with prepared statements disabled. Direct TCP (&lt;code&gt;DIRECT_URL&lt;/code&gt;, port 5432) is used for migrations.&lt;/td&gt;"
-        "&lt;td style='width:34%;vertical-align:top;'&gt;&lt;b style='color:#EA580C;'&gt;&amp;#9632; Composite Indexing Strategy:&lt;/b&gt;&lt;br/&gt;The index &lt;code&gt;(user_id, created_at DESC)&lt;/code&gt; satisfies the mobile PWA history feed query with index-only backward scans, preventing costly sequential table sorts.&lt;/td&gt;"
-        "&lt;/tr&gt;"
-        "&lt;/table&gt;"
+        "<b style='font-size:12px;color:#0F172A;'>PHYSICAL SCHEMA DESIGN NOTES &amp; GOVERNANCE SUMMARY (ADR-0028, ADR-0032)</b><br/>"
+        "<table style='font-size:10px;width:1840px;table-layout:fixed;margin-top:4px;border-collapse:collapse;line-height:1.45;'>"
+        "<tr>"
+        "<td style='width:33%;vertical-align:top;padding-right:14px;'><b style='color:#0284C7;'>&#9632; Prisma DDL Ownership:</b><br/>Prisma Migrate owns all 4 tables (<code>profiles</code>, <code>diagnostic_scans</code>, <code>admin_scan_reviews</code>, <code>admin_audit_logs</code>), partial indexes, and CHECK constraints.</td>"
+        "<td style='width:33%;vertical-align:top;padding-right:14px;'><b style='color:#15803D;'>&#9632; Non-Destructive Audit Loop:</b><br/>User archiving sets <code>archived_by_user=true</code> without removing epidemiology. Admin verdicts live in <code>admin_scan_reviews</code>.</td>"
+        "<td style='width:34%;vertical-align:top;'><b style='color:#EA580C;'>&#9632; Curated Advisory Corpus:</b><br/><code>advisories.json</code> grounds every Specimen Advisory and backs the public <code>/classes</code> Diagnostic Class Catalog.</td>"
+        "</tr>"
+        "</table>"
     )
-    add_vertex(root, "rel_footer", footer_html, "shape=rectangle;rounded=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=8;html=1;shadow=1;", 50, 960, 1750, 120)
+    add_vertex(root, "rel_footer", footer_html, "shape=rectangle;rounded=1;fillColor=#F8FAFC;strokeColor=#CBD5E1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=8;whiteSpace=wrap;html=1;shadow=1;", 50, 1085, 1880, 115)
 
     return diag
 
+
 # ==============================================================================
-# DIAGRAM 3: DATABASE DEPLOYMENT ARCHITECTURE
+# DIAGRAM 3: DATABASE & SYSTEM DEPLOYMENT ARCHITECTURE (ADR-0026/0027/0033)
 # ==============================================================================
 def build_deployment_diagram():
-    diag, root = create_diagram_element("Database Deployment Architecture", "deployment-page", 1920, 1320)
-    
+    diag, root = create_diagram_element("Database Deployment Architecture", "deployment-page", 2060, 1320)
+
     # 1. Header Banner
     add_vertex(
         root, "dep_hdr",
-        "&lt;b style='font-size:22px;letter-spacing:0.5px;'&gt;CropLens V2 — Complete Database &amp;amp; System Deployment Architecture&lt;/b&gt;&lt;br/&gt;"
-        "&lt;span style='font-size:13px;color:#93C5FD;'&gt;Decoupled Next.js BFF + Supabase Managed PostgreSQL + Dedicated Python FastAPI ML Inference + Cloud Verification Cascade&lt;/span&gt;",
-        "shape=rectangle;rounded=1;fillColor=#0F172A;strokeColor=#1E293B;fontColor=#FFFFFF;align=center;verticalAlign=middle;shadow=1;html=1;",
-        50, 20, 1820, 75
+        "<b style='font-size:21px;letter-spacing:0.3px;'>CropLens V2 — System &amp; Database Deployment Architecture</b><br/>"
+        "<span style='font-size:12.5px;color:#93C5FD;'>Vercel Hobby (arn1 Stockholm) + Supabase Cloud (eu-north-1) + Cloudflare Tunnel RTX 3070 GPU + Gemini 3.5 Flash-Lite</span>",
+        "shape=rectangle;rounded=1;fillColor=#0F172A;strokeColor=#1E293B;fontColor=#FFFFFF;align=left;verticalAlign=middle;spacingLeft=22;whiteSpace=wrap;shadow=1;html=1;",
+        40, 20, 1980, 75
     )
-    
-    # Subtitle Badge
+
     add_vertex(
         root, "dep_badge",
-        "&lt;b&gt;Topology:&lt;/b&gt; Multi-Tier Distributed Cloud &amp;bull; &lt;b&gt;Security:&lt;/b&gt; Zero-Trust TLS 1.3, Supabase RLS, JWT Auth &amp;bull; &lt;b&gt;Performance:&lt;/b&gt; 512x512 FixRes, PgBouncer",
-        "shape=label;rounded=1;fillColor=#1E293B;strokeColor=#38BDF8;fontColor=#F8FAFC;align=center;verticalAlign=middle;fontSize=11;html=1;",
-        1050, 37, 800, 40
+        "<b>Region:</b> Vercel arn1 &harr; Supabase eu-north-1 &bull; <b>GPU:</b> RTX 3070 (22.11 ms P95) &bull; <b>Auth:</b> API Key + RLS",
+        "shape=label;rounded=1;fillColor=#1E293B;strokeColor=#38BDF8;fontColor=#F8FAFC;align=center;verticalAlign=middle;fontSize=11;whiteSpace=wrap;html=1;",
+        1260, 37, 740, 40
     )
 
-    # ==================== TIER CONTAINERS (4 COLUMNS) ====================
-    # Tier 1: Client Tier
+    # ==================== TIER CONTAINERS (4 COLUMNS WITH GENEROUS GUTTERS) ====================
     add_vertex(
         root, "c_tier1",
-        "&lt;b style='font-size:13px;color:#92400E;'&gt;TIER 1: CLIENT &amp;amp; EDGE PRESENTATION TIER&lt;/b&gt;&lt;br/&gt;"
-        "&lt;span style='font-size:10px;color:#B45309;'&gt;Field capture devices, Service Worker caching &amp;amp; offline IndexedDB queue&lt;/span&gt;",
-        "shape=rectangle;rounded=1;strokeColor=#F59E0B;strokeWidth=2;fillColor=#FFFBEB;align=left;verticalAlign=top;spacingTop=10;spacingLeft=14;html=1;",
-        50, 115, 390, 890
+        "<b style='font-size:13px;color:#92400E;'>TIER 1: CLIENT PRESENTATION TIER</b><br/>"
+        "<span style='font-size:10px;color:#B45309;'>Mobile-First Web App (Redwood Botanical UI, 1024px Canvas Compression)</span>",
+        "shape=rectangle;rounded=1;strokeColor=#F59E0B;strokeWidth=2;fillColor=#FFFBEB;align=left;verticalAlign=top;spacingTop=10;spacingLeft=14;whiteSpace=wrap;html=1;",
+        40, 115, 390, 915
     )
 
-    # Tier 2: Frontend & BFF Tier
     add_vertex(
         root, "c_tier2",
-        "&lt;b style='font-size:13px;color:#0F172A;'&gt;TIER 2: FRONTEND &amp;amp; BACKEND-FOR-FRONTEND (BFF)&lt;/b&gt;&lt;br/&gt;"
-        "&lt;span style='font-size:10px;color:#475569;'&gt;Vercel Serverless Edge Platform &amp;bull; Next.js 14 App Router &amp;bull; Prisma Client ORM&lt;/span&gt;",
-        "shape=rectangle;rounded=1;strokeColor=#64748B;strokeWidth=2;fillColor=#F8FAFC;align=left;verticalAlign=top;spacingTop=10;spacingLeft=14;html=1;",
-        480, 115, 420, 890
+        "<b style='font-size:13px;color:#0F172A;'>TIER 2: VERCEL HOBBY BFF TIER (arn1)</b><br/>"
+        "<span style='font-size:10px;color:#475569;'>Next.js 14.2 App Router (Stockholm) &bull; Prisma ORM 5.21 &bull; maxDuration=60s</span>",
+        "shape=rectangle;rounded=1;strokeColor=#64748B;strokeWidth=2;fillColor=#F8FAFC;align=left;verticalAlign=top;spacingTop=10;spacingLeft=14;whiteSpace=wrap;html=1;",
+        520, 115, 430, 915
     )
 
-    # Tier 3: ML Inference Tier
     add_vertex(
         root, "c_tier3",
-        "&lt;b style='font-size:13px;color:#312E81;'&gt;TIER 3: DEDICATED ML INFERENCE &amp;amp; AI CASCADE&lt;/b&gt;&lt;br/&gt;"
-        "&lt;span style='font-size:10px;color:#4338CA;'&gt;Python FastAPI Microservice &amp;bull; TorchScript DINOv3 ViT-B/16 &amp;bull; Google Gemini 2.5 Flash&lt;/span&gt;",
-        "shape=rectangle;rounded=1;strokeColor=#6366F1;strokeWidth=2;fillColor=#EEF2FF;align=left;verticalAlign=top;spacingTop=10;spacingLeft=14;html=1;",
-        940, 115, 440, 890
+        "<b style='font-size:13px;color:#312E81;'>TIER 3: EDGE GPU INFERENCE &amp; CLOUD VERIFIER</b><br/>"
+        "<span style='font-size:10px;color:#4338CA;'>Cloudflare Tunnel &rarr; RTX 3070 FastAPI &bull; Gemini 3.5 Flash-Lite &bull; Corpus</span>",
+        "shape=rectangle;rounded=1;strokeColor=#6366F1;strokeWidth=2;fillColor=#EEF2FF;align=left;verticalAlign=top;spacingTop=10;spacingLeft=14;whiteSpace=wrap;html=1;",
+        1040, 115, 460, 915
     )
 
-    # Tier 4: Supabase Database & Storage Tier
     add_vertex(
         root, "c_tier4",
-        "&lt;b style='font-size:13px;color:#064E3B;'&gt;TIER 4: SUPABASE CLOUD DATABASE &amp;amp; STORAGE&lt;/b&gt;&lt;br/&gt;"
-        "&lt;span style='font-size:10px;color:#047857;'&gt;Managed PostgreSQL 15 &amp;bull; PgBouncer Pooler (6543) &amp;bull; Row Level Security &amp;bull; S3 Storage&lt;/span&gt;",
-        "shape=rectangle;rounded=1;strokeColor=#10B981;strokeWidth=2;fillColor=#ECFDF5;align=left;verticalAlign=top;spacingTop=10;spacingLeft=14;html=1;",
-        1420, 115, 450, 890
+        "<b style='font-size:13px;color:#064E3B;'>TIER 4: SUPABASE CLOUD (eu-north-1 Stockholm)</b><br/>"
+        "<span style='font-size:10px;color:#047857;'>PostgreSQL 15 (4 Tables) &bull; PgBouncer (6543) &bull; GoTrue Auth &bull; S3 Storage</span>",
+        "shape=rectangle;rounded=1;strokeColor=#10B981;strokeWidth=2;fillColor=#ECFDF5;align=left;verticalAlign=top;spacingTop=10;spacingLeft=14;whiteSpace=wrap;html=1;",
+        1580, 115, 440, 915
     )
 
     # ==================== TIER 1 COMPONENTS ====================
-    # Mobile Client / PWA
     mobile_html = (
-        "&lt;div style='background-color:#D97706;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "Urban Farmer Smartphone (Mobile PWA)&lt;br/&gt;&lt;span style='font-size:10px;font-weight:normal;'&gt;[Android / iOS Modern Mobile Browser]&lt;/span&gt;&lt;/div&gt;"
-        "&lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&gt;"
-        "&lt;b style='color:#B45309;'&gt;&amp;#128241; Next.js 14 Progressive Web App&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; Ark UI Headless Primitives + Tailwind CSS&lt;br/&gt;"
-        "&amp;bull; Camera Ingestion &amp;amp; Gallery Picker&lt;br/&gt;"
-        "&lt;hr style='border:0;border-top:1px dashed #CBD5E1;margin:4px 0;'&gt;"
-        "&lt;b style='color:#059669;'&gt;&amp;#9881; Service Worker (sw.js)&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; Cache Storage for App Shell &amp;amp; Icons&lt;br/&gt;"
-        "&amp;bull; Dynamic Offline Routing &amp;amp; Network Listener&lt;br/&gt;"
-        "&lt;hr style='border:0;border-top:1px dashed #CBD5E1;margin:4px 0;'&gt;"
-        "&lt;b style='color:#0284C7;'&gt;&amp;#128190; IndexedDB Engine ('PendingDiagnoses')&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; Local Queue for captures with zero signal&lt;br/&gt;"
-        "&amp;bull; Automatic background sync upon reconnection&lt;br/&gt;"
-        "&lt;hr style='border:0;border-top:1px dashed #CBD5E1;margin:4px 0;'&gt;"
-        "&lt;b style='color:#7C3AED;'&gt;&amp;#128444; Client-Side Image Normalizer&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; HTML5 Canvas 2D downscaling to max 1024px&lt;br/&gt;"
-        "&amp;bull; JPEG 85% compression (conserves 3G/4G data)&lt;br/&gt;"
-        "&lt;/div&gt;"
+        "<div style='background-color:#D97706;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;'>"
+        "Urban Farmer Mobile &amp; Desktop Web UI<br/><span style='font-size:10px;font-weight:normal;'>[Online Lab-to-Field Pipeline | English Shell + Scoped FIL]</span></div>"
+        "<div style='padding:8px 10px;font-size:11px;line-height:1.58;background-color:#FFFFFF;'>"
+        "<b style='color:#B45309;'>&#128241; Farmer Routes (/ , /scan, /classes, /history, /profile):</b><br/>"
+        "&bull; Unified /scan card: Mandatory 3-Pill Crop Selector<br/>&nbsp;&nbsp;(Tomato, Eggplant, Okra) + Foliar Alignment Reticle<br/>"
+        "&bull; Mobile Canopy Forest bottom dock (md:hidden)<br/>"
+        "&bull; /classes: 24-class Leaf Disease &amp; Pest Guide<br/>"
+        "&bull; /history: Saved Leaf Scans + Soft-Archive<br/>"
+        "<hr style='border:0;border-top:1px dashed #CBD5E1;margin:4px 0;'/>"
+        "<b style='color:#059669;'>&#128172; Honest Result Framing &amp; Bilingual [EN | FIL]:</b><br/>"
+        "&bull; Primary Diagnosis + Confidence Band (High/Mod/Low)<br/>"
+        "&bull; Read-only 3-Tier IPM Steps + Collapsible Sources &amp; Review<br/>"
+        "&bull; Exportable Diagnostic Summary Card<br/>"
+        "<hr style='border:0;border-top:1px dashed #CBD5E1;margin:4px 0;'/>"
+        "<b style='color:#7C3AED;'>&#128444; Client Canvas Normalizer:</b><br/>"
+        "&bull; HTML5 Canvas downsamples to max 1024px JPEG (85%)<br/>"
+        "&bull; Proactive Demo Leaf fallback if GPU tunnel is offline"
+        "</div>"
     )
-    add_vertex(root, "node_mobile", mobile_html, "shape=rectangle;rounded=1;strokeColor=#D97706;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 70, 165, 350, 310)
+    add_vertex(root, "node_mobile", mobile_html, "shape=rectangle;rounded=1;strokeColor=#D97706;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 60, 175, 350, 370)
 
-    # Desktop Client
     desktop_html = (
-        "&lt;div style='background-color:#475569;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "Campus Admin Workstation (Desktop Client)&lt;br/&gt;&lt;span style='font-size:10px;font-weight:normal;'&gt;[Desktop Chrome / Edge / Firefox]&lt;/span&gt;&lt;/div&gt;"
-        "&lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&gt;"
-        "&lt;b style='color:#1E293B;'&gt;&amp;#128187; Next.js 14 Admin Command Center&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; Multi-Tenant Diagnostic Telemetry Dashboard&lt;br/&gt;"
-        "&amp;bull; Real-time Campus Scan Feeds &amp;amp; Class Distribution&lt;br/&gt;"
-        "&amp;bull; Confusion Matrix &amp;amp; Cloud Verifier Audit Logs&lt;br/&gt;"
-        "&amp;bull; Agronomic IPM Knowledge Base Review Interface&lt;br/&gt;"
-        "&lt;hr style='border:0;border-top:1px dashed #CBD5E1;margin:4px 0;'&gt;"
-        "&lt;span style='font-size:10px;color:#475569;'&gt;&lt;b&gt;Auth:&lt;/b&gt; Supabase JWT with &lt;code&gt;role = 'admin'&lt;/code&gt; claim&lt;/span&gt;"
-        "&lt;/div&gt;"
+        "<div style='background-color:#475569;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;'>"
+        "Campus Admin Console (/admin/*)<br/><span style='font-size:10px;font-weight:normal;'>[6-Route Surveillance &amp; Governance Workstation]</span></div>"
+        "<div style='padding:8px 10px;font-size:11px;line-height:1.58;background-color:#FFFFFF;'>"
+        "<b style='color:#1E293B;'>&#128187; Dedicated Admin Routes:</b><br/>"
+        "&bull; <code>/admin</code> Overview KPIs &amp; Measured Latency (P50/P95)<br/>"
+        "&bull; <code>/admin/scans</code> Scan Explorer + Non-Destructive Admin Reviews<br/>"
+        "&bull; <code>/admin/surveillance</code> Rolling 7-Day Outbreak Signals<br/>"
+        "&bull; <code>/admin/users</code> Role Governance &amp; Last-Admin Guardrail<br/>"
+        "&bull; <code>/admin/model</code> Acceptance Gate &amp; Verifier Health<br/>"
+        "&bull; <code>/admin/audit</code> Append-Only Admin Action Log + CSV Exports"
+        "</div>"
     )
-    add_vertex(root, "node_desktop", desktop_html, "shape=rectangle;rounded=1;strokeColor=#475569;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 70, 520, 350, 190)
+    add_vertex(root, "node_desktop", desktop_html, "shape=rectangle;rounded=1;strokeColor=#475569;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 60, 575, 350, 235)
 
-    # Edge Client Connectivity Badge
     edge_conn_html = (
-        "&lt;div style='padding:6px;font-size:10px;color:#92400E;line-height:1.4;text-align:center;'&gt;"
-        "&lt;b&gt;&amp;#128225; Field Connectivity Profile:&lt;/b&gt;&lt;br/&gt;"
-        "Intermittent 3G / 4G Cellular &amp;amp; Local Campus WiFi&lt;br/&gt;"
-        "Full offline resilience via Service Worker + IndexedDB"
-        "&lt;/div&gt;"
+        "<div style='padding:6px;font-size:10px;color:#92400E;line-height:1.45;text-align:center;'>"
+        "<b>&#128225; Online Connectivity &amp; Bandwidth Policy:</b><br/>"
+        "4G/LTE &amp; QCU Campus WiFi &bull; 4 MB Upload Cap<br/>"
+        "Proactive /api/health liveness check &amp; Demo Leaf fallback"
+        "</div>"
     )
-    add_vertex(root, "node_conn_badge", edge_conn_html, "shape=rectangle;rounded=1;strokeColor=#F59E0B;strokeWidth=1;fillColor=#FEF3C7;html=1;", 70, 740, 350, 60)
+    add_vertex(root, "node_conn_badge", edge_conn_html, "shape=rectangle;rounded=1;strokeColor=#F59E0B;strokeWidth=1;fillColor=#FEF3C7;whiteSpace=wrap;html=1;", 60, 840, 350, 65)
 
-    # ==================== TIER 2 COMPONENTS (VERCEL BFF) ====================
-    # Next.js 14 App Router
+    # ==================== TIER 2 COMPONENTS (VERCEL HOBBY BFF) ====================
     nextjs_html = (
-        "&lt;div style='background-color:#0F172A;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "Next.js 14 App Router (Vercel Serverless)&lt;br/&gt;&lt;span style='font-size:10px;font-weight:normal;color:#94A3B8;'&gt;[BFF Gateway &amp;amp; Route Handlers]&lt;/span&gt;&lt;/div&gt;"
-        "&lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&gt;"
-        "&lt;b style='color:#0F172A;'&gt;&amp;#9889; Server Actions &amp;amp; Controllers&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; &lt;code&gt;app/actions/diagnose.ts&lt;/code&gt; (Form dispatch)&lt;br/&gt;"
-        "&amp;bull; &lt;code&gt;POST /api/predict&lt;/code&gt; (FastAPI proxy &amp;amp; cascade)&lt;br/&gt;"
-        "&amp;bull; &lt;code&gt;GET /api/history&lt;/code&gt; (Paginated scan queries)&lt;br/&gt;"
-        "&amp;bull; &lt;code&gt;POST /api/sync&lt;/code&gt; (IndexedDB queue batch flush)&lt;br/&gt;"
-        "&amp;bull; &lt;code&gt;GET /api/health&lt;/code&gt; (Microservice probe)&lt;br/&gt;"
-        "&lt;hr style='border:0;border-top:1px dashed #CBD5E1;margin:4px 0;'&gt;"
-        "&lt;b style='color:#7C3AED;'&gt;&amp;#128272; Auth &amp;amp; Session Verifier&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; Extracts &amp;amp; validates Supabase JWT Bearer token&lt;br/&gt;"
-        "&amp;bull; Injects authenticated &lt;code&gt;userId&lt;/code&gt; into downstream operations&lt;br/&gt;"
-        "&lt;/div&gt;"
+        "<div style='background-color:#0F172A;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;'>"
+        "Next.js 14.2 App Router (Vercel Hobby - arn1)<br/><span style='font-size:10px;font-weight:normal;color:#94A3B8;'>[BFF Gateway, Auth &amp; Upstream Normalization]</span></div>"
+        "<div style='padding:8px 10px;font-size:11px;line-height:1.58;background-color:#FFFFFF;'>"
+        "<b style='color:#0F172A;'>&#9889; Route Handlers (maxDuration = 60s):</b><br/>"
+        "&bull; <code>POST /api/scan</code> (4 MB guard, 50s timeout, Specimen save)<br/>"
+        "&bull; <code>GET /api/scans</code> &amp; <code>DELETE /api/scans</code> (Soft-archive)<br/>"
+        "&bull; <code>GET /api/health</code> (Tunnel liveness + verifier_ready)<br/>"
+        "&bull; <code>/api/admin/*</code> (Telemetry, Reviews, Users, Model, Audit)<br/>"
+        "<hr style='border:0;border-top:1px dashed #CBD5E1;margin:4px 0;'/>"
+        "<b style='color:#7C3AED;'>&#128272; Server-Enforced Active-Admin &amp; Gateway Guards:</b><br/>"
+        "&bull; <code>requireAdminUser()</code> verifies role='admin' &amp; status='active'<br/>"
+        "&bull; Normalizes tunnel HTML 502/530/524 &rarr; <code>BACKEND_UNAVAILABLE</code><br/>"
+        "&bull; Injects <code>X-CropLens-Api-Key</code> header to FastAPI"
+        "</div>"
     )
-    add_vertex(root, "node_nextjs", nextjs_html, "shape=rectangle;rounded=1;strokeColor=#1E293B;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 500, 165, 380, 240)
+    add_vertex(root, "node_nextjs", nextjs_html, "shape=rectangle;rounded=1;strokeColor=#1E293B;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 540, 175, 390, 280)
 
-    # Prisma Client ORM
     prisma_html = (
-        "&lt;div style='background-color:#1E1E2E;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "Prisma Client ORM Engine&lt;br/&gt;&lt;span style='font-size:10px;font-weight:normal;color:#C7D2FE;'&gt;[Type-Safe Data Access Layer]&lt;/span&gt;&lt;/div&gt;"
-        "&lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&gt;"
-        "&lt;b style='color:#4338CA;'&gt;&amp;#128196; Schema Models:&lt;/b&gt; &lt;code&gt;Profile&lt;/code&gt;, &lt;code&gt;DiagnosticScan&lt;/code&gt;&lt;br/&gt;"
-        "&lt;b style='color:#059669;'&gt;&amp;#128268; Connection Pooling Adapter:&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; Targets PgBouncer Transaction Pooler on Port 6543&lt;br/&gt;"
-        "&amp;bull; Prepared statements disabled (&lt;code&gt;pgbouncer=true&lt;/code&gt;)&lt;br/&gt;"
-        "&amp;bull; Prevents serverless connection spikes from lambdas&lt;br/&gt;"
-        "&lt;b style='color:#DC2626;'&gt;&amp;#128295; Direct Migration URL:&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; Direct Session TCP Port 5432 for CLI schema migrations&lt;br/&gt;"
-        "&lt;/div&gt;"
+        "<div style='background-color:#1E1E2E;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;'>"
+        "Prisma Client ORM 5.21 Engine<br/><span style='font-size:10px;font-weight:normal;color:#C7D2FE;'>[Co-Located with Supabase eu-north-1]</span></div>"
+        "<div style='padding:8px 10px;font-size:11px;line-height:1.58;background-color:#FFFFFF;'>"
+        "<b style='color:#4338CA;'>&#128196; Models:</b> <code>Profile</code>, <code>DiagnosticScan</code>, <code>AdminScanReview</code>, <code>AdminAuditLog</code><br/>"
+        "<b style='color:#059669;'>&#128268; Transaction Pooler (Port 6543):</b><br/>"
+        "&bull; <code>?pgbouncer=true&amp;connection_limit=1</code> for serverless functions<br/>"
+        "&bull; Slim projections for /history &amp; /api/admin/telemetry<br/>"
+        "<b style='color:#DC2626;'>&#128295; Direct TCP (Port 5432):</b> Prisma Migrate DDL ownership"
+        "</div>"
     )
-    add_vertex(root, "node_prisma", prisma_html, "shape=rectangle;rounded=1;strokeColor=#4338CA;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 500, 440, 380, 205)
+    add_vertex(root, "node_prisma", prisma_html, "shape=rectangle;rounded=1;strokeColor=#4338CA;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 540, 485, 390, 200)
 
-    # Vercel Environment Secrets Vault
     secrets_html = (
-        "&lt;div style='background-color:#334155;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "Vercel Secure Secrets &amp;amp; Env Vault&lt;br/&gt;&lt;span style='font-size:10px;font-weight:normal;color:#CBD5E1;'&gt;[Serverless Environment Variables]&lt;/span&gt;&lt;/div&gt;"
-        "&lt;div style='padding:8px 10px;font-size:10px;line-height:1.5;background-color:#FFFFFF;'&gt;"
-        "&amp;bull; &lt;b&gt;DATABASE_URL:&lt;/b&gt; &lt;code&gt;postgres://...:6543/postgres?pgbouncer=true&lt;/code&gt;&lt;br/&gt;"
-        "&amp;bull; &lt;b&gt;DIRECT_URL:&lt;/b&gt; &lt;code&gt;postgres://...:5432/postgres&lt;/code&gt;&lt;br/&gt;"
-        "&amp;bull; &lt;b&gt;NEXT_PUBLIC_SUPABASE_URL&lt;/b&gt; &amp;amp; &lt;b&gt;ANON_KEY&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; &lt;b&gt;SUPABASE_SERVICE_ROLE_KEY&lt;/b&gt; (Server-only operations)&lt;br/&gt;"
-        "&amp;bull; &lt;b&gt;FASTAPI_INFERENCE_URL&lt;/b&gt; (Private microservice host)&lt;br/&gt;"
-        "&amp;bull; &lt;b&gt;GEMINI_API_KEY&lt;/b&gt; (Cloud cascade verification)&lt;br/&gt;"
-        "&lt;/div&gt;"
+        "<div style='background-color:#334155;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;'>"
+        "Vercel Env Vault &amp; Config Hardening<br/><span style='font-size:10px;font-weight:normal;color:#CBD5E1;'>[ADR-0033 Production Settings]</span></div>"
+        "<div style='padding:8px 10px;font-size:10.5px;line-height:1.52;background-color:#FFFFFF;'>"
+        "&bull; <b>DATABASE_URL</b> (6543) &amp; <b>DIRECT_URL</b> (5432)<br/>"
+        "&bull; <b>NEXT_PUBLIC_SUPABASE_URL</b> / <b>ANON_KEY</b> / <b>SERVICE_ROLE_KEY</b><br/>"
+        "&bull; <b>FASTAPI_BACKEND_URL:</b> Cloudflare Named / Quick Tunnel HTTPS<br/>"
+        "&bull; <b>FASTAPI_API_KEY:</b> Shared HMAC secret (<code>X-CropLens-Api-Key</code>)<br/>"
+        "&bull; <code>images: { unoptimized: true }</code> &amp; <code>X-Robots-Tag: noindex</code>"
+        "</div>"
     )
-    add_vertex(root, "node_secrets", secrets_html, "shape=rectangle;rounded=1;strokeColor=#475569;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 500, 680, 380, 160)
+    add_vertex(root, "node_secrets", secrets_html, "shape=rectangle;rounded=1;strokeColor=#475569;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 540, 715, 390, 175)
 
-    # ==================== TIER 3 COMPONENTS (FASTAPI ML & CASCADE) ====================
-    # FastAPI Microservice Container
+    # ==================== TIER 3 COMPONENTS (CLOUDFLARE + FASTAPI + GEMINI) ====================
+    tunnel_html = (
+        "<div style='background-color:#F97316;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;'>"
+        "Cloudflare Tunnel Ingress (cloudflared)<br/><span style='font-size:10px;font-weight:normal;'>[Named Tunnel Primary / Quick Tunnel Fallback]</span></div>"
+        "<div style='padding:7px 10px;font-size:10.5px;line-height:1.5;background-color:#FFFFFF;'>"
+        "&bull; Terminates HTTPS TLS &rarr; proxies to local <code>127.0.0.1:8000</code><br/>"
+        "&bull; Zero open router ports; protected by <code>X-CropLens-Api-Key</code>"
+        "</div>"
+    )
+    add_vertex(root, "node_tunnel", tunnel_html, "shape=rectangle;rounded=1;strokeColor=#EA580C;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 1060, 175, 420, 95)
+
     fastapi_html = (
-        "&lt;div style='background-color:#312E81;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "Python FastAPI Inference Microservice (Port 8000)&lt;br/&gt;&lt;span style='font-size:10px;font-weight:normal;color:#C7D2FE;'&gt;[Uvicorn ASGI + PyTorch TorchScript Engine]&lt;/span&gt;&lt;/div&gt;"
-        "&lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&gt;"
-        "&lt;b style='color:#4338CA;'&gt;&amp;#128260; REST API Endpoints:&lt;/b&gt; &lt;code&gt;POST /predict&lt;/code&gt;, &lt;code&gt;GET /health&lt;/code&gt;&lt;br/&gt;"
-        "&lt;b style='color:#059669;'&gt;&amp;#128444; 512x512 FixRes Preprocessing Pipeline:&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; Bicubic interpolation + ImageNet normalization&lt;br/&gt;"
-        "&lt;b style='color:#7C3AED;'&gt;&amp;#129504; TorchScript DINOv3 ViT-B/16 Backbone:&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; 2D Axial RoPE positional encoding (343MB artifact)&lt;br/&gt;"
-        "&amp;bull; Bit-exact, zero-Python JIT execution on GPU/AVX2&lt;br/&gt;"
-        "&lt;b style='color:#B45309;'&gt;&amp;#127919; Sub-Center ArcMargin Cosine Head:&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; 3 sub-centers per class (captures intra-class symptom variance)&lt;br/&gt;"
-        "&lt;b style='color:#2563EB;'&gt;&amp;#128260; 3-View Test-Time Augmentation (TTA):&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; Original, Horizontal Flip, Vertical Flip prediction ensemble&lt;br/&gt;"
-        "&lt;b style='color:#DC2626;'&gt;&amp;#128737; Out-of-Distribution (OOD) Cosine Gate:&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; Threshold &amp;tau; = 0.50 rejects non-leaf / invalid foliage&lt;br/&gt;"
-        "&lt;b style='color:#0D9488;'&gt;&amp;#128202; Top-3 Differential Diagnosis Candidate Selector&lt;/b&gt;&lt;br/&gt;"
-        "&lt;/div&gt;"
+        "<div style='background-color:#312E81;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;'>"
+        "FastAPI Inference Engine (RTX 3070 Workstation)<br/><span style='font-size:10px;font-weight:normal;color:#C7D2FE;'>[127.0.0.1:8000 • server.py • TorchScript JIT]</span></div>"
+        "<div style='padding:8px 10px;font-size:10.5px;line-height:1.52;background-color:#FFFFFF;'>"
+        "<b style='color:#4338CA;'>&#128260; Endpoints:</b> <code>/api/predict</code>, <code>/api/advisory</code>, <code>/api/metrics</code>, <code>/api/health</code><br/>"
+        "<b style='color:#7C3AED;'>&#129504; DINOv3 ViT-B/16 (343 MB TorchScript, 512&times;512 RoPE):</b><br/>"
+        "&bull; 22.11 ms P95 GPU latency, 699.6 MB VRAM, Sub-Center ArcMargin<br/>"
+        "&bull; 3-View Foreground Leaf Isolation (100%, 85% flip, 70% center-crop)<br/>"
+        "<b style='color:#059669;'>&#127807; Hierarchical Crop Gating &amp; Two-Tier OOD Gate:</b><br/>"
+        "&bull; Crop Mismatch Rejection if visual crop conflicts with selected crop<br/>"
+        "&bull; Calibrated <code>logit_scale=20.0</code>; Hard OOD (&lt;0.25); Borderline (0.25..0.50)<br/>"
+        "<b style='color:#0D9488;'>&#128218; Curated Advisory Corpus (advisories.json):</b><br/>"
+        "&bull; Grounds prompts, validates chemical allowlists, supplies Advisory Refs"
+        "</div>"
     )
-    add_vertex(root, "node_fastapi", fastapi_html, "shape=rectangle;rounded=1;strokeColor=#4338CA;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 960, 165, 400, 320)
+    add_vertex(root, "node_fastapi", fastapi_html, "shape=rectangle;rounded=1;strokeColor=#4338CA;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 1060, 300, 420, 275)
 
-    # Cloud Cascade Gate
     cascade_gate_html = (
-        "&lt;div style='background-color:#581C87;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "Confidence-Gated Cascade Controller&lt;br/&gt;&lt;span style='font-size:10px;font-weight:normal;color:#F3E8FF;'&gt;[ADR-0019 Dual-Tier Verification Router]&lt;/span&gt;&lt;/div&gt;"
-        "&lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&gt;"
-        "&lt;b style='color:#059669;'&gt;&amp;#9989; Confidence &amp;ge; 0.85 &amp;amp; Local Resolved:&lt;/b&gt;&lt;br/&gt;"
-        "Return local Top-3 diagnosis &amp;amp; 3-tier IPM advisory immediately (&amp;lt;45ms).&lt;br/&gt;"
-        "&lt;b style='color:#7C3AED;'&gt;&amp;#9889; Confidence &amp;lt; 0.85 OR Ambiguous Diagnosis:&lt;/b&gt;&lt;br/&gt;"
-        "Dispatch image + candidate priors to Cloud Verifier Cascade.&lt;br/&gt;"
-        "&lt;/div&gt;"
+        "<div style='background-color:#581C87;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;'>"
+        "Confidence-Gated Cascade &amp; Override Policy<br/><span style='font-size:10px;font-weight:normal;color:#F3E8FF;'>[ADR-0019, ADR-0026, ADR-0027]</span></div>"
+        "<div style='padding:8px 10px;font-size:10.5px;line-height:1.52;background-color:#FFFFFF;'>"
+        "<b style='color:#059669;'>&#9989; High Confidence (&ge; 0.75 &amp; margin &ge; 0.15):</b><br/>"
+        "Local DINOv3 diagnosis authoritative; Gemini dissent saved silently in <code>verifier_dissent</code>.<br/>"
+        "<b style='color:#7C3AED;'>&#9889; Borderline / Low Margin (&lt; 0.75 or margin &lt; 0.15 or OOD 0.25..0.50):</b><br/>"
+        "Cloud Diagnostic Verifier holds override authority across crop class menu."
+        "</div>"
     )
-    add_vertex(root, "node_cascade", cascade_gate_html, "shape=rectangle;rounded=1;strokeColor=#7E22CE;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 960, 520, 400, 130)
+    add_vertex(root, "node_cascade", cascade_gate_html, "shape=rectangle;rounded=1;strokeColor=#7E22CE;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 1060, 605, 420, 145)
 
-    # Google Gemini 2.5 Flash API
     gemini_html = (
-        "&lt;div style='background-color:#701A75;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "Google Gemini 2.5 Flash API (Cloud Verifier)&lt;br/&gt;&lt;span style='font-size:10px;font-weight:normal;color:#F5D0FE;'&gt;[Multimodal Vision-Language Verification]&lt;/span&gt;&lt;/div&gt;"
-        "&lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&gt;"
-        "&lt;b style='color:#A21CAF;'&gt;&amp;#128065; Visual Diagnostic Rationale:&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; Confirms fine-grained foliar lesions &amp;amp; chlorotic halos&lt;br/&gt;"
-        "&amp;bull; Resolves borderline fungal vs. bacterial symptom overlap&lt;br/&gt;"
-        "&lt;b style='color:#059669;'&gt;&amp;#127807; Dynamic Remediation Synthesis:&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; Adapts 3-tier IPM advice to current weather and lesion severity&lt;br/&gt;"
-        "&amp;bull; Returns structured rationale into &lt;code&gt;diagnostic_rationale&lt;/code&gt;&lt;br/&gt;"
-        "&lt;/div&gt;"
+        "<div style='background-color:#701A75;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;'>"
+        "Google Gemini 3.5 Flash-Lite API (Cloud Verifier)<br/><span style='font-size:10px;font-weight:normal;color:#F5D0FE;'>[Unified Verification &amp; Bilingual Specimen Advisory]</span></div>"
+        "<div style='padding:8px 10px;font-size:10.5px;line-height:1.52;background-color:#FFFFFF;'>"
+        "&bull; Generates scan-specific EN/FIL <b>Specimen Advisory</b> for signed-in users<br/>"
+        "&bull; Post-gen validator enforces active-ingredient allowlist &amp; strips dosages<br/>"
+        "&bull; Fail-open fallback (10s/15s budgets) &rarr; verbatim <b>Standard Advisory</b>"
+        "</div>"
     )
-    add_vertex(root, "node_gemini", gemini_html, "shape=rectangle;rounded=1;strokeColor=#A21CAF;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 960, 685, 400, 185)
+    add_vertex(root, "node_gemini", gemini_html, "shape=rectangle;rounded=1;strokeColor=#A21CAF;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 1060, 780, 420, 130)
 
     # ==================== TIER 4 COMPONENTS (SUPABASE CLOUD) ====================
-    # Connection Gateways: PgBouncer + Direct Session
     gateways_html = (
-        "&lt;div style='background-color:#065F46;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "Supabase Network Gateways &amp;amp; Connection Pooler&lt;br/&gt;&lt;span style='font-size:10px;font-weight:normal;color:#A7F3D0;'&gt;[Dual-Port Postgres Ingress]&lt;/span&gt;&lt;/div&gt;"
-        "&lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&gt;"
-        "&lt;b style='color:#059669;'&gt;&amp;#128268; PgBouncer Pooler (Port 6543, Transaction Mode):&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; Manages up to 10,000+ stateless connections from Vercel Lambdas&lt;br/&gt;"
-        "&amp;bull; Releases Postgres backend connections immediately upon query completion&lt;br/&gt;"
-        "&lt;b style='color:#0284C7;'&gt;&amp;#128295; Direct PostgreSQL Session (Port 5432):&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; Stateful connection dedicated for Prisma migrations &amp;amp; DDL scripts&lt;br/&gt;"
-        "&lt;/div&gt;"
+        "<div style='background-color:#065F46;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;'>"
+        "Supabase Network Gateways (eu-north-1)<br/><span style='font-size:10px;font-weight:normal;color:#A7F3D0;'>[PgBouncer 6543 &amp; Direct 5432]</span></div>"
+        "<div style='padding:8px 10px;font-size:10.5px;line-height:1.55;background-color:#FFFFFF;'>"
+        "<b style='color:#059669;'>&#128268; PgBouncer Transaction Pooler (Port 6543):</b> Serverless query multiplexing<br/>"
+        "<b style='color:#0284C7;'>&#128295; Direct PostgreSQL Session (Port 5432):</b> Prisma Migrate &amp; db:verify"
+        "</div>"
     )
-    add_vertex(root, "node_gateways", gateways_html, "shape=rectangle;rounded=1;strokeColor=#059669;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 1440, 165, 410, 160)
+    add_vertex(root, "node_gateways", gateways_html, "shape=rectangle;rounded=1;strokeColor=#059669;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 1600, 175, 400, 120)
 
-    # Managed PostgreSQL 15 Engine
     postgres_html = (
-        "&lt;div style='background-color:#0F172A;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "Supabase Managed PostgreSQL 15 DBMS&lt;br/&gt;&lt;span style='font-size:10px;font-weight:normal;color:#94A3B8;'&gt;[Relational Engine &amp;amp; Row Level Security]&lt;/span&gt;&lt;/div&gt;"
-        "&lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&gt;"
-        "&lt;b style='color:#DC2626;'&gt;&amp;#128737; Row Level Security (RLS) Engine:&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; User privacy: &lt;code&gt;(SELECT auth.uid()) = user_id&lt;/code&gt; evaluated once&lt;br/&gt;"
-        "&amp;bull; Admin bypass: &lt;code&gt;public.is_admin()&lt;/code&gt; security definer function&lt;br/&gt;"
-        "&lt;b style='color:#1E293B;'&gt;&amp;#128196; Relational Data Model:&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; &lt;b&gt;profiles&lt;/b&gt; &amp;bull; &lt;b&gt;diagnostic_scans&lt;/b&gt; &lt;i style='color:#9A3412;'&gt;(JSONB Top-3 &amp;amp; Remediation)&lt;/i&gt;&lt;br/&gt;"
-        "&amp;bull; &lt;b&gt;crops&lt;/b&gt; &amp;bull; &lt;b&gt;foliar_conditions&lt;/b&gt; &amp;bull; &lt;b&gt;remediation_advisories&lt;/b&gt;&lt;br/&gt;"
-        "&lt;b style='color:#4338CA;'&gt;&amp;#128269; Composite B-Tree Indexes:&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; &lt;code&gt;idx_scans_user_created (user_id, created_at DESC)&lt;/code&gt;&lt;br/&gt;"
-        "&amp;bull; &lt;code&gt;idx_scans_predicted_crop (predicted_crop)&lt;/code&gt;&lt;br/&gt;"
-        "&lt;/div&gt;"
+        "<div style='background-color:#0F172A;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;'>"
+        "Supabase Managed PostgreSQL 15 DBMS<br/><span style='font-size:10px;font-weight:normal;color:#94A3B8;'>[4 Public Tables • RLS • Immutability Triggers]</span></div>"
+        "<div style='padding:8px 10px;font-size:10.5px;line-height:1.55;background-color:#FFFFFF;'>"
+        "<b style='color:#1E293B;'>&#128196; Tables:</b> <code>profiles</code>, <code>diagnostic_scans</code>, <code>admin_scan_reviews</code>, <code>admin_audit_logs</code><br/>"
+        "<b style='color:#DC2626;'>&#128737; Hardening (ADR-0032):</b><br/>"
+        "&bull; <code>public.is_admin()</code> &amp; <code>is_active_user()</code> block suspended accounts<br/>"
+        "&bull; Append-only trigger on <code>admin_audit_logs</code>; client soft-archive only<br/>"
+        "&bull; Partial indexes: <code>idx_scans_active_user_created</code>, <code>idx_scans_surveillance_created</code>"
+        "</div>"
     )
-    add_vertex(root, "node_postgres", postgres_html, "shape=rectangle;rounded=1;strokeColor=#1E293B;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 1440, 350, 410, 215)
+    add_vertex(root, "node_postgres", postgres_html, "shape=rectangle;rounded=1;strokeColor=#1E293B;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 1600, 325, 400, 215)
 
-    # Supabase Storage Bucket
     storage_html = (
-        "&lt;div style='background-color:#0369A1;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "Supabase Storage Engine (S3-Compatible)&lt;br/&gt;&lt;span style='font-size:10px;font-weight:normal;color:#BAE6FD;'&gt;[Public Object Bucket: 'scan-images']&lt;/span&gt;&lt;/div&gt;"
-        "&lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&gt;"
-        "&lt;b style='color:#0284C7;'&gt;&amp;#128444; Leaf Imagery Repository:&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; Path hierarchy: &lt;code&gt;scan-images/{user_id}/{scan_uuid}.jpg&lt;/code&gt;&lt;br/&gt;"
-        "&amp;bull; Global Edge CDN Caching for sub-second image asset loading&lt;br/&gt;"
-        "&lt;b style='color:#DC2626;'&gt;&amp;#128272; Storage RLS Access Policies:&lt;/b&gt;&lt;br/&gt;"
-        "&amp;bull; Public read access for diagnostic review cards&lt;br/&gt;"
-        "&amp;bull; Authenticated upload restricted to caller folder prefix&lt;br/&gt;"
-        "&lt;/div&gt;"
+        "<div style='background-color:#0369A1;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;'>"
+        "Supabase Storage Bucket ('scan-images')<br/><span style='font-size:10px;font-weight:normal;color:#BAE6FD;'>[5 MB Cap • MIME Allowlist • Folder-Scoped]</span></div>"
+        "<div style='padding:8px 10px;font-size:10.5px;line-height:1.55;background-color:#FFFFFF;'>"
+        "&bull; Path: <code>{user_id}/{scan_uuid}.jpg</code>; public CDN read for scan cards<br/>"
+        "&bull; Active-user INSERT to own uid folder; client UPDATE/DELETE blocked"
+        "</div>"
     )
-    add_vertex(root, "node_storage", storage_html, "shape=rectangle;rounded=1;strokeColor=#0284C7;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 1440, 590, 410, 160)
+    add_vertex(root, "node_storage", storage_html, "shape=rectangle;rounded=1;strokeColor=#0284C7;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 1600, 570, 400, 125)
 
-    # Supabase Auth Service
     auth_service_html = (
-        "&lt;div style='background-color:#581C87;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;border-top-left-radius:6px;border-top-right-radius:6px;'&gt;"
-        "Supabase Auth Service (GoTrue Engine)&lt;br/&gt;&lt;span style='font-size:10px;font-weight:normal;color:#E9D5FF;'&gt;[Cryptographic Identity Provider]&lt;/span&gt;&lt;/div&gt;"
-        "&lt;div style='padding:8px 10px;font-size:11px;line-height:1.6;background-color:#FFFFFF;'&gt;"
-        "&amp;bull; RS256/HS256 signed JSON Web Tokens (JWT) with user ID &amp;amp; role claims&lt;br/&gt;"
-        "&amp;bull; Fires &lt;code&gt;on_auth_user_created&lt;/code&gt; trigger to sync with &lt;code&gt;profiles&lt;/code&gt;&lt;br/&gt;"
-        "&lt;/div&gt;"
+        "<div style='background-color:#581C87;color:#FFFFFF;padding:6px;font-weight:bold;font-size:12px;text-align:center;'>"
+        "Supabase Auth (GoTrue) &amp; Admin Recovery<br/><span style='font-size:10px;font-weight:normal;color:#E9D5FF;'>[JWT Sessions + Service Role Recovery]</span></div>"
+        "<div style='padding:8px 10px;font-size:10.5px;line-height:1.55;background-color:#FFFFFF;'>"
+        "&bull; JWT sessions; trigger <code>on_auth_user_created</code> provisions <code>urban_farmer</code><br/>"
+        "&bull; <code>npm run reset-admin</code> (Service Role) restores campus Admin credentials"
+        "</div>"
     )
-    add_vertex(root, "node_auth_svc", auth_service_html, "shape=rectangle;rounded=1;strokeColor=#7E22CE;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;html=1;", 1440, 775, 410, 105)
+    add_vertex(root, "node_auth_svc", auth_service_html, "shape=rectangle;rounded=1;strokeColor=#7E22CE;strokeWidth=1.5;fillColor=#FFFFFF;overflow=hidden;shadow=1;whiteSpace=wrap;html=1;", 1600, 725, 400, 125)
 
-    # ==================== DATA FLOW EDGES & PROTOCOLS ====================
-    # 1. Mobile PWA -> Next.js BFF (Inference Request)
-    add_edge(
-        root, "e_mobile_nextjs", "node_mobile", "node_nextjs",
-        "HTTPS / TLS 1.3 (Port 443)&lt;br/&gt;&lt;b&gt;POST /api/predict (Multipart/Form + JWT)&lt;/b&gt;",
-        "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D97706;strokeWidth=2.5;fontColor=#B45309;fontSize=10;exitX=1;exitY=0.25;entryX=0;entryY=0.25;"
-    )
+    # ==================== DATA FLOW EDGES (WITH WHITE LABEL BACKGROUNDS) ====================
+    add_edge(root, "e_mobile_nextjs", "node_mobile", "node_nextjs", "HTTPS (443)<br/><b>POST /api/scan + JWT</b>", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#D97706;strokeWidth=2.5;fontColor=#B45309;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.3;entryX=0;entryY=0.3;")
+    add_edge(root, "e_desktop_nextjs", "node_desktop", "node_nextjs", "HTTPS (443)<br/><b>/api/admin/*</b>", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#475569;strokeWidth=2;fontColor=#1E293B;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.25;entryX=0;entryY=0.75;")
+    add_edge(root, "e_nextjs_tunnel", "node_nextjs", "node_tunnel", "HTTPS + <b>X-CropLens-Api-Key</b><br/>POST /api/predict &amp; /api/metrics", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#EA580C;strokeWidth=2.5;fontColor=#C2410C;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.18;entryX=0;entryY=0.50;")
+    add_edge(root, "e_tunnel_fastapi", "node_tunnel", "node_fastapi", "127.0.0.1:8000", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#4338CA;strokeWidth=2;fontColor=#312E81;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;")
+    add_edge(root, "e_fastapi_cascade", "node_fastapi", "node_cascade", "Cascade &amp; Advisory Gate", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7E22CE;strokeWidth=2;fontColor=#581C87;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;")
+    add_edge(root, "e_cascade_gemini", "node_cascade", "node_gemini", "HTTPS (443) Gemini API (10s/15s)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#A21CAF;strokeWidth=2;fontColor=#701A75;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;")
+    add_edge(root, "e_nextjs_pgbouncer", "node_prisma", "node_gateways", "PgBouncer TLS (6543) &amp; Direct (5432)", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2.5;fontColor=#065F46;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.45;entryX=0;entryY=0.50;", points=[[985, 575], [985, 965], [1545, 965], [1545, 235]])
+    add_edge(root, "e_pgbouncer_postgres", "node_gateways", "node_postgres", "Pooled Transactions", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;fontColor=#065F46;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;entryX=0.5;entryY=0;")
+    add_edge(root, "e_nextjs_storage", "node_nextjs", "node_storage", "S3 HTTPS (443) Upload", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0284C7;strokeWidth=2;fontColor=#0369A1;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=1;exitY=0.75;entryX=0;entryY=0.50;", points=[[990, 385], [990, 940], [1560, 940], [1560, 632]])
+    add_edge(root, "e_mobile_auth", "node_mobile", "node_auth_svc", "HTTPS (443) Auth Handshake &amp; JWT Refresh", "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7E22CE;strokeWidth=1.5;dashed=1;fontColor=#581C87;fontSize=10;labelBackgroundColor=#FFFFFF;exitX=0;exitY=0.50;entryX=0;entryY=0.50;", points=[[22, 360], [22, 1000], [1530, 1000], [1530, 787]])
 
-    # 2. Desktop Admin -> Next.js BFF (Telemetry & Queries)
-    add_edge(
-        root, "e_desktop_nextjs", "node_desktop", "node_nextjs",
-        "HTTPS / TLS 1.3 (Port 443)&lt;br/&gt;&lt;b&gt;GET /api/history (Admin Session)&lt;/b&gt;",
-        "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#475569;strokeWidth=2;fontColor=#1E293B;fontSize=10;exitX=1;exitY=0.3;entryX=0;entryY=0.75;"
-    )
-
-    # 3. Next.js BFF -> FastAPI Microservice (Inference Dispatch)
-    add_edge(
-        root, "e_nextjs_fastapi", "node_nextjs", "node_fastapi",
-        "Private HTTPS / mTLS (Port 8000)&lt;br/&gt;&lt;b&gt;POST /predict (Image Stream + Crop Prior)&lt;/b&gt;",
-        "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#4338CA;strokeWidth=2.5;fontColor=#312E81;fontSize=10;exitX=1;exitY=0.3;entryX=0;entryY=0.3;"
-    )
-
-    # 4. FastAPI -> Cascade Gate
-    add_edge(
-        root, "e_fastapi_cascade", "node_fastapi", "node_cascade",
-        "Internal Confidence Evaluation (&amp;theta; = 0.85)",
-        "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7E22CE;strokeWidth=2;fontColor=#581C87;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;"
-    )
-
-    # 5. Cascade Gate -> Gemini 2.5 Flash (When confidence < 0.85)
-    add_edge(
-        root, "e_cascade_gemini", "node_cascade", "node_gemini",
-        "External HTTPS TLS 443&lt;br/&gt;&lt;b&gt;Vision Verification Request&lt;/b&gt;",
-        "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#A21CAF;strokeWidth=2;fontColor=#701A75;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;"
-    )
-
-    # 6. Next.js BFF -> PgBouncer Pooler (Database Ingestion)
-    add_edge(
-        root, "e_nextjs_pgbouncer", "node_prisma", "node_gateways",
-        "Pooled TLS PostgreSQL (Port 6543)&lt;br/&gt;&lt;b&gt;Prisma Client Query &amp;amp; Ingestion&lt;/b&gt;",
-        "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2.5;fontColor=#065F46;fontSize=10;exitX=1;exitY=0.3;entryX=0;entryY=0.5;",
-        points=[[910, 502], [910, 245]]
-    )
-
-    # 7. PgBouncer -> Managed PostgreSQL 15
-    add_edge(
-        root, "e_pgbouncer_postgres", "node_gateways", "node_postgres",
-        "Internal Transaction Ingress",
-        "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#059669;strokeWidth=2;fontColor=#065F46;fontSize=10;exitX=0.5;exitY=1;entryX=0.5;entryY=0;"
-    )
-
-    # 8. Next.js BFF -> Supabase Storage (Image Upload)
-    add_edge(
-        root, "e_nextjs_storage", "node_nextjs", "node_storage",
-        "S3 REST API HTTPS 443&lt;br/&gt;&lt;b&gt;Upload to 'scan-images'&lt;/b&gt;",
-        "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0284C7;strokeWidth=2;fontColor=#0369A1;fontSize=10;exitX=1;exitY=0.7;entryX=0;entryY=0.3;",
-        points=[[920, 333], [920, 638]]
-    )
-
-    # 9. Mobile PWA -> Supabase Auth (Auth Handshake & Token Refresh)
-    add_edge(
-        root, "e_mobile_auth", "node_mobile", "node_auth_svc",
-        "HTTPS / TLS 1.3 (Port 443) Direct Auth Handshake &amp; JWT Refresh",
-        "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#7E22CE;strokeWidth=1.5;dashed=1;fontColor=#581C87;fontSize=10;exitX=0.5;exitY=1;entryX=0;entryY=0.5;",
-        points=[[245, 930], [1400, 930], [1400, 827]]
-    )
-
-    # 10. Direct Migration CLI -> Direct PostgreSQL Session (Port 5432)
-    add_edge(
-        root, "e_prisma_direct", "node_prisma", "node_gateways",
-        "Direct TCP Session (Port 5432) &amp;bull; Prisma Migrate Deploy",
-        "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#0284C7;strokeWidth=1.5;dashed=1;fontColor=#0369A1;fontSize=10;exitX=1;exitY=0.7;entryX=0;entryY=0.8;",
-        points=[[910, 584], [910, 293]]
-    )
-
-    # ==================== FOOTER SPECIFICATIONS & PROTOCOLS TABLE ====================
+    # ==================== FOOTER SPECIFICATIONS TABLE ====================
     foot_html = (
-        "&lt;b style='font-size:12px;color:#0F172A;'&gt;CROPLENS V2 DATABASE &amp;amp; SYSTEM DEPLOYMENT ARCHITECTURE SPECIFICATIONS&lt;/b&gt;&lt;br/&gt;"
-        "&lt;table style='font-size:10px;width:100%;margin-top:6px;border-collapse:collapse;line-height:1.5;'&gt;"
-        "&lt;tr style='background-color:#E2E8F0;font-weight:bold;'&gt;"
-        "&lt;td style='padding:4px 8px;'&gt;Channel / Boundary&lt;/td&gt;&lt;td style='padding:4px 8px;'&gt;Protocol &amp;amp; Port&lt;/td&gt;&lt;td style='padding:4px 8px;'&gt;Authentication / Security&lt;/td&gt;&lt;td style='padding:4px 8px;'&gt;Operational Function &amp;amp; Payload&lt;/td&gt;"
-        "&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 8px;font-weight:bold;color:#D97706;'&gt;Client &amp;rarr; Vercel BFF&lt;/td&gt;&lt;td style='padding:3px 8px;'&gt;HTTPS / TLS 1.3 (Port 443)&lt;/td&gt;&lt;td style='padding:3px 8px;'&gt;Bearer Supabase JWT Token&lt;/td&gt;&lt;td style='padding:3px 8px;'&gt;Multipart leaf upload, IndexedDB batch sync, scan history retrieval&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#F8FAFC;'&gt;&lt;td style='padding:3px 8px;font-weight:bold;color:#4338CA;'&gt;Vercel BFF &amp;rarr; Python FastAPI&lt;/td&gt;&lt;td style='padding:3px 8px;'&gt;Private HTTPS / mTLS (Port 8000)&lt;/td&gt;&lt;td style='padding:3px 8px;'&gt;Internal API Key / VPC Isolation&lt;/td&gt;&lt;td style='padding:3px 8px;'&gt;TorchScript DINOv3 ViT-B/16 512x512 FixRes inference + OOD guardrail&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 8px;font-weight:bold;color:#A21CAF;'&gt;FastAPI &amp;rarr; Gemini 2.5 Flash&lt;/td&gt;&lt;td style='padding:3px 8px;'&gt;External HTTPS TLS (Port 443)&lt;/td&gt;&lt;td style='padding:3px 8px;'&gt;Google AI Studio API Key&lt;/td&gt;&lt;td style='padding:3px 8px;'&gt;Cloud verification cascade for confidence &amp;lt; 0.85 &amp;amp; visual rationale synthesis&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr style='background-color:#F8FAFC;'&gt;&lt;td style='padding:3px 8px;font-weight:bold;color:#059669;'&gt;Vercel BFF &amp;rarr; Supabase DB&lt;/td&gt;&lt;td style='padding:3px 8px;'&gt;Postgres Wire via PgBouncer (Port 6543)&lt;/td&gt;&lt;td style='padding:3px 8px;'&gt;SSL Require + Postgres Credentials&lt;/td&gt;&lt;td style='padding:3px 8px;'&gt;Prisma Client ORM queries with RLS enforcement &amp;amp; JSONB telemetry logging&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;tr&gt;&lt;td style='padding:3px 8px;font-weight:bold;color:#0284C7;'&gt;Vercel BFF &amp;rarr; Supabase Storage&lt;/td&gt;&lt;td style='padding:3px 8px;'&gt;S3 REST API (Port 443)&lt;/td&gt;&lt;td style='padding:3px 8px;'&gt;Supabase Service Role Key&lt;/td&gt;&lt;td style='padding:3px 8px;'&gt;High-throughput image persistence in 'scan-images' public bucket&lt;/td&gt;&lt;/tr&gt;"
-        "&lt;/table&gt;"
+        "<b style='font-size:12px;color:#0F172A;'>CROPLENS V2 SYSTEM &amp; DATABASE DEPLOYMENT SPECIFICATIONS (ADR-0026, ADR-0027, ADR-0032, ADR-0033)</b><br/>"
+        "<table style='font-size:10px;width:1940px;table-layout:fixed;margin-top:6px;border-collapse:collapse;line-height:1.45;'>"
+        "<tr style='background-color:#E2E8F0;font-weight:bold;'>"
+        "<td style='padding:4px 8px;width:23%;'>Channel / Boundary</td><td style='padding:4px 8px;width:21%;'>Host &amp; Protocol</td><td style='padding:4px 8px;width:23%;'>Authentication / Security</td><td style='padding:4px 8px;width:33%;'>Operational Function &amp; Payload</td>"
+        "</tr>"
+        "<tr><td style='padding:3px 8px;font-weight:bold;color:#D97706;'>Client &rarr; Vercel BFF (arn1)</td><td style='padding:3px 8px;'>HTTPS / TLS 1.3 (Port 443)</td><td style='padding:3px 8px;'>Supabase JWT Bearer + Active-Status Guard</td><td style='padding:3px 8px;'>1024px JPEG leaf upload (&le;4 MB), mandatory crop tag, scan history &amp; Admin Console</td></tr>"
+        "<tr style='background-color:#F8FAFC;'><td style='padding:3px 8px;font-weight:bold;color:#EA580C;'>Vercel BFF &rarr; Cloudflare Tunnel &rarr; FastAPI</td><td style='padding:3px 8px;'>HTTPS Ingress &rarr; 127.0.0.1:8000</td><td style='padding:3px 8px;'>X-CropLens-Api-Key (FASTAPI_API_KEY) + CORS</td><td style='padding:3px 8px;'>3-View DINOv3 ViT-B/16 (512&times;512), Hierarchical Crop Gate, OOD Gate &amp; Metrics</td></tr>"
+        "<tr><td style='padding:3px 8px;font-weight:bold;color:#A21CAF;'>FastAPI &rarr; Gemini 3.5 Flash-Lite</td><td style='padding:3px 8px;'>HTTPS (generativelanguage.googleapis.com)</td><td style='padding:3px 8px;'>Paid-Tier GEMINI_API_KEY</td><td style='padding:3px 8px;'>Gated verification (&lt;0.75 or margin &lt;0.15 or OOD 0.25..0.50) + Bilingual Specimen Advisory</td></tr>"
+        "<tr style='background-color:#F8FAFC;'><td style='padding:3px 8px;font-weight:bold;color:#059669;'>Vercel BFF &rarr; Supabase DB (eu-north-1)</td><td style='padding:3px 8px;'>PgBouncer (6543) &amp; Direct (5432)</td><td style='padding:3px 8px;'>SSL + RLS + Immutability Triggers</td><td style='padding:3px 8px;'>Prisma ORM persistence across 4 tables: profiles, diagnostic_scans, admin_scan_reviews, admin_audit_logs</td></tr>"
+        "<tr><td style='padding:3px 8px;font-weight:bold;color:#0284C7;'>Vercel BFF &rarr; Supabase Storage</td><td style='padding:3px 8px;'>S3 REST API (Port 443)</td><td style='padding:3px 8px;'>Service Role / Folder-Scoped RLS</td><td style='padding:3px 8px;'>Leaf specimen upload to 'scan-images' bucket (5 MB max, MIME allowlist, no client deletes)</td></tr>"
+        "</table>"
     )
-    add_vertex(root, "dep_footer", foot_html, "shape=rectangle;rounded=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=8;html=1;shadow=1;", 50, 1025, 1820, 145)
+    add_vertex(root, "dep_footer", foot_html, "shape=rectangle;rounded=1;fillColor=#FFFFFF;strokeColor=#CBD5E1;strokeWidth=1.5;align=left;verticalAlign=top;spacing=8;whiteSpace=wrap;html=1;shadow=1;", 40, 1060, 1980, 185)
 
     return diag
 
+
 def main():
     print("Generating CropLens V2 DrawIO Architecture Diagrams...")
-    
-    # 1. Generate Individual Files
-    # Diagram 1: Physical ERD (Crow's Foot Notation)
     root_dir = Path(__file__).resolve().parent.parent
     diagrams_dir = root_dir / "docs" / "diagrams"
     diagrams_dir.mkdir(parents=True, exist_ok=True)
 
     erd_file = str(diagrams_dir / "croplens_erd.drawio")
     erd_root = create_base_mxfile()
-    erd_diag = build_physical_erd_crows_foot_diagram()
-    erd_root.append(erd_diag)
+    erd_root.append(build_native_crows_foot_erd())
     erd_tree = ET.ElementTree(erd_root)
     ET.indent(erd_tree, space="  ")
     erd_tree.write(erd_file, encoding="utf-8", xml_declaration=True)
     print(f"  [OK] Created {erd_file}")
 
-    # Also keep dedicated croplens_physical_erd.drawio
-    erd_cf_file = str(diagrams_dir / "croplens_physical_erd.drawio")
-    erd_tree.write(erd_cf_file, encoding="utf-8", xml_declaration=True)
-    print(f"  [OK] Created {erd_cf_file}")
-
-    # Diagram 2: Relational Model
     rel_file = str(diagrams_dir / "croplens_relational_model.drawio")
     rel_root = create_base_mxfile()
-    rel_diag = build_relational_diagram()
-    rel_root.append(rel_diag)
+    rel_root.append(build_relational_diagram())
     rel_tree = ET.ElementTree(rel_root)
     ET.indent(rel_tree, space="  ")
     rel_tree.write(rel_file, encoding="utf-8", xml_declaration=True)
     print(f"  [OK] Created {rel_file}")
 
-    # Diagram 3: Deployment Architecture
     dep_file = str(diagrams_dir / "croplens_db_deployment_architecture.drawio")
     dep_root = create_base_mxfile()
-    dep_diag = build_deployment_diagram()
-    dep_root.append(dep_diag)
+    dep_root.append(build_deployment_diagram())
     dep_tree = ET.ElementTree(dep_root)
     ET.indent(dep_tree, space="  ")
     dep_tree.write(dep_file, encoding="utf-8", xml_declaration=True)
     print(f"  [OK] Created {dep_file}")
 
-    # Diagram 4: Multi-page Consolidated File
+    dep_xml_str = ET.tostring(dep_root, encoding="utf-8").decode("utf-8")
+    dep_cfg = {"highlight": "#0000ff", "nav": True, "resize": True, "toolbar": "zoom layers", "xml": dep_xml_str}
+    esc_dep_json = html.escape(json.dumps(dep_cfg), quote=True)
+    dep_html = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2.3. System &amp; Database Deployment Architecture - CropLens V2</title>
+    <style>
+        body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; margin: 0; padding: 24px; background: #f8fafc; color: #0f172a; }}
+        .viewer-card {{ max-width: 2100px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; overflow: auto; }}
+    </style>
+</head>
+<body>
+    <div class="viewer-card">
+        <div class="mxgraph" style="max-width:100%; min-height:1260px;" data-mxgraph="{esc_dep_json}"></div>
+    </div>
+    <script type="text/javascript" src="https://viewer.diagrams.net/js/viewer-static.min.js"></script>
+</body>
+</html>"""
+    with open(diagrams_dir / "view_deployment_architecture.html", "w", encoding="utf-8") as f:
+        f.write(dep_html)
+    print(f"  [OK] Created {diagrams_dir / 'view_deployment_architecture.html'}")
+
     multi_file = str(diagrams_dir / "croplens_architecture_diagrams.drawio")
     multi_root = create_base_mxfile()
-    multi_root.append(build_physical_erd_crows_foot_diagram())
+    multi_root.append(create_chen_crows_foot_erd_xml().find("diagram"))
+    multi_root.append(create_simple_erd_xml().find("diagram"))
+    multi_root.append(build_native_crows_foot_erd())
     multi_root.append(build_relational_diagram())
     multi_root.append(build_deployment_diagram())
     multi_tree = ET.ElementTree(multi_root)
     ET.indent(multi_tree, space="  ")
     multi_tree.write(multi_file, encoding="utf-8", xml_declaration=True)
-    print(f"  [OK] Created {multi_file}")
+    print(f"  [OK] Created {multi_file} (5 pages)")
 
-    # Validation Phase
-    print("\nValidating XML files with xml.etree.ElementTree...")
-    files = [erd_file, rel_file, dep_file, multi_file]
-    stats = {}
-    for f in files:
-        try:
-            tree = ET.parse(f)
-            root = tree.getroot()
-            diagrams = root.findall("diagram")
-            total_cells = sum(len(d.findall(".//mxCell")) for d in diagrams)
-            vertex_count = sum(len([c for c in d.findall(".//mxCell") if c.get("vertex") == "1"]) for d in diagrams)
-            edge_count = sum(len([c for c in d.findall(".//mxCell") if c.get("edge") == "1"]) for d in diagrams)
-            stats[f] = {
-                "diagrams": len(diagrams),
-                "total_cells": total_cells,
-                "vertices": vertex_count,
-                "edges": edge_count,
-                "size_bytes": os.path.getsize(f)
-            }
-            print(f"  [VALID XML] {f}: {len(diagrams)} page(s), {vertex_count} nodes, {edge_count} edges, {os.path.getsize(f):,} bytes")
-        except Exception as e:
-            print(f"  [ERROR] Failed to parse {f}: {e}")
-            sys.exit(1)
+    print("\nValidating XML files...")
+    for f in [erd_file, rel_file, dep_file, multi_file]:
+        tree = ET.parse(f)
+        root = tree.getroot()
+        diagrams = root.findall("diagram")
+        vertex_count = sum(len([c for c in d.findall(".//mxCell") if c.get("vertex") == "1"]) for d in diagrams)
+        edge_count = sum(len([c for c in d.findall(".//mxCell") if c.get("edge") == "1"]) for d in diagrams)
+        print(f"  [VALID XML] {f}: {len(diagrams)} page(s), {vertex_count} nodes, {edge_count} edges, {os.path.getsize(f):,} bytes")
 
-    print("\nSummary Statistics:")
-    for f, s in stats.items():
-        print(f" - {f}: {s['diagrams']} page(s) | {s['vertices']} nodes | {s['edges']} edges | {s['total_cells']} total mxCells | {s['size_bytes']:,} bytes")
 
 if __name__ == "__main__":
     main()

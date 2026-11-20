@@ -46,23 +46,31 @@ print(f"Lines: {line_count:,}")
 print(f"Words: {word_count:,}")
 print(f"Characters: {char_count:,}")
 
-# Verification of forbidden terms
-forbidden = ["fireguard", "extinguisher", "prevel", "fire protection", "refill"]
+# Verification of forbidden/stale terms
+forbidden = [
+    "fireguard", "extinguisher", "prevel", "fire protection", "refill",
+    "gemini 2.5 flash", "indexeddb", "service worker", "nginx",
+    "auto-detect", "prescription card", "0 / 5", "6,461",
+    "is_synced_offline", "luksong hanip", "maagang salot", "huling salot",
+    "kuping amag", "halamanong kuto", "jushua", "leaf curly",
+]
 found_forbidden = [term for term in forbidden if term in full_text.lower()]
 if found_forbidden:
-    print("WARNING: Found forbidden old sample terms:", found_forbidden)
+    print("WARNING: Found forbidden/stale terms:", found_forbidden)
 else:
-    print("VERIFIED: Zero traces of old Fireguard sample terms found.")
+    print("VERIFIED: Zero traces of old Fireguard or stale V1 sample terms found.")
 
 # Verification of required terms
 required = [
     "Quezon City University", "College of Computer Studies", "IPT102",
-    "CropLens", "Sabinorio", "Marilou Mangrobang",
-    "DINOv3", "Gemini 2.5 Flash", "Next.js 14", "Supabase", "Prisma ORM", "FastAPI",
-    "Sub-Center ArcMargin", "2D Axial RoPE", "512", "0.50", "0.75",
+    "CropLens", "Sabinorio", "Joshua M.", "Marilou Mangrobang",
+    "DINOv3", "Gemini 3.5 Flash-Lite", "Next.js 14", "Supabase", "Prisma ORM", "FastAPI",
+    "Cloudflare Tunnel", "Minimum", "Recommended",
+    "public.profiles", "public.diagnostic_scans", "public.admin_scan_reviews", "public.admin_audit_logs",
+    "Sub-Center ArcMargin", "2D Axial RoPE", "512", "0.25", "0.50", "0.75",
     "Okra", "Tomato", "Eggplant", "Alternaria", "Bacterial Spot", "Septoria", "IPM",
     "Cultural", "Organic", "Chemical", "Tagalog",
-    "6,461", "92.88%", "84.61%", "22.11 ms", "699.6 MB", "61.7%",
+    "4,533", "99.21%", "98.51%", "88.57%",
     "Report 1", "Report 2", "Report 3", "Report 4", "Report 5",
     "Report 6", "Report 7", "Report 8", "Report 9", "Report 10"
 ]

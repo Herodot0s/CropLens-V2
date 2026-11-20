@@ -30,6 +30,7 @@ IPT2 CropLens - Documentation Sample/
 docs/academic/IPT2 CropLens - Documentation Sample/
 Internet Images test/
 tests/fixtures/internet_images/
+presentation_showcase/
 
 # Frontend dependencies and build caches
 web/node_modules/
