@@ -736,7 +736,7 @@ def test_cli_defaults_ticket11():
     defaults = parser.parse_args([])
 
     assert defaults.gemini_model == DEFAULT_GEMINI_MODEL
-    assert defaults.gemini_model == "gemini-4-hydrogen"
+    assert defaults.gemini_model == "gemini-3.5-flash-lite"
     assert defaults.margin_threshold == DEFAULT_MARGIN_THRESHOLD
     assert defaults.margin_threshold == 0.15
     assert defaults.generate_advisory is True
@@ -823,7 +823,7 @@ def test_format_markdown_report_ticket11_rows():
         "configuration": {
             "cascade_threshold": 0.75,
             "margin_threshold": 0.15,
-            "gemini_model": "gemini-4-hydrogen",
+            "gemini_model": "gemini-3.5-flash-lite",
             "cost_per_query_usd": 0.0000675,
             "advisory_cost_per_query_usd": 0.000285,
         },

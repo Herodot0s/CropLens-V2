@@ -8,7 +8,7 @@ CropLens V2 follows a decoupled two-tier architecture (**ADR-0021**, **ADR-0026*
 
 1. **Python ML & FastAPI Inference Service (`/`)**
    - **Edge Vision Model**: Fine-tuned **DINOv3 ViT-B/16** backbone (`models/dinov3.py`) with an ArcMargin cosine classifier head (`models/classifier.py`) at 512×512 resolution, 3-view Foreground Leaf Isolation TTA, calibrated cosine logit scaling (`logit_scale = 20.0`), Out-of-Distribution (OOD) rejection, and Taxonomic Crop Mismatch guardrails (`diagnostic_engine.py`).
-   - **Confidence-Gated Cloud Cascade & Grounded Advisories**: Borderline, low-confidence (`< 0.75`), or narrow-margin (`< 0.15`) predictions escalate to Google Gemini multimodal verification (`verifier.py`, default `gemini-4-hydrogen`), grounded against the curated Philippine Department of Agriculture / FPA-reviewed corpus (`advisories.json`, `corpus.py`).
+   - **Confidence-Gated Cloud Cascade & Grounded Advisories**: Borderline, low-confidence (`< 0.75`), or narrow-margin (`< 0.15`) predictions escalate to Google Gemini multimodal verification (`verifier.py`, default `gemini-3.5-flash-lite`), grounded against the curated Philippine Department of Agriculture / FPA-reviewed corpus (`advisories.json`, `corpus.py`).
    - **HTTP Endpoints (`server.py`)**: `GET /api/health`, `POST /api/predict`, and `POST /api/advisory`.
 
 2. **Next.js 14 BFF & Web Application (`web/`)**

@@ -131,9 +131,10 @@ def test_cluttered_field_photo_ood_rejection(diagnostic_engine, tmp_path):
     Test Out-of-Distribution rejection (ADR-0010) and Hierarchical Crop Gating (ADR-0020):
     1. Non-foliar imagery (sky/concrete scene) must be rejected with is_ood == True,
        crop == 'Unknown', and recapture cultural guidance.
-    2. Ambiguous cross-species field photo (eggplant Phytophthora Blight.jpeg) evaluated
-       under crop_context='Eggplant' must be withheld via crop_mismatch / is_ood rejection
-       rather than silently emitting a Tomato diagnosis under an Eggplant label.
+    2. Out-of-sample Eggplant field photo (eggplant Phytophthora Blight.jpeg) evaluated
+       under crop_context='Eggplant' without a cloud verifier must fail open to
+       Hierarchical Crop Gating (is_ood=False, crop_mismatch=False, crop='Eggplant')
+       rather than emitting a false local Tomato mismatch alert.
     """
     non_foliar_path = tmp_path / "non_foliar_scene.jpg"
     non_foliar = Image.new("RGB", (512, 512), color=(180, 195, 215))
@@ -151,8 +152,9 @@ def test_cluttered_field_photo_ood_rejection(diagnostic_engine, tmp_path):
     assert ood_result["crop"] == "Unknown", f"Expected Unknown crop for OOD, got {ood_result['crop']}"
     assert "cultural" in ood_result["remediation"], "Recapture advisory missing cultural guidance"
 
-    # Cross-crop blight fixture under Hierarchical Crop Gating
+    # Out-of-sample Eggplant fixture fails open to Hierarchical Crop Gating when verifier=None
     gated_result = diagnostic_engine.diagnose(IMAGE_EGGPLANT, crop_context="Eggplant")
-    assert gated_result["is_ood"] is True, "Ambiguous cross-crop fixture should be withheld under Eggplant crop gating"
-    assert gated_result["crop_mismatch"] is True, "Expected crop_mismatch=True when Solanaceae blight matches Tomato"
-    assert "cultural" in gated_result["remediation"], "Crop mismatch recapture missing cultural guidance"
+    assert gated_result["is_ood"] is False, "Expected Eggplant fixture to resolve in-crop without false local OOD rejection"
+    assert gated_result["crop_mismatch"] is False, "Expected crop_mismatch=False when verifier is unavailable"
+    assert gated_result["crop"] == "Eggplant", f"Expected Eggplant, got {gated_result['crop']}"
+    assert "cultural" in gated_result["remediation"], "Eggplant remediation missing cultural guidance"

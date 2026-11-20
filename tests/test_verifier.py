@@ -51,11 +51,12 @@ def sample_candidates():
 # ============================================================================
 
 def test_default_model_and_env_override(monkeypatch):
-    """Verifies default model is gemini-4-hydrogen and env/arg overrides work."""
-    assert GeminiVisionVerifier.DEFAULT_MODEL == "gemini-4-hydrogen"
+    """Verifies default model is gemini-3.5-flash-lite and env/arg overrides work."""
+    assert GeminiVisionVerifier.DEFAULT_MODEL == "gemini-3.5-flash-lite"
 
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
     verifier_default = GeminiVisionVerifier(client=MagicMock())
-    assert verifier_default.model_name == "gemini-4-hydrogen"
+    assert verifier_default.model_name == "gemini-3.5-flash-lite"
 
     monkeypatch.setenv("GEMINI_MODEL", "gemini-test-custom")
     verifier_env = GeminiVisionVerifier(client=MagicMock())
@@ -581,7 +582,7 @@ def test_gemini_assess_borderline_path_sdk_call(sample_jpeg_bytes, sample_candid
     # 1. Verify SDK call arguments
     assert mock_client.models.generate_content.called
     _, call_kwargs = mock_client.models.generate_content.call_args
-    assert call_kwargs["model"] == "gemini-4-hydrogen"
+    assert call_kwargs["model"] == "gemini-3.5-flash-lite"
     config = call_kwargs["config"]
     assert config.response_mime_type == "application/json"
     assert config.response_schema is UnifiedAssessmentSchema
@@ -952,6 +953,148 @@ def test_api_key_security(monkeypatch):
     assert secret_key not in res.differential_rationale
     assert secret_key not in str(res.raw_response)
     assert "[REDACTED]" in str(res.raw_response)
+
+
+def test_gemini_multi_model_failover_on_quota_exhausted(sample_jpeg_bytes, sample_candidates, monkeypatch):
+    """Verifies automatic failover from exhausted primary model (429) to gemini-3.1-flash-lite."""
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    ok_response = MagicMock()
+    ok_response.text = json.dumps({
+        "verified_crop": "Eggplant",
+        "verified_condition": "Cercospora Leaf Spot",
+        "confidence": 0.91,
+        "differential_rationale": "Simple broad-ovate Eggplant blade with Cercospora spots.",
+    })
+
+    called_models = []
+
+    def generate_side_effect(**kwargs):
+        called_models.append(kwargs["model"])
+        if kwargs["model"] == "gemini-3.5-flash-lite":
+            raise RuntimeError("429 RESOURCE_EXHAUSTED: Free tier quota exceeded")
+        return ok_response
+
+    mock_client = MagicMock()
+    mock_client.models.generate_content.side_effect = generate_side_effect
+
+    verifier = GeminiVisionVerifier(
+        api_key="test-dummy-key",
+        model_name="gemini-3.5-flash-lite",
+        client=mock_client,
+        fail_open=True,
+    )
+    res = verifier.assess(
+        sample_jpeg_bytes,
+        sample_candidates,
+        crop_context="Eggplant",
+        allow_override=True,
+        generate_advisory=False,
+    )
+
+    assert called_models == ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]
+    assert res.verification_status == "cloud_verified"
+    assert res.fallback_to_standard is False
+    assert res.verified_crop == "Eggplant"
+    assert res.verified_condition == "Cercospora Leaf Spot"
+
+
+def test_gemini_prompt_includes_species_leaf_blade_morphology_key(sample_candidates):
+    """Verifies _format_unified_prompt includes the 3-crop Leaf-Blade Morphology Key when crop_context is set."""
+    verifier = GeminiVisionVerifier(api_key="test-key", client=MagicMock())
+    prompt = verifier._format_unified_prompt(
+        candidates=[{"crop": "Eggplant", "condition": "Cercospora Leaf Spot", "confidence": 0.60}],
+        crop_context="Eggplant",
+        allow_override=True,
+        generate_advisory=False,
+    )
+
+    assert "Step 0" in prompt
+    assert "Independent Botanical Species Verification" in prompt
+    assert "Solanum lycopersicum" in prompt
+    assert "Solanum melongena" in prompt
+    assert "Abelmoschus esculentus" in prompt
+
+
+def test_gemini_prompt_grounds_ipm_remediation_from_corpus_when_generating_advisory():
+    """Verifies _format_unified_prompt injects audited EN/FIL IPM actions and strict grounding rules without URLs."""
+    from corpus import AdvisoryCorpus
+
+    corpus = AdvisoryCorpus("advisories.json")
+    entry = corpus.get_grounding_payload("Eggplant", "Aphids")
+    verifier = GeminiVisionVerifier(api_key="test-key", client=MagicMock())
+    prompt = verifier._format_unified_prompt(
+        candidates=[{"crop": "Eggplant", "condition": "Aphids", "confidence": 0.92}],
+        crop_context="Eggplant",
+        corpus_entries=[entry],
+        allow_override=False,
+        generate_advisory=True,
+    )
+
+    assert "Permitted IPM Remediation EN:" in prompt
+    assert "Permitted IPM Remediation FIL:" in prompt
+    assert "Wash foliage with strong water jets" in prompt
+    assert "neem oil" in prompt
+    assert "imidacloprid" in prompt
+    assert "Hugasan ang dahon" in prompt
+    assert "STRICT CORPUS IPM GROUNDING" in prompt
+    assert "NO GENERATED CITATIONS (ADR-0030)" in prompt
+    assert "https://fpa.da.gov.ph" not in prompt
+    assert "https://ipm.ucanr.edu" not in prompt
+
+
+def test_gemini_prompt_omits_ipm_remediation_when_generate_advisory_false():
+    """Verifies borderline verification-only prompts omit IPM remediation blocks to stay compact."""
+    from corpus import AdvisoryCorpus
+
+    corpus = AdvisoryCorpus("advisories.json")
+    entry = corpus.get_grounding_payload("Eggplant", "Aphids")
+    verifier = GeminiVisionVerifier(api_key="test-key", client=MagicMock())
+    prompt = verifier._format_unified_prompt(
+        candidates=[{"crop": "Eggplant", "condition": "Aphids", "confidence": 0.60}],
+        crop_context="Eggplant",
+        corpus_entries=[entry],
+        allow_override=True,
+        generate_advisory=False,
+    )
+
+    assert "Permitted IPM Remediation EN:" not in prompt
+    assert "Permitted IPM Remediation FIL:" not in prompt
+    assert "STRICT CORPUS IPM GROUNDING" not in prompt
+
+
+def test_gemini_prompt_supports_list_and_remediation_alias_in_corpus_entries():
+    """Verifies _format_unified_prompt handles list[str] tiers and the raw 'remediation' alias."""
+    verifier = GeminiVisionVerifier(api_key="test-key", client=MagicMock())
+    synthetic_entry = {
+        "crop": "Tomato",
+        "condition": "Early Blight",
+        "scientific_name": "Alternaria solani",
+        "clinical_description_en": "Concentric brown spots on older tomato leaves.",
+        "chemical_allowlist": [{"id": "mancozeb", "name_en": "Mancozeb"}],
+        "remediation": {
+            "cultural": ["Remove infected lower leaves", "Improve plant spacing"],
+            "organic": ["Apply copper soap spray"],
+            "chemical": [],
+        },
+        "remediation_fil": {
+            "cultural": ["Tanggalin ang mga may sakit na dahon sa ibaba", "Ayusin ang pagitan ng mga tanim"],
+        },
+    }
+
+    prompt = verifier._format_unified_prompt(
+        candidates=[{"crop": "Tomato", "condition": "Early Blight", "confidence": 0.88}],
+        crop_context=None,
+        corpus_entries=[synthetic_entry],
+        allow_override=False,
+        generate_advisory=True,
+    )
+
+    assert "Permitted IPM Remediation EN:" in prompt
+    assert "    - Cultural: Remove infected lower leaves; Improve plant spacing" in prompt
+    assert "    - Organic: Apply copper soap spray" in prompt
+    assert "    - Chemical:" not in prompt
+    assert "Permitted IPM Remediation FIL:" in prompt
+    assert "    - Cultural: Tanggalin ang mga may sakit na dahon sa ibaba; Ayusin ang pagitan ng mga tanim" in prompt
 
 
 # ============================================================================

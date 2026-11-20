@@ -13,7 +13,7 @@ import os
 import re
 import time
 from dataclasses import dataclass
-from typing import Any, Dict, List, Literal, Optional, Protocol, Union, runtime_checkable
+from typing import Any, Dict, List, Literal, Optional, Protocol, Sequence, Tuple, Union, runtime_checkable
 from pydantic import BaseModel, Field
 
 # Load environment variables from .env if python-dotenv is present
@@ -189,7 +189,12 @@ class GeminiVisionVerifier:
     DEFAULT_BORDERLINE_TIMEOUT: float = 10.0
     DEFAULT_ADVISORY_TIMEOUT: float = 15.0
     DEFAULT_TIMEOUT: float = DEFAULT_BORDERLINE_TIMEOUT
-    DEFAULT_MODEL: str = "gemini-4-hydrogen"
+    DEFAULT_MODEL: str = "gemini-3.5-flash-lite"
+    DEFAULT_FALLBACK_MODELS: Tuple[str, ...] = (
+        "gemini-3.1-flash-lite",
+        "gemini-flash-lite-latest",
+        "gemini-3.5-flash",
+    )
 
     def __init__(
         self,
@@ -200,6 +205,7 @@ class GeminiVisionVerifier:
         timeout: Optional[float] = None,
         fail_open: bool = True,
         client: Optional[Any] = None,
+        fallback_models: Optional[Sequence[str]] = None,
     ):
         # Resolve borderline timeout
         if borderline_timeout is not None:
@@ -229,6 +235,11 @@ class GeminiVisionVerifier:
             model_name
             or os.environ.get("GEMINI_MODEL")
             or self.DEFAULT_MODEL
+        )
+        self.fallback_models: Tuple[str, ...] = (
+            tuple(fallback_models)
+            if fallback_models is not None
+            else self.DEFAULT_FALLBACK_MODELS
         )
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY")
 
@@ -284,6 +295,38 @@ class GeminiVisionVerifier:
         if key and key in text:
             text = text.replace(key, "[REDACTED]")
         return text
+
+    @staticmethod
+    def _is_retryable_model_error(exc: Exception) -> bool:
+        """
+        Determines whether a Gemini API exception represents a quota/rate-limit
+        or model-availability failure suitable for failing over to the next model.
+        """
+        msg = str(exc).lower()
+        return any(
+            token in msg
+            for token in (
+                "429",
+                "resource_exhausted",
+                "quota",
+                "rate limit",
+                "404",
+                "not_found",
+                "no longer available",
+                "503",
+                "unavailable",
+            )
+        )
+
+    @staticmethod
+    def _format_remediation_tier(value: Any) -> str:
+        """Formats a single remediation tier value (list or string) for prompt grounding."""
+        if isinstance(value, list):
+            parts = [str(item).strip() for item in value if item is not None and str(item).strip()]
+            return "; ".join(parts)
+        if isinstance(value, str):
+            return value.strip()
+        return ""
 
     def _format_unified_prompt(
         self,
@@ -373,6 +416,27 @@ class GeminiVisionVerifier:
                     lines.append(f"  Chemical Active Ingredient Allowlist: {', '.join(c_allowlist)}")
                 else:
                     lines.append("  Chemical Active Ingredient Allowlist: [None registered / curative]")
+                if generate_advisory:
+                    rem_en = entry.get("remediation_en") or entry.get("remediation")
+                    rem_fil = entry.get("remediation_fil")
+                    for heading, rem_block in (
+                        ("Permitted IPM Remediation EN:", rem_en),
+                        ("Permitted IPM Remediation FIL:", rem_fil),
+                    ):
+                        if not isinstance(rem_block, dict):
+                            continue
+                        tier_lines: List[str] = []
+                        for tier_key, tier_label in (
+                            ("cultural", "Cultural"),
+                            ("organic", "Organic"),
+                            ("chemical", "Chemical"),
+                        ):
+                            formatted_tier = self._format_remediation_tier(rem_block.get(tier_key))
+                            if formatted_tier:
+                                tier_lines.append(f"    - {tier_label}: {formatted_tier}")
+                        if tier_lines:
+                            lines.append(f"  {heading}")
+                            lines.extend(tier_lines)
 
         lines.extend([
             "",
@@ -386,11 +450,24 @@ class GeminiVisionVerifier:
                 "3. If Rank 1 candidate is correct, verify and confirm it.",
                 "4. If Rank 1 is ambiguous or incorrect and another candidate or condition matches better, perform differential correction.",
                 "5. If the leaf is completely healthy with no pathological lesion, identify as 'Fresh <Crop> Leaf'.",
+                "6. Report your own independent visual diagnostic confidence in 'confidence' (0.0 to 1.0, e.g., 0.80–0.98 when visual morphology is clear) rather than copying the local candidate confidence numbers.",
             ])
         else:
             lines.extend([
                 "3. Rank 1 is the confirmed diagnosis. Restrict your assessment to Rank 1.",
                 "4. If you strongly disagree with Rank 1 based on clear visual morphological evidence, state your suggested crop/condition and differential rationale, but your specimen advisory must be grounded.",
+            ])
+
+        if crop_context and allow_override:
+            lines.extend([
+                "",
+                "Step 0 — Independent Botanical Species Verification (Inspect BEFORE Condition Priors):",
+                f"Note: The candidate priors above were computed AFTER constraining the local classifier to the user's selected crop ({crop_context}), so they do NOT confirm that the leaf is actually {crop_context}.",
+                "Verify the botanical species of the photographed leaf strictly from its gross leaf-blade outline and margin geometry (NEVER from circular spot lesions, which look similar on Eggplant and Tomato):",
+                "- Tomato (Solanum lycopersicum): Odd-pinnately compound leaf with multiple leaflets along a rachis, OR a leaflet with deeply serrate, jagged, or sharply toothed margins and an acute pointed tip.",
+                "- Eggplant (Solanum melongena): Single large, simple (undivided), broad-ovate leaf blade with smooth or shallowly wavy/sinuate/bluntly undulating margins (no sharp serrate teeth), thick midrib, and velvety/pubescent surface.",
+                "- Okra (Abelmoschus esculentus): Palmately 5–7 cleft/lobed leaf blade with main veins radiating from the petiole junction.",
+                f"- Decision Rule for verified_crop: If the leaf blade exhibits the sharply toothed/serrate compound leaflets of Tomato (or palmate lobes of Okra) rather than {crop_context}, you MUST set verified_crop to the actual visible species ('Tomato', 'Eggplant', or 'Okra'). Conversely, if the leaf blade is a simple, broad-ovate, wavy-margined Eggplant leaf, keep verified_crop = 'Eggplant' even when covered in circular necrotic spots with tan centers or yellow halos.",
             ])
 
         lines.extend([
@@ -411,6 +488,8 @@ class GeminiVisionVerifier:
                 "- en & fil blocks: clinical_description, 5-trait symptom_profile (spot_diameter, chlorotic_halo, concentric_rings, sporulation, leaf_texture), lesion_distribution, and 3-tier remediation (cultural, organic, chemical).",
                 "- LANGUAGE & TONE FOR 'fil' BLOCK: Write the 'fil' block in natural, everyday conversational Taglish used by Filipino urban farmers and students (informal 'ka/mo' register, natural 'i-'/'mag-' verbs like 'i-check', 'i-prune', 'mag-spray', keeping familiar English terms like 'spots', 'yellow halo', 'airflow', 'drainage', 'infected', 'healthy'). Avoid stiff, archaic, or overly formal literary Tagalog (do NOT use deep words like 'pungusin', 'mahalumigmig', 'salot', 'magsagawa').",
                 "- CHEMICAL SAFETY: Recommend ONLY active ingredients explicitly listed in the Chemical Active Ingredient Allowlist. NEVER generate numeric doses, rates, or mixing quantities. Always instruct the farmer to follow the product label or consult their municipal agriculturist.",
+                "- STRICT CORPUS IPM GROUNDING: Base every item in en.remediation and fil.remediation (cultural, organic, and chemical) STRICTLY on the Permitted IPM Remediation facts provided above for the verified crop/condition. You may select, order, and tailor emphasis to the leaf's observed severity and disease stage, but MUST NOT invent new treatments, unverified home remedies, numeric thresholds or intervals, or practices absent from the corpus. If a tier has no permitted corpus actions (or the leaf is healthy with no chemical control), do not invent actions for it.",
+                "- NO GENERATED CITATIONS (ADR-0030): NEVER include URLs, publication titles, or inline bibliographic citations in the advisory text; curated Advisory References are attached automatically by the application.",
             ])
         else:
             lines.extend([
@@ -534,15 +613,39 @@ class GeminiVisionVerifier:
                 contents = [image_bytes, prompt]
                 config = None
 
-            if hasattr(client, "models") and hasattr(client.models, "generate_content"):
-                kwargs: Dict[str, Any] = {"model": self.model_name, "contents": contents}
-                if config is not None:
-                    kwargs["config"] = config
-                response = client.models.generate_content(**kwargs)
-            elif callable(client):
-                response = client(model=self.model_name, contents=contents)
-            else:
-                raise RuntimeError(f"Unsupported client interface: {type(client)}")
+            candidate_models = [self.model_name] + [
+                m for m in self.fallback_models if m != self.model_name
+            ]
+            response = None
+            last_exc: Optional[Exception] = None
+            for idx, current_model in enumerate(candidate_models):
+                try:
+                    if hasattr(client, "models") and hasattr(client.models, "generate_content"):
+                        kwargs: Dict[str, Any] = {"model": current_model, "contents": contents}
+                        if config is not None:
+                            kwargs["config"] = config
+                        response = client.models.generate_content(**kwargs)
+                    elif callable(client):
+                        response = client(model=current_model, contents=contents)
+                    else:
+                        raise RuntimeError(f"Unsupported client interface: {type(client)}")
+                    last_exc = None
+                    break
+                except Exception as model_exc:
+                    last_exc = model_exc
+                    has_next = idx < (len(candidate_models) - 1)
+                    if has_next and self._is_retryable_model_error(model_exc):
+                        logger.warning(
+                            "Gemini model '%s' failed with retryable quota/availability error (%s); failing over to '%s'.",
+                            current_model,
+                            self._redact_key(str(model_exc)),
+                            candidate_models[idx + 1],
+                        )
+                        continue
+                    raise
+
+            if last_exc is not None:
+                raise last_exc
 
             # Parse strictly via UnifiedAssessmentSchema
             assessment: UnifiedAssessmentSchema

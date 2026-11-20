@@ -280,11 +280,6 @@ class FoliarDiagnosticEngine:
         global_peak_cosine = float(avg_cosine[global_peak_cid].item())
 
         local_crop_conflict = False
-        severe_local_conflict = False
-        detected_local_crop: Optional[str] = None
-        best_other_crop: Optional[str] = None
-        best_other_mass: float = 0.0
-        target_crop_mass: float = 0.0
 
         if target_crop is not None:
             target_cids = self.get_crop_classes(target_crop)
@@ -299,8 +294,6 @@ class FoliarDiagnosticEngine:
                 best_other_mass = unmasked_crop_scores.get(best_other_crop, 0.0)
                 mass_lead = best_other_mass - target_crop_mass
             else:
-                best_other_crop = None
-                best_other_mass = 0.0
                 mass_lead = -1.0
 
             target_peak_cid = max(target_cids, key=lambda cid: float(avg_cosine[cid].item()))
@@ -308,22 +301,11 @@ class FoliarDiagnosticEngine:
 
             cosine_margin = global_peak_cosine - target_peak_cosine
 
-            # Conflict rule: another crop's aggregate mass exceeds target crop's mass by >= 0.20,
-            # OR global peak cosine belongs to another crop with margin >= 0.05 over target crop's best cosine
+            # Escalation conflict signal: another crop's aggregate mass exceeds target crop's mass by >= 0.20,
+            # OR global peak cosine belongs to another crop with margin >= 0.05 over target crop's best cosine.
+            # Acts strictly as a cloud cascade escalation trigger; Crop Mismatch Rejection requires verifier confirmation.
             if mass_lead >= 0.20 or (global_best_crop.lower() != target_crop.lower() and cosine_margin >= 0.05):
                 local_crop_conflict = True
-                detected_local_crop = best_other_crop if (best_other_crop and best_other_mass >= unmasked_crop_scores.get(global_best_crop, 0.0)) else global_best_crop
-
-            # Severe conflict rule (without verifier / fail-open):
-            # other crop mass >= 0.65 AND lead >= 0.35, with peak_cosine >= 0.50
-            if (
-                best_other_crop is not None
-                and best_other_mass >= 0.65
-                and mass_lead >= 0.35
-                and peak_cosine >= 0.50
-            ):
-                severe_local_conflict = True
-                detected_local_crop = best_other_crop
 
             # Hierarchical in-crop logit masking (-1e9)
             masked_logits = scaled_logits.clone()
@@ -408,32 +390,8 @@ class FoliarDiagnosticEngine:
                 "validator_removed_count": 0,
             }
 
-        # Case C: Borderline but no verifier available -> check severe conflict or resolve locally
+        # Case C: Borderline but no verifier available -> resolve locally via Hierarchical Crop Gating
         if effective_verifier is None:
-            if severe_local_conflict:
-                return {
-                    "crop": target_crop,
-                    "condition": "Crop Mismatch",
-                    "vernacular_name": "Hindi Tugmang Pananim (Crop Mismatch)",
-                    "confidence": round(best_other_mass, 4),
-                    "is_ood": True,
-                    "crop_mismatch": True,
-                    "detected_crop": detected_local_crop,
-                    "remediation": self.ood_advisory["remediation"],
-                    "verifier_used": False,
-                    "verification_status": "crop_mismatch",
-                    "diagnostic_rationale": (
-                        f"Local taxonomic conflict detected: selected crop was '{target_crop}', "
-                        f"but foliar morphology and unmasked probability mass strongly indicate '{detected_local_crop}' "
-                        f"({best_other_mass:.1%} aggregate mass vs. {target_crop_mass:.1%} for {target_crop})."
-                    ),
-                    "top_diagnoses": [],
-                    "advisory_source": "none",
-                    "standard_advisory": None,
-                    "specimen_advisory": None,
-                    "verifier_dissent": None,
-                    "validator_removed_count": 0,
-                }
             return {
                 "crop": local_crop,
                 "condition": local_condition,
@@ -455,51 +413,18 @@ class FoliarDiagnosticEngine:
             }
 
         # 7. Escalation: Borderline and verifier is provided
-        # Build candidates including global leaders and in-crop leader
-        if target_crop is not None:
-            global_order = list(range(unmasked_probabilities.shape[-1]))
-            global_order.sort(key=lambda cid: float(unmasked_probabilities[cid].item()), reverse=True)
-            verifier_cids = []
-            for cid in global_order[:2]:
-                if cid not in verifier_cids:
-                    verifier_cids.append(cid)
-            if crop_indices and crop_indices[0] not in verifier_cids:
-                verifier_cids.append(crop_indices[0])
-            for cid in global_order[2:]:
-                if len(verifier_cids) >= 3:
-                    break
-                if cid not in verifier_cids:
-                    verifier_cids.append(cid)
-
-            candidates = [
-                {
-                    "crop": self.classes_advisories.get(str(cid), {}).get("crop", self.class_crop_map.get(cid, "")),
-                    "condition": self.classes_advisories.get(str(cid), {}).get("condition", "Unknown"),
-                    "confidence": round(float(unmasked_probabilities[cid].item()), 4),
-                }
-                for cid in verifier_cids
-            ]
-        else:
-            candidates = [
-                {
-                    "crop": d["crop"],
-                    "condition": d["condition"],
-                    "confidence": d["confidence"],
-                }
-                for d in top_diagnoses
-            ]
+        # Pass in-crop masked Top-3 candidates and target crop grounding to avoid cross-crop prior bias
+        candidates = [
+            {
+                "crop": d["crop"],
+                "condition": d["condition"],
+                "confidence": d["confidence"],
+            }
+            for d in top_diagnoses
+        ]
 
         if effective_crop and effective_crop != "Unknown":
             corpus_entries = list(self.corpus.get_crop_grounding(effective_crop))
-            if target_crop is not None:
-                existing_pairs = {(e.get("crop", "").lower(), e.get("condition", "").lower()) for e in corpus_entries}
-                for c in candidates:
-                    pair = (c.get("crop", "").lower(), c.get("condition", "").lower())
-                    if pair not in existing_pairs and c.get("crop") and c.get("condition"):
-                        p = self.corpus.get_grounding_payload(c["crop"], c["condition"])
-                        if p:
-                            corpus_entries.append(p)
-                            existing_pairs.add(pair)
         else:
             corpus_entries = self.corpus.get_candidates_grounding(candidates)
 
@@ -696,30 +621,6 @@ class FoliarDiagnosticEngine:
                         "verifier_dissent": None,
                         "validator_removed_count": 0,
                     }
-                if severe_local_conflict:
-                    return {
-                        "crop": target_crop,
-                        "condition": "Crop Mismatch",
-                        "vernacular_name": "Hindi Tugmang Pananim (Crop Mismatch)",
-                        "confidence": round(best_other_mass, 4),
-                        "is_ood": True,
-                        "crop_mismatch": True,
-                        "detected_crop": detected_local_crop,
-                        "remediation": self.ood_advisory["remediation"],
-                        "verifier_used": False,
-                        "verification_status": "crop_mismatch",
-                        "diagnostic_rationale": (
-                            f"Local taxonomic conflict detected (fail-open fallback): selected crop was '{target_crop}', "
-                            f"but foliar morphology strongly indicates '{detected_local_crop}' "
-                            f"({best_other_mass:.1%} aggregate mass vs. {target_crop_mass:.1%} for {target_crop})."
-                        ),
-                        "top_diagnoses": [],
-                        "advisory_source": "none",
-                        "standard_advisory": None,
-                        "specimen_advisory": None,
-                        "verifier_dissent": None,
-                        "validator_removed_count": 0,
-                    }
                 return {
                     "crop": local_crop,
                     "condition": local_condition,
@@ -753,30 +654,6 @@ class FoliarDiagnosticEngine:
                     "verifier_used": False,
                     "verification_status": "local_timeout_fallback",
                     "diagnostic_rationale": f"Fail-open fallback: {exc}",
-                    "top_diagnoses": [],
-                    "advisory_source": "none",
-                    "standard_advisory": None,
-                    "specimen_advisory": None,
-                    "verifier_dissent": None,
-                    "validator_removed_count": 0,
-                }
-            if severe_local_conflict:
-                return {
-                    "crop": target_crop,
-                    "condition": "Crop Mismatch",
-                    "vernacular_name": "Hindi Tugmang Pananim (Crop Mismatch)",
-                    "confidence": round(best_other_mass, 4),
-                    "is_ood": True,
-                    "crop_mismatch": True,
-                    "detected_crop": detected_local_crop,
-                    "remediation": self.ood_advisory["remediation"],
-                    "verifier_used": False,
-                    "verification_status": "crop_mismatch",
-                    "diagnostic_rationale": (
-                        f"Local taxonomic conflict detected (fail-open fallback): selected crop was '{target_crop}', "
-                        f"but foliar morphology strongly indicates '{detected_local_crop}' "
-                        f"({best_other_mass:.1%} aggregate mass vs. {target_crop_mass:.1%} for {target_crop})."
-                    ),
                     "top_diagnoses": [],
                     "advisory_source": "none",
                     "standard_advisory": None,

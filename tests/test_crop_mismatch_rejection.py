@@ -112,32 +112,72 @@ def test_crop_match_confirmed_by_verifier(tomato_image_bytes, engine):
 
 
 # ============================================================================
-# Checkbox 3: No verifier - severe local conflict vs mild conflict
+# Checkbox 3: No verifier / fail-open resolves via Hierarchical Crop Gating
 # ============================================================================
 
-def test_no_verifier_severe_local_conflict(tomato_image_bytes, engine):
+def test_no_verifier_local_conflict_fails_open_to_hierarchical_crop_gating(
+    tomato_image_bytes, eggplant_image_bytes, engine
+):
     """
-    Checkbox 3a: No verifier configured and a severe local taxonomic conflict
-    (Tomato image evaluated with crop_context='Eggplant' where Tomato mass >= 0.65
-    and lead >= 0.35, peak_cosine >= 0.50) ->
-    local Crop Mismatch Rejection with detected_crop = 'Tomato',
-    verification_status = 'crop_mismatch', verifier_used = False.
+    Checkbox 3a: When verifier=None or when a verifier fails open (e.g. 429 rate limit),
+    local cross-crop probability conflict must NOT emit a false unilateral Crop Mismatch.
+    Instead, the engine respects the user's Step 1 crop selection via Hierarchical Crop Gating
+    (is_ood=False, crop_mismatch=False, crop='Eggplant').
     """
+    for img_bytes in (eggplant_image_bytes, tomato_image_bytes):
+        res_none = engine.diagnose(
+            img_bytes,
+            crop_context="Eggplant",
+            verifier=None,
+        )
+        assert res_none["is_ood"] is False
+        assert res_none["crop_mismatch"] is False
+        assert res_none["detected_crop"] is None
+        assert res_none["crop"] == "Eggplant"
+        assert res_none["condition"] != "Crop Mismatch"
+        assert res_none["verification_status"] == "local_resolved"
+
+        rate_limit_verifier = MockVisionVerifier(mode="rate_limit", raise_exceptions=False)
+        res_fail_open = engine.diagnose(
+            img_bytes,
+            crop_context="Eggplant",
+            verifier=rate_limit_verifier,
+        )
+        assert res_fail_open["is_ood"] is False
+        assert res_fail_open["crop_mismatch"] is False
+        assert res_fail_open["detected_crop"] is None
+        assert res_fail_open["crop"] == "Eggplant"
+        assert res_fail_open["condition"] != "Crop Mismatch"
+        assert res_fail_open["verification_status"] == "local_timeout_fallback"
+
+
+def test_local_crop_conflict_escalates_with_in_crop_candidate_priors(eggplant_image_bytes, engine):
+    """
+    Checkbox 3c: When an out-of-sample Eggplant leaf triggers local_crop_conflict
+    under crop_context='Eggplant', the engine escalates to the Cloud Diagnostic Verifier
+    with strictly in-crop Eggplant candidate priors (never unmasked Tomato priors).
+    """
+    mock_verifier = MockVisionVerifier(
+        mode="agreement",
+        confidence=0.92,
+        differential_rationale="Simple broad-ovate Eggplant blade with foliar blight lesions.",
+    )
     res = engine.diagnose(
-        tomato_image_bytes,
+        eggplant_image_bytes,
         crop_context="Eggplant",
-        verifier=None,
+        verifier=mock_verifier,
     )
 
-    assert res["is_ood"] is True
-    assert res["crop_mismatch"] is True
+    assert mock_verifier.call_count == 1
+    assert mock_verifier.last_crop_context == "Eggplant"
+    assert mock_verifier.last_candidates
+    for cand in mock_verifier.last_candidates:
+        assert cand["crop"] == "Eggplant"
     assert res["crop"] == "Eggplant"
-    assert res["detected_crop"] == "Tomato"
-    assert res["condition"] == "Crop Mismatch"
-    assert res["verification_status"] == "crop_mismatch"
-    assert res["verifier_used"] is False
-    assert res["standard_advisory"] is None
-    assert res["specimen_advisory"] is None
+    assert res["crop_mismatch"] is False
+    assert res["is_ood"] is False
+    assert res["verifier_used"] is True
+    assert res["verification_status"] == "cloud_verified"
 
 
 def test_no_verifier_mild_conflict_in_crop_diagnosis():
@@ -237,6 +277,7 @@ def test_server_diagnostic_response_schema_and_serialization(tomato_image_bytes)
         advisories_path="advisories.json",
         verifier=mock_verifier,
         device="cpu",
+        api_key="",
     )
     client = TestClient(app)
 
@@ -266,7 +307,9 @@ def test_server_rejects_corrupted_or_unsupported_crop_context(tomato_image_bytes
     app = create_app(
         artifact_path="croplens_dinov3_vitb16_512.pt",
         advisories_path="advisories.json",
+        verifier=MockVisionVerifier(mode="agreement"),
         device="cpu",
+        api_key="",
     )
     client = TestClient(app)
 

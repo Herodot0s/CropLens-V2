@@ -109,7 +109,7 @@ A classification constraint that conditions foliar disease prediction strictly o
 _Avoid_: Two-stage model, crop filter, auto-crop guesser
 
 **Crop Mismatch Rejection**:
-A taxonomic guardrail that withholds disease diagnosis and alerts the urban farmer when the captured leaf's visual species (e.g., Tomato) conflicts with the user-selected target crop (e.g., Eggplant).
+A taxonomic guardrail that withholds disease diagnosis and alerts the urban farmer when the Cloud Diagnostic Verifier confirms that the captured leaf's botanical leaf-blade morphology (e.g., Tomato) conflicts with the user-selected target crop (e.g., Eggplant), while failing open to Hierarchical Crop Gating if cloud verification is unavailable.
 _Avoid_: Wrong crop error, silent crop override, cross-crop fallback
 
 **Urban Farmer**:

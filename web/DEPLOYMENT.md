@@ -72,7 +72,7 @@ This updates credentials via Supabase Auth Admin API and promotes `role = 'admin
 
 2. **Configure root `.env`** (copy from `.env.example` or let `start-inference.bat` auto-populate defaults):
    - `GEMINI_API_KEY`: Google Gemini API key for cloud cascade verification & grounded specimen advisories.
-   - `GEMINI_MODEL`: Optional model override (defaults to `gemini-4-hydrogen`).
+   - `GEMINI_MODEL`: Optional model override (defaults to `gemini-3.5-flash-lite`).
    - `FASTAPI_API_KEY`: Strong random shared secret enforced via the `X-CropLens-Api-Key` header on `/api/predict`, `/api/advisory`, and `/api/metrics` (`/api/health` remains public/minimal for tunnel liveness checks).
    - `CORS_ALLOWED_ORIGINS`: Set to your Vercel domain (e.g. `https://croplens-v2.vercel.app`).
    - `CLOUDFLARE_NAMED_TUNNEL`: *(Optional)* Persistent tunnel name so `start-inference.bat` launches your Named Tunnel automatically.
