@@ -36,9 +36,12 @@ vi.mock("@/components/ui/toast", () => ({
   toaster: { create: vi.fn() },
 }));
 
-vi.mock("@/components/ui/segment-group", () => {
-  const React = require("react");
-  const Ctx = React.createContext({ value: "", onValueChange: undefined });
+vi.mock("@/components/ui/segment-group", async () => {
+  const React = await vi.importActual<typeof import("react")>("react");
+  const Ctx = React.createContext<{
+    value: string;
+    onValueChange?: (details: { value: string }) => void;
+  }>({ value: "", onValueChange: undefined });
   const SegmentGroupRoot = ({ value, onValueChange, children, ...props }: any) => (
     <Ctx.Provider value={{ value, onValueChange }}>
       <div data-testid="mock-segment-group" {...props}>
@@ -768,6 +771,52 @@ describe("ScanPage crop submission regression across Tomato, Eggplant, and Okra"
     expect(offlineNotice).toBeDefined();
     expect(offlineNotice.textContent).toContain("Leaf Analyzer Server is Offline");
     expect(offlineNotice.textContent).toContain("Test with Demo Leaf Instead");
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("renders /scan pre-scan intake (header, CropSelectorCard, ViewfinderConsole offline notice) strictly in English when initialLanguage='fil'", async () => {
+    const { body } = installMinimalDom();
+    const container = (globalThis as any).document.createElement("div");
+    body.appendChild(container);
+
+    globalThis.fetch = vi.fn(async (url: any) => {
+      if (String(url) === "/api/health") {
+        return new Response(
+          JSON.stringify({ ok: false, status: "offline", model_ready: false }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    }) as any;
+
+    const { default: ScanPage } = await import("@/app/scan/page");
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider initialLanguage="fil">
+          <ScanPage />
+        </LanguageProvider>
+      );
+      await new Promise((r) => setTimeout(r, 30));
+    });
+
+    const text = container.textContent || "";
+    expect(text).toContain("Scan a Leaf");
+    expect(text).toContain("Select Crop");
+    expect(text).toContain("Tomato");
+    expect(text).toContain("Eggplant");
+    expect(text).toContain("Okra");
+    expect(text).toContain("Open Camera Viewfinder");
+    expect(text).toContain("Leaf Analyzer Server is Offline");
+
+    expect(text).not.toContain("Kamatis");
+    expect(text).not.toContain("Talong");
+    expect(text).not.toContain("Piliin ang Pananim");
+    expect(text).not.toContain("Offline Ngayon");
 
     await act(async () => {
       root.unmount();

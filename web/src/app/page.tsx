@@ -29,8 +29,7 @@ const GUARANTEE_CARDS = [
 ] as const;
 
 export default function HomePage() {
-  const { tDiagnostic } = useLanguage();
-  const t = tDiagnostic;
+  const { t } = useLanguage();
 
   return (
     <div className="relative min-h-screen bg-canvas text-ink antialiased overflow-x-hidden selection:bg-accent-gold-soft selection:text-ink">

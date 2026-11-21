@@ -98,15 +98,23 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
       expect(html).not.toContain("Abelmoschus esculentus");
     });
 
-    it("renders localized labels in Filipino without 'auto'", () => {
+    it("renders strictly in English under initialLanguage='fil' (R1 pre-scan intake boundary) without 'auto'", () => {
       const htmlFil = renderWithLanguage(
         <CropSelectorCard selectedCrop={null as any} onCropChange={() => {}} />,
         "fil"
       );
 
-      expect(htmlFil).toContain("Kamatis");
-      expect(htmlFil).toContain("Talong");
+      expect(htmlFil).toContain("Select Crop");
+      expect(htmlFil).toContain("Tap Tomato, Eggplant, or Okra");
+      expect(htmlFil).toContain("Tomato");
+      expect(htmlFil).toContain("Eggplant");
       expect(htmlFil).toContain("Okra");
+      expect(htmlFil).toContain(en["crop.selectPrompt"]);
+
+      expect(htmlFil).not.toContain("Piliin ang Pananim");
+      expect(htmlFil).not.toContain("Kamatis");
+      expect(htmlFil).not.toContain("Talong");
+      expect(htmlFil).not.toContain("I-tap");
       expect(htmlFil).not.toContain("Awtomatiko");
       expect(htmlFil).not.toContain('value="auto"');
     });
@@ -606,6 +614,96 @@ describe("Ticket 06: Mandatory Step 1 Crop Selection Contracts", () => {
       expect(html).not.toMatch(/<main[\s>]/i);
       expect(html).not.toMatch(/<\/main>/i);
       expect(html).toContain('<section aria-label="Diagnostic Class Catalog Grid"');
+    });
+  });
+
+  describe("6. R1 Pre-Scan Intake English-Only Immunity under initialLanguage='fil'", () => {
+    it("renders ViewfinderConsole strictly in English across offline, cold-start, error, loading, and staged states under initialLanguage='fil'", () => {
+      const offlineHtml = renderWithLanguage(
+        <ViewfinderConsole
+          selectedCrop={null}
+          imagePreview={null}
+          loading={false}
+          isBackendOffline={true}
+          onCheckBackendHealth={() => {}}
+          onLoadDemoFallback={() => {}}
+          onImageCaptured={() => {}}
+          onClearImage={() => {}}
+          onDiagnose={() => {}}
+        />,
+        "fil"
+      );
+      expect(offlineHtml).toContain("Leaf Analyzer Server is Offline");
+      expect(offlineHtml).toContain("Test with Demo Leaf Instead");
+      expect(offlineHtml).toContain("Check Again");
+      expect(offlineHtml).toContain("Open Camera Viewfinder");
+      expect(offlineHtml).toContain("Upload from Gallery");
+      expect(offlineHtml).not.toContain("Offline Ngayon");
+      expect(offlineHtml).not.toContain("I-try ang Sample Leaf");
+
+      const timeoutHtml = renderWithLanguage(
+        <ViewfinderConsole
+          selectedCrop="tomato"
+          imagePreview="data:image/jpeg;base64,abc"
+          loading={false}
+          backendErrorCode="BACKEND_TIMEOUT"
+          onLoadDemoFallback={() => {}}
+          onImageCaptured={() => {}}
+          onClearImage={() => {}}
+          onDiagnose={() => {}}
+        />,
+        "fil"
+      );
+      expect(timeoutHtml).toContain("Diagnostic Engine Cold-Starting");
+      expect(timeoutHtml).not.toContain("Nag-iinit");
+      expect(timeoutHtml).not.toContain("Nagbu-boot up");
+
+      const unavailableHtml = renderWithLanguage(
+        <ViewfinderConsole
+          selectedCrop="tomato"
+          imagePreview="data:image/jpeg;base64,abc"
+          loading={false}
+          backendErrorCode="BACKEND_UNAVAILABLE"
+          onLoadDemoFallback={() => {}}
+          onImageCaptured={() => {}}
+          onClearImage={() => {}}
+          onDiagnose={() => {}}
+        />,
+        "fil"
+      );
+      expect(unavailableHtml).toContain("Diagnostic Engine Offline / Unreachable");
+      expect(unavailableHtml).not.toContain("Hindi Ma-reach");
+
+      const errorHtml = renderWithLanguage(
+        <ViewfinderConsole
+          selectedCrop="tomato"
+          imagePreview="data:image/jpeg;base64,abc"
+          loading={false}
+          errorMsg="Server error"
+          onImageCaptured={() => {}}
+          onClearImage={() => {}}
+          onDiagnose={() => {}}
+        />,
+        "fil"
+      );
+      expect(errorHtml).toContain("Retry Diagnosis");
+      expect(errorHtml).not.toContain("I-scan Ulit");
+
+      const loadingStagedHtml = renderWithLanguage(
+        <ViewfinderConsole
+          selectedCrop={null}
+          imagePreview="data:image/jpeg;base64,abc"
+          loading={true}
+          onImageCaptured={() => {}}
+          onClearImage={() => {}}
+          onDiagnose={() => {}}
+        />,
+        "fil"
+      );
+      expect(loadingStagedHtml).toContain("Analyzing leaf...");
+      expect(loadingStagedHtml).toContain(en["crop.selectPrompt"]);
+      expect(loadingStagedHtml).not.toContain("Ini-scan ang dahon");
+      expect(loadingStagedHtml).not.toContain("I-tap ang Kamatis");
     });
   });
 });

@@ -54,7 +54,7 @@ export function ViewfinderConsole({
   embedded = false,
   specimenResult = null,
 }: ViewfinderConsoleProps) {
-  const { t, tDiagnostic } = useLanguage();
+  const { t } = useLanguage();
 
   const [isCameraLive, setIsCameraLive] = useState<boolean>(false);
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
@@ -230,13 +230,13 @@ export function ViewfinderConsole({
             <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
             <div className="space-y-0.5">
               <span className="font-bold text-sm block text-ink">
-                {tDiagnostic(
+                {t(
                   "error.analyzerOfflineTitle",
                   "Leaf Analyzer Server is Offline"
                 )}
               </span>
               <p className="text-[11px] text-ink/80 leading-relaxed">
-                {tDiagnostic(
+                {t(
                   "error.analyzerOfflineDesc",
                   "Live leaf scanning is unavailable while the campus server is turned off. Try a verified sample leaf or browse the Guide while you wait."
                 )}
@@ -259,8 +259,8 @@ export function ViewfinderConsole({
                 />
                 <span>
                   {checkingHealth
-                    ? tDiagnostic("error.checkingConnection", "Checking...")
-                    : tDiagnostic("error.checkConnection", "Check Again")}
+                    ? t("error.checkingConnection", "Checking...")
+                    : t("error.checkConnection", "Check Again")}
                 </span>
               </Button>
             )}
@@ -274,7 +274,7 @@ export function ViewfinderConsole({
               >
                 <Sparkles className="h-3.5 w-3.5 text-accent-gold-soft" />
                 <span>
-                  {tDiagnostic(
+                  {t(
                     "error.loadDemoFallback",
                     "Test with Demo Leaf Instead"
                   )}
@@ -331,7 +331,7 @@ export function ViewfinderConsole({
               className="gap-1.5 field-touch-target min-h-[48px] rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
             >
               <X className="h-4 w-4" />
-              <span>{tDiagnostic("common.cancel", "Cancel")}</span>
+              <span>{t("common.cancel", "Cancel")}</span>
             </Button>
 
             <Button
@@ -382,7 +382,7 @@ export function ViewfinderConsole({
                 species={selectedCrop ?? undefined}
                 prompt={
                   loading
-                    ? tDiagnostic("common.analyzing", "Analyzing leaf...")
+                    ? t("common.analyzing", "Analyzing leaf...")
                     : t("reticle.alignPrompt", "Align leaf blade within target zone")
                 }
               />
@@ -396,7 +396,7 @@ export function ViewfinderConsole({
             >
               <AlertTriangle className="h-4 w-4 text-accent-gold shrink-0" />
               <span>
-                {tDiagnostic(
+                {t(
                   "crop.selectPrompt",
                   "Tap Tomato, Eggplant, or Okra above to analyze this leaf."
                 )}
@@ -426,7 +426,7 @@ export function ViewfinderConsole({
               {loading ? (
                 <>
                   <RefreshCw className="h-4 w-4 animate-spin" />
-                  <span>{tDiagnostic("common.analyzing", "Analyzing leaf...")}</span>
+                  <span>{t("common.analyzing", "Analyzing leaf...")}</span>
                 </>
               ) : (
                 <>
@@ -548,16 +548,16 @@ export function ViewfinderConsole({
             <div className="space-y-1">
               <span className="font-bold text-sm block text-ink">
                 {backendErrorCode === "BACKEND_TIMEOUT"
-                  ? tDiagnostic("error.backendTimeoutTitle", "Diagnostic Engine Cold-Starting")
-                  : tDiagnostic("error.backendUnavailableTitle", "Diagnostic Engine Offline / Unreachable")}
+                  ? t("error.backendTimeoutTitle", "Diagnostic Engine Cold-Starting")
+                  : t("error.backendUnavailableTitle", "Diagnostic Engine Offline / Unreachable")}
               </span>
               <p className="text-[11px] text-ink/80 leading-relaxed">
                 {backendErrorCode === "BACKEND_TIMEOUT"
-                  ? tDiagnostic(
+                  ? t(
                       "error.backendTimeoutDesc",
                       "The diagnostic backend timed out while starting up. Test with a verified demo specimen instead."
                     )
-                  : tDiagnostic(
+                  : t(
                       "error.backendUnavailableDesc",
                       "The inference backend is currently offline or warming up. Test with a verified demo specimen instead."
                     )}
@@ -574,7 +574,7 @@ export function ViewfinderConsole({
                 className="w-full sm:w-auto gap-1.5 field-touch-target min-h-[48px] bg-[#2a2e2a] text-white hover:bg-[#3e443e] rounded-xs font-bold shadow-none whitespace-nowrap"
               >
                 <Sparkles className="h-4 w-4 text-accent-gold-soft" />
-                <span>{tDiagnostic("error.loadDemoFallback", "Test with Demo Leaf Instead")}</span>
+                <span>{t("error.loadDemoFallback", "Test with Demo Leaf Instead")}</span>
               </Button>
             </div>
           )}
@@ -595,7 +595,7 @@ export function ViewfinderConsole({
             onClick={() => onDiagnose()}
             className="shrink-0 gap-1.5 field-touch-target min-h-[48px] rounded-xs shadow-none"
           >
-            <RefreshCw className="h-3.5 w-3.5" /> {tDiagnostic("common.retry", "Retry Diagnosis")}
+            <RefreshCw className="h-3.5 w-3.5" /> {t("common.retry", "Retry Diagnosis")}
           </Button>
         </div>
       )}

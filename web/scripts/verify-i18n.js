@@ -48,15 +48,19 @@ if (extraInFil.length > 0) {
 }
 
 // Shell keys (nav.*, auth.*, admin.*, guidelines.*, home.*) must be pruned from fil under ADR 0025
-const prohibitedInFil = filKeys.filter((k) =>
-  k.startsWith("nav.") ||
-  k.startsWith("auth.") ||
-  k.startsWith("admin.") ||
-  k.startsWith("guidelines.") ||
-  k.startsWith("home.") ||
-  k.startsWith("reticle.") ||
-  (k.startsWith("scan.") && !k.startsWith("scan.subnav"))
-);
+function isProhibitedShellKey(k) {
+  return (
+    k.startsWith("nav.") ||
+    k.startsWith("auth.") ||
+    k.startsWith("admin.") ||
+    k.startsWith("guidelines.") ||
+    k.startsWith("home.") ||
+    k.startsWith("reticle.") ||
+    (k.startsWith("scan.") && !k.startsWith("scan.subnav"))
+  );
+}
+
+const prohibitedInFil = filKeys.filter(isProhibitedShellKey);
 if (prohibitedInFil.length > 0) {
   console.error("Non-diagnostic shell keys found in fil dictionary (must be pruned under ADR 0025):", prohibitedInFil);
   process.exit(1);
@@ -66,13 +70,21 @@ if (prohibitedInFil.length > 0) {
 const requiredDiagnosticKeys = [
   "crop.auto", "crop.tomato", "crop.eggplant", "crop.okra",
   "ood.title", "ood.subtitle", "ood.reason", "ood.recapture", "ood.tips",
+  "ood.matchQuality", "ood.summaryAdvice", "ood.inspectChecklist", "ood.confidenceTemplate", "ood.lowConfidence",
+  "mismatch.matchPct", "mismatch.taxonomicConflict",
   "ipm.sanitationTitle", "ipm.organicTitle", "ipm.chemicalTitle", "ipm.urgencyImmediate", "ipm.urgencyMedium", "ipm.urgencyControlled",
   "rx.title", "rx.subtitle", "rx.printButton", "rx.confidenceScore", "rx.modelVerifier", "rx.notes",
   "rx.standardAdvisory", "rx.advisoryGenerating", "rx.severityLabel", "rx.leafBladeAffected", "rx.stageLabel", "rx.lesionDistributionLabel",
+  "rx.demoSpecimen", "rx.guestHintBody", "rx.guestSignInCta", "rx.scanAnotherLeaf", "rx.generatingSpecimenAdvisory",
+  "rx.leafSpecimenLabel", "rx.filipinoNameLabel",
   "matrix.title", "matrix.spotDiameter", "matrix.chloroticHalo", "matrix.concentricRings", "matrix.sporulation", "matrix.leafTexture",
   "telemetry.arcmarginTitle", "telemetry.tierHigh", "telemetry.tierModerate", "telemetry.tierBorderline",
   "history.title", "history.allCrops", "history.recordsCount",
+  "history.guestCalloutTitle", "history.guestCalloutBody", "history.guestSignInCta", "history.guestScanCta",
+  "history.oodBadge", "history.zoomBadge2x", "history.zoomBadge1x",
   "classes.title", "classes.allCrops", "classes.allCategories", "classes.inspectCta",
+  "classes.overviewHeading", "classes.allowlistHeading", "classes.noChemicalAllowlist", "classes.fpaReviewed",
+  "classes.toggleHint", "classes.spotSizeLabel", "classes.leafTextureLabel", "classes.zoomStatus2x", "classes.zoomStatus1x",
 ];
 
 for (const key of requiredDiagnosticKeys) {
@@ -82,11 +94,42 @@ for (const key of requiredDiagnosticKeys) {
   }
 }
 
-// Verify locales/en.json and locales/fil.json parse as valid JSON and match i18n.ts
+// Enforce non-empty values across all en and fil entries
+for (const key of enKeys) {
+  if (typeof en[key] !== "string" || en[key].trim().length === 0) {
+    console.error(`Empty value in en dictionary for "${key}"`);
+    process.exit(1);
+  }
+}
+for (const key of filKeys) {
+  if (typeof fil[key] !== "string" || fil[key].trim().length === 0) {
+    console.error(`Empty value in fil dictionary for "${key}"`);
+    process.exit(1);
+  }
+}
+
+// Verify locales/en.json and locales/fil.json parse as valid JSON and match i18n.ts strictly (bidirectional parity)
 const enJsonPath = path.join(__dirname, "../src/locales/en.json");
 const filJsonPath = path.join(__dirname, "../src/locales/fil.json");
 const enJson = JSON.parse(fs.readFileSync(enJsonPath, "utf-8"));
 const filJson = JSON.parse(fs.readFileSync(filJsonPath, "utf-8"));
+
+const extraInEnJson = Object.keys(enJson).filter((k) => !(k in en));
+if (extraInEnJson.length > 0) {
+  console.error("Extra keys in locales/en.json not present in i18n.ts en:", extraInEnJson);
+  process.exit(1);
+}
+const extraInFilJson = Object.keys(filJson).filter((k) => !(k in fil));
+if (extraInFilJson.length > 0) {
+  console.error("Extra keys in locales/fil.json not present in i18n.ts fil:", extraInFilJson);
+  process.exit(1);
+}
+const prohibitedInFilJson = Object.keys(filJson).filter(isProhibitedShellKey);
+if (prohibitedInFilJson.length > 0) {
+  console.error("Prohibited shell keys found in locales/fil.json (ADR 0025):", prohibitedInFilJson);
+  process.exit(1);
+}
+
 for (const key of enKeys) {
   if (enJson[key] !== en[key]) {
     console.error(`locales/en.json mismatch for "${key}": expected ${JSON.stringify(en[key])}, got ${JSON.stringify(enJson[key])}`);
@@ -99,7 +142,84 @@ for (const key of filKeys) {
     process.exit(1);
   }
 }
-console.log("✔ Scoped diagnostic key contracts confirmed (English shell, Tagalog diagnosis)!");
+
+// Enforce en !== fil distinctness across diagnostic fil keys (4-token allowlist)
+const ALLOWED_IDENTICAL_FIL_KEYS = new Set([
+  "crop.okra",
+  "history.okra",
+  "common.filipino",
+  "common.online",
+]);
+const identicalCollisions = filKeys.filter(
+  (k) => !ALLOWED_IDENTICAL_FIL_KEYS.has(k) && fil[k].trim() === en[k].trim()
+);
+if (identicalCollisions.length > 0) {
+  console.error("Diagnostic fil entries identical to en (must be localized):", identicalCollisions);
+  process.exit(1);
+}
+
+// Automated QC Taglish denylist & ADR-0030 "lunas" guard on i18n.ts & locales/fil.json
+const BANNED_FIL_PATTERNS = [
+  /\bsalain\b/i,
+  /\bkumpiyansa\b/i,
+  /\bnag-iinit\b/i,
+  /\bpinagbatayang\s+sanggunian\b/i,
+  /\bsanggunian\b/i,
+  /\baking\s+profile\b/i,
+  /\bmaalinsangan\b/i,
+  /\bmahalumigmig\b/i,
+  /\bmapusyaw\b/i,
+  /\btsokolateng\s+batik\b/i,
+  /\bsisidlan\s+ng\s+binhi\b/i,
+  /\bkapaki-pakinabang\s+na\s+mikrobyo\b/i,
+  /\bmaagang\s+salot\b/i,
+  /\bbakteryal\s+na\s+batik\b/i,
+  /\bpagkahiwalay\b/i,
+  /\bpakisuri\b/i,
+  /\blagda\b/i,
+  /\bpungusin\b/i,
+  /\bsalot\b/i,
+  /\bmagsagawa\b/i,
+  /\bgamutan\b/i,
+  /\bpycnidia\b/i,
+  /\bchlorotic\s+halo\b/i,
+  /\bwater-soaked\s+lesions?\b/i,
+  /\btagalog\b/i,
+  /\btaglish\b/i,
+  /\((?:High|Moderate|Low|Language|English|Sources|Reference basis|Spot Diameter|Kusa)\)/i,
+  /\((?:Batik sa Dahon|Pagkalanta ng Dahon|Walang Sakit)\)/i,
+  /\b(?:Amag \(Fungal\)|Bakterya \(Bacterial\))\b/i,
+];
+
+function checkFilDictionaryEntry(sourceLabel, key, val) {
+  for (const pattern of BANNED_FIL_PATTERNS) {
+    if (pattern.test(val)) {
+      console.error(`Banned term/pattern (${pattern}) in ${sourceLabel} key "${key}": ${JSON.stringify(val)}`);
+      process.exit(1);
+    }
+  }
+  if (/\blunas\b/i.test(val)) {
+    const isDisclaimerKey = key === "ipm.disclaimer" || key === "rx.notes";
+    const lunasCount = (val.match(/\blunas\b/gi) || []).length;
+    if (!isDisclaimerKey || !val.toLowerCase().includes("hindi garantisadong diagnosis o lunas") || lunasCount !== 1) {
+      console.error(`Prohibited "lunas" outside explicit non-guarantee disclaimer in ${sourceLabel} key "${key}": ${JSON.stringify(val)}`);
+      process.exit(1);
+    }
+  }
+}
+
+for (const key of filKeys) {
+  checkFilDictionaryEntry("i18n.ts fil", key, fil[key]);
+  checkFilDictionaryEntry("locales/fil.json", key, filJson[key]);
+}
+
+for (const enLangNameKey of ["classes.searchPlaceholder", "telemetry.differentialSubtitle"]) {
+  if (/\b(?:tagalog|taglish)\b/i.test(en[enLangNameKey] || "")) {
+    console.error(`Legacy "Tagalog"/"Taglish" wording in en key "${enLangNameKey}": ${JSON.stringify(en[enLangNameKey])}`);
+    process.exit(1);
+  }
+}
+console.log("✔ Scoped diagnostic key contracts confirmed (English shell, Filipino Taglish diagnosis, strict parity & denylist passed)!");
 
 // -------------------------------------------------------------
 // 2. Verify Single Source of Truth & Removal of Frontend Catalogues

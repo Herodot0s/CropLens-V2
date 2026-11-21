@@ -210,8 +210,7 @@ export interface SupportedCropsRosterProps {
 }
 
 export function SupportedCropsRoster({ isProcessing = false }: SupportedCropsRosterProps) {
-  const { tDiagnostic } = useLanguage();
-  const t = tDiagnostic;
+  const { t } = useLanguage();
 
   const [expandedCrops, setExpandedCrops] = useState<{
     tomato?: boolean;

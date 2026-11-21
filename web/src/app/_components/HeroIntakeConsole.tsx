@@ -112,8 +112,7 @@ export function HeroIntakeConsole({
   id = "hero-intake-console",
   className,
 }: HeroIntakeConsoleProps = {}) {
-  const { tDiagnostic, diagnosticLanguage } = useLanguage();
-  const t = tDiagnostic;
+  const { t } = useLanguage();
   const router = useRouter();
 
   const [isDragging, setIsDragging] = useState(false);
@@ -492,11 +491,11 @@ export function HeroIntakeConsole({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1">
                     <span className="text-xs font-mono font-semibold text-ink/70 uppercase">
-                      {diagnosticLanguage === "fil" ? (sample.crop_fil || sample.crop) : sample.crop}
+                      {sample.crop}
                     </span>
                   </div>
                   <p className="text-xs font-semibold text-ink truncate group-hover:text-ink">
-                    {diagnosticLanguage === "fil" ? (sample.title_fil || sample.title) : sample.title}
+                    {sample.title}
                   </p>
                 </div>
               </button>

@@ -1764,7 +1764,8 @@ describe("Ticket 03 Seam 1: Navbar and History /profile navigation and role fall
       </LanguageProvider>
     );
     expect(filAuthedHtml).toContain('href="/profile"');
-    expect(filAuthedHtml).toContain("Aking Profile");
+    expect(filAuthedHtml).toContain("Profile Ko");
+    expect(filAuthedHtml).not.toContain("Aking Profile");
     expect(filAuthedHtml).not.toContain("My Profile");
 
     const guestHtml = ReactDOMServer.renderToString(
@@ -2635,6 +2636,314 @@ describe("Ticket 03 Seam 3: /profile current-password-verified password change a
     expect(mockUpdateUser).not.toHaveBeenCalled();
     expect(mockSignOut).toHaveBeenCalledTimes(1);
     expect(container.textContent).toContain("Account Suspended");
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+});
+
+describe("R1 English-Only Boundary Immunity under initialLanguage='fil' (Auth, Navbar, ProfilePage)", () => {
+  const originalFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    resetMocks();
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("renders LoginPage errors strictly in English under initialLanguage='fil'", async () => {
+    const { body, doc, setInputValue } = installMinimalDom("http://localhost:3000/auth/login");
+    const container = doc.createElement("div");
+    body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider initialLanguage="fil">
+          <LoginPage />
+        </LanguageProvider>
+      );
+    });
+
+    const emailInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.id === "login-email"
+    )[0];
+    const passwordInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.id === "login-password"
+    )[0];
+    const submitBtn = container.querySelectorAll(
+      (n: any) => n.nodeName === "BUTTON" && n.type === "submit"
+    )[0];
+
+    await act(async () => {
+      setInputValue(emailInput, "farmer@qcu.edu.ph");
+      setInputValue(passwordInput, "secret123");
+    });
+
+    const errorCases = [
+      {
+        raw: "Invalid login credentials",
+        expected: "Invalid email address or password. Please verify your credentials.",
+      },
+      {
+        raw: "Email not confirmed",
+        expected: "Email address has not been confirmed yet. Please check your inbox.",
+      },
+      {
+        raw: "Failed to fetch",
+        expected: "Network communication error. Please check your internet connection.",
+      },
+      {
+        raw: "Unexpected error",
+        expected: "Failed to sign in. Please verify your credentials.",
+      },
+    ];
+
+    for (const c of errorCases) {
+      mockSignInWithPassword.mockResolvedValueOnce({
+        data: { session: null },
+        error: { message: c.raw },
+      });
+
+      await act(async () => {
+        submitBtn.click();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(container.textContent).toContain(c.expected);
+      expect(container.textContent).not.toContain("Pakisuri");
+      expect(container.textContent).not.toContain("Maling");
+      expect(container.textContent).not.toContain("Hindi pa");
+      expect(container.textContent).not.toContain("Hindi makakonekta");
+      expect(container.textContent).not.toContain("Nabigong");
+    }
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("renders RegisterPage validation and API errors strictly in English under initialLanguage='fil'", async () => {
+    const { body, doc, setInputValue } = installMinimalDom("http://localhost:3000/auth/register");
+    const container = doc.createElement("div");
+    body.appendChild(container);
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider initialLanguage="fil">
+          <RegisterPage />
+        </LanguageProvider>
+      );
+    });
+
+    const nameInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.id === "register-fullname"
+    )[0];
+    const emailInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.id === "register-email"
+    )[0];
+    const passInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.id === "register-password"
+    )[0];
+    const confirmInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.id === "register-confirm-password"
+    )[0];
+    const submitBtn = container.querySelectorAll(
+      (n: any) => n.nodeName === "BUTTON" && n.type === "submit"
+    )[0];
+
+    await act(async () => {
+      setInputValue(nameInput, "Juan Dela Cruz");
+      setInputValue(emailInput, "juan@qcu.edu.ph");
+      setInputValue(passInput, "secret123");
+      setInputValue(confirmInput, "wrong123");
+    });
+
+    await act(async () => {
+      submitBtn.click();
+      await Promise.resolve();
+    });
+
+    expect(container.textContent).toContain("Passwords do not match. Please verify both password fields.");
+    expect(container.textContent).not.toContain("Hindi magkatugma");
+
+    await act(async () => {
+      setInputValue(confirmInput, "secret123");
+    });
+
+    const apiErrorCases = [
+      {
+        raw: "User already registered",
+        expected: "An account with this email address already exists. Please sign in instead.",
+      },
+      {
+        raw: "Password should be at least 6 characters",
+        expected: "Password must be at least 6 characters long.",
+      },
+      {
+        raw: "Invalid email",
+        expected: "Please provide a valid email address.",
+      },
+    ];
+
+    for (const c of apiErrorCases) {
+      mockSignUp.mockResolvedValueOnce({
+        data: { session: null, user: null },
+        error: { message: c.raw },
+      });
+
+      await act(async () => {
+        submitBtn.click();
+        await Promise.resolve();
+        await Promise.resolve();
+      });
+
+      expect(container.textContent).toContain(c.expected);
+      expect(container.textContent).not.toContain("Mayroon nang");
+      expect(container.textContent).not.toContain("karakter");
+      expect(container.textContent).not.toContain("wastong");
+      expect(container.textContent).not.toContain("Nabigong");
+    }
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("renders ResetPasswordPage password validation errors strictly in English under initialLanguage='fil'", async () => {
+    const { body, doc, setInputValue } = installMinimalDom(
+      "http://localhost:3000/auth/reset-password#type=recovery"
+    );
+    const container = doc.createElement("div");
+    body.appendChild(container);
+    const root = createRoot(container);
+
+    mockGetSession.mockResolvedValue({
+      data: {
+        session: {
+          access_token: "tok-recovery-fil",
+          user: { id: "farmer-1", email: "farmer@qcu.edu.ph" },
+        },
+      },
+    });
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider initialLanguage="fil">
+          <ResetPasswordPage />
+        </LanguageProvider>
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    const newPassInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.id === "reset-new-password"
+    )[0];
+    const confirmInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.id === "reset-confirm-password"
+    )[0];
+    const submitBtn = container.querySelectorAll(
+      (n: any) => n.nodeName === "BUTTON" && n.type === "submit"
+    )[0];
+
+    await act(async () => {
+      setInputValue(newPassInput, "123");
+      setInputValue(confirmInput, "123");
+    });
+
+    await act(async () => {
+      submitBtn.click();
+      await Promise.resolve();
+    });
+
+    expect(container.textContent).toContain("New password must be at least 6 characters long.");
+    expect(container.textContent).not.toContain("Dapat hindi bababa");
+
+    await act(async () => {
+      setInputValue(newPassInput, "ValidPass123!");
+      setInputValue(confirmInput, "DifferentPass!");
+    });
+
+    await act(async () => {
+      submitBtn.click();
+      await Promise.resolve();
+    });
+
+    expect(container.textContent).toContain("Passwords do not match. Please verify both password fields.");
+    expect(container.textContent).not.toContain("Hindi magkatugma");
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("renders Navbar and ProfilePage strictly in English under initialLanguage='fil'", async () => {
+    mockPathname.value = "/profile";
+    const { body, doc } = installMinimalDom("http://localhost:3000/profile");
+    const container = doc.createElement("div");
+    body.appendChild(container);
+    const root = createRoot(container);
+
+    mockGetSession.mockResolvedValue({
+      data: {
+        session: {
+          access_token: "tok-farmer-fil",
+          user: { id: "farmer-1", email: "maria@qcu.edu.ph" },
+        },
+      },
+    });
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        profile: {
+          id: "farmer-1",
+          email: "maria@qcu.edu.ph",
+          fullName: "Maria Santos",
+          role: "urban_farmer",
+          status: "active",
+        },
+        summary: {
+          totalScans: 3,
+          distinctConditions: 2,
+          latestScanAt: "2026-10-01T12:00:00.000Z",
+        },
+      }),
+    }) as any;
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider initialLanguage="fil">
+          <AuthProfileProvider>
+            <Navbar />
+            <ProfilePage />
+          </AuthProfileProvider>
+        </LanguageProvider>
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(container.textContent).toContain("Personal Scan Summary");
+    expect(container.textContent).toContain("Save Name");
+    expect(container.textContent).toContain("Update Password");
+    expect(container.textContent).not.toContain("Aking Profile");
+    expect(container.textContent).not.toContain("Profile Ko");
+
+    const guestNavbarHtml = ReactDOMServer.renderToString(
+      <LanguageProvider initialLanguage="fil">
+        <Navbar initialProfile={null} />
+      </LanguageProvider>
+    );
+    expect(guestNavbarHtml).toContain("Sign In");
+    expect(guestNavbarHtml).not.toContain("Mag-sign in");
 
     await act(async () => {
       root.unmount();

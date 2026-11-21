@@ -25,7 +25,7 @@ const COORDINATOR_FALLBACK_GUIDANCE =
   "If email delivery is unavailable or rate-limited, please contact your QCU urban agriculture coordinator to verify your campus account and restore Urban Farmer access.";
 
 export default function ResetPasswordPage() {
-  const { t, diagnosticLanguage } = useLanguage();
+  const { t } = useLanguage();
   const sharedAuth = useOptionalAuthProfile();
 
   const [mode, setMode] = useState<RecoveryMode>("request");
@@ -147,20 +147,12 @@ export default function ResetPasswordPage() {
     setUpdateSuccess(null);
 
     if (newPassword.length < 6) {
-      setUpdateError(
-        diagnosticLanguage === "fil"
-          ? "Dapat hindi bababa sa 6 na karakter ang bagong password."
-          : "New password must be at least 6 characters long."
-      );
+      setUpdateError("New password must be at least 6 characters long.");
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setUpdateError(
-        diagnosticLanguage === "fil"
-          ? "Passwords do not match. Hindi magkatugma ang dalawang password."
-          : "Passwords do not match. Please verify both password fields."
-      );
+      setUpdateError("Passwords do not match. Please verify both password fields.");
       return;
     }
 
