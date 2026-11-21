@@ -38,7 +38,10 @@ vi.mock("@/components/ui/toast", () => ({
 
 vi.mock("@/components/ui/segment-group", async () => {
   const React = await vi.importActual<typeof import("react")>("react");
-  const Ctx = React.createContext({ value: "", onValueChange: undefined });
+  const Ctx = React.createContext<{
+    value: string;
+    onValueChange?: (details: { value: string }) => void;
+  }>({ value: "", onValueChange: undefined });
   const SegmentGroupRoot = ({ value, onValueChange, children, ...props }: any) => (
     <Ctx.Provider value={{ value, onValueChange }}>
       <div data-testid="mock-segment-group" {...props}>
