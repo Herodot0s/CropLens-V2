@@ -178,11 +178,11 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
       expect(html).not.toContain("Inspect Class &amp; IPM");
       expect(html).toContain('data-testid="diagnostic-language-toggle"');
       expect(html).toContain("min-h-[48px]");
-      expect(html).toContain("min-h-[76px]");
+      expect(html).toContain("min-h-[84px]");
       expect(html).toContain("flex sm:hidden");
       expect(html).toContain("hidden sm:flex");
       expect(html).toContain("field-touch-target");
-      expect(html).toContain("pb-24 md:pb-12");
+      expect(html).toContain("pb-24 md:pb-16");
 
       // Scientific Latin binomials must NOT appear on catalog cards when modal is closed
       expect(html).not.toContain("Alternaria solani");
@@ -359,11 +359,11 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
   });
 
   describe("5. Botanical Colorization, Chromatic Framing & Context-Aware Morphology", () => {
-    it("renders the band-teal taxonomic summary strip and closing band-forest field dispatch bar on /classes", () => {
+    it("renders the canvas-soft taxonomic summary strip and closing band-forest field dispatch bar on /classes", () => {
       const html = renderWithLanguage(<ClassesCatalogClient classes={allClasses} />, "en");
 
       expect(html).toContain('data-testid="classes-taxonomic-strip"');
-      expect(html).toContain("bg-band-teal");
+      expect(html).toContain("bg-canvas-soft");
       expect(html).toContain("Healthy Leaves");
 
       expect(html).toContain('data-testid="classes-field-dispatch-band"');

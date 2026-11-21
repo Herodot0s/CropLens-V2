@@ -75,6 +75,9 @@
     --ink-rgb: 20 24 19;
     --ink-deep-rgb: 27 33 26;
     --brand-mark-rgb: 21 128 61;
+    --mast-forest-rgb: 20 66 34;
+    --mast-cta-rgb: 254 240 138;
+    --mast-cta-hover-rgb: 254 249 195;
     --action-charcoal-rgb: 42 46 42;
     --primary-pressed-rgb: 62 68 62;
     --on-primary-rgb: 255 255 255;
@@ -89,6 +92,9 @@
 
     /* Brand mark & Action Charcoal */
     --brand-mark: #15803d; /* QCU Leaf Green */
+    --mast-forest: #144222; /* Canopy Forest Masthead & Mobile Dock */
+    --mast-cta: #fef08a; /* Buttercup Signal SCAN CTA */
+    --mast-cta-hover: #fef9c3; /* Buttercup Signal Hover */
     --action-charcoal: #2a2e2a; /* Primary Action */
     --action-charcoal-pressed: #3e443e; /* Primary Pressed */
     --action-charcoal-foreground: #ffffff; /* On-Primary */
@@ -240,6 +246,9 @@
     --ink-deep: #ffffff;
 
     --brand-mark: #15803d;
+    --mast-forest: #144222;
+    --mast-cta: #fef08a;
+    --mast-cta-hover: #fef9c3;
     --action-charcoal: #2a2e2a;
     --action-charcoal-pressed: #3e443e;
     --action-charcoal-foreground: #ffffff;
@@ -267,6 +276,9 @@
     --ink-rgb: 244 243 236;
     --ink-deep-rgb: 255 255 255;
     --brand-mark-rgb: 21 128 61;
+    --mast-forest-rgb: 20 66 34;
+    --mast-cta-rgb: 254 240 138;
+    --mast-cta-hover-rgb: 254 249 195;
     --action-charcoal-rgb: 42 46 42;
     --primary-pressed-rgb: 62 68 62;
     --on-primary-rgb: 255 255 255;

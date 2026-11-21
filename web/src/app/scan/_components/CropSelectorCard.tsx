@@ -59,12 +59,11 @@ export function CropSelectorCard({
           hasStagedImage && !selectedCrop && "border-accent-gold ring-2 ring-accent-gold/40"
         )}
       >
-        <SegmentGroup.Indicator />
         {cropChoices.map((item) => (
           <SegmentGroup.Item
             key={item.id}
             value={item.id}
-            className="relative group field-touch-target min-h-[48px] px-2 sm:px-3 py-2 flex items-center justify-center text-center whitespace-normal rounded-xs border border-hairline bg-canvas text-ink data-[state=checked]:border-[#2a2e2a] data-[state=checked]:bg-[#2a2e2a] data-[state=checked]:text-white shadow-none transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus"
+            className="relative group field-touch-target min-h-[48px] px-2 sm:px-3 py-2 flex items-center justify-center text-center whitespace-normal rounded-xs border border-hairline bg-canvas text-ink data-[state=checked]:border-[#2a2e2a] data-[state=checked]:bg-[#2a2e2a] data-[state=checked]:text-white data-[state=checked]:hover:text-white shadow-none transition-colors cursor-pointer focus-within:ring-0 focus-within:ring-offset-0 data-[focus-visible]:ring-2 data-[focus-visible]:ring-focus focus-visible:outline-none"
           >
             <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-accent-gold-soft opacity-0 group-data-[state=checked]:opacity-100 transition-opacity" />
             <SegmentGroup.ItemText className="text-xs sm:text-sm font-bold leading-tight">

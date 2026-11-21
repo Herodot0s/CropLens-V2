@@ -1,0 +1,169 @@
+/* Page-scoped motion grammar & specimen plate settle for /history
+ * Follows CropLens Redwood Botanical (zero box-shadows) + design-taste-frontend motion tokens.
+ */
+
+/* Layer 1: Hero Entrance */
+@keyframes history-enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.history-enter-1 {
+  animation: history-enter-up 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.history-enter-2 {
+  animation: history-enter-up 560ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+}
+
+.history-enter-3 {
+  animation: history-enter-up 560ms cubic-bezier(0.22, 1, 0.36, 1) 130ms both;
+}
+
+.history-enter-4 {
+  animation: history-enter-up 560ms cubic-bezier(0.22, 1, 0.36, 1) 190ms both;
+}
+
+/* Layer 2: Dealt Moment — photo-led picture-develops settle for Band 1 plates */
+@keyframes history-picture-develop {
+  from {
+    transform: scale(1.04);
+    filter: brightness(0.92) contrast(0.96);
+  }
+  to {
+    transform: scale(1);
+    filter: brightness(1) contrast(1);
+  }
+}
+
+.history-plate-develop {
+  animation: history-picture-develop 1200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Confidence meter fill entrance */
+@keyframes history-confidence-enter {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.history-confidence-fill {
+  transform-origin: left center;
+  animation: history-confidence-enter 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Smooth Ark UI SegmentGroup gliding indicator once measured; keeps solid #2a2e2a on SSR/mocks */
+.history-segment-group > [data-scope="segment-group"][data-part="indicator"][style*="--width"] {
+  left: var(--left);
+  top: var(--top);
+  width: var(--width);
+  height: var(--height);
+  --transition-duration: 240ms;
+  --transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.history-segment-group:has(> [data-part="indicator"][style*="--width"]:not([hidden]))
+  [data-part="item"][data-state="checked"] {
+  background-color: transparent;
+  border-color: transparent;
+  color: #ffffff;
+}
+
+/* Layer 3: Fine-pointer micro-interactions (touch devices stay crisp & tactile-only) */
+@media (hover: hover) and (pointer: fine) {
+  .history-plate-card {
+    transition:
+      transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .history-plate-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--ink, #141813);
+  }
+
+  .history-plate-img {
+    transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: transform;
+  }
+
+  .history-plate-card:hover .history-plate-img {
+    transform: scale(1.03);
+    transition-duration: 600ms;
+  }
+
+  .history-arrow {
+    transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .history-plate-card:hover .history-arrow,
+  .history-btn-step:hover .history-arrow {
+    transform: translateX(3px);
+    transition-duration: 150ms;
+  }
+
+  .history-btn-step {
+    transition:
+      transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      background-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      color 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .history-btn-step:hover:not(:disabled) {
+    transform: translateY(-1px);
+    transition-duration: 150ms;
+  }
+
+  .history-btn-step:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+    transition-duration: 90ms;
+  }
+
+  .history-zoom-cue {
+    transition: opacity 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .history-enter-1,
+  .history-enter-2,
+  .history-enter-3,
+  .history-enter-4,
+  .history-plate-develop,
+  .history-confidence-fill {
+    animation: none;
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+
+  .history-plate-card,
+  .history-plate-card:hover,
+  .history-plate-img,
+  .history-plate-card:hover .history-plate-img,
+  .history-arrow,
+  .history-plate-card:hover .history-arrow,
+  .history-btn-step,
+  .history-btn-step:hover .history-arrow,
+  .history-btn-step:hover:not(:disabled),
+  .history-btn-step:active:not(:disabled),
+  .history-zoom-cue {
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+    transform: none;
+  }
+
+  .history-segment-group > [data-scope="segment-group"][data-part="indicator"][style*="--width"] {
+    --transition-duration: 0ms;
+    transition: none;
+  }
+}

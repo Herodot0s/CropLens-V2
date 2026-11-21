@@ -9,6 +9,7 @@ import { getAuthenticatedUser, supabase } from "@/lib/supabase";
 import { prisma } from "@/lib/prisma";
 import { LanguageProvider } from "@/components/language-provider";
 import HistoryPage, { type HistoryScanRecord } from "@/app/history/page";
+import { HistoryHeroTrio } from "@/app/history/_components/HistoryHeroTrio";
 
 vi.mock("next/link", () => ({
   default: ({ children, href, ...props }: any) => (
@@ -571,91 +572,92 @@ describe("Ticket 03 & 06: History Guest Gate, Abort-Safe Filtering, and Crop San
     });
   });
 
-  describe("Slice 4: Sanitized Crop Display, Vernacular Deduplication, and FIL Modal Labels", () => {
-    function makeScan(overrides: Partial<HistoryScanRecord> = {}): HistoryScanRecord {
-      return {
-        id: "scan-s4-1",
-        userId: "user-1",
-        imageUrl: "https://example.com/leaf.jpg",
-        cropContext: "Tomato",
-        predictedCrop: "Tomato",
-        predictedCondition: "Early Blight",
-        vernacularName: "Early Blight sa Kamatis",
-        confidence: 0.91,
-        isOod: false,
-        topDiagnoses: [],
-        remediation: {
-          cultural: "Remove lower leaves",
-          organic: "Apply copper spray",
-          chemical: "Consult municipal agriculturist",
-        },
-        verifierUsed: true,
-        verificationStatus: "verified",
-        createdAt: "2026-11-18T00:00:00Z",
-        advisorySource: "specimen",
-        specimenAdvisory: {
-          foliar_severity_pct: 25,
-          disease_stage: "early",
-          prioritised_tier: "cultural",
-          en: {
-            clinical_description: "Early concentric spots.",
-            symptom_profile: {
-              spot_diameter: "4 mm",
-              chlorotic_halo: "Present",
-              concentric_rings: "Present",
-              sporulation: "Absent",
-              leaf_texture: "Dry",
-            },
-            lesion_distribution: "Lower leaves",
-            remediation: {
-              cultural: ["Remove lower leaves."],
-              organic: ["Apply copper spray."],
-              chemical: ["Consult agriculturist."],
-            },
+  function makeScan(overrides: Partial<HistoryScanRecord> = {}): HistoryScanRecord {
+    return {
+      id: "scan-s4-1",
+      userId: "user-1",
+      imageUrl: "https://example.com/leaf.jpg",
+      cropContext: "Tomato",
+      predictedCrop: "Tomato",
+      predictedCondition: "Early Blight",
+      vernacularName: "Early Blight sa Kamatis",
+      confidence: 0.91,
+      isOod: false,
+      topDiagnoses: [],
+      remediation: {
+        cultural: "Remove lower leaves",
+        organic: "Apply copper spray",
+        chemical: "Consult municipal agriculturist",
+      },
+      verifierUsed: true,
+      verificationStatus: "verified",
+      createdAt: "2026-11-18T00:00:00Z",
+      advisorySource: "specimen",
+      specimenAdvisory: {
+        foliar_severity_pct: 25,
+        disease_stage: "early",
+        prioritised_tier: "cultural",
+        en: {
+          clinical_description: "Early concentric spots.",
+          symptom_profile: {
+            spot_diameter: "4 mm",
+            chlorotic_halo: "Present",
+            concentric_rings: "Present",
+            sporulation: "Absent",
+            leaf_texture: "Dry",
           },
-          fil: {
-            clinical_description: "Maagang pabilog na batik.",
-            symptom_profile: {
-              spot_diameter: "4 mm",
-              chlorotic_halo: "Meron",
-              concentric_rings: "Meron",
-              sporulation: "Wala",
-              leaf_texture: "Tuyo",
-            },
-            lesion_distribution: "Mga dahon sa ibaba",
-            remediation: {
-              cultural: ["Alisin ang mga dahon sa ibaba."],
-              organic: ["Mag-spray ng copper."],
-              chemical: ["Magtanong sa agriculturist."],
-            },
+          lesion_distribution: "Lower leaves",
+          remediation: {
+            cultural: ["Remove lower leaves."],
+            organic: ["Apply copper spray."],
+            chemical: ["Consult agriculturist."],
           },
         },
-        standardAdvisory: {
-          crop: "Tomato",
-          crop_fil: "Kamatis",
-          condition: "Early Blight",
-          condition_en: "Early Blight",
-          condition_fil: "Early Blight sa Kamatis",
-          vernacular_name: "Early Blight sa Kamatis",
+        fil: {
+          clinical_description: "Maagang pabilog na batik.",
+          symptom_profile: {
+            spot_diameter: "4 mm",
+            chlorotic_halo: "Meron",
+            concentric_rings: "Meron",
+            sporulation: "Wala",
+            leaf_texture: "Tuyo",
+          },
+          lesion_distribution: "Mga dahon sa ibaba",
+          remediation: {
+            cultural: ["Alisin ang mga dahon sa ibaba."],
+            organic: ["Mag-spray ng copper."],
+            chemical: ["Magtanong sa agriculturist."],
+          },
+        },
+      },
+      standardAdvisory: {
+        crop: "Tomato",
+        crop_fil: "Kamatis",
+        condition: "Early Blight",
+        condition_en: "Early Blight",
+        condition_fil: "Early Blight sa Kamatis",
+        vernacular_name: "Early Blight sa Kamatis",
+        scientific_name: "Alternaria solani Sorauer",
+        en: {
+          title: "Early Blight",
           scientific_name: "Alternaria solani Sorauer",
-          en: {
-            title: "Early Blight",
-            scientific_name: "Alternaria solani Sorauer",
-            clinical_description: "Dark brown spots.",
-            symptom_profile: {},
-            remediation: { cultural: ["Prune"], organic: ["Copper"], chemical: ["Consult"] },
-          },
-          fil: {
-            title: "Early Blight sa Kamatis",
-            scientific_name: "Alternaria solani Sorauer",
-            clinical_description: "Maitim na batik.",
-            symptom_profile: {},
-            remediation: { cultural: ["Alisin"], organic: ["Copper"], chemical: ["Magtanong"] },
-          },
+          clinical_description: "Dark brown spots.",
+          symptom_profile: {},
+          remediation: { cultural: ["Prune"], organic: ["Copper"], chemical: ["Consult"] },
         },
-        ...overrides,
-      };
-    }
+        fil: {
+          title: "Early Blight sa Kamatis",
+          scientific_name: "Alternaria solani Sorauer",
+          clinical_description: "Maitim na batik.",
+          symptom_profile: {},
+          remediation: { cultural: ["Alisin"], organic: ["Copper"], chemical: ["Magtanong"] },
+        },
+      },
+      ...overrides,
+    };
+  }
+
+  describe("Slice 4: Sanitized Crop Display, Vernacular Deduplication, and FIL Modal Labels", () => {
 
     it("sanitizes legacy [object object] predictedCrop on cards and modal and filters under canonical crop", async () => {
       const legacyTomato = makeScan({
@@ -805,6 +807,196 @@ describe("Ticket 03 & 06: History Guest Gate, Abort-Safe Filtering, and Crop San
         /<p[^>]*class="[^"]*text-ink\/75[^"]*"[^>]*>Early Blight<\/p>/
       );
       expect(enHtmlNoModal).not.toMatch(/<span>Early Blight<\/span>/);
+    });
+  });
+
+  describe("Slice 5: Band 2 Guest Visibility, Adaptive HistoryHeroTrio, and Modal Prev/Next Stepping", () => {
+    it("hides Band 2 crop filter console on guest state and renders it when authenticated", () => {
+      const guestHtml = ReactDOMServer.renderToString(
+        <LanguageProvider initialLanguage="en">
+          <HistoryPage initialScans={[]} initialIsAuthenticated={false} />
+        </LanguageProvider>
+      );
+      expect(guestHtml).not.toContain('aria-label="Crop Filter"');
+      expect(guestHtml).not.toContain('data-testid="mock-segment-group"');
+      expect(guestHtml).not.toContain("saved scans");
+
+      const authHtml = ReactDOMServer.renderToString(
+        <LanguageProvider initialLanguage="en">
+          <HistoryPage initialScans={[]} initialIsAuthenticated={true} />
+        </LanguageProvider>
+      );
+      expect(authHtml).toContain('aria-label="Crop Filter"');
+      expect(authHtml).toContain('data-testid="mock-segment-group"');
+      expect(authHtml.replace(/<!-- -->/g, "")).toContain("0 saved scans");
+    });
+
+    it("renders HistoryHeroTrio for 0, 1, 2, and 3 photo plates with zero visible text inside", () => {
+      const tDiag = (_k: string, d?: string) => d ?? _k;
+      const onInspect = vi.fn();
+
+      const noPhoto = makeScan({ id: "trio-0", imageUrl: "" });
+      const html0 = ReactDOMServer.renderToString(
+        <HistoryHeroTrio
+          scans={[noPhoto]}
+          diagnosticLanguage="en"
+          tDiag={tDiag}
+          onInspect={onInspect}
+        />
+      );
+      expect(html0).toBe("");
+
+      const s1 = makeScan({ id: "trio-1", imageUrl: "https://example.com/1.jpg" });
+      const s2 = makeScan({ id: "trio-2", imageUrl: "https://example.com/2.jpg" });
+      const s3 = makeScan({ id: "trio-3", imageUrl: "https://example.com/3.jpg" });
+      const s4 = makeScan({ id: "trio-4", imageUrl: "https://example.com/4.jpg" });
+
+      const html1 = ReactDOMServer.renderToString(
+        <HistoryHeroTrio
+          scans={[s1]}
+          diagnosticLanguage="en"
+          tDiag={tDiag}
+          onInspect={onInspect}
+        />
+      );
+      expect(html1.match(/<button\b/g)).toHaveLength(1);
+      expect(html1.match(/<img\b/g)).toHaveLength(1);
+      expect(html1).toContain("max-w-[440px]");
+      expect(html1.replace(/<[^>]*>/g, "")).toBe("");
+
+      const html2 = ReactDOMServer.renderToString(
+        <HistoryHeroTrio
+          scans={[s1, s2]}
+          diagnosticLanguage="en"
+          tDiag={tDiag}
+          onInspect={onInspect}
+        />
+      );
+      expect(html2.match(/<button\b/g)).toHaveLength(2);
+      expect(html2.match(/<img\b/g)).toHaveLength(2);
+      expect(html2).toContain("grid-cols-2");
+      expect(html2.replace(/<[^>]*>/g, "")).toBe("");
+
+      const html3 = ReactDOMServer.renderToString(
+        <HistoryHeroTrio
+          scans={[s1, s2, s3, s4]}
+          diagnosticLanguage="en"
+          tDiag={tDiag}
+          onInspect={onInspect}
+        />
+      );
+      expect(html3.match(/<button\b/g)).toHaveLength(3);
+      expect(html3.match(/<img\b/g)).toHaveLength(3);
+      expect(html3).toContain("sm:col-span-7");
+      expect(html3).toContain("sm:col-span-5");
+      expect(html3.replace(/<[^>]*>/g, "")).toBe("");
+    });
+
+    it("renders icon-only history-modal-prev/next stepping for multiple scans and omits them for <= 1 scan", async () => {
+      const s1 = makeScan({
+        id: "step-1",
+        predictedCondition: "Early Blight",
+        advisorySource: "standard",
+        specimenAdvisory: null,
+        standardAdvisory: null,
+      });
+      const s2 = makeScan({
+        id: "step-2",
+        predictedCrop: "Eggplant",
+        cropContext: "Eggplant",
+        predictedCondition: "Powdery Mildew",
+        advisorySource: "standard",
+        specimenAdvisory: null,
+        standardAdvisory: null,
+      });
+      const s3 = makeScan({
+        id: "step-3",
+        predictedCrop: "Okra",
+        cropContext: "Okra",
+        predictedCondition: "Cercospora Leaf Spot",
+        advisorySource: "standard",
+        specimenAdvisory: null,
+        standardAdvisory: null,
+      });
+
+      const singleHtml = ReactDOMServer.renderToString(
+        <LanguageProvider initialLanguage="en">
+          <HistoryPage
+            initialScans={[s1]}
+            initialModalScan={s1}
+            initialIsAuthenticated={true}
+          />
+        </LanguageProvider>
+      );
+      expect(singleHtml).not.toContain('data-testid="history-modal-prev"');
+      expect(singleHtml).not.toContain('data-testid="history-modal-next"');
+
+      const { container } = installMinimalDom();
+      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+        data: { session: { access_token: "tok" } },
+      } as any);
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ scans: [s1, s2, s3] }),
+      }) as any;
+
+      try {
+        const root = createRoot(container);
+        await act(async () => {
+          root.render(
+            <LanguageProvider initialLanguage="en">
+              <HistoryPage
+                initialScans={[s1, s2, s3]}
+                initialModalScan={s1}
+                initialIsAuthenticated={true}
+              />
+            </LanguageProvider>
+          );
+        });
+
+        const prevBtn = container.querySelectorAll(
+          (n: any) => n.attributes?.["data-testid"] === "history-modal-prev"
+        )[0];
+        const nextBtn = container.querySelectorAll(
+          (n: any) => n.attributes?.["data-testid"] === "history-modal-next"
+        )[0];
+        expect(prevBtn).toBeDefined();
+        expect(nextBtn).toBeDefined();
+        expect(prevBtn.textContent).toBe("");
+        expect(nextBtn.textContent).toBe("");
+
+        const getDialogTitle = () =>
+          container.querySelectorAll((n: any) => n.tagName === "H2")[0]?.textContent;
+
+        expect(getDialogTitle()).toBe("Early Blight");
+
+        await act(async () => {
+          nextBtn.click();
+        });
+        expect(getDialogTitle()).toBe("Powdery Mildew");
+
+        await act(async () => {
+          prevBtn.click();
+        });
+        expect(getDialogTitle()).toBe("Early Blight");
+
+        await act(async () => {
+          prevBtn.click();
+        });
+        expect(getDialogTitle()).toBe("Cercospora Leaf Spot");
+
+        await act(async () => {
+          nextBtn.click();
+        });
+        expect(getDialogTitle()).toBe("Early Blight");
+
+        await act(async () => {
+          root.unmount();
+        });
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
     });
   });
 });

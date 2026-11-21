@@ -1,0 +1,132 @@
+/* Page-scoped motion grammar & dealt word-highlight moment for /classes
+ * Follows CropLens Redwood Botanical (zero box-shadows) + tasteskill 2.5.1 motion tokens.
+ */
+
+@keyframes classes-enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes classes-enter-media {
+  from {
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.classes-enter-1 {
+  animation: classes-enter-up 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.classes-enter-2 {
+  animation: classes-enter-up 560ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+}
+
+.classes-enter-3 {
+  animation: classes-enter-up 560ms cubic-bezier(0.22, 1, 0.36, 1) 130ms both;
+}
+
+.classes-enter-media {
+  animation: classes-enter-media 950ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Dealt scroll moment: word-highlight in Band 4 closing statement */
+.classes-wh-word {
+  color: rgba(255, 255, 255, 0.62);
+  transition: color 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.classes-wh-word.is-lit {
+  color: #ffffff;
+}
+
+/* Fine-pointer micro-interactions (touch devices & coarse pointers stay tactile-only) */
+@media (hover: hover) and (pointer: fine) {
+  .classes-plate-card {
+    transition:
+      transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-color 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .classes-plate-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--ink, #141813);
+  }
+
+  .classes-plate-img {
+    transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: transform;
+  }
+
+  .classes-plate-card:hover .classes-plate-img,
+  .classes-hero-plate:hover .classes-plate-img {
+    transform: scale(1.03);
+    transition-duration: 600ms;
+  }
+
+  .classes-arrow {
+    transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .classes-plate-card:hover .classes-arrow,
+  .classes-btn-step:hover .classes-arrow {
+    transform: translateX(3px);
+    transition-duration: 150ms;
+  }
+
+  .classes-btn-step {
+    transition:
+      transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      background-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-color 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      color 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .classes-btn-step:hover:not(:disabled) {
+    transform: translateY(-1px);
+    transition-duration: 150ms;
+  }
+
+  .classes-btn-step:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+    transition-duration: 90ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .classes-enter-1,
+  .classes-enter-2,
+  .classes-enter-3,
+  .classes-enter-media {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .classes-wh-word {
+    color: #ffffff;
+    transition: none;
+  }
+
+  .classes-plate-card,
+  .classes-plate-card:hover,
+  .classes-plate-img,
+  .classes-plate-card:hover .classes-plate-img,
+  .classes-hero-plate:hover .classes-plate-img,
+  .classes-arrow,
+  .classes-plate-card:hover .classes-arrow,
+  .classes-btn-step,
+  .classes-btn-step:hover:not(:disabled),
+  .classes-btn-step:active:not(:disabled) {
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    transform: none;
+  }
+}

@@ -1,7 +1,13 @@
+import fs from "node:fs";
+import path from "node:path";
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { LanguageProvider } from "@/components/language-provider";
+
+const { mockSegmentIndicator } = vi.hoisted(() => ({
+  mockSegmentIndicator: vi.fn(() => null),
+}));
 
 (globalThis as any).React = React;
 
@@ -59,7 +65,7 @@ vi.mock("@/components/ui/segment-group", () => {
     Item: SegmentGroupItem,
     ItemText: ({ children, ...p }: any) => <span {...p}>{children}</span>,
     ItemControl: () => null,
-    Indicator: () => null,
+    Indicator: mockSegmentIndicator,
     Label: ({ children, ...p }: any) => <span {...p}>{children}</span>,
   });
   return { SegmentGroup };
@@ -762,6 +768,67 @@ describe("ScanPage crop submission regression across Tomato, Eggplant, and Okra"
     expect(offlineNotice).toBeDefined();
     expect(offlineNotice.textContent).toContain("Leaf Analyzer Server is Offline");
     expect(offlineNotice.textContent).toContain("Test with Demo Leaf Instead");
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+});
+
+describe("CropSelectorCard styling isolation and SegmentGroup indicator regression", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("scopes /history SegmentGroup indicator CSS to .history-segment-group so it never leaks to /scan", () => {
+    const historyCssPath = path.resolve(__dirname, "../app/history/_components/history.css");
+    const historyPagePath = path.resolve(__dirname, "../app/history/page.tsx");
+    const historyCss = fs.readFileSync(historyCssPath, "utf-8");
+    const historyPageSrc = fs.readFileSync(historyPagePath, "utf-8");
+
+    const segmentRuleLines = historyCss
+      .split(/\r?\n/)
+      .filter(
+        (line) =>
+          line.includes('[data-scope="segment-group"]') || line.includes('[data-part="indicator"]')
+      );
+
+    expect(segmentRuleLines.length).toBeGreaterThan(0);
+    for (const line of segmentRuleLines) {
+      expect(line.trim().startsWith(".history-segment-group")).toBe(true);
+    }
+
+    expect(historyCss).not.toMatch(/^\s*\[data-scope="segment-group"\]/m);
+    expect(historyPageSrc).toMatch(/<SegmentGroup[\s\S]*?className="[^"]*history-segment-group/);
+  });
+
+  it("renders Eggplant selected state without SegmentGroup.Indicator and preserves #2a2e2a + white contrast classes", async () => {
+    const { body } = installMinimalDom();
+    const container = (globalThis as any).document.createElement("div");
+    body.appendChild(container);
+
+    const { CropSelectorCard } = await import("@/app/scan/_components/CropSelectorCard");
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider initialLanguage="en">
+          <CropSelectorCard selectedCrop="eggplant" onCropChange={vi.fn()} />
+        </LanguageProvider>
+      );
+    });
+
+    expect(mockSegmentIndicator).not.toHaveBeenCalled();
+
+    const eggplantItem = container.querySelectorAll(
+      (n: any) => n.attributes?.["data-value"] === "eggplant"
+    )[0];
+    expect(eggplantItem).toBeDefined();
+    expect(eggplantItem.attributes?.["data-state"]).toBe("checked");
+
+    const itemClasses = eggplantItem.className || eggplantItem.attributes?.class || "";
+    expect(itemClasses).toContain("data-[state=checked]:bg-[#2a2e2a]");
+    expect(itemClasses).toContain("data-[state=checked]:text-white");
 
     await act(async () => {
       root.unmount();

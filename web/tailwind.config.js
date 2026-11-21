@@ -94,6 +94,9 @@ module.exports = {
 
         // Brand Mark (QCU Leaf Green) & Action Charcoal (Primary / Pressed / On-Primary)
         "brand-mark": "rgb(var(--brand-mark-rgb, 21 128 61) / <alpha-value>)",
+        "mast-forest": "rgb(var(--mast-forest-rgb, 20 66 34) / <alpha-value>)",
+        "mast-cta": "rgb(var(--mast-cta-rgb, 254 240 138) / <alpha-value>)",
+        "mast-cta-hover": "rgb(var(--mast-cta-hover-rgb, 254 249 195) / <alpha-value>)",
         "action-charcoal": {
           DEFAULT: "rgb(var(--action-charcoal-rgb, 42 46 42) / <alpha-value>)",
           primary: "rgb(var(--action-charcoal-rgb, 42 46 42) / <alpha-value>)",
