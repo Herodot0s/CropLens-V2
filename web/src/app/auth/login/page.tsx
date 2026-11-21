@@ -24,7 +24,7 @@ function getSafeNextPath(rawNext: string | null | undefined): string {
 
 export default function LoginPage() {
   const router = useRouter();
-  const { t, diagnosticLanguage } = useLanguage();
+  const { t } = useLanguage();
   const sharedAuth = useOptionalAuthProfile();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -44,26 +44,17 @@ export default function LoginPage() {
   }, []);
 
   const getLocalizedErrorMessage = (msg: string): string => {
-    const isFil = diagnosticLanguage === "fil";
     const lower = msg.toLowerCase();
     if (lower.includes("invalid login credentials") || lower.includes("invalid credentials")) {
-      return isFil
-        ? "Maling email address o password. Pakisuri ang iyong mga kredensyal."
-        : "Invalid email address or password. Please verify your credentials.";
+      return "Invalid email address or password. Please verify your credentials.";
     }
     if (lower.includes("email not confirmed")) {
-      return isFil
-        ? "Hindi pa nakukumpirma ang iyong email. Pakitingnan ang iyong inbox."
-        : "Email address has not been confirmed yet. Please check your inbox.";
+      return "Email address has not been confirmed yet. Please check your inbox.";
     }
     if (lower.includes("network") || lower.includes("failed to fetch")) {
-      return isFil
-        ? "Hindi makakonekta sa network. Pakisuri ang iyong koneksyon sa internet."
-        : "Network communication error. Please check your internet connection.";
+      return "Network communication error. Please check your internet connection.";
     }
-    return isFil
-      ? t("auth.signInErrorGeneric", "Nabigong mag-sign in. Pakisuri ang iyong email at password.")
-      : t("auth.signInErrorGeneric", "Failed to sign in. Please verify your credentials.");
+    return t("auth.signInErrorGeneric", "Failed to sign in. Please verify your credentials.");
   };
 
   const handleLogin = async (e: React.FormEvent) => {

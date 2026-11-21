@@ -11,7 +11,7 @@ import { UserPlus, AlertCircle, CheckCircle, ShieldCheck, Info, Loader2, Eye, Ey
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { t, diagnosticLanguage } = useLanguage();
+  const { t } = useLanguage();
   const sharedAuth = useOptionalAuthProfile();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -24,26 +24,17 @@ export default function RegisterPage() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const getLocalizedErrorMessage = (msg: string): string => {
-    const isFil = diagnosticLanguage === "fil";
     const lower = msg.toLowerCase();
     if (lower.includes("user already registered") || lower.includes("already registered")) {
-      return isFil
-        ? "Mayroon nang account na nakarehistro sa email address na ito."
-        : "An account with this email address already exists. Please sign in instead.";
+      return "An account with this email address already exists. Please sign in instead.";
     }
     if (lower.includes("password should be at least") || lower.includes("password must be at least")) {
-      return isFil
-        ? "Dapat hindi bababa sa 6 na karakter ang password."
-        : "Password must be at least 6 characters long.";
+      return "Password must be at least 6 characters long.";
     }
     if (lower.includes("valid email") || lower.includes("invalid email")) {
-      return isFil
-        ? "Maglagay ng wastong email address."
-        : "Please provide a valid email address.";
+      return "Please provide a valid email address.";
     }
-    return isFil
-      ? t("auth.registerErrorGeneric", "Nabigong lumikha ng account. Pakisubukan muli.")
-      : t("auth.registerErrorGeneric", "Failed to create account. Please try again.");
+    return t("auth.registerErrorGeneric", "Failed to create account. Please try again.");
   };
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -52,11 +43,7 @@ export default function RegisterPage() {
     setSuccessMsg(null);
 
     if (password !== confirmPassword) {
-      setErrorMsg(
-        diagnosticLanguage === "fil"
-          ? "Passwords do not match. Hindi magkatugma ang dalawang password."
-          : "Passwords do not match. Please verify both password fields."
-      );
+      setErrorMsg("Passwords do not match. Please verify both password fields.");
       return;
     }
 

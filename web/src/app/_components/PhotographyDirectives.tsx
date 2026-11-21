@@ -110,8 +110,7 @@ const DIRECTIVE_CARDS: DirectiveCardConfig[] = [
 ];
 
 export function PhotographyDirectives() {
-  const { tDiagnostic } = useLanguage();
-  const t = tDiagnostic;
+  const { t } = useLanguage();
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {

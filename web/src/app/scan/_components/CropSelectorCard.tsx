@@ -24,12 +24,12 @@ export function CropSelectorCard({
   hasStagedImage = false,
   embedded = false,
 }: CropSelectorCardProps) {
-  const { tDiagnostic, diagnosticLanguage } = useLanguage();
+  const { t } = useLanguage();
 
   const cropChoices: Array<{ id: CropChoice; label: string }> = [
-    { id: "tomato", label: tDiagnostic("crop.tomato", "Tomato") },
-    { id: "eggplant", label: tDiagnostic("crop.eggplant", "Eggplant") },
-    { id: "okra", label: tDiagnostic("crop.okra", "Okra") },
+    { id: "tomato", label: t("crop.tomato", "Tomato") },
+    { id: "eggplant", label: t("crop.eggplant", "Eggplant") },
+    { id: "okra", label: t("crop.okra", "Okra") },
   ];
 
   const content = (
@@ -37,12 +37,10 @@ export function CropSelectorCard({
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 className="text-sm sm:text-base font-bold font-serif flex items-center gap-2 leading-none tracking-tight text-ink">
           <Leaf className="h-4 w-4 text-ink shrink-0" />
-          <span>{diagnosticLanguage === "fil" ? "Piliin ang Pananim" : "Select Crop"}</span>
+          <span>Select Crop</span>
         </h2>
         <span className="text-xs text-ink/70">
-          {diagnosticLanguage === "fil"
-            ? "I-tap ang Kamatis, Talong, o Okra"
-            : "Tap Tomato, Eggplant, or Okra"}
+          Tap Tomato, Eggplant, or Okra
         </span>
       </div>
 
@@ -86,7 +84,7 @@ export function CropSelectorCard({
         >
           <Leaf className="h-4 w-4 text-accent-gold shrink-0" />
           <span>
-            {tDiagnostic(
+            {t(
               "crop.selectPrompt",
               "Tap Tomato, Eggplant, or Okra above to analyze this leaf."
             )}

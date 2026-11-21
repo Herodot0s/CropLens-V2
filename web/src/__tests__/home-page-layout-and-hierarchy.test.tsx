@@ -11,7 +11,7 @@ import { BottomActionDock } from "@/components/bottom-action-dock";
 import { HeroIntakeConsole } from "@/app/_components/HeroIntakeConsole";
 import { PhotographyDirectives } from "@/app/_components/PhotographyDirectives";
 import { SupportedCropsRoster } from "@/app/_components/SupportedCropsRoster";
-import { LanguageContext, LanguageContextValue } from "@/components/language-provider";
+import { LanguageContext, LanguageContextValue, LanguageProvider } from "@/components/language-provider";
 import { en, translate } from "@/lib/i18n";
 
 // =========================================================================
@@ -227,11 +227,11 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
       expect(html).toContain("Select Leaf Photo");
     });
 
-    it("contains bilingual locale translations for the primary dropzone button", () => {
+    it("purges prohibited home.* shell keys from fil.json while keeping English dropzone CTA in en.json", () => {
       const enJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../locales/en.json"), "utf-8"));
       const filJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../locales/fil.json"), "utf-8"));
       expect(enJson["home.console.selectFileCta"]).toBe("Select Leaf Photo");
-      expect(filJson["home.console.selectFileCta"]).toBe("Pumili ng Larawan ng Dahon");
+      expect("home.console.selectFileCta" in filJson).toBe(false);
     });
 
     it("wires click and keyboard (Enter/Space) handlers to file input trigger in source", () => {
@@ -484,16 +484,17 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
       expect(html).toContain("Scan Okra Leaf ↑");
     });
 
-    it("contains bilingual locale translations for all directional scan CTAs", () => {
+    it("purges prohibited home.crops.* keys from fil.json while retaining English directional scan CTAs in en.json", () => {
       const enJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../locales/en.json"), "utf-8"));
       const filJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../locales/fil.json"), "utf-8"));
       expect(enJson["home.crops.scanTomatoAction"]).toBe("Scan Tomato Leaf ↑");
       expect(enJson["home.crops.scanEggplantAction"]).toBe("Scan Eggplant Leaf ↑");
       expect(enJson["home.crops.scanOkraAction"]).toBe("Scan Okra Leaf ↑");
 
-      expect(filJson["home.crops.scanTomatoAction"]).toBe("I-scan ang Dahon ng Kamatis ↑");
-      expect(filJson["home.crops.scanEggplantAction"]).toBe("I-scan ang Dahon ng Talong ↑");
-      expect(filJson["home.crops.scanOkraAction"]).toBe("I-scan ang Dahon ng Okra ↑");
+      expect("home.crops.scanTomatoAction" in filJson).toBe(false);
+      expect("home.crops.scanEggplantAction" in filJson).toBe(false);
+      expect("home.crops.scanOkraAction" in filJson).toBe(false);
+      expect(Object.keys(filJson).filter((k) => k.startsWith("home."))).toEqual([]);
     });
 
     it("wires directional click handler to pre-stage crop in sessionStorage and smooth-scroll to #hero-intake-console", () => {
@@ -528,6 +529,66 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
       expect(pageSrc).not.toContain("home.research");
       expect(html).not.toContain("Research &amp; ML Architecture Methodology");
       expect(html).not.toContain("Research & ML Architecture Methodology");
+    });
+  });
+
+  // =========================================================================
+  // 9. R1 English-Only Boundary Immunity under initialLanguage="fil"
+  // =========================================================================
+  describe("9. R1 English-Only Boundary Immunity under initialLanguage='fil'", () => {
+    it("renders HomePage, HeroIntakeConsole, PhotographyDirectives, SupportedCropsRoster, Navbar, and BottomActionDock identically in English when diagnosticLanguage is 'fil'", () => {
+      expect(renderWithLanguage(<HomePage />, "fil")).toBe(renderWithLanguage(<HomePage />, "en"));
+      expect(renderWithLanguage(<HeroIntakeConsole />, "fil")).toBe(renderWithLanguage(<HeroIntakeConsole />, "en"));
+      expect(renderWithLanguage(<PhotographyDirectives />, "fil")).toBe(renderWithLanguage(<PhotographyDirectives />, "en"));
+      expect(renderWithLanguage(<SupportedCropsRoster />, "fil")).toBe(renderWithLanguage(<SupportedCropsRoster />, "en"));
+      expect(renderWithLanguage(<Navbar />, "fil")).toBe(renderWithLanguage(<Navbar />, "en"));
+      expect(renderWithLanguage(<BottomActionDock />, "fil")).toBe(renderWithLanguage(<BottomActionDock />, "en"));
+
+      const providerHomeEnHtml = ReactDOMServer.renderToString(
+        <LanguageProvider initialLanguage="en">
+          <HomePage />
+        </LanguageProvider>
+      );
+      const providerHomeHtml = ReactDOMServer.renderToString(
+        <LanguageProvider initialLanguage="fil">
+          <HomePage />
+        </LanguageProvider>
+      );
+      const providerHeroEnHtml = ReactDOMServer.renderToString(
+        <LanguageProvider initialLanguage="en">
+          <HeroIntakeConsole />
+        </LanguageProvider>
+      );
+      const providerHeroHtml = ReactDOMServer.renderToString(
+        <LanguageProvider initialLanguage="fil">
+          <HeroIntakeConsole />
+        </LanguageProvider>
+      );
+
+      expect(providerHomeHtml).toBe(providerHomeEnHtml);
+      expect(providerHeroHtml).toBe(providerHeroEnHtml);
+
+      for (const html of [providerHomeHtml, providerHeroHtml]) {
+        expect(html).toContain("Select Leaf Photo");
+        expect(html).toContain("Tomato");
+        expect(html).toContain("Eggplant");
+        expect(html).toContain("Okra");
+        expect(html).toContain("Tomato Bacterial Spot");
+        expect(html).toContain("Eggplant Phytophthora Blight");
+        expect(html).toContain("Okra Alternaria Leaf Spot");
+
+        expect(html).not.toContain("Bakteryal");
+        expect(html).not.toContain("Pumili ng Larawan");
+        expect(html).not.toContain("I-scan ang Dahon");
+        expect(html).not.toContain("Walang sakit");
+      }
+
+      expect(providerHeroHtml).not.toContain("Kamatis");
+      expect(providerHeroHtml).not.toContain("Talong");
+
+      expect(providerHomeHtml).toContain("Scan Tomato Leaf ↑");
+      expect(providerHomeHtml).toContain("Scan Eggplant Leaf ↑");
+      expect(providerHomeHtml).toContain("Scan Okra Leaf ↑");
     });
   });
 });

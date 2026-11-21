@@ -46,6 +46,8 @@ describe("Ticket 01 UI Contract: Dual-Stage AI Verification Guarantee Card", () 
       expect(pageSource).toContain('"home.guarantees.offlineTitle"');
       expect(pageSource).toContain('"home.guarantees.offlineDesc"');
       expect(pageSource).toContain('"home.telemetry.controlsTitle"');
+      expect(pageSource).not.toContain("tDiagnostic");
+      expect(pageSource).not.toContain("diagnosticLanguage");
     });
   });
 
@@ -77,12 +79,20 @@ describe("Ticket 01 UI Contract: Dual-Stage AI Verification Guarantee Card", () 
       }
     });
 
-    it("resolves Dual-Stage AI Verification in both en and fil lookups", () => {
+    it("resolves Dual-Stage AI Verification and all home.guarantees/home.telemetry keys identically to English in fil lookups", () => {
       const enTitle = translate("home.guarantees.offlineTitle", "en");
       const filTitle = translate("home.guarantees.offlineTitle", "fil");
 
       expect(enTitle).toBe("Dual-Stage AI Verification");
-      expect(filTitle).toContain("Verification");
+      expect(filTitle).toBe("Dual-Stage AI Verification");
+
+      const homeBoundaryKeys = Object.keys(en).filter(
+        (k) => k.startsWith("home.guarantees.") || k.startsWith("home.telemetry.")
+      ) as Array<keyof typeof en>;
+      expect(homeBoundaryKeys.length).toBeGreaterThan(0);
+      for (const key of homeBoundaryKeys) {
+        expect(translate(key, "fil")).toBe(en[key]);
+      }
     });
   });
 
