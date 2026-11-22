@@ -23,9 +23,12 @@ vi.mock("@/components/ui/toast", () => ({
   toaster: { create: vi.fn() },
 }));
 
-vi.mock("@/components/ui/segment-group", () => {
-  const React = require("react");
-  const Ctx = React.createContext({ value: "", onValueChange: undefined });
+vi.mock("@/components/ui/segment-group", async () => {
+  const React = await import("react");
+  const Ctx = React.createContext<{
+    value: string;
+    onValueChange?: (details: { value: string }) => void;
+  }>({ value: "", onValueChange: undefined });
   const SegmentGroupRoot = ({ value, onValueChange, children, ...props }: any) => (
     <Ctx.Provider value={{ value, onValueChange }}>
       <div data-testid="mock-segment-group" {...props}>
@@ -272,6 +275,10 @@ function installMinimalDom() {
   return { container };
 }
 
+function stripHtmlTags(html: string): string {
+  return html.replace(/<[^>]+>/g, " ");
+}
+
 function makeDeferred<T>() {
   let resolve!: (val: T) => void;
   let reject!: (err: any) => void;
@@ -400,6 +407,26 @@ describe("Ticket 03 & 06: History Guest Gate, Abort-Safe Filtering, and Crop San
 
       // Zero <a ...>...<button ...></a> nesting across the page
       expect(html).not.toMatch(/<a\b[^>]*>(?:(?!<\/a>)[\s\S])*?<button\b/i);
+    });
+
+    it("renders guest sign-in callout in conversational QC Taglish from i18n when diagnostic language is FIL", () => {
+      const filGuestHtml = ReactDOMServer.renderToString(
+        <LanguageProvider initialLanguage="fil">
+          <HistoryPage initialScans={[]} initialIsAuthenticated={false} />
+        </LanguageProvider>
+      );
+
+      expect(filGuestHtml).toContain('data-testid="history-guest-callout"');
+      expect(filGuestHtml).toContain("Mag-sign in para ma-save ang mga Scan");
+      expect(filGuestHtml).toContain(
+        "Pansamantala lang ang mga guest scan sa /scan at mawawala pagkatapos ng session mo. Naka-save ang mga Diagnostic Scan Record sa bawat naka-sign in na Urban Farmer account."
+      );
+      expect(filGuestHtml).toContain("Mag-sign In");
+      expect(filGuestHtml).toContain("Mag-scan ng Dahon");
+      expect(filGuestHtml).not.toContain("Ang mga guest scan sa");
+      expect(filGuestHtml).not.toContain("ephemeral");
+      expect(filGuestHtml).not.toMatch(/\b(?:Tagalog|Taglish)\b/i);
+      expect(stripHtmlTags(filGuestHtml)).not.toMatch(/\blunas\b/i);
     });
 
     it("renders authenticated empty state when signed in with zero scans and zero <a><button> nesting", () => {
@@ -764,23 +791,64 @@ describe("Ticket 03 & 06: History Guest Gate, Abort-Safe Filtering, and Crop San
       expect(filHtml).not.toContain("Paliwanag ng Cloud Verifier");
       expect(filHtml).not.toContain("Solanum lycopersicum");
 
-      // FIL controls & modal labels localized
+      // FIL controls & modal labels localized in canonical QC Taglish
       expect(filHtml).toContain("Mga Naka-save na Scan");
       expect(filHtml).toContain("History ng Pag-scan");
-      expect(filHtml).toContain("Salain sa Pananim");
-      expect(filHtml).toContain("Lahat ng Pananim");
+      expect(filHtml).toContain("Piliin ang Tanim");
+      expect(filHtml).toContain("Lahat ng Tanim");
+      expect(filHtml).toContain("Profile Ko");
       expect(filHtml).toContain("Kamatis");
       expect(filHtml).toContain("Talong");
       expect(filHtml).toContain("Mag-scan ng Dahon");
       expect(filHtml).toContain("Detalye");
       expect(filHtml).toContain("naka-save na scan");
-      expect(filHtml).toContain("Lala ng Sakit sa Dahon");
+      expect(filHtml).toContain("Lala ng Damage sa Dahon");
       expect(filHtml).toContain("Stage ng Sakit");
-      expect(filHtml).toContain("Kalat ng mga Batik");
+      expect(filHtml).toContain("Kalat ng Spots");
+      expect(filHtml).toContain("1x na Fit");
+      expect(filHtml).toContain("I-zoom 2x");
+      expect(filHtml).toContain("Mga Pwedeng Gawin");
+      expect(filHtml).toContain("Antas ng Confidence");
       expect(filHtml).toContain("Isara");
+      expect(filHtml).not.toContain("Salain sa Pananim");
+      expect(filHtml).not.toContain("Lahat ng Pananim");
+      expect(filHtml).not.toContain("Aking Profile");
+      expect(filHtml).not.toContain("Lala ng Sakit sa Dahon");
+      expect(filHtml).not.toContain("Kalat ng mga Batik");
+      expect(filHtml).not.toContain(">1x Fit<");
+      expect(filHtml).not.toContain(">2x Zoom<");
       expect(filHtml).not.toContain("Foliar Severity");
       expect(filHtml).not.toContain("Disease Stage");
       expect(filHtml).not.toContain("Lesion Distribution");
+      expect(filHtml).not.toMatch(/\b(?:Tagalog|Taglish)\b/i);
+      expect(
+        stripHtmlTags(filHtml).replace(/hindi garantisadong diagnosis o lunas/gi, "")
+      ).not.toMatch(/\blunas\b/i);
+
+      // OOD modal badge must localize to "Hindi Ma-recognize (OOD)" in FIL mode
+      const oodFilScan = makeScan({
+        id: "scan-ood-fil-1",
+        predictedCrop: "Unknown",
+        cropContext: "auto",
+        predictedCondition: "Out of Distribution / Non-Target Foliage",
+        vernacularName: "Hindi Ma-recognize ang Dahon",
+        isOod: true,
+        advisorySource: "standard",
+        specimenAdvisory: null,
+        standardAdvisory: null,
+      });
+      const oodFilHtml = ReactDOMServer.renderToString(
+        <LanguageProvider initialLanguage="fil">
+          <HistoryPage
+            initialScans={[oodFilScan]}
+            initialModalScan={oodFilScan}
+            initialIsAuthenticated={true}
+          />
+        </LanguageProvider>
+      );
+      expect(oodFilHtml).toContain("Hindi Ma-recognize (OOD)");
+      expect(oodFilHtml).toContain("Hindi Ma-recognize ang Dahon");
+      expect(oodFilHtml).not.toContain("Out-of-Distribution");
 
       // EN mode when vernacularName matches conditionTitle (e.g. "Early Blight") and without open modal
       const sameNameEnScan = makeScan({

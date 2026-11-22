@@ -618,7 +618,7 @@ export function ClassesCatalogClient({
                       >
                         <img
                           src={specimen.imagePath}
-                          alt={`${specimen.crop} — ${specLangBlock.title}`}
+                          alt={`${specCropDisplay} — ${specLangBlock.title}`}
                           width={640}
                           height={480}
                           loading="eager"
@@ -658,11 +658,11 @@ export function ClassesCatalogClient({
                 data-testid="classes-search-input"
                 aria-label={tDiag(
                   "classes.searchPlaceholder",
-                  "Search disease, pest, Tagalog, or crop..."
+                  "Search disease, pest, Filipino, or crop..."
                 )}
                 placeholder={tDiag(
                   "classes.searchPlaceholder",
-                  "Search disease, pest, Tagalog, or crop..."
+                  "Search disease, pest, Filipino, or crop..."
                 )}
                 className="field-touch-target min-h-[48px] w-full rounded-sm border border-field-border bg-canvas pl-10 pr-11 py-2 text-sm text-ink placeholder:text-ink/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus shadow-none"
               />
@@ -947,7 +947,7 @@ export function ClassesCatalogClient({
                         <div className="relative aspect-[4/3] w-full overflow-hidden bg-canvas-warm">
                           <img
                             src={entry.imagePath}
-                            alt={`${entry.crop} — ${langBlock.title}`}
+                            alt={`${cropDisplay} — ${langBlock.title}`}
                             width={640}
                             height={480}
                             loading="lazy"
@@ -1022,9 +1022,7 @@ export function ClassesCatalogClient({
                                   aria-hidden="true"
                                 />
                                 <span>
-                                  {diagnosticLanguage === "fil"
-                                    ? "Spot / Sintomas: "
-                                    : "Spot Size: "}
+                                  {tDiag("classes.spotSizeLabel", "Spot Size:")}
                                 </span>
                               </dt>
                               <dd className="text-ink min-w-0">
@@ -1041,7 +1039,7 @@ export function ClassesCatalogClient({
                                   aria-hidden="true"
                                 />
                                 <span>
-                                  {diagnosticLanguage === "fil" ? "Texture: " : "Leaf Texture: "}
+                                  {tDiag("classes.leafTextureLabel", "Leaf Texture:")}
                                 </span>
                               </dt>
                               <dd className="text-ink min-w-0">
@@ -1245,9 +1243,10 @@ export function ClassesCatalogClient({
                       <div className="pt-1 flex flex-wrap items-center gap-3">
                         <DiagnosticLanguageToggle size="default" />
                         <span className="text-xs text-ink/70">
-                          {diagnosticLanguage === "fil"
-                            ? "Palitan ang detalye at hakbang sa English o Tagalog"
-                            : "Switch condition details and care steps between English and Tagalog"}
+                          {tDiag(
+                            "classes.toggleHint",
+                            "Switch condition details and care steps between English and Filipino"
+                          )}
                         </span>
                       </div>
                     </div>
@@ -1287,7 +1286,11 @@ export function ClassesCatalogClient({
                         <div className="w-full h-full overflow-auto flex items-center justify-center">
                           <img
                             src={activeClass.imagePath}
-                            alt={`${activeClass.crop} — ${activeLangBlock.title}`}
+                            alt={`${getCropDisplayName(
+                              activeClass.crop,
+                              diagnosticLanguage,
+                              activeClass.crop_fil
+                            )} — ${activeLangBlock.title}`}
                             width={640}
                             height={480}
                             decoding="async"
@@ -1302,7 +1305,9 @@ export function ClassesCatalogClient({
                           data-testid="modal-zoom-status"
                           className="pointer-events-none absolute bottom-2.5 right-2.5 rounded-xs border border-hairline bg-canvas px-2 py-0.5 font-mono text-xs font-semibold text-ink tabular-nums"
                         >
-                          {isZoomed ? "2x Zoom" : "1x Fit"}
+                          {isZoomed
+                            ? tDiag("classes.zoomStatus2x", "2x Zoom")
+                            : tDiag("classes.zoomStatus1x", "1x Fit")}
                         </span>
                       </div>
                     </div>
@@ -1323,9 +1328,7 @@ export function ClassesCatalogClient({
                       >
                         <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
                         <h3 className="font-mono text-xs font-semibold">
-                          {diagnosticLanguage === "fil"
-                            ? "Tungkol sa Sakit / Peste"
-                            : "Condition Overview"}
+                          {tDiag("classes.overviewHeading", "Condition Overview")}
                         </h3>
                       </div>
                       <div className="bg-canvas p-4 sm:p-5">
@@ -1360,9 +1363,10 @@ export function ClassesCatalogClient({
                           aria-hidden="true"
                         />
                         <span>
-                          {diagnosticLanguage === "fil"
-                            ? "Pinapayagang Active Ingredients (DA / FPA)"
-                            : "Permitted DA / FPA Active Ingredients"}
+                          {tDiag(
+                            "classes.allowlistHeading",
+                            "Permitted DA / FPA Active Ingredients"
+                          )}
                         </span>
                       </h3>
                       {activeClass.allowlist_reviewed && (
@@ -1370,7 +1374,7 @@ export function ClassesCatalogClient({
                           variant="outline"
                           className="bg-etiology-healthy-bg text-etiology-healthy-ink border border-etiology-healthy-border rounded-xs font-mono text-xs shadow-none"
                         >
-                          FPA Reviewed
+                          {tDiag("classes.fpaReviewed", "FPA Reviewed")}
                         </Badge>
                       )}
                     </div>
@@ -1401,9 +1405,10 @@ export function ClassesCatalogClient({
                       </div>
                     ) : (
                       <p className="rounded-xs border border-etiology-healthy-border bg-etiology-healthy-bg p-3 text-xs text-etiology-healthy-ink leading-relaxed font-medium">
-                        {diagnosticLanguage === "fil"
-                          ? "Hindi kailangan ng chemical pesticide o fungicide para sa kondisyong ito."
-                          : "No synthetic chemical active ingredients required or registered for this condition."}
+                        {tDiag(
+                          "classes.noChemicalAllowlist",
+                          "No synthetic chemical active ingredients required or registered for this condition."
+                        )}
                       </p>
                     )}
                   </div>
