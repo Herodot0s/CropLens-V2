@@ -7,6 +7,7 @@ ADR-0019 (Confidence-Gated Cascade Cloud Diagnostic Verifier)
 import io
 import json
 import os
+import re
 import time
 from unittest.mock import MagicMock
 import pytest
@@ -1095,6 +1096,156 @@ def test_gemini_prompt_supports_list_and_remediation_alias_in_corpus_entries():
     assert "    - Chemical:" not in prompt
     assert "Permitted IPM Remediation FIL:" in prompt
     assert "    - Cultural: Tanggalin ang mga may sakit na dahon sa ibaba; Ayusin ang pagitan ng mga tanim" in prompt
+
+
+_BANNED_ARCHAIC_FIL_TERMS = (
+    "maalinsangan",
+    "mahalumigmig",
+    "mapusyaw",
+    "tsokolateng batik",
+    "sisidlan ng binhi",
+    "kapaki-pakinabang na mikrobyo",
+    "pananim",
+    "pungusin",
+    "salot",
+    "magsagawa",
+    "Salain",
+    "Kumpiyansa",
+    "Nag-iinit",
+    "Pakisuri",
+    "Lagda",
+    "Maagang Salot",
+    "Bakteryal na Batik",
+    "Pagkahiwalay",
+)
+
+_BANNED_PATHOLOGY_JARGON = (
+    "pycnidia",
+    "chlorotic halo",
+    "water-soaked lesions",
+)
+
+
+def test_gemini_prompt_fil_block_enforces_qc_taglish_and_bans_archaic_terms(sample_candidates):
+    """Verifies _format_unified_prompt enforces everyday QC Taglish, bans archaic/jargon/lunas terms, and gives examples."""
+    verifier = GeminiVisionVerifier(api_key="test-key", client=MagicMock())
+    prompt = verifier._format_unified_prompt(
+        candidates=sample_candidates,
+        crop_context="Tomato",
+        corpus_entries=[],
+        allow_override=True,
+        generate_advisory=True,
+    )
+
+    assert "LANGUAGE & TONE FOR 'fil' BLOCK" in prompt
+    fil_section = prompt.split("LANGUAGE & TONE FOR 'fil' BLOCK", 1)[1].split("- CHEMICAL SAFETY:", 1)[0]
+    fil_lower = fil_section.lower()
+
+    # Everyday Metro Manila / Quezon City Taglish register rules
+    assert "metro manila" in fil_lower or "quezon city" in fil_lower
+    assert "taglish" in fil_lower
+    assert "'mo'/'ka'" in fil_lower or "'ka'/'mo'" in fil_lower or ("mo" in fil_lower and "ka" in fil_lower)
+    assert "no 'po'" in fil_lower or "no po" in fil_lower
+    assert "conyo" in fil_lower
+    assert "i-" in fil_lower and "mag-" in fil_lower
+    for noun in ("spots", "brown", "gray", "yellow", "humid", "airflow", "drainage", "damage", "tanim"):
+        assert noun in fil_lower
+
+    # Explicitly banned archaic / textbook / legacy terms in negative instruction lines
+    negative_lines = "\n".join(
+        line for line in fil_section.splitlines()
+        if "never use" in line.lower() or "banned" in line.lower()
+    )
+    negative_lower = negative_lines.lower()
+    for term in _BANNED_ARCHAIC_FIL_TERMS:
+        assert term in negative_lines, f"Prompt 'fil' negative rules must explicitly ban '{term}'"
+
+    # Explicitly banned specialist pathology jargon
+    for jargon in _BANNED_PATHOLOGY_JARGON:
+        assert jargon in negative_lower, f"Prompt 'fil' negative rules must explicitly ban specialist jargon '{jargon}'"
+
+    # Honest care framing: explicitly ban 'lunas' and mandate care framing
+    assert "lunas" in negative_lower
+    assert "pag-aalaga" in fil_lower
+    assert "mga pwedeng gawin" in fil_lower
+
+    # Ban redundant English-in-parentheses labels / filler parentheticals
+    assert "english-in-parentheses" in negative_lower or "parentheses" in negative_lower
+
+    # Concrete everyday QC Taglish examples must be present and themselves free of banned words
+    assert "example" in fil_lower
+    example_quotes = [
+        line.split("example:", 1)[1]
+        for line in fil_section.splitlines()
+        if "example:" in line.lower()
+    ]
+    assert len(example_quotes) >= 2
+    examples_text = " ".join(example_quotes)
+    for forbidden in (*_BANNED_ARCHAIC_FIL_TERMS, *_BANNED_PATHOLOGY_JARGON, "lunas", "po"):
+        assert not re.search(r"\b" + re.escape(forbidden) + r"\b", examples_text, flags=re.IGNORECASE), (
+            f"Positive Taglish example in prompt must not contain '{forbidden}': {examples_text}"
+        )
+    assert not re.search(r"\([A-Za-z]", examples_text), (
+        f"Positive Taglish example in prompt must not contain English-in-parentheses: {examples_text}"
+    )
+
+    # Compact verification-only prompts must omit the 'fil' advisory tone block
+    prompt_no_adv = verifier._format_unified_prompt(
+        candidates=sample_candidates,
+        crop_context="Tomato",
+        corpus_entries=[],
+        allow_override=True,
+        generate_advisory=False,
+    )
+    assert "LANGUAGE & TONE FOR 'fil' BLOCK" not in prompt_no_adv
+
+
+@pytest.mark.parametrize("unlisted_chemical_and_dose", [False, True])
+def test_mock_specimen_advisory_fil_block_conforms_to_qc_taglish(unlisted_chemical_and_dose):
+    """Verifies _generate_mock_specimen_advisory 'fil' output satisfies QC Taglish denylist & chemical contracts."""
+    adv = _generate_mock_specimen_advisory(
+        crop="Tomato",
+        condition="Bacterial Spot",
+        unlisted_chemical_and_dose=unlisted_chemical_and_dose,
+    )
+    validated = SpecimenAdvisorySchema.model_validate(adv)
+    fil_block = validated.fil
+
+    fil_strings = [
+        fil_block.clinical_description,
+        fil_block.symptom_profile.spot_diameter,
+        fil_block.symptom_profile.chlorotic_halo,
+        fil_block.symptom_profile.concentric_rings,
+        fil_block.symptom_profile.sporulation,
+        fil_block.symptom_profile.leaf_texture,
+        fil_block.lesion_distribution,
+        *fil_block.remediation.cultural,
+        *fil_block.remediation.organic,
+        *fil_block.remediation.chemical,
+    ]
+    fil_text = " ".join(fil_strings)
+
+    for banned in (*_BANNED_ARCHAIC_FIL_TERMS, *_BANNED_PATHOLOGY_JARGON, "lunas", "pang-agap", "po"):
+        assert not re.search(r"\b" + re.escape(banned) + r"\b", fil_text, flags=re.IGNORECASE), (
+            f"Mock 'fil' block must not contain '{banned}': {fil_text}"
+        )
+
+    assert not re.search(r"\([A-Za-z]", fil_text), (
+        f"Mock 'fil' block must not contain redundant English-in-parentheses: {fil_text}"
+    )
+
+    organic_text = " ".join(fil_block.remediation.organic).lower()
+    assert "pang-iwas" in organic_text or "para maagapan" in organic_text
+
+    chem_text = " ".join(fil_block.remediation.chemical).lower()
+    if unlisted_chemical_and_dose:
+        assert "paraquat" in chem_text and "5ml/l" in chem_text
+        assert "chlorpyrifos" in chem_text and "10 g/l" in chem_text
+    else:
+        assert "copper hydroxide" in chem_text
+        assert "label ng produkto" in chem_text
+        assert "municipal agriculturist" in chem_text
+        assert "tamang sukat" in chem_text
 
 
 # ============================================================================
