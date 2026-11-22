@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Curated Advisory Corpus QC Taglish Overhaul, Fallbacks, and Web Sync -->
-<!-- DSH-STATUS: open -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: fluent-everyday-taglish-vernacular-localization/spec.md -->
@@ -31,10 +31,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] All 24 classes + `ood_recapture` in `advisories.json` rewritten in everyday QC Taglish with zero banned terms, zero specialist jargon, zero `"lunas"`, and `"Hindi Ma-recognize ang Dahon"` for OOD
-- [ ] All English fields, Latin binomials, FPA chemical allowlists, `Advisory References`, `claim_references`, `SAFETY_REMINDER_TERMS`, `NEGATIVE_GUIDANCE_TERMS`, and exact semicolon directive counts preserved 1:1
-- [ ] `corpus.py` and `diagnostic_engine.py` OOD / Crop Mismatch Filipino fallbacks updated (`"Hindi Ma-recognize ang Dahon"`, `"Hindi Tugma ang Tanim"`)
-- [ ] `python scripts/sync_web_corpus.py` executed to regenerate `web/src/generated/corpus-taxonomy.json` and `corpus-advisories.json`; `python scripts/sync_web_corpus.py --check` exits 0
-- [ ] `tests/test_corpus.py` updated to enforce denylist instead of legacy jargon and `pytest tests/test_corpus.py tests/test_corpus_web_sync.py tests/test_advisory_validator.py tests/test_crop_mismatch_rejection.py` passes
+- [x] All 24 classes + `ood_recapture` in `advisories.json` rewritten in everyday QC Taglish with zero banned terms, zero specialist jargon, zero `"lunas"`, and `"Hindi Ma-recognize ang Dahon"` for OOD
+- [x] All English fields, Latin binomials, FPA chemical allowlists, `Advisory References`, `claim_references`, `SAFETY_REMINDER_TERMS`, `NEGATIVE_GUIDANCE_TERMS`, and exact semicolon directive counts preserved 1:1
+- [x] `corpus.py` and `diagnostic_engine.py` OOD / Crop Mismatch Filipino fallbacks updated (`"Hindi Ma-recognize ang Dahon"`, `"Hindi Tugma ang Tanim"`)
+- [x] `python scripts/sync_web_corpus.py` executed to regenerate `web/src/generated/corpus-taxonomy.json` and `corpus-advisories.json`; `python scripts/sync_web_corpus.py --check` exits 0
+- [x] `tests/test_corpus.py` updated to enforce denylist instead of legacy jargon and `pytest tests/test_corpus.py tests/test_corpus_web_sync.py tests/test_advisory_validator.py tests/test_crop_mismatch_rejection.py` passes

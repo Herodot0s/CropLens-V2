@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Cloud Diagnostic Verifier fil Prompt and Mock Specimen Advisory Overhaul -->
-<!-- DSH-STATUS: open -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: fluent-everyday-taglish-vernacular-localization/spec.md -->
@@ -31,9 +31,9 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `verifier.py` `_format_unified_prompt` updated with everyday QC Taglish (`mo`/`ka`), explicit banned-term & jargon exclusions, `"lunas"` prohibition, no redundant parentheticals rule, and concrete Taglish examples
-- [ ] `verifier.py` `_generate_mock_specimen_advisory` `fil` block audited/polished to QC Taglish while keeping `unlisted_chemical_and_dose=True` contract intact
-- [ ] `tests/test_verifier.py` extended with deterministic prompt & mock assertions (no live Gemini API calls)
-- [ ] `pytest tests/test_verifier.py` passes cleanly
+- [x] `verifier.py` `_format_unified_prompt` updated with everyday QC Taglish (`mo`/`ka`), explicit banned-term & jargon exclusions, `"lunas"` prohibition, no redundant parentheticals rule, and concrete Taglish examples
+- [x] `verifier.py` `_generate_mock_specimen_advisory` `fil` block audited/polished to QC Taglish while keeping `unlisted_chemical_and_dose=True` contract intact
+- [x] `tests/test_verifier.py` extended with deterministic prompt & mock assertions (no live Gemini API calls)
+- [x] `pytest tests/test_verifier.py` passes cleanly

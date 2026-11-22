@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Scoped /classes Catalog and /history Inspection QC Taglish Alignment -->
-<!-- DSH-STATUS: open -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: fluent-everyday-taglish-vernacular-localization/spec.md -->
@@ -26,8 +26,8 @@
 
 **Blocked by:** #01, #02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `ClassesCatalogClient.tsx` reads all scoped Filipino labels, category chips, counts, CTA (`"Tingnan ang Sintomas at Pag-aalaga"`), and modal headings from `i18n.ts` with zero `"Tagalog"` or `"lunas"`
-- [ ] `history/page.tsx` and `history/_components/*` read filters (`"Piliin ang Tanim"`, `"Lahat ng Tanim"`), `"Profile Ko"`, conversational guest callout, and inspection dialog labels from `i18n.ts` with zero hardcoded archaic strings or `"lunas"` outside the disclaimer
-- [ ] `classes-catalog-page.test.tsx` and `history-guest-and-concurrency.test.tsx` updated and passing under `npm.cmd --prefix web test`, and `tsc --noEmit` exits 0
+- [x] `ClassesCatalogClient.tsx` reads all scoped Filipino labels, category chips, counts, CTA (`"Tingnan ang Sintomas at Pag-aalaga"`), and modal headings from `i18n.ts` with zero `"Tagalog"` or `"lunas"`
+- [x] `history/page.tsx` and `history/_components/*` read filters (`"Piliin ang Tanim"`, `"Lahat ng Tanim"`), `"Profile Ko"`, conversational guest callout, and inspection dialog labels from `i18n.ts` with zero hardcoded archaic strings or `"lunas"` outside the disclaimer
+- [x] `classes-catalog-page.test.tsx` and `history-guest-and-concurrency.test.tsx` updated and passing under `npm.cmd --prefix web test`, and `tsc --noEmit` exits 0

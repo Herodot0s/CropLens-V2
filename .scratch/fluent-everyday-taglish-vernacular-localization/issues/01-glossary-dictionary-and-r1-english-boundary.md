@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Glossary Update, Central Dictionary Consolidation, and R1 English-Only Boundary Purge -->
-<!-- DSH-STATUS: open -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: fluent-everyday-taglish-vernacular-localization/spec.md -->
@@ -45,10 +45,10 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `GLOSSARY.md` `Vernacular Localization` definition updated for plain everyday QC Taglish (`mo`/`ka`), no redundant pathology parentheticals, preserved Latin binomials & FPA active ingredients, and explicit exclusion of `/scan` pre-scan intake
-- [ ] `web/src/lib/i18n.ts`, `web/src/locales/en.json`, and `web/src/locales/fil.json` rewritten to everyday QC Taglish with all enumerated `#04`/`#05` scoped keys added, 24 prohibited `home.*` keys purged from `fil.json`, `"Filipino"` standardized, and zero `"lunas"` outside the disclaimer
-- [ ] `web/scripts/verify-i18n.js` hardened for strict bidirectional JSON parity, `en !== fil` distinctness, and banned-term denylist checks; `npm.cmd --prefix web run i18n:verify` exits 0
-- [ ] `tDiagnostic` / `diagnosticLanguage === "fil"` removed from `/`, `HeroIntakeConsole`, `PhotographyDirectives`, `SupportedCropsRoster`, `/auth/*`, `CropSelectorCard`, `ViewfinderConsole`, and `/scan` pre-scan header
-- [ ] Non-scoped Vitest suites (`auth-and-admin-guardrails`, `home-page-layout-and-hierarchy`, `mandatory-crop-selection`, `scan-crop-submission`, `guarantee-card`) verify zero Filipino leakage under `initialLanguage="fil"` and `npm.cmd --prefix web test` + `tsc --noEmit` pass
+- [x] `GLOSSARY.md` `Vernacular Localization` definition updated for plain everyday QC Taglish (`mo`/`ka`), no redundant pathology parentheticals, preserved Latin binomials & FPA active ingredients, and explicit exclusion of `/scan` pre-scan intake
+- [x] `web/src/lib/i18n.ts`, `web/src/locales/en.json`, and `web/src/locales/fil.json` rewritten to everyday QC Taglish with all enumerated `#04`/`#05` scoped keys added, 24 prohibited `home.*` keys purged from `fil.json`, `"Filipino"` standardized, and zero `"lunas"` outside the disclaimer
+- [x] `web/scripts/verify-i18n.js` hardened for strict bidirectional JSON parity, `en !== fil` distinctness, and banned-term denylist checks; `npm.cmd --prefix web run i18n:verify` exits 0
+- [x] `tDiagnostic` / `diagnosticLanguage === "fil"` removed from `/`, `HeroIntakeConsole`, `PhotographyDirectives`, `SupportedCropsRoster`, `/auth/*`, `CropSelectorCard`, `ViewfinderConsole`, and `/scan` pre-scan header
+- [x] Non-scoped Vitest suites (`auth-and-admin-guardrails`, `home-page-layout-and-hierarchy`, `mandatory-crop-selection`, `scan-crop-submission`, `guarantee-card`) verify zero Filipino leakage under `initialLanguage="fil"` and `npm.cmd --prefix web test` + `tsc --noEmit` pass

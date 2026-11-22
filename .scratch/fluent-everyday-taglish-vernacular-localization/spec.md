@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Fluent Everyday Taglish Vernacular Localization Overhaul -->
-<!-- DSH-STATUS: open -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-IDEMPOTENCY-KEY: spec-fluent-everyday-taglish-vernacular-localization-20261121 -->
 <!-- DSH-CREATED: 2026-11-21T01:42:00.000Z -->

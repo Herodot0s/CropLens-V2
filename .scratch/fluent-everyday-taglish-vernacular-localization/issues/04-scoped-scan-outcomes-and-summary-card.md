@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Scoped /scan Diagnostic Outcomes and Diagnostic Summary Card QC Taglish Alignment -->
-<!-- DSH-STATUS: open -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: fluent-everyday-taglish-vernacular-localization/spec.md -->
@@ -28,9 +28,9 @@
 
 **Blocked by:** #01, #02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `advisory.ts`, `symptom-contrast-matrix.tsx`, and `arcmargin-meter.tsx` read all Filipino labels from `i18n.ts` with zero duplicated `labelFil` tables and zero `"Pagkahiwalay"` / `"Tagalog:"` labels
-- [ ] `diagnostic-language-toggle.tsx` `aria-label` uses `"Filipino"` and contains zero `"lunas"`
-- [ ] `DiagnosisWorkstation.tsx`, `OodWarningDialog.tsx` (including `CropMismatchAlertCard`), `phased-remediation.tsx`, `advisory-sources-section.tsx`, `prescription-card-dialog.tsx`, and `scan/page.tsx` results controls render canonical QC Taglish via `tDiagnostic()` with zero untranslated OOD/modal fallbacks and `"lunas"` present ONLY inside the disclaimer
-- [ ] All scoped `/scan` and `web/tests/*` Vitest suites pass (`npm.cmd --prefix web test`) and `tsc --noEmit` exits 0
+- [x] `advisory.ts`, `symptom-contrast-matrix.tsx`, and `arcmargin-meter.tsx` read all Filipino labels from `i18n.ts` with zero duplicated `labelFil` tables and zero `"Pagkahiwalay"` / `"Tagalog:"` labels
+- [x] `diagnostic-language-toggle.tsx` `aria-label` uses `"Filipino"` and contains zero `"lunas"`
+- [x] `DiagnosisWorkstation.tsx`, `OodWarningDialog.tsx` (including `CropMismatchAlertCard`), `phased-remediation.tsx`, `advisory-sources-section.tsx`, `prescription-card-dialog.tsx`, and `scan/page.tsx` results controls render canonical QC Taglish via `tDiagnostic()` with zero untranslated OOD/modal fallbacks and `"lunas"` present ONLY inside the disclaimer
+- [x] All scoped `/scan` and `web/tests/*` Vitest suites pass (`npm.cmd --prefix web test`) and `tsc --noEmit` exits 0

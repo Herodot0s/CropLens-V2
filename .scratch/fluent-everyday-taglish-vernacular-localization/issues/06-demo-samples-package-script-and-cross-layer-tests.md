@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Demo Specimens, Packaged Sample Assets, and Cross-Layer Contract Tests -->
-<!-- DSH-STATUS: open -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: fluent-everyday-taglish-vernacular-localization/spec.md -->
@@ -27,9 +27,9 @@
 
 **Blocked by:** #01, #02
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `web/src/lib/demo-samples.ts` rewritten in everyday QC Taglish with zero archaic/jargon/redundant-parenthetical strings or `"lunas"`
-- [ ] `scripts/package_samples.py` updated to handle all 4 samples (preserving `okra-alternaria-leaf-spot.jpg` and `saliency_matrix`) and regenerated `web/public/samples/{manifest,tomato-bacterial-spot,tomato-septoria-leaf-spot,eggplant-phytophthora-blight,okra-alternaria-leaf-spot}.json`
-- [ ] `tests/test_i18n.py` and `tests/test_scoped_bilingual_localization.py` enforce `en !== fil` distinctness and cross-layer denylist (blocking archaic terms, jargon, and `"lunas"` outside disclaimer) across dictionary, corpus, and sample assets
-- [ ] `tests/test_web_pwa_arkui.py` aligned and `pytest tests/test_i18n.py tests/test_scoped_bilingual_localization.py tests/test_corpus.py tests/test_corpus_web_sync.py tests/test_web_pwa_arkui.py` passes cleanly
+- [x] `web/src/lib/demo-samples.ts` rewritten in everyday QC Taglish with zero archaic/jargon/redundant-parenthetical strings or `"lunas"`
+- [x] `scripts/package_samples.py` updated to handle all 4 samples (preserving `okra-alternaria-leaf-spot.jpg` and `saliency_matrix`) and regenerated `web/public/samples/{manifest,tomato-bacterial-spot,tomato-septoria-leaf-spot,eggplant-phytophthora-blight,okra-alternaria-leaf-spot}.json`
+- [x] `tests/test_i18n.py` and `tests/test_scoped_bilingual_localization.py` enforce `en !== fil` distinctness and cross-layer denylist (blocking archaic terms, jargon, and `"lunas"` outside disclaimer) across dictionary, corpus, and sample assets
+- [x] `tests/test_web_pwa_arkui.py` aligned and `pytest tests/test_i18n.py tests/test_scoped_bilingual_localization.py tests/test_corpus.py tests/test_corpus_web_sync.py tests/test_web_pwa_arkui.py` passes cleanly
