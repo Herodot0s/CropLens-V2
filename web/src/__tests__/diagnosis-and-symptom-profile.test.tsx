@@ -131,7 +131,7 @@ function makeBacterialSpecimenResult(confidence = 0.94): DiagnosisResultData {
           spot_diameter: "1-3mm na angular na batik",
           chlorotic_halo: "Malinaw na dilaw na halo",
           concentric_rings: "Wala",
-          sporulation: "Basang bacterial exudate kapag mahalumigmig",
+          sporulation: "Basang bacterial liquid kapag humid",
           leaf_texture: "Magaspang at nakaumbok",
         },
         remediation: {
@@ -228,9 +228,25 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
         <DiagnosisWorkstation result={result} onOpenPrescription={vi.fn()} />,
         "fil"
       );
-      expect(filHtml).toContain("Pinakaposibleng Kondisyon");
+      expect(filHtml).toContain("Posibleng Resulta");
       expect(filHtml).toContain("Pangunahing Diagnosis");
       expect(filHtml).toContain("Diagnostic Summary Card ng CropLens");
+      expect(filHtml).toContain(
+        'aria-label="Lumipat sa wikang Filipino para sa resulta at gabay sa pag-aalaga"'
+      );
+      expect(filHtml).not.toMatch(/\blunas\b/i);
+      expect(filHtml).not.toMatch(/\btagalog\b/i);
+
+      const enWithVernacular = {
+        ...result,
+        verifier_used: true,
+      };
+      const enVernacularHtml = renderWithLang(
+        <DiagnosisWorkstation result={enWithVernacular} onOpenPrescription={vi.fn()} />,
+        "en"
+      );
+      expect(visibleText(enVernacularHtml)).toContain("Filipino: Bacterial Spot sa Kamatis");
+      expect(enVernacularHtml).not.toContain("Tagalog:");
     });
 
     it.each([
@@ -239,21 +255,21 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
         expectedPct: "94.2%",
         expectedBandEn: "High Confidence",
         expectedGuidanceEn: "Clear match with reference profile.",
-        expectedBandFil: "Mataas na Kumpiyansa (High)",
+        expectedBandFil: "Mataas ang Confidence",
       },
       {
         confidence: 0.63,
         expectedPct: "63.0%",
         expectedBandEn: "Moderate Confidence",
         expectedGuidanceEn: "Consider retaking the photo in better light for a clearer result.",
-        expectedBandFil: "Katamtamang Kumpiyansa (Moderate)",
+        expectedBandFil: "Katamtaman ang Confidence",
       },
       {
         confidence: 0.42,
         expectedPct: "42.0%",
         expectedBandEn: "Low Confidence",
         expectedGuidanceEn: "Low certainty — retake the photo or consult your municipal agriculturist.",
-        expectedBandFil: "Mababang Kumpiyansa (Low)",
+        expectedBandFil: "Mababa ang Confidence",
       },
     ])(
       "renders $expectedBandEn band label, guidance, and secondary percentage ($expectedPct)",
@@ -292,7 +308,11 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
         "fil"
       );
       expect(filHtml).toContain("Nakita sa dahon mo · AI estimate");
+      expect(filHtml).toContain("Lala ng Damage:");
       expect(filHtml).toContain("~22% ng dahon (visual estimate)");
+      expect(filHtml).toContain("Stage ng Sakit:");
+      expect(filHtml).toContain("Maaga pa");
+      expect(filHtml).toContain("Kalat ng spots:");
       expect(filHtml).toContain("Mga lumang dahon sa ibaba");
     });
 
@@ -371,10 +391,16 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
         />,
         "fil"
       );
-      expect(filHtml).toContain("Pisikal na Sintomas sa Dahon");
+      expect(filHtml).toContain("Mga Sintomas sa Dahon");
+      expect(filHtml).toContain("Laki at Hugis ng Spots");
+      expect(filHtml).toContain("Dilaw na Gilid");
+      expect(filHtml).toContain("Texture ng Dahon");
+      expect(filHtml).toContain("Laki at hugis ng mga spots sa dahon");
       expect(filHtml).toContain("Karaniwang sintomas ng sakit · Curated reference");
+      expect(filHtml).not.toContain("pycnidia");
+      expect(filHtml).not.toContain("bacterial ooze");
       expect(visibleText(filHtml)).toContain(
-        "Wala sa dahong ito: Target Rings (Bilog na Guhit), Spores / Amag"
+        "Wala sa dahong ito: Parang Target na Guhit, Amag o Itim na Tuldok"
       );
     });
 
@@ -452,9 +478,9 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
         "fil"
       );
       expect(filHtml).toContain("Nakita sa dahon mo · AI estimate");
-      expect(filHtml).toContain("Laki ng Spot (Spot Diameter)");
+      expect(filHtml).toContain("Laki at Hugis ng Spots");
       expect(visibleText(filHtml)).toContain(
-        "Wala sa dahong ito: Target Rings (Bilog na Guhit), Spores / Amag"
+        "Wala sa dahong ito: Parang Target na Guhit, Amag o Itim na Tuldok"
       );
 
       // Empty profile renders clean fallback row with scope="row"
@@ -507,7 +533,7 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
           key: "spot_diameter",
           label: "Spot Diameter",
           labelEn: "Spot Diameter",
-          labelFil: "Laki ng Spot (Spot Diameter)",
+          labelFil: "Laki at Hugis ng Spots",
           value: "5-15mm expanding circular lesions",
           citations: [
             {
@@ -528,7 +554,7 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
           key: "chlorotic_halo",
           label: "Chlorotic Halo",
           labelEn: "Chlorotic Halo",
-          labelFil: "Yellow Halo sa Gilid",
+          labelFil: "Dilaw na Gilid",
           value: "Broad diffuse yellow chlorotic halo",
           citations: [],
         },
@@ -603,7 +629,8 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
       );
 
       expect(html).toContain("Cercospora abelmoschi / Cercospora malayensis");
-      expect(html).toContain("Cercospora Leaf Spot sa Okra (Itim na Patse)");
+      expect(html).toContain("Cercospora Leaf Spot sa Okra");
+      expect(html).not.toContain("(Itim na Patse)");
       expect(html).not.toContain("Cercospora melongenae Welles");
       expect(html).not.toContain("sa Talong");
     });
@@ -654,7 +681,8 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
         "fil"
       );
       expect(seamMatrixFil).toBe(granularMatrixFil);
-      expect(seamMatrixFil).toContain("Laki ng Spot (Spot Diameter)");
+      expect(seamMatrixFil).toContain("Laki at Hugis ng Spots");
+      expect(seamMatrixFil).toContain("Laki at hugis ng mga spots sa dahon");
 
       const seamWorkstationEn = renderWithLang(
         <DiagnosisWorkstation result={pestResult} advisory={resolvedEn} onOpenPrescription={vi.fn()} />,

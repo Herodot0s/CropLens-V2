@@ -219,7 +219,7 @@ export function PrescriptionCardDialog({
                   </span>
                 </Button>
                 <DialogCloseTrigger
-                  aria-label={tShell("common.close", "Close")}
+                  aria-label={t("common.close", "Close")}
                   className="static min-h-[44px] min-w-[44px] sm:min-h-[48px] sm:min-w-[48px] flex items-center justify-center p-2 hover:bg-canvas-tint rounded-xs text-ink/70 hover:text-ink field-touch-target focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus transition-colors cursor-pointer"
                 >
                   <X className="h-5 w-5" />
@@ -291,7 +291,7 @@ export function PrescriptionCardDialog({
                       </span>
                       {showVernacularSubtitle && (
                         <span className="text-xs font-sans text-link font-medium italic print:text-black block">
-                          Tagalog: {vernacularTitle}
+                          {t("rx.filipinoNameLabel", "Filipino:")} {vernacularTitle}
                         </span>
                       )}
                       {scientificTitle && (
@@ -403,7 +403,9 @@ export function PrescriptionCardDialog({
                   ) : (
                     <div className="flex aspect-square w-full max-w-[140px] flex-col items-center justify-center rounded-xs bg-canvas-soft text-ink/60 border border-hairline print:border-black">
                       <Sprout className="h-8 w-8 text-ink/50 mb-1" />
-                      <span className="text-[10px] font-mono">Leaf Specimen</span>
+                      <span className="text-[10px] font-mono">
+                        {t("rx.leafSpecimenLabel", "Leaf Specimen")}
+                      </span>
                     </div>
                   )}
                   <span className="text-[10px] text-ink/60 mt-1.5 font-mono print:text-black">
@@ -524,7 +526,7 @@ export function PrescriptionCardDialog({
               </p>
               <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
                 <DialogCloseTrigger
-                  aria-label={tShell("common.close", "Close")}
+                  aria-label={t("common.close", "Close")}
                   className="static min-h-[48px] px-5 py-2.5 bg-primary text-on-primary hover:bg-primary-pressed font-medium text-xs rounded-xs field-touch-target flex items-center justify-center transition-colors shadow-none cursor-pointer"
                 >
                   <span>{t("common.close", "Close")}</span>

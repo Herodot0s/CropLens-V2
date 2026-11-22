@@ -121,10 +121,13 @@ describe("Ticket 02: AdvisorySourcesSection & Tomato Sources End-to-End SSR", ()
         "fil"
       );
 
-      expect(html).toContain("Mga Sanggunian at Review (Sources)");
-      expect(html).toContain("Pinagbatayang sanggunian (Reference basis)");
+      expect(html).toContain("Sources at Review");
+      expect(html).toContain("Mga Pinagbatayang Source");
       expect(html).toContain("AI-generated mula sa curated corpus");
-      expect(html).toContain("Tinipon ng CropLens team — naghihintay ng agronomist review");
+      expect(html).toContain("Kinolekta ng CropLens team — naghihintay ng agronomist review");
+      expect(html).not.toContain("(Sources)");
+      expect(html).not.toContain("(Reference basis)");
+      expect(html).not.toMatch(/sanggunian/i);
       // Reference titles stay in original language (ADR-0030)
       expect(html).toContain("Early Blight of Tomato");
       expect(html).toContain("List of Registered Agricultural Pesticides (as of September 30, 2026)");

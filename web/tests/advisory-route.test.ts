@@ -175,15 +175,15 @@ describe("POST /api/scan/[id]/advisory route", () => {
           },
         },
         fil: {
-          title: "Bakteryal na Batik / Patse ng Kamatis",
+          title: "Bacterial Spot sa Kamatis",
           scientific_name: "Xanthomonas perforans",
-          clinical_description: "Maagang basang-tingnan na mga batik.",
+          clinical_description: "Maagang basang-tingnan na mga spots.",
           symptom_profile: {
-            spot_diameter: "1-2 mm na mga batik",
-            chlorotic_halo: "May naninilaw na paligid",
+            spot_diameter: "1-2 mm na mga spots",
+            chlorotic_halo: "May dilaw na paligid",
             concentric_rings: "Wala",
-            sporulation: "Bacterial ooze sa maalinsangang panahon",
-            leaf_texture: "Normal na dahon na may patse",
+            sporulation: "Malagkit na bacterial liquid kapag humid",
+            leaf_texture: "Normal na dahon na may spots",
           },
           remediation: {
             cultural: ["Alisin ang mga apektadong dahon sa ibaba."],

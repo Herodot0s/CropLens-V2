@@ -96,7 +96,7 @@ describe("POST /api/scan route", () => {
     const mockDiagnosis = {
       crop: "Tomato",
       condition: "Bacterial Spot",
-      vernacular_name: "Bakteryal na Batik",
+      vernacular_name: "Bacterial Spot sa Kamatis",
       confidence: 0.68,
       is_ood: false,
       top_diagnoses: [
@@ -326,7 +326,7 @@ describe("POST /api/scan route", () => {
       crop: "Eggplant",
       detected_crop: "Tomato",
       condition: "Crop Mismatch",
-      vernacular_name: "Hindi Tugmang Pananim (Crop Mismatch)",
+      vernacular_name: "Hindi Tugma ang Tanim",
       confidence: 0.94,
       is_ood: true,
       crop_mismatch: true,

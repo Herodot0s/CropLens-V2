@@ -30,52 +30,52 @@ export type SymptomKey =
 
 export interface SymptomDefinition {
   key: SymptomKey;
-  labelEn: string;
-  labelFil: string;
-  descEn: string;
-  descFil: string;
+  labelKey: string;
+  descKey: string;
+  defaultLabelEn: string;
+  defaultDescEn: string;
   icon: React.ComponentType<{ className?: string }>;
 }
 
 export const SYMPTOM_DEFINITIONS: SymptomDefinition[] = [
   {
     key: "spot_diameter",
-    labelEn: "Spot Diameter",
-    labelFil: "Laki ng Spot (Spot Diameter)",
-    descEn: "Lesion diameter and geometric boundary shape",
-    descFil: "Gaano kalaki ang batik o sira at ano ang hugis nito",
+    labelKey: "matrix.spotDiameter",
+    descKey: "matrix.spotDiameterDesc",
+    defaultLabelEn: "Spot Diameter",
+    defaultDescEn: "Size and shape of the spots",
     icon: Ruler,
   },
   {
     key: "chlorotic_halo",
-    labelEn: "Chlorotic Halo",
-    labelFil: "Yellow Halo sa Gilid",
-    descEn: "Yellowish chlorotic boundary margin around necrotic center",
-    descFil: "Dilaw na paligid sa labas ng tuyong gitna ng spot",
+    labelKey: "matrix.chloroticHalo",
+    descKey: "matrix.chloroticHaloDesc",
+    defaultLabelEn: "Chlorotic Halo",
+    defaultDescEn: "Yellow ring around the dead spot",
     icon: SunMedium,
   },
   {
     key: "concentric_rings",
-    labelEn: "Concentric Rings",
-    labelFil: "Target Rings (Bilog na Guhit)",
-    descEn: "Target-board or 'bullseye' concentric rings within lesions",
-    descFil: "Bilog-bilog na guhit na parang bullseye o target sa loob ng spot",
+    labelKey: "matrix.concentricRings",
+    descKey: "matrix.concentricRingsDesc",
+    defaultLabelEn: "Concentric Rings",
+    defaultDescEn: "Target-like rings inside the spots",
     icon: Target,
   },
   {
     key: "sporulation",
-    labelEn: "Sporulation",
-    labelFil: "Spores / Amag",
-    descEn: "Visible fruiting bodies, fungal pycnidia, or bacterial ooze",
-    descFil: "Nakikitang amag, black dots (pycnidia), o malagkit na bacterial ooze",
+    labelKey: "matrix.sporulation",
+    descKey: "matrix.sporulationDesc",
+    defaultLabelEn: "Sporulation / Spores",
+    defaultDescEn: "Visible mold, tiny black dots, or sticky bacterial droplets",
     icon: CircleDot,
   },
   {
     key: "leaf_texture",
-    labelEn: "Leaf Texture",
-    labelFil: "Texture ng Dahon",
-    descEn: "Lamina surface texture (water-soaked, leathery, raised, or papery)",
-    descFil: "Itsura at hipo ng dahon (parang basa, makunat, nakaumbok, o parang papel)",
+    labelKey: "matrix.leafTexture",
+    descKey: "matrix.leafTextureDesc",
+    defaultLabelEn: "Leaf Texture",
+    defaultDescEn: "Surface feel of the leaf (wet, leathery, raised, or dry and papery)",
     icon: Fingerprint,
   },
 ];
@@ -302,13 +302,12 @@ export function SymptomContrastMatrix({
               resolvedSymptomRows.map((row) => {
                 const def = SYMPTOM_DEFINITION_MAP.get(row.key);
                 const Icon = def?.icon ?? CircleDot;
-                const featureLabel =
-                  diagnosticLanguage === "fil" ? row.labelFil : row.labelEn || row.label;
-                const featureDesc = def
-                  ? diagnosticLanguage === "fil"
-                    ? def.descFil
-                    : def.descEn
-                  : "";
+                const featureLabel = def
+                  ? t(def.labelKey, def.defaultLabelEn)
+                  : diagnosticLanguage === "fil"
+                  ? row.labelFil
+                  : row.labelEn || row.label;
+                const featureDesc = def ? t(def.descKey, def.defaultDescEn) : "";
 
                 return (
                   <tr
@@ -379,11 +378,15 @@ export function SymptomContrastMatrix({
             {t("matrix.notPresentPrefix", "Not present:")}
           </span>
           {` ${resolvedAbsentTraits
-            .map((entry) =>
-              diagnosticLanguage === "fil"
+            .map((entry) => {
+              const def = SYMPTOM_DEFINITION_MAP.get(entry.key);
+              if (def) {
+                return t(def.labelKey, def.defaultLabelEn);
+              }
+              return diagnosticLanguage === "fil"
                 ? entry.labelFil
-                : entry.labelEn || entry.label
-            )
+                : entry.labelEn || entry.label;
+            })
             .join(", ")}`}
         </p>
       )}

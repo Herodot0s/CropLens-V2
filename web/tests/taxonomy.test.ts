@@ -144,10 +144,10 @@ describe("taxonomy.ts unified corpus-backed taxonomy", () => {
       "Cercospora abelmoschi / Cercospora malayensis"
     );
     expect(getVernacularTitle("Cercospora Leaf Spot", "fil", "Eggplant")).toBe(
-      "Cercospora Leaf Spot sa Talong (Batik sa Dahon)"
+      "Cercospora Leaf Spot sa Talong"
     );
     expect(getVernacularTitle("Cercospora Leaf Spot", "fil", "Okra")).toBe(
-      "Cercospora Leaf Spot sa Okra (Itim na Patse)"
+      "Cercospora Leaf Spot sa Okra"
     );
 
     const tomatoHealthy = getTaxon("kamatis", "Healthy");
@@ -186,7 +186,7 @@ describe("taxonomy.ts unified corpus-backed taxonomy", () => {
       "Non-target specimen / Unrecognized foliage"
     );
     expect(getVernacularTitle("Out of Distribution / Non-Target Foliage", "fil", "Tomato")).toBe(
-      "Hindi Ma-recognize na Dahon o Bagay"
+      "Hindi Ma-recognize ang Dahon"
     );
   });
 
@@ -215,10 +215,10 @@ describe("i18n.ts delegation to taxonomy.ts", () => {
       "Cercospora melongenae Welles"
     );
     expect(i18n.getVernacularTitle("Cercospora Leaf Spot", "fil", "Okra")).toBe(
-      "Cercospora Leaf Spot sa Okra (Itim na Patse)"
+      "Cercospora Leaf Spot sa Okra"
     );
     expect(i18n.getVernacularTitle("Cercospora Leaf Spot", "fil", "Eggplant")).toBe(
-      "Cercospora Leaf Spot sa Talong (Batik sa Dahon)"
+      "Cercospora Leaf Spot sa Talong"
     );
     expect(i18n.getVernacularTitle("Cercospora Leaf Spot", "fil", "Tomato")).toBe(
       "Cercospora Leaf Spot"

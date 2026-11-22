@@ -518,33 +518,39 @@ const REMEDIATION_TIER_ORDER: RemediationTierKey[] = ["cultural", "organic", "ch
 
 export const CANONICAL_SYMPTOM_TRAITS: ReadonlyArray<{
   key: CanonicalSymptomKey;
-  labelEn: string;
-  labelFil: string;
+  labelKey: string;
+  descKey: string;
+  defaultLabelEn: string;
 }> = [
   {
     key: "spot_diameter",
-    labelEn: "Spot Diameter",
-    labelFil: "Laki ng Spot (Spot Diameter)",
+    labelKey: "matrix.spotDiameter",
+    descKey: "matrix.spotDiameterDesc",
+    defaultLabelEn: "Spot Diameter",
   },
   {
     key: "chlorotic_halo",
-    labelEn: "Chlorotic Halo",
-    labelFil: "Yellow Halo sa Gilid",
+    labelKey: "matrix.chloroticHalo",
+    descKey: "matrix.chloroticHaloDesc",
+    defaultLabelEn: "Chlorotic Halo",
   },
   {
     key: "concentric_rings",
-    labelEn: "Concentric Rings",
-    labelFil: "Target Rings (Bilog na Guhit)",
+    labelKey: "matrix.concentricRings",
+    descKey: "matrix.concentricRingsDesc",
+    defaultLabelEn: "Concentric Rings",
   },
   {
     key: "sporulation",
-    labelEn: "Sporulation",
-    labelFil: "Spores / Amag",
+    labelKey: "matrix.sporulation",
+    descKey: "matrix.sporulationDesc",
+    defaultLabelEn: "Sporulation / Spores",
   },
   {
     key: "leaf_texture",
-    labelEn: "Leaf Texture",
-    labelFil: "Texture ng Dahon",
+    labelKey: "matrix.leafTexture",
+    descKey: "matrix.leafTextureDesc",
+    defaultLabelEn: "Leaf Texture",
   },
 ];
 
@@ -604,11 +610,13 @@ export function parseSymptomProfile(
       continue;
     }
     const value = String(raw).trim();
+    const labelEn = translate(trait.labelKey, "en", trait.defaultLabelEn);
+    const labelFil = translate(trait.labelKey, "fil", labelEn);
     const entry: SymptomTraitEntry = {
       key: trait.key,
-      label: isFil ? trait.labelFil : trait.labelEn,
-      labelEn: trait.labelEn,
-      labelFil: trait.labelFil,
+      label: isFil ? labelFil : labelEn,
+      labelEn,
+      labelFil,
       value,
     };
 
