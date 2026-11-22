@@ -491,23 +491,15 @@ export default function HistoryPage(props: any = {}) {
                   </div>
                   <div className="space-y-2 min-w-0">
                     <h2 className="font-serif text-xl sm:text-2xl font-normal text-ink leading-[1.24]">
-                      {diagnosticLanguage === "fil"
-                        ? "Mag-sign in para ma-save ang mga Scan"
-                        : "Sign in to save Diagnostic Scan Records"}
+                      {tDiag(
+                        "history.guestCalloutTitle",
+                        "Sign in to save Diagnostic Scan Records"
+                      )}
                     </h2>
                     <p className="font-sans text-xs sm:text-sm text-ink/75 leading-relaxed">
-                      {diagnosticLanguage === "fil" ? (
-                        <>
-                          Ang mga guest scan sa <span className="font-mono">/scan</span> ay pansamantala lang at nawawala pagkatapos ng session.{" "}
-                          Ang mga <span className="font-semibold text-ink">Diagnostic Scan Record</span> ay naka-save sa bawat naka-sign in na{" "}
-                          <span className="font-semibold text-ink">Urban Farmer</span> account.
-                        </>
-                      ) : (
-                        <>
-                          Guest scans on <span className="font-mono">/scan</span> are ephemeral and cleared after your session.{" "}
-                          <span className="font-semibold text-ink">Diagnostic Scan Records</span> are saved per signed-in{" "}
-                          <span className="font-semibold text-ink">Urban Farmer</span> account.
-                        </>
+                      {tDiag(
+                        "history.guestCalloutBody",
+                        "Guest scans on /scan are ephemeral and cleared after your session. Diagnostic Scan Records are saved per signed-in Urban Farmer account."
                       )}
                     </p>
                   </div>
@@ -522,7 +514,7 @@ export default function HistoryPage(props: any = {}) {
                     )}
                   >
                     <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{diagnosticLanguage === "fil" ? "Mag-sign In" : "Sign In"}</span>
+                    <span>{tDiag("history.guestSignInCta", "Sign In")}</span>
                   </Link>
                   <Link
                     href="/scan"
@@ -532,7 +524,7 @@ export default function HistoryPage(props: any = {}) {
                     )}
                   >
                     <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{diagnosticLanguage === "fil" ? "Mag-scan ng Dahon" : "Scan a Leaf"}</span>
+                    <span>{tDiag("history.guestScanCta", "Scan a Leaf")}</span>
                   </Link>
                 </div>
               </div>

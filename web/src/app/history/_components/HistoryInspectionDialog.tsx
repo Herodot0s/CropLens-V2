@@ -199,7 +199,7 @@ export function HistoryInspectionDialog({
                     variant="destructive"
                     className="bg-canvas text-error border border-error/40 rounded-xs font-mono text-xs shadow-none max-w-full"
                   >
-                    Out-of-Distribution
+                    {tDiag("history.oodBadge", "Out-of-Distribution")}
                   </Badge>
                 )}
 
@@ -261,9 +261,7 @@ export function HistoryInspectionDialog({
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                         <div className="min-w-0 rounded-xs border border-hairline bg-canvas-soft p-2.5 space-y-0.5">
                           <span className="text-xs font-mono font-semibold text-ink/70 block">
-                            {diagnosticLanguage === "fil"
-                              ? "Lala ng Sakit sa Dahon"
-                              : "Foliar Severity"}
+                            {tDiag("rx.foliarSeverityLabel", "Foliar Severity")}
                           </span>
                           <span className="font-mono font-bold text-sm text-ink tabular-nums">
                             {modalAdv.foliarSeverityDisplay ?? "N/A"}
@@ -271,9 +269,7 @@ export function HistoryInspectionDialog({
                         </div>
                         <div className="min-w-0 rounded-xs border border-hairline bg-canvas-soft p-2.5 space-y-0.5">
                           <span className="text-xs font-mono font-semibold text-ink/70 block">
-                            {diagnosticLanguage === "fil"
-                              ? "Stage ng Sakit"
-                              : "Disease Stage"}
+                            {tDiag("rx.diseaseStageLabel", "Disease Stage")}
                           </span>
                           <span className="font-mono font-bold text-sm text-ink capitalize">
                             {modalAdv.diseaseStageDisplay || "N/A"}
@@ -282,9 +278,10 @@ export function HistoryInspectionDialog({
                         {modalAdv.lesionDistribution && (
                           <div className="col-span-2 sm:col-span-1 min-w-0 rounded-xs border border-hairline bg-canvas-soft p-2.5 space-y-0.5">
                             <span className="text-xs font-mono font-semibold text-ink/70 block">
-                              {diagnosticLanguage === "fil"
-                                ? "Kalat ng mga Batik"
-                                : "Lesion Distribution"}
+                              {tDiag(
+                                "rx.lesionDistributionHeading",
+                                "Lesion Distribution"
+                              )}
                             </span>
                             <span className="font-sans text-xs text-ink break-words">
                               {modalAdv.lesionDistribution}
@@ -359,7 +356,7 @@ export function HistoryInspectionDialog({
                         <div className="w-full h-full overflow-auto flex items-center justify-center">
                           <img
                             src={scan.imageUrl}
-                            alt={scan.predictedCondition}
+                            alt={`${modalAdv.cropDisplay} — ${modalAdv.conditionTitle}`}
                             onClick={onToggleZoom}
                             className={cn(
                               "max-h-80 w-auto object-contain transition-transform duration-300 cursor-zoom-in",
@@ -383,7 +380,9 @@ export function HistoryInspectionDialog({
                           variant="secondary"
                           className="bg-canvas text-ink border border-hairline rounded-xs font-mono text-xs px-2 py-0.5 shadow-none tabular-nums"
                         >
-                          {isZoomed ? "2x Zoom" : "1x Fit"}
+                          {isZoomed
+                            ? tDiag("history.zoomBadge2x", "2x Zoom")
+                            : tDiag("history.zoomBadge1x", "1x Fit")}
                         </Badge>
                       </div>
                     </div>

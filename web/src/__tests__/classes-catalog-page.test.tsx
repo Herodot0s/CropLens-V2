@@ -67,6 +67,10 @@ function createLanguageContextValue(lang: "en" | "fil" = "en"): LanguageContextV
   };
 }
 
+function stripHtmlTags(html: string): string {
+  return html.replace(/<[^>]+>/g, " ");
+}
+
 function renderWithLanguage(ui: React.ReactElement, lang: "en" | "fil" = "en"): string {
   return ReactDOMServer.renderToString(
     <LanguageContext.Provider value={createLanguageContextValue(lang)}>
@@ -133,7 +137,7 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
       expect(filterDiagnosticClasses(allClasses, { category: "Viral & Pests" })).toHaveLength(7);
       expect(filterDiagnosticClasses(allClasses, { category: "Fungal" })).toHaveLength(12);
 
-      // Tagalog vernacular search
+      // Filipino vernacular search
       const kutoHits = filterDiagnosticClasses(allClasses, { search: "Kuto" });
       expect(kutoHits.some((c) => c.classId === 0)).toBe(true);
 
@@ -196,27 +200,37 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
       }
     });
 
-    it("renders Tagalog vernacular titles, descriptions, and fully localized FIL supporting controls when diagnostic language is FIL", () => {
+    it("renders Filipino vernacular titles, descriptions, and fully localized FIL supporting controls in QC Taglish", () => {
       const html = renderWithLanguage(<ClassesCatalogClient classes={allClasses} />, "fil");
 
       expect(html).toContain("Gabay sa Sakit at Peste sa Dahon");
-      expect(html).toContain("Gabay sa QCU Urban Farming • 24 Kondisyon ng Halaman");
-      expect(html).toContain("Lahat ng Pananim");
+      expect(html).toContain("QCU Urban Farming Guide • 24 Kondisyon ng Halaman");
+      expect(html).toContain("Maghanap ng sakit, peste, Filipino, o tanim...");
+      expect(html).toContain("Lahat ng Tanim");
       expect(html).toContain("Kamatis");
       expect(html).toContain("Talong");
-      expect(html).toContain("Lahat ng Kategorya");
-      expect(html).toContain("Amag (Fungal)");
+      expect(html).toContain("Lahat ng Uri");
+      expect(html).toContain("Fungal (Amag)");
       expect(html).toContain("Virus at Peste");
-      expect(html).toContain("Bakterya (Bacterial)");
-      expect(html).toContain("Malusog na Dahon");
-      expect(html).toContain("Nagpapakita ng 24 sa 24 Kondisyon");
-      expect(html).toContain("Tingnan ang Sintomas at Lunas");
+      expect(html).toContain("Bacteria");
+      expect(html).toContain("Healthy na Dahon");
+      expect(html).toContain("24 sa 24 na kondisyon");
+      expect(html).toContain("Tingnan ang Sintomas at Pag-aalaga");
+      expect(html).toContain("Laki ng Spots:");
+      expect(html).toContain("Texture ng Dahon:");
       expect(html).toContain("May hawak kang dahon mula sa taniman?");
       expect(html).toContain("I-scan ang Dahon ng Kamatis →");
 
       expect(html).toContain("Aphids sa Talong (Kuto sa Halaman)");
-      expect(html).toContain("Cercospora Leaf Spot sa Okra (Itim na Patse)");
+      expect(html).toContain("Cercospora Leaf Spot sa Okra");
       expect(html).toContain("Early Blight sa Kamatis");
+
+      // Zero legacy textbook terms, "Tagalog", "Taglish", or "lunas" on catalog surface
+      expect(html).not.toMatch(/\b(?:Tagalog|Taglish)\b/i);
+      expect(html).not.toContain("Spot / Sintomas:");
+      expect(html).not.toContain("Lahat ng Pananim");
+      expect(html).not.toContain("Nagpapakita ng 24 sa 24 Kondisyon");
+      expect(stripHtmlTags(html)).not.toMatch(/\blunas\b/i);
     });
 
     it("renders full Detail Inspection Modal content with z-[60] clearance, Latin binomial in header, and localized FIL footer CTAs", () => {
@@ -241,16 +255,32 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
       );
       expect(html).toContain('data-testid="modal-scan-crop-cta"');
       expect(html).toContain("Scan Okra Leaf");
+      expect(html).toContain("Switch condition details and care steps between English and Filipino");
 
       const filModalHtml = renderWithLanguage(
         <ClassesCatalogClient classes={allClasses} initialSelectedClassId={9} />,
         "fil"
       );
       expect(filModalHtml).toContain("Isara");
-      expect(filModalHtml).toContain("Nakaraan");
+      expect(filModalHtml).toContain("Bumalik");
       expect(filModalHtml).toContain("Susunod");
       expect(filModalHtml).toContain("I-scan ang Dahon ng Okra →");
-      expect(filModalHtml).toContain("Amag (Fungal)");
+      expect(filModalHtml).toContain("Fungal (Amag)");
+      expect(filModalHtml).toContain("Palitan ang detalye at care steps sa English o Filipino");
+      expect(filModalHtml).toContain("1x na Fit");
+      expect(filModalHtml).toContain("Tungkol sa Sakit o Peste");
+      expect(filModalHtml).toContain("Mga Pinapayagang Active Ingredients (DA / FPA)");
+      expect(filModalHtml).toContain("Na-review ng FPA");
+      expect(filModalHtml).toContain(
+        "Hindi kailangan ng chemical pesticide o fungicide para sa kondisyong ito."
+      );
+      expect(filModalHtml).not.toMatch(/\b(?:Tagalog|Taglish)\b/i);
+      expect(filModalHtml).not.toContain("Tungkol sa Sakit / Peste");
+      expect(filModalHtml).not.toContain(">FPA Reviewed<");
+      expect(filModalHtml).not.toContain(">1x Fit<");
+      expect(
+        stripHtmlTags(filModalHtml).replace(/hindi garantisadong diagnosis o lunas/gi, "")
+      ).not.toMatch(/\blunas\b/i);
 
       const okraAlternariaHtml = renderWithLanguage(
         <ClassesCatalogClient classes={allClasses} initialSelectedClassId={8} />,
@@ -306,10 +336,11 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
         <ClassesCatalogClient classes={allClasses} initialSelectedClassId={8} />,
         "fil"
       );
-      expect(filHtml).not.toContain("Mga Mungkahing Hakbang (3-Tier IPM)");
-      expect(filHtml.match(/Mga Mungkahing Hakbang/g) ?? []).toHaveLength(1);
+      expect(filHtml).not.toContain("Mga Mungkahing Hakbang");
+      expect(filHtml.match(/Mga Pwedeng Gawin/g) ?? []).toHaveLength(1);
       const filRemStart = filHtml.indexOf('data-testid="phased-remediation"');
-      const filAllowStart = filHtml.indexOf("Pinapayagang Active Ingredients (DA / FPA)");
+      const filAllowStart = filHtml.indexOf("Mga Pinapayagang Active Ingredients (DA / FPA)");
+      expect(filAllowStart).toBeGreaterThan(filRemStart);
       expect(filHtml.slice(filRemStart, filAllowStart)).not.toContain("citation-chip-");
       expect(filHtml).toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
     });
