@@ -455,7 +455,7 @@ class FoliarDiagnosticEngine:
                     return {
                         "crop": "Out of Distribution",
                         "condition": "Unrecognized / Non-Leaf Image",
-                        "vernacular_name": self.ood_advisory.get("vernacular_name", "Hindi Makilalang Dahon o Bagay"),
+                        "vernacular_name": self.ood_advisory.get("vernacular_name", "Hindi Ma-recognize ang Dahon"),
                         "confidence": float(getattr(res, "confidence", round(max(0.0, peak_cosine), 4))),
                         "is_ood": True,
                         "crop_mismatch": False,
@@ -489,7 +489,7 @@ class FoliarDiagnosticEngine:
                     return {
                         "crop": target_crop,
                         "condition": "Crop Mismatch",
-                        "vernacular_name": "Hindi Tugmang Pananim (Crop Mismatch)",
+                        "vernacular_name": "Hindi Tugma ang Tanim",
                         "confidence": round(verified_confidence, 4),
                         "is_ood": True,
                         "crop_mismatch": True,

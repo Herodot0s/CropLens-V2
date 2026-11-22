@@ -72,6 +72,7 @@ def test_crop_mismatch_with_verifier_rejection(tomato_image_bytes, engine):
     assert res["crop"] == "Eggplant"
     assert res["detected_crop"] == "Tomato"
     assert res["condition"] == "Crop Mismatch"
+    assert res["vernacular_name"] == "Hindi Tugma ang Tanim"
     assert res["verification_status"] == "crop_mismatch"
     assert res["verifier_used"] is True
     assert res["standard_advisory"] is None
@@ -295,6 +296,7 @@ def test_server_diagnostic_response_schema_and_serialization(tomato_image_bytes)
     assert data["detected_crop"] == "Tomato"
     assert data["crop"] == "Eggplant"
     assert data["condition"] == "Crop Mismatch"
+    assert data["vernacular_name"] == "Hindi Tugma ang Tanim"
     assert data["verification_status"] == "crop_mismatch"
     assert data["is_ood"] is True
 

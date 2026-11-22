@@ -670,7 +670,10 @@ def test_etiology_healthy_helpers_and_corpus_metadata_accessors():
     assert len(ood_fallback["fil"]["remediation"]["chemical"]) > 0
 
 
-def test_advisories_fil_natural_conversational_and_explained_pathology():
+def test_advisories_fil_qc_taglish_denylist_and_negative_guidance():
+    import re
+    from advisory_validator import NEGATIVE_GUIDANCE_TERMS
+
     corpus = AdvisoryCorpus("advisories.json")
     awkward_conyo = (
         "nagiging cause",
@@ -681,29 +684,124 @@ def test_advisories_fil_natural_conversational_and_explained_pathology():
         "at least 2 taon",
     )
 
+    banned_fil_patterns = (
+        r"\bsalain\b",
+        r"\bkumpiyansa\b",
+        r"\bnag-iinit\b",
+        r"\bpinagbatayang\s+sanggunian\b",
+        r"\bsanggunian\b",
+        r"\baking\s+profile\b",
+        r"\bmaalinsangan\b",
+        r"\balinsangan\b",
+        r"\bmahalumigmig\b",
+        r"\bmapusyaw\b",
+        r"\btsokolate(?:ng)?(?:\s+batik)?\b",
+        r"\bsisidlan\s+ng\s+binhi\b",
+        r"\bkapaki-pakinabang\s+na\s+mikrobyo\b",
+        r"\bpananim\b",
+        r"\bpungusin\b",
+        r"\bsalot\b",
+        r"\bmagsagawa\b",
+        r"\bgamutan\b",
+        r"\bmaagang\s+salot\b",
+        r"\bbakteryal\s+na\s+batik\b",
+        r"\bpagkahiwalay\b",
+        r"\bpakisuri\b",
+        r"\blagda\b",
+        r"\bkumonsulta\b",
+        r"\bpamatay-",
+        r"\blunas\b",
+        r"\btagalog\b",
+        r"\btaglish\b",
+        r"\bpelus\b",
+        r"\bnaaangkop\b",
+        # Specialist pathology jargon
+        r"\bpycnidia\b",
+        r"\bchlorotic\s+halo\b",
+        r"\bwater-soaked(?:\s+lesions?)?\b",
+        r"\bbacterial\s+ooze\b",
+        r"\bsooty\s+mold\b",
+        r"\bshot-holes?\b",
+        # Redundant / filler parentheticals
+        r"\(\s*(?:Batik sa Dahon|Pagkalanta ng Dahon|Walang Sakit|Itim na Patse|Amag sa Dahon|TYLCV / Kulot)\s*\)",
+        r"\(\s*(?:crop rotation|solarize|drainage|raised beds|rice straw mulch|honeydew|velvet|pre-harvest interval|overhead sprinkler|mosaic|mosaic pattern|whitefly|whiteflies|kuto ng halaman|binhi ng amag|dilaw na panghuli ng insekto|kagat ng insekto ang sira|parang target o bullseye|parang uling na amag|Hindi applicable)\s*\)",
+    )
+
+    entries_to_check: list[tuple[str, dict]] = [
+        (str(cid), corpus.get_class_entry_by_id(cid)) for cid in range(24)
+    ] + [("ood_recapture", corpus.ood_advisory)]
+
+    for label, entry in entries_to_check:
+        assert entry is not None
+        fil_texts = [
+            entry.get("condition_fil", ""),
+            entry.get("vernacular_name", ""),
+            entry.get("clinical_description_fil", ""),
+            *entry.get("symptoms_fil", {}).values(),
+            *entry.get("remediation_fil", {}).values(),
+        ]
+        fil_blob = " ".join(str(t) for t in fil_texts)
+        fil_blob_lower = fil_blob.lower()
+
+        for phrase in awkward_conyo:
+            assert phrase not in fil_blob_lower, (
+                f"{label} contains awkward conyo phrase '{phrase}' in FIL copy"
+            )
+
+        for pattern in banned_fil_patterns:
+            assert not re.search(pattern, fil_blob, re.IGNORECASE), (
+                f"{label} matches banned pattern '{pattern}' in FIL copy: {fil_blob}"
+            )
+
+    # Chemical-free classes must expose NEGATIVE_GUIDANCE_TERMS in remediation_fil.chemical
     for cid in range(24):
         entry = corpus.get_class_entry_by_id(cid)
         assert entry is not None
-        fil_blob = " ".join([
-            entry["clinical_description_fil"],
-            *entry["symptoms_fil"].values(),
-            *entry["remediation_fil"].values(),
-        ]).lower()
-        for phrase in awkward_conyo:
-            assert phrase not in fil_blob, (
-                f"Class {cid} contains awkward conyo phrase '{phrase}' in FIL copy"
+        if len(entry.get("chemical_allowlist", [])) == 0:
+            chem_dirs = split_remediation_directives(
+                entry["remediation_fil"]["chemical"],
+                is_chemical=True,
+                is_fil=True,
+                has_active_chemicals=False,
+            )
+            chem_lower = " ".join(chem_dirs).lower()
+            assert any(term in chem_lower for term in NEGATIVE_GUIDANCE_TERMS), (
+                f"Chemical-free class {cid} missing NEGATIVE_GUIDANCE_TERMS in FIL chemical tier: {chem_dirs}"
             )
 
-    # Retained English pathology terms must be paired with plain Tagalog explanations
-    assert "sooty mold (parang uling na amag)" in corpus.get_class_entry_by_id(0)["clinical_description_fil"].lower()
-    assert "shot-hole o parang pinutok ng bala" in corpus.get_class_entry_by_id(2)["clinical_description_fil"].lower()
-    assert "bacterial ooze" in corpus.get_class_entry_by_id(4)["clinical_description_fil"].lower()
-    assert "katas ng bakterya" in corpus.get_class_entry_by_id(4)["clinical_description_fil"].lower()
-    assert "water-soaked lesions" in corpus.get_class_entry_by_id(5)["clinical_description_fil"].lower()
-    assert "pycnidia" in corpus.get_class_entry_by_id(13)["clinical_description_fil"].lower()
-    assert "sisidlan ng binhi ng amag" in corpus.get_class_entry_by_id(13)["clinical_description_fil"].lower()
-    assert "pycnidia" in corpus.get_class_entry_by_id(20)["clinical_description_fil"].lower()
-    assert "sisidlan ng binhi ng amag" in corpus.get_class_entry_by_id(20)["clinical_description_fil"].lower()
+    # Canonical titles aligned with web/src/lib/i18n.ts and verifier grounding preservation
+    assert corpus.get_class_entry_by_id(1)["condition_fil"] == "Cercospora Leaf Spot sa Talong"
+    assert corpus.get_class_entry_by_id(4)["condition_fil"] == "Bacterial Wilt sa Talong"
+    assert corpus.get_class_entry_by_id(9)["condition_fil"] == "Cercospora Leaf Spot sa Okra"
+    assert corpus.get_class_entry_by_id(18)["condition_fil"] == "Leaf Mold sa Kamatis"
+    assert corpus.get_class_entry_by_id(23)["condition_fil"] == "Yellow Leaf Curl Virus sa Kamatis (TYLCV)"
+    assert corpus.ood_advisory["condition_fil"] == "Hindi Ma-recognize ang Dahon"
+    assert corpus.ood_advisory["vernacular_name"] == "Hindi Ma-recognize ang Dahon"
+    assert corpus.ood_advisory["symptoms_fil"]["concentric_rings"] == "Hindi applicable"
+    assert corpus.ood_advisory["symptoms_fil"]["sporulation"] == "Hindi applicable"
+    assert "Hugasan ang dahon" in corpus.get_class_entry_by_id(0)["remediation_fil"]["cultural"]
+
+
+def test_corpus_qc_taglish_fallbacks():
+    corpus = AdvisoryCorpus("advisories.json")
+    ood_tax = corpus.get_ood_taxonomy()
+    assert ood_tax["condition_fil"] == "Hindi Ma-recognize ang Dahon"
+    assert ood_tax["vernacular_name"] == "Hindi Ma-recognize ang Dahon"
+
+    # Simulate empty ood_advisory to verify hardcoded fallback strings in corpus.py
+    corpus.ood_advisory = {}
+    default_ood_tax = corpus.get_ood_taxonomy()
+    assert default_ood_tax["condition_fil"] == "Hindi Ma-recognize ang Dahon"
+    assert default_ood_tax["vernacular_name"] == "Hindi Ma-recognize ang Dahon"
+
+    default_ood_adv = corpus.build_ood_fallback_advisory()
+    assert "regularly" not in default_ood_adv["fil"]["clinical_description"].lower()
+    assert "nang regular" in default_ood_adv["fil"]["clinical_description"]
+    assert "Karaniwang" in default_ood_adv["fil"]["clinical_description"]
+
+    unknown_grounding = corpus.get_grounding_payload("AlienCrop", "AlienCondition")
+    assert unknown_grounding["clinical_description_fil"].startswith("Karaniwang")
+    assert "general na" not in unknown_grounding["clinical_description_fil"].lower()
 
 
 
