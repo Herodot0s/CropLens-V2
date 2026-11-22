@@ -45,7 +45,7 @@ export default function ScanPage(props: any = {}) {
     initialIsAuthenticated = false,
     initialImagePreview = null,
   } = (props ?? {}) as ScanPageInputProps;
-  const { t, diagnosticLanguage } = useLanguage();
+  const { t, tDiagnostic, diagnosticLanguage } = useLanguage();
   const [selectedCrop, setSelectedCrop] = useState<CropChoice | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(
@@ -540,7 +540,7 @@ export default function ScanPage(props: any = {}) {
               >
                 <Sparkles className="h-4 w-4 text-accent-gold-soft shrink-0" />
                 <span className="text-xs font-bold uppercase tracking-wider font-mono text-accent-gold-soft">
-                  Demo specimen
+                  {tDiagnostic("rx.demoSpecimen", "Demo specimen")}
                 </span>
               </div>
             )}
@@ -563,13 +563,16 @@ export default function ScanPage(props: any = {}) {
                     className="guest-signin-hint p-4 rounded-xs border border-accent-gold/40 bg-accent-gold/10 text-xs text-ink flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-none"
                   >
                     <p className="text-ink/85 leading-relaxed">
-                      {"You're viewing the curated reference for this disease. Sign in for an AI assessment of your specific leaf."}
+                      {tDiagnostic(
+                        "rx.guestHintBody",
+                        "You're viewing the curated reference for this disease. Sign in for an AI assessment of your specific leaf."
+                      )}
                     </p>
                     <Link
                       href="/auth/login"
                       className="inline-flex items-center justify-center px-3 py-1.5 rounded-xs bg-action-charcoal hover:bg-action-charcoal-pressed text-on-primary text-xs font-bold shrink-0 field-touch-target min-h-[48px]"
                     >
-                      Sign in
+                      {tDiagnostic("rx.guestSignInCta", "Sign in")}
                     </Link>
                   </div>
                 )}
@@ -583,7 +586,7 @@ export default function ScanPage(props: any = {}) {
                     className="field-touch-target min-h-[48px] gap-2 rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
                   >
                     <Camera className="h-4 w-4" />
-                    <span>Scan Another Leaf</span>
+                    <span>{tDiagnostic("rx.scanAnotherLeaf", "Scan Another Leaf")}</span>
                   </Button>
                 </div>
 
@@ -614,7 +617,10 @@ export default function ScanPage(props: any = {}) {
                           </div>
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xs text-[11px] font-mono border border-hairline bg-canvas-soft text-ink">
                             <span className="h-2 w-2 rounded-full bg-accent-gold animate-ping" />
-                            Generating Specimen Advisory...
+                            {tDiagnostic(
+                              "rx.generatingSpecimenAdvisory",
+                              "Generating Specimen Advisory..."
+                            )}
                           </span>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">

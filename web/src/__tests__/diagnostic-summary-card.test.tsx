@@ -8,6 +8,8 @@ import { DiagnosisWorkstation, type DiagnosisResultData } from "@/app/scan/_comp
 import { PhasedRemediation } from "@/components/phased-remediation";
 import { PrescriptionCardDialog } from "@/components/prescription-card-dialog";
 import HistoryPage, { type HistoryScanRecord } from "@/app/history/page";
+import ScanPage from "@/app/scan/page";
+import { fil as filDict } from "@/lib/i18n";
 import {
   ALL_DEMO_SAMPLES,
   FIELD_DEMO_SAMPLES,
@@ -122,7 +124,7 @@ function makeEarlyBlightStandardAdvisory(reviewedBy: string | null = null, revie
         spot_diameter: "4–10 mm na pabilog o iregular na batik",
         chlorotic_halo: "Dilaw na gilid sa paligid ng batik",
         concentric_rings: "May pabilog na target rings",
-        sporulation: "Maitim na spores kapag mahalumigmig",
+        sporulation: "Maitim na amag kapag humid",
         leaf_texture: "Tuyot at malutong na gitna ng batik",
       },
       remediation: {
@@ -247,17 +249,32 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
 
       expect(filHtml).toContain("Diagnostic Summary Card ng CropLens");
       expect(filHtml).toContain("I-print / I-save as PDF");
-      expect(filHtml).toContain("Pinakaposibleng Kondisyon");
+      expect(filHtml).toContain("Posibleng Resulta");
       expect(filHtml).toContain("Pangunahing Diagnosis");
-      expect(filHtml).toContain("Mataas na Kumpiyansa (High)");
+      expect(filHtml).toContain("Mataas ang Confidence");
       expect(filHtml).toContain("Nakita sa dahon mo · AI estimate");
       expect(filHtml).toContain("~22% ng dahon (visual estimate)");
       expect(filHtml).toContain("Gabay lang sa desisyon ang CropLens, hindi garantisadong diagnosis o lunas.");
+      expect(filHtml).toContain("Sample ng Dahon");
+      expect(filHtml).toContain("Pirma ng Agronomist / Field Inspector");
+      expect(filHtml).toContain("Petsa at Selyo");
+      expect(filHtml).toContain("Pinagmulan ng Guide");
+      expect(filHtml).toContain("Detalye ng Kondisyon");
+      expect(filHtml).toContain("Isara");
 
       const filText = visibleText(filHtml);
       expect(filText).not.toMatch(/prescription/i);
       expect(filText).not.toMatch(/confirmed/i);
       expect(filText).not.toMatch(/gamutan/i);
+      expect(filText).not.toContain("Leaf Specimen");
+      expect(filText).not.toContain("Tagalog:");
+      expect(filText).not.toMatch(/\bLagda\b/i);
+      // "lunas" appears strictly inside the two explicit non-guarantee disclaimer lines only
+      const filLunasMatches = filText.match(/\blunas\b/gi) ?? [];
+      expect(filLunasMatches.length).toBeGreaterThanOrEqual(1);
+      expect(
+        filText.replace(/hindi garantisadong diagnosis o lunas/gi, "")
+      ).not.toMatch(/\blunas\b/i);
     });
   });
 
@@ -474,10 +491,10 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
         "fil"
       );
 
-      expect(filSpecimenHtml).toContain("Mga Sanggunian at Review (Sources)");
-      expect(filSpecimenHtml).toContain("Pinagbatayang sanggunian (Reference basis)");
+      expect(filSpecimenHtml).toContain("Sources at Review");
+      expect(filSpecimenHtml).toContain("Mga Pinagbatayang Source");
       expect(filSpecimenHtml).toContain("AI-generated mula sa curated corpus");
-      expect(filSpecimenHtml).toContain("Tinipon ng CropLens team — naghihintay ng agronomist review");
+      expect(filSpecimenHtml).toContain("Kinolekta ng CropLens team — naghihintay ng agronomist review");
       expect(filSpecimenHtml).toContain("Tomato Early Blight — UC IPM Pest Management Guidelines");
     });
 
@@ -752,12 +769,12 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
         "fil"
       );
 
-      expect(filHtml).toContain("Pinakaposibleng Kondisyon");
+      expect(filHtml).toContain("Posibleng Resulta");
       expect(filHtml).toContain("Pangunahing Diagnosis");
       expect(filHtml).toContain("Nakita sa dahon mo · AI estimate");
       expect(filHtml).toContain("~22% ng dahon (visual estimate)");
-      expect(filHtml).toContain("Mga Mungkahing Hakbang");
-      expect(filHtml).toContain("Mga Sanggunian at Review (Sources)");
+      expect(filHtml).toContain("Mga Pwedeng Gawin");
+      expect(filHtml).toContain("Sources at Review");
     });
 
     it("passes crop to getScientificName and getVernacularTitle in PrescriptionCardDialog and HistoryPage for (crop, condition) disambiguation", () => {
@@ -777,7 +794,8 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
         "fil"
       );
       expect(rxHtml).toContain("Cercospora abelmoschi / Cercospora malayensis");
-      expect(rxHtml).toContain("Cercospora Leaf Spot sa Okra (Itim na Patse)");
+      expect(rxHtml).toContain("Cercospora Leaf Spot sa Okra");
+      expect(rxHtml).not.toContain("(Itim na Patse)");
       expect(rxHtml).not.toContain("Cercospora melongenae Welles");
       expect(rxHtml).not.toContain("sa Talong");
 
@@ -796,7 +814,8 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
         "fil"
       );
       expect(historyHtml).toContain("Cercospora abelmoschi / Cercospora malayensis");
-      expect(historyHtml).toContain("Cercospora Leaf Spot sa Okra (Itim na Patse)");
+      expect(historyHtml).toContain("Cercospora Leaf Spot sa Okra");
+      expect(historyHtml).not.toContain("(Itim na Patse)");
       expect(historyHtml).not.toContain("Cercospora melongenae Welles");
       expect(historyHtml).not.toContain("sa Talong");
     });
@@ -866,9 +885,9 @@ describe("Ticket 05: Vernacular localization parity, demo references, and summar
     );
 
     expect(filHtml.match(/I-print \/ I-save as PDF/g) ?? []).toHaveLength(1);
-    expect(filHtml).toContain("Lala ng Sakit sa Dahon");
+    expect(filHtml).toContain("Lala ng Damage sa Dahon");
     expect(filHtml).toContain("Stage ng Sakit");
-    expect(filHtml).toContain("Kalat ng mga Batik");
+    expect(filHtml).toContain("Kalat ng Spots");
     expect(filHtml).not.toContain(">Foliar Severity<");
     expect(filHtml).not.toContain(">Disease Stage<");
     expect(filHtml).not.toContain(">Lesion Distribution<");
@@ -897,13 +916,41 @@ describe("Ticket 05: Vernacular localization parity, demo references, and summar
       "en"
     );
     expect(wsEnHtml).toContain("Cloud Verified");
-    expect(visibleText(wsEnHtml)).toContain("Tagalog: Bacterial Spot sa Kamatis");
+    expect(visibleText(wsEnHtml)).toContain("Filipino: Bacterial Spot sa Kamatis");
+    expect(wsEnHtml).not.toContain("Tagalog:");
+
+    const rxEnHtml = renderWithLang(
+      <PrescriptionCardDialog
+        open={true}
+        onOpenChange={vi.fn()}
+        scanId="QCU-SCAN-2026-2002-EN"
+        crop="Tomato"
+        condition="Bacterial Spot"
+        confidence={0.942}
+        candidates={[
+          {
+            crop: "Tomato",
+            condition: "Bacterial Spot",
+            vernacular_name: TOMATO_BACTERIAL_SAMPLE.vernacular_name,
+            confidence: 0.942,
+          },
+        ]}
+        verifierUsed={true}
+        verifierRationale={TOMATO_BACTERIAL_SAMPLE.diagnostic_rationale}
+        advisorySource="specimen"
+        specimenAdvisory={TOMATO_BACTERIAL_SAMPLE.specimen_advisory}
+        standardAdvisory={TOMATO_BACTERIAL_SAMPLE.standard_advisory}
+      />,
+      "en"
+    );
+    expect(visibleText(rxEnHtml)).toContain("Filipino: Bacterial Spot sa Kamatis");
+    expect(rxEnHtml).not.toContain("Tagalog:");
 
     const wsFilHtml = renderWithLang(
       <DiagnosisWorkstation result={bacterialResult} onOpenPrescription={vi.fn()} />,
       "fil"
     );
-    expect(wsFilHtml).toContain("Sinuri ng Cloud Verifier");
+    expect(wsFilHtml).toContain("Na-check ng Cloud Verifier");
     expect(wsFilHtml).not.toContain(">Cloud Verified<");
     expect(wsFilHtml).not.toContain("Tagalog:");
 
@@ -1066,9 +1113,53 @@ describe("Ticket 05: Vernacular localization parity, demo references, and summar
     expect(demoFilHtml).not.toContain("Paliwanag ng Cloud Verifier");
     expect(demoFilHtml).not.toContain("Cloud Verifier Reviewed");
     expect(demoFilHtml).not.toContain("Sinuri ng Cloud Verifier");
+    expect(demoFilHtml).not.toContain("Na-check ng Cloud Verifier");
     expect(demoFilHtml).not.toContain("Physical botanical examination reveals");
     expect(demoFilHtml).not.toContain("DINOv3");
     expect(demoFilHtml).toContain("Gabay lang sa desisyon ang CropLens, hindi garantisadong diagnosis o lunas.");
     expect(demoFilHtml).toContain('data-testid="summary-sources-review"');
+  });
+
+  it("localizes ScanPage results controls in FIL while keeping pre-scan intake strictly English", () => {
+    const preScanFilHtml = renderWithLang(
+      <ScanPage initialResult={null} initialIsAuthenticated={false} />,
+      "fil"
+    );
+    expect(preScanFilHtml).toContain("Scan a Leaf");
+    expect(preScanFilHtml).toContain("Tomato");
+    expect(preScanFilHtml).toContain("Eggplant");
+    expect(preScanFilHtml).toContain("Okra");
+    expect(preScanFilHtml).toContain("Open Camera Viewfinder");
+    expect(preScanFilHtml).toContain("Upload from Gallery");
+    expect(preScanFilHtml).not.toContain("Piliin ang Tanim");
+    expect(preScanFilHtml).not.toContain("Mag-scan ng Ibang Dahon");
+
+    const pendingDemoResult: DiagnosisResultData = {
+      crop: TOMATO_BACTERIAL_SAMPLE.crop,
+      condition: TOMATO_BACTERIAL_SAMPLE.condition,
+      vernacular_name: TOMATO_BACTERIAL_SAMPLE.vernacular_name,
+      confidence: TOMATO_BACTERIAL_SAMPLE.confidence,
+      is_ood: false,
+      demo_mode: true,
+      advisory_source: "pending",
+      remediation: TOMATO_BACTERIAL_SAMPLE.remediation,
+      standard_advisory: TOMATO_BACTERIAL_SAMPLE.standard_advisory,
+      specimen_advisory: null,
+    };
+
+    const resultsFilHtml = renderWithLang(
+      <ScanPage initialResult={pendingDemoResult} initialIsAuthenticated={false} />,
+      "fil"
+    );
+    expect(resultsFilHtml).toContain("Halimbawang Dahon");
+    expect(resultsFilHtml).toContain(filDict["rx.guestHintBody"]!);
+    expect(resultsFilHtml).toContain("Mag-sign in");
+    expect(resultsFilHtml).toContain("Mag-scan ng Ibang Dahon");
+    expect(resultsFilHtml).toContain("Gine-generate ang Specimen Advisory...");
+    expect(resultsFilHtml).not.toContain("Demo specimen");
+    expect(resultsFilHtml).not.toContain("Scan Another Leaf");
+    expect(resultsFilHtml).not.toContain("Generating Specimen Advisory...");
+    // Page header remains English per ADR-0025
+    expect(resultsFilHtml).toContain("Scan a Leaf");
   });
 });

@@ -165,8 +165,8 @@ describe("resolveActiveAdvisory", () => {
     crop_fil: "Kamatis",
     condition: "Bacterial Spot",
     condition_en: "Bacterial Leaf Spot",
-    condition_fil: "Bakteryal na Batik",
-    vernacular_name: "Bakteryal na Batik",
+    condition_fil: "Bacterial Spot sa Kamatis",
+    vernacular_name: "Bacterial Spot sa Kamatis",
     scientific_name: "Xanthomonas perforans",
     en: {
       title: "Bacterial Leaf Spot",
@@ -180,7 +180,7 @@ describe("resolveActiveAdvisory", () => {
       },
     },
     fil: {
-      title: "Bakteryal na Batik",
+      title: "Bacterial Spot sa Kamatis",
       scientific_name: "Xanthomonas perforans",
       clinical_description: "Standard Filipino",
       symptom_profile: { spot_diameter: "1-3mm" },
@@ -277,7 +277,7 @@ describe("resolveActiveAdvisory", () => {
         standard_advisory: mockStandardAdvisory,
       };
       const res = resolveActiveAdvisory(record, "fil");
-      expect(res.displayTitle).toBe("Bakteryal na Batik");
+      expect(res.displayTitle).toBe("Bacterial Spot sa Kamatis");
     });
 
     it("(b) specimen record whose fil block has no title, with standardAdvisory present, gives standard advisory Filipino title literal", () => {
@@ -287,7 +287,7 @@ describe("resolveActiveAdvisory", () => {
         standard_advisory: mockStandardAdvisory,
       };
       const res = resolveActiveAdvisory(record, "fil");
-      expect(res.displayTitle).toBe("Bakteryal na Batik");
+      expect(res.displayTitle).toBe("Bacterial Spot sa Kamatis");
     });
 
     it("(c) typeof displayTitle is always string or the value is null, never an object", () => {
@@ -724,7 +724,7 @@ describe("resolveActiveAdvisory", () => {
         },
         expectedPresent: ["spot_diameter"],
         expectedAbsent: ["chlorotic_halo", "concentric_rings", "sporulation", "leaf_texture"],
-        sampleAbsentLabel: "Target Rings (Bilog na Guhit)",
+        sampleAbsentLabel: "Parang Target na Guhit",
       },
       {
         label: "EN possible-presence exception ('Absent or very faint ring')",
@@ -819,7 +819,7 @@ describe("resolveActiveAdvisory", () => {
           key: "spot_diameter",
           label: "Spot Diameter",
           labelEn: "Spot Diameter",
-          labelFil: "Laki ng Spot (Spot Diameter)",
+          labelFil: "Laki at Hugis ng Spots",
           value: "1-2mm colonies",
           citations: [],
         },
@@ -829,11 +829,31 @@ describe("resolveActiveAdvisory", () => {
           key: "concentric_rings",
           label: "Concentric Rings",
           labelEn: "Concentric Rings",
-          labelFil: "Target Rings (Bilog na Guhit)",
+          labelFil: "Parang Target na Guhit",
           value: "Absent",
         },
       ]);
       expect(parseSymptomProfile(null, "en")).toEqual({ symptomRows: [], absentTraits: [] });
+
+      // Ensure CANONICAL_SYMPTOM_TRAITS derives labels from i18n.ts without duplicated labelFil strings
+      expect("labelFil" in advisoryModule.CANONICAL_SYMPTOM_TRAITS[0]).toBe(false);
+      const filParsed = parseSymptomProfile(
+        {
+          spot_diameter: "2mm",
+          chlorotic_halo: "Dilaw",
+          concentric_rings: "Guhit",
+          sporulation: "Amag",
+          leaf_texture: "Makunat",
+        },
+        "fil"
+      );
+      expect(filParsed.symptomRows.map((r) => r.label)).toEqual([
+        "Laki at Hugis ng Spots",
+        "Dilaw na Gilid",
+        "Parang Target na Guhit",
+        "Amag o Itim na Tuldok",
+        "Texture ng Dahon",
+      ]);
     });
 
     it("normalizes all 24 Diagnostic Classes consistently across EN and FIL", () => {
@@ -1610,8 +1630,8 @@ describe("resolveActiveAdvisory", () => {
       crop_fil: "Kamatis",
       condition: "Bacterial Spot",
       condition_en: "Bacterial Leaf Spot",
-      condition_fil: "Bakteryal na Batik",
-      vernacular_name: "Bakteryal na Batik sa Kamatis",
+      condition_fil: "Bacterial Spot sa Kamatis",
+      vernacular_name: "Bacterial Spot sa Kamatis",
       scientific_name: "Xanthomonas perforans",
       en: {
         title: "Bacterial Leaf Spot",
@@ -1625,7 +1645,7 @@ describe("resolveActiveAdvisory", () => {
         },
       },
       fil: {
-        title: "Bakteryal na Batik",
+        title: "Bacterial Spot sa Kamatis",
         scientific_name: "Xanthomonas perforans",
         clinical_description: "Standard Filipino description",
         symptom_profile: { spot_diameter: "1-3mm" },
@@ -1667,7 +1687,7 @@ describe("resolveActiveAdvisory", () => {
       expect(undefFil.lang).toBe("fil");
       expect(undefFil.provenanceLabel).toBe("Karaniwang sintomas ng sakit · Curated reference");
       expect(undefFil.confidenceBandCopy.band).toBe("low");
-      expect(undefFil.confidenceBandCopy.label).toBe("Mababang Kumpiyansa (Low)");
+      expect(undefFil.confidenceBandCopy.label).toBe("Mababa ang Confidence");
       expect(undefFil.verifierRationaleDisplay).toContain("Tugma ang nakitang mga pisikal na sintomas");
     });
 
@@ -1714,14 +1734,14 @@ describe("resolveActiveAdvisory", () => {
       const fil = resolveActiveAdvisory(specimenRecord, "fil");
       expect(fil.lang).toBe("fil");
       expect(fil.cropDisplay).toBe("Kamatis");
-      expect(fil.conditionTitle).toBe("Bakteryal na Batik");
-      expect(fil.vernacularName).toBe("Bakteryal na Batik sa Kamatis");
+      expect(fil.conditionTitle).toBe("Bacterial Spot sa Kamatis");
+      expect(fil.vernacularName).toBe("Bacterial Spot sa Kamatis");
       expect(fil.clinicalDescription).toBe("Filipino specimen description");
       expect(fil.lesionDistribution).toBe("Ibabang dahon");
       expect(fil.foliarSeverityDisplay).toBe("~22% ng dahon (visual estimate)");
-      expect(fil.diseaseStageDisplay).toBe("Early / Simula");
+      expect(fil.diseaseStageDisplay).toBe("Maaga pa");
       expect(fil.provenanceLabel).toBe("Nakita sa dahon mo · AI estimate");
-      expect(fil.confidenceBandCopy.label).toBe("Mataas na Kumpiyansa (High)");
+      expect(fil.confidenceBandCopy.label).toBe("Mataas ang Confidence");
       expect(fil.directivesByTier).toEqual({
         cultural: ["Alisin ang apektadong dahon."],
         organic: ["Mag-neem oil."],
@@ -1736,7 +1756,16 @@ describe("resolveActiveAdvisory", () => {
         },
         "fil"
       );
-      expect(midFil.diseaseStageDisplay).toBe("Mid / Katamtaman");
+      expect(midFil.diseaseStageDisplay).toBe("Katamtaman");
+
+      const lateFil = resolveActiveAdvisory(
+        {
+          ...specimenRecord,
+          specimen_advisory: { ...mockSpecimen, disease_stage: "late" as const },
+        },
+        "fil"
+      );
+      expect(lateFil.diseaseStageDisplay).toBe("Malala na");
 
       const lateEn = resolveActiveAdvisory(
         {

@@ -165,7 +165,7 @@ export function DiagnosisWorkstation({
           )}
           {showVernacularSubtitle && (
             <p className="text-xs sm:text-sm text-accent-gold-soft font-medium italic">
-              Tagalog: {adv.vernacularName}
+              {t("rx.filipinoNameLabel", "Filipino:")} {adv.vernacularName}
             </p>
           )}
           {adv.clinicalDescription && (

@@ -120,7 +120,10 @@ export function CropMismatchAlertCard({
             <>
               {" "}&bull;{" "}
               <span className="font-semibold text-ink font-mono">
-                {(confidence * 100).toFixed(1)}% match
+                {t("mismatch.matchPct", "{pct}% match").replace(
+                  "{pct}",
+                  (confidence * 100).toFixed(1)
+                )}
               </span>
             </>
           )}
@@ -179,6 +182,9 @@ export function OodAlertCard({
   detectedCrop,
   onSwitchAndDiagnose,
 }: OodAlertCardProps) {
+  const { t: tShell, tDiagnostic } = useLanguage();
+  const t = tDiagnostic ?? tShell;
+
   if (isMismatch) {
     return (
       <CropMismatchAlertCard
@@ -190,9 +196,6 @@ export function OodAlertCard({
       />
     );
   }
-
-  const { t: tShell, tDiagnostic } = useLanguage();
-  const t = tDiagnostic ?? tShell;
 
   return (
     <Card className="border border-field-border bg-canvas-warm text-ink rounded-md shadow-none">
@@ -229,7 +232,7 @@ export function OodAlertCard({
           className="w-full sm:w-1/2 field-touch-target min-h-[48px] rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
         >
           <Info className="h-4 w-4 mr-1.5" />
-          Inspect Recapture Checklist
+          {t("ood.inspectChecklist", "Inspect Recapture Checklist")}
         </Button>
         <Button
           onClick={onRetake}
@@ -252,6 +255,21 @@ export interface OodWarningDialogProps {
   selectedCrop?: string | null;
   detectedCrop?: string | null;
   onSwitchAndDiagnose?: () => void;
+}
+
+function formatConfidenceSubtitle(
+  t: (key: string, fallback?: string) => string,
+  confidence: number | undefined,
+  emptyKey: string,
+  emptyFallback: string
+): string {
+  if (confidence !== undefined) {
+    return t("ood.confidenceTemplate", "Confidence: {pct}%").replace(
+      "{pct}",
+      (confidence * 100).toFixed(1)
+    );
+  }
+  return t(emptyKey, emptyFallback);
 }
 
 export function OodWarningDialog({
@@ -297,9 +315,12 @@ export function OodWarningDialog({
                       {t("mismatch.title", "Crop Mismatch Detected")}
                     </DialogTitle>
                     <p className="text-xs text-ink/70 font-mono">
-                      {confidence !== undefined
-                        ? `Confidence: ${(confidence * 100).toFixed(1)}%`
-                        : "Taxonomic Conflict"}
+                      {formatConfidenceSubtitle(
+                        t,
+                        confidence,
+                        "mismatch.taxonomicConflict",
+                        "Taxonomic Conflict"
+                      )}
                     </p>
                   </div>
                 </div>
@@ -359,9 +380,12 @@ export function OodWarningDialog({
                       {t("ood.title", "Unrecognized Foliage / Recapture Advised")}
                     </DialogTitle>
                     <p className="text-xs text-ink/70 font-mono">
-                      {confidence !== undefined
-                        ? `Confidence: ${(confidence * 100).toFixed(1)}%`
-                        : "Low Confidence"}
+                      {formatConfidenceSubtitle(
+                        t,
+                        confidence,
+                        "ood.lowConfidence",
+                        "Low Confidence"
+                      )}
                     </p>
                   </div>
                 </div>

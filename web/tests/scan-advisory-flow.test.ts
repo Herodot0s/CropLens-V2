@@ -11,8 +11,8 @@ describe("Scan Page API-Driven Advisory Contracts", () => {
     crop_fil: "Kamatis",
     condition: "Bacterial Spot",
     condition_en: "Bacterial Leaf Spot",
-    condition_fil: "Bakteryal na Batik / Patse ng Kamatis",
-    vernacular_name: "Bakteryal na Batik / Patse ng Kamatis",
+    condition_fil: "Bacterial Spot sa Kamatis",
+    vernacular_name: "Bacterial Spot sa Kamatis",
     scientific_name: "Xanthomonas perforans Jones et al.",
     en: {
       title: "Bacterial Leaf Spot",
@@ -32,14 +32,14 @@ describe("Scan Page API-Driven Advisory Contracts", () => {
       },
     },
     fil: {
-      title: "Bakteryal na Batik / Patse ng Kamatis",
+      title: "Bacterial Spot sa Kamatis",
       scientific_name: "Xanthomonas perforans Jones et al.",
-      clinical_description: "Maliliit na basang batik na may naninilaw na halo.",
+      clinical_description: "Maliliit na basang spots na may dilaw na halo.",
       symptom_profile: {
-        spot_diameter: "1–3 mm maliliit na angular na patse",
-        chlorotic_halo: "Matingkad na naninilaw na halo",
-        concentric_rings: "Wala (di-regular at angular)",
-        sporulation: "Basang patse sa ilalim ng dahon",
+        spot_diameter: "1–3 mm maliliit na angular na spots",
+        chlorotic_halo: "Matingkad na dilaw na halo",
+        concentric_rings: "Wala (irregular at angular)",
+        sporulation: "Basang spots sa ilalim ng dahon",
         leaf_texture: "Parang langib na bahagyang nakaumbok, mamantika",
       },
       remediation: {
@@ -71,19 +71,19 @@ describe("Scan Page API-Driven Advisory Contracts", () => {
       },
     },
     fil: {
-      clinical_description: "Maagang yugto ng bakteryal na batik sa dulo ng dahon.",
+      clinical_description: "Early bacterial spots sa dulo ng dahon.",
       symptom_profile: {
-        spot_diameter: "1-2 mm paunang maliliit na batik",
-        chlorotic_halo: "Bahagyang naninilaw na bilog na nagsisimulang mabuo",
-        concentric_rings: "Walang nakitang pabilog na guhit",
+        spot_diameter: "1-2 mm na maliliit na spots",
+        chlorotic_halo: "Bahagyang dilaw na bilog na nagsisimulang mabuo",
+        concentric_rings: "Walang nakitang bilog na guhit",
         sporulation: "Bahagyang pagkabasa sa ilalim",
         leaf_texture: "Matatag na dahon na may magaspang na bahagi",
       },
       lesion_distribution: "Nakatutok sa ibabang gilid at dulo ng dahon",
       remediation: {
-        cultural: ["Agad na tabasan ang ibabang ikatlong bahagi ng dahon"],
+        cultural: ["Putulin agad ang mga apektadong dahon sa ibaba"],
         organic: ["Maglagay ng preventive copper soap sa umaga"],
-        chemical: ["Sundin ang label ng produkto o kumonsulta sa inyong municipal agriculturist para sa tamang sukat."],
+        chemical: ["Sundin ang label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat."],
       },
     },
   };
@@ -92,7 +92,7 @@ describe("Scan Page API-Driven Advisory Contracts", () => {
     const pendingResult: DiagnosisResultData = {
       crop: "Tomato",
       condition: "Bacterial Spot",
-      vernacular_name: "Bakteryal na Batik / Patse ng Kamatis",
+      vernacular_name: "Bacterial Spot sa Kamatis",
       confidence: 0.94,
       is_ood: false,
       remediation: {
@@ -127,10 +127,10 @@ describe("Scan Page API-Driven Advisory Contracts", () => {
   it("supports in-memory language switching between en and fil without refetching", () => {
     const activeSpecimen = mockSpecimenAdvisory;
     expect(activeSpecimen.en.clinical_description).toContain("Early-stage");
-    expect(activeSpecimen.fil.clinical_description).toContain("Maagang yugto");
+    expect(activeSpecimen.fil.clinical_description).toContain("Early bacterial spots");
     expect(activeSpecimen.en.lesion_distribution).toBe("Confined to lower leaf margins and distal tip");
     expect(activeSpecimen.fil.lesion_distribution).toBe("Nakatutok sa ibabang gilid at dulo ng dahon");
     expect(activeSpecimen.en.symptom_profile.spot_diameter).toBe("1-2 mm initial pinprick lesions");
-    expect(activeSpecimen.fil.symptom_profile.spot_diameter).toBe("1-2 mm paunang maliliit na batik");
+    expect(activeSpecimen.fil.symptom_profile.spot_diameter).toBe("1-2 mm na maliliit na spots");
   });
 });

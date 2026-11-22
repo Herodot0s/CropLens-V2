@@ -15,9 +15,7 @@ export interface ArcMarginTierInfo {
   labelKey: string;
   descKey: string;
   defaultLabelEn: string;
-  defaultLabelFil: string;
   defaultDescEn: string;
-  defaultDescFil: string;
   thresholdLabel: string;
   badgeVariant: "success" | "warning" | "destructive" | "secondary";
   colorClass: string;
@@ -38,9 +36,7 @@ export function getArcMarginTier(radians: number): ArcMarginTierInfo {
       labelKey: "telemetry.tierHigh",
       descKey: "telemetry.descHigh",
       defaultLabelEn: "High Separation",
-      defaultLabelFil: "Mataas na Pagkahiwalay",
       defaultDescEn: "Distinct pathological cluster (>0.25 rad). Clear diagnostic boundary.",
-      defaultDescFil: "Malinaw na hiwalay na kumpol ng sakit (>0.25 rad). Tiyak ang hangganan ng diagnosis.",
       thresholdLabel: ">0.25 rad",
       badgeVariant: "success",
       colorClass: "text-emerald-500 dark:text-emerald-400",
@@ -55,9 +51,7 @@ export function getArcMarginTier(radians: number): ArcMarginTierInfo {
       labelKey: "telemetry.tierModerate",
       descKey: "telemetry.descModerate",
       defaultLabelEn: "Moderate Separation",
-      defaultLabelFil: "Katamtamang Pagkahiwalay",
       defaultDescEn: "Definite diagnosis with overlapping symptoms (0.15–0.25 rad).",
-      defaultDescFil: "Tiyak na pagsusuri ngunit may magkakatulad na sintomas (0.15–0.25 rad).",
       thresholdLabel: "0.15–0.25 rad",
       badgeVariant: "warning",
       colorClass: "text-amber-500 dark:text-amber-400",
@@ -71,9 +65,7 @@ export function getArcMarginTier(radians: number): ArcMarginTierInfo {
     labelKey: "telemetry.tierBorderline",
     descKey: "telemetry.descBorderline",
     defaultLabelEn: "Borderline Separation",
-    defaultLabelFil: "Alanganing Pagkahiwalay",
     defaultDescEn: "Close morphological lookalikes (<0.15 rad). Laboratory or microscopic confirmation advised.",
-    defaultDescFil: "Masyadong magkamukha (<0.15 rad). Ipinapayo ang kumpirmasyon sa laboratoryo o mikroskopyo.",
     thresholdLabel: "<0.15 rad",
     badgeVariant: "destructive",
     colorClass: "text-rose-500 dark:text-rose-400",
@@ -130,7 +122,8 @@ export function ArcMarginMeter({
   className,
   showExplanation = true,
 }: ArcMarginMeterProps) {
-  const { t, language } = useLanguage();
+  const { t: tShell, tDiagnostic, diagnosticLanguage } = useLanguage();
+  const t = tDiagnostic ?? tShell;
 
   // Resolve radians and degrees
   const { radians, degrees } = useMemo(() => {
@@ -182,14 +175,11 @@ export function ArcMarginMeter({
   const dotY = cy - r * Math.sin(angleRad);
 
   const tierLabel =
-    language === "fil"
-      ? deltaTheta?.tier_tagalog || t(tierInfo.labelKey, tierInfo.defaultLabelFil)
+    diagnosticLanguage === "fil"
+      ? t(tierInfo.labelKey, tierInfo.defaultLabelEn)
       : deltaTheta?.tier || t(tierInfo.labelKey, tierInfo.defaultLabelEn);
 
-  const tierDesc =
-    language === "fil"
-      ? t(tierInfo.descKey, tierInfo.defaultDescFil)
-      : t(tierInfo.descKey, tierInfo.defaultDescEn);
+  const tierDesc = t(tierInfo.descKey, tierInfo.defaultDescEn);
 
   return (
     <div
@@ -409,7 +399,7 @@ export interface DifferentialBarsProps {
  * Top-3 Differential Confidence Telemetry Bars (Ticket #27)
  * 
  * Displays calibrated horizontal comparative bars showing softmax probabilities
- * for Top-3 candidates with scientific binomial taxonomy and Tagalog vernacular names.
+ * for Top-3 candidates with scientific binomial taxonomy and Filipino vernacular names.
  */
 export function DifferentialBars({
   candidates,
@@ -417,7 +407,8 @@ export function DifferentialBars({
   onSelectCandidate,
   className,
 }: DifferentialBarsProps) {
-  const { t, language } = useLanguage();
+  const { t: tShell, tDiagnostic } = useLanguage();
+  const t = tDiagnostic ?? tShell;
 
   const top3 = candidates.slice(0, 3);
 
@@ -435,7 +426,7 @@ export function DifferentialBars({
           <p className="text-xs text-ink/75 mt-0.5">
             {t(
               "telemetry.differentialSubtitle",
-              "Calibrated softmax comparison displaying binomial taxonomy and Tagalog vernacular names."
+              "Calibrated softmax comparison displaying binomial taxonomy and Filipino vernacular names."
             )}
           </p>
         </div>
@@ -457,7 +448,7 @@ export function DifferentialBars({
             getScientificName(cand.condition, cand.crop) ||
             cand.condition;
 
-          // Tagalog vernacular resolution
+          // Filipino vernacular resolution
           const vernacular =
             cand.vernacular_name ||
             getVernacularTitle(cand.condition, "fil", cand.crop) ||
@@ -501,14 +492,14 @@ export function DifferentialBars({
                 </span>
               </div>
 
-              {/* Nomenclature: Scientific Binomial and Tagalog Vernacular */}
+              {/* Nomenclature: Scientific Binomial and Filipino Vernacular */}
               <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs mb-2">
                 <span className="font-serif italic text-muted-foreground text-[11px]">
                   {binomial}
                 </span>
                 {vernacular && (
                   <span className="text-emerald-800 dark:text-emerald-400 font-medium text-[11px]">
-                    Tagalog: {vernacular}
+                    {t("rx.filipinoNameLabel", "Filipino:")} {vernacular}
                   </span>
                 )}
               </div>

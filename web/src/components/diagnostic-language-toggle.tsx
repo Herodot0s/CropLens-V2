@@ -64,7 +64,7 @@ export function DiagnosticLanguageToggle({
           type="button"
           onClick={() => setDiagnosticLanguage("fil")}
           aria-pressed={diagnosticLanguage === "fil"}
-          aria-label="Lumipat sa wikang Filipino para sa mga resulta at lunas"
+          aria-label="Lumipat sa wikang Filipino para sa resulta at gabay sa pag-aalaga"
           data-testid="toggle-diagnostic-fil"
           className={cn(
             "relative z-10 flex items-center justify-center rounded-xs font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer shadow-none",

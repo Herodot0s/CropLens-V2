@@ -114,7 +114,24 @@ describe("Ticket 07: Crop Mismatch Alert UI & One-Tap Switch Contracts", () => {
       expect(html).toContain("Kumuha Ulit ng Photo");
 
       expect(html).not.toContain("Checklist para sa Tamang Kuha");
-      expect(html).not.toContain("Hindi Ma-recognize ang Dahon / Kumuha Ulit");
+      expect(html).not.toContain("Hindi Ma-recognize ang Dahon");
+    });
+
+    it("renders localized mismatch matchPct in Filipino when confidence is provided", () => {
+      const html = renderWithLanguage(
+        <CropMismatchAlertCard
+          selectedCrop="Eggplant"
+          detectedCrop="Tomato"
+          confidence={0.873}
+          onSwitchAndDiagnose={() => {}}
+          onRetake={() => {}}
+        />,
+        "fil"
+      );
+
+      expect(html).toContain("87.3% tugma");
+      expect(html).not.toContain("% match");
+      expect(html).toContain("Hindi Tugmang Crop ang Na-detect");
     });
 
     it("renders standalone CropMismatchAlertCard directly with switch and retake actions", () => {
@@ -155,6 +172,24 @@ describe("Ticket 07: Crop Mismatch Alert UI & One-Tap Switch Contracts", () => {
       // Must NOT render mismatch switch action
       expect(html).not.toContain("Switch to");
       expect(html).not.toContain("Crop Mismatch Detected");
+
+      const filHtml = renderWithLanguage(
+        <OodAlertCard
+          isMismatch={false}
+          onOpenChecklist={() => {}}
+          onRetake={() => {}}
+        />,
+        "fil"
+      );
+
+      expect(filHtml).toContain("Hindi Ma-recognize ang Dahon");
+      expect(filHtml).toContain("Hindi Ma-recognize ang Dahon / Mababa ang Match");
+      expect(filHtml).toContain(fil["ood.summaryAdvice"]!);
+      expect(filHtml).toContain("Tingnan ang Checklist sa Pagkuha");
+      expect(filHtml).toContain("Kumuha Ulit ng Photo");
+      expect(filHtml).not.toContain("Inspect Recapture Checklist");
+      expect(filHtml).not.toContain("Foliage Pattern Unrecognized");
+      expect(filHtml).not.toContain("Retake Photo");
     });
   });
 
@@ -183,6 +218,37 @@ describe("Ticket 07: Crop Mismatch Alert UI & One-Tap Switch Contracts", () => {
 
       // Generic checklist must NOT be rendered in mismatch mode
       expect(html).not.toContain("Recapture Quality Checklist");
+
+      const filWithConf = renderWithLanguage(
+        <OodWarningDialog
+          open={true}
+          onOpenChange={() => {}}
+          isMismatch={true}
+          selectedCrop="Eggplant"
+          detectedCrop="Tomato"
+          confidence={0.873}
+          onSwitchAndDiagnose={onSwitchAndDiagnose}
+          onRetake={onRetake}
+        />,
+        "fil"
+      );
+      expect(filWithConf).toContain("Antas ng Confidence: 87.3%");
+      expect(filWithConf).not.toContain(">Confidence:");
+
+      const filNoConf = renderWithLanguage(
+        <OodWarningDialog
+          open={true}
+          onOpenChange={() => {}}
+          isMismatch={true}
+          selectedCrop="Eggplant"
+          detectedCrop="Tomato"
+          onSwitchAndDiagnose={onSwitchAndDiagnose}
+          onRetake={onRetake}
+        />,
+        "fil"
+      );
+      expect(filNoConf).toContain("Magkaibang Uri ng Tanim");
+      expect(filNoConf).not.toContain("Taxonomic Conflict");
     });
 
     it("renders generic OOD recapture checklist dialog when isMismatch is false", () => {
@@ -200,6 +266,33 @@ describe("Ticket 07: Crop Mismatch Alert UI & One-Tap Switch Contracts", () => {
       expect(html).toContain("Recapture Quality Checklist");
       expect(html).not.toContain("Switch to");
       expect(html).not.toContain("Crop Mismatch Detected");
+
+      const filWithConf = renderWithLanguage(
+        <OodWarningDialog
+          open={true}
+          onOpenChange={() => {}}
+          isMismatch={false}
+          confidence={0.412}
+          onRetake={() => {}}
+        />,
+        "fil"
+      );
+      expect(filWithConf).toContain("Hindi Ma-recognize ang Dahon");
+      expect(filWithConf).toContain("Antas ng Confidence: 41.2%");
+      expect(filWithConf).toContain("Checklist para sa Tamang Kuha");
+      expect(filWithConf).not.toContain(">Confidence:");
+
+      const filNoConf = renderWithLanguage(
+        <OodWarningDialog
+          open={true}
+          onOpenChange={() => {}}
+          isMismatch={false}
+          onRetake={() => {}}
+        />,
+        "fil"
+      );
+      expect(filNoConf).toContain("Mababa ang Confidence");
+      expect(filNoConf).not.toContain("Low Confidence");
     });
   });
 

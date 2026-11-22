@@ -123,7 +123,7 @@ describe("Ticket 04: Honest Suggested IPM Actions (PhasedRemediation)", () => {
       expect(html).not.toContain('data-testid="chemical-withheld-notice"');
     });
 
-    it("renders Taglish 'Mga Mungkahing Hakbang' copy without 'Gamutan' in FIL", () => {
+    it("renders QC Taglish 'Mga Pwedeng Gawin' copy without 'Gamutan' or 'lunas' outside disclaimer in FIL", () => {
       const html = renderRemediation(
         {
           condition: "Early Blight",
@@ -137,10 +137,13 @@ describe("Ticket 04: Honest Suggested IPM Actions (PhasedRemediation)", () => {
         "fil"
       );
 
-      expect(html).toContain("Mga Mungkahing Hakbang");
+      expect(html).toContain("Mga Pwedeng Gawin");
+      expect(html).toContain("Paglilinis at Pag-aalaga ng Tanim");
+      expect(html).toContain("Organic at Natural na Paraan");
+      expect(html).toContain("Chemical Spray (Huling Opsyon)");
       expect(html).not.toMatch(/gamutan/i);
-      expect(html).toContain("Step 1 · Cultural (Unang Hakbang)");
-      expect(html).toContain("Step 2 · Organic (Pangalawang Hakbang)");
+      expect(html).toContain("Step 1 · Kalinisan");
+      expect(html).toContain("Step 2 · Organic na Paraan");
       expect(html).toContain("Step 3 · Chemical (Huling Opsyon)");
       expect(html).toContain(fil["ipm.ladderInstruction"]!);
       expect(html).toContain(fil["ipm.disclaimer"]!);
@@ -150,6 +153,11 @@ describe("Ticket 04: Honest Suggested IPM Actions (PhasedRemediation)", () => {
       expect(html).not.toContain("tapos na");
       expect(html).not.toContain("5ml/L");
       expect(html).not.toContain("diagnostic-language-toggle");
+
+      // "lunas" is allowed strictly inside the explicit non-guarantee disclaimer only
+      const lunasMatches = html.match(/\blunas\b/gi) ?? [];
+      expect(lunasMatches).toHaveLength(1);
+      expect(html).toContain("hindi garantisadong diagnosis o lunas");
     });
   });
 
