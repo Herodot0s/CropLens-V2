@@ -1,29 +1,29 @@
 {
   "id": "eggplant-phytophthora-blight",
   "title": "Eggplant Phytophthora Blight",
-  "title_fil": "Phytophthora Blight ng Talong",
+  "title_fil": "Phytophthora Blight sa Talong",
   "crop": "Eggplant",
   "crop_fil": "Talong",
   "condition": "Phytophthora Blight",
   "scientific_name": "Solanum melongena (Phytophthora capsici)",
-  "vernacular_name": "Blight ng Talong (Phytophthora)",
+  "vernacular_name": "Phytophthora Blight sa Talong",
   "confidence": 0.935,
   "is_ood": false,
   "image_url": "/samples/eggplant-phytophthora-blight.jpg",
   "description_en": "Irregular necrotic patches with water-soaked margins",
-  "description_fil": "Maitim at basang patse sa talim at dulo ng dahon",
+  "description_fil": "Mabilis kumalat na maitim at parang basang patches sa gilid at dulo ng dahon",
   "delta_theta": {
     "radians": 0.312,
     "degrees": 17.88,
     "tier": "High Separation",
-    "tier_tagalog": "Mataas na Pagkahiwalay",
+    "tier_tagalog": "Malinaw ang Agwat",
     "threshold_label": ">0.25 rad"
   },
   "top_diagnoses": [
     {
       "crop": "Eggplant",
       "condition": "Phytophthora Blight",
-      "vernacular_name": "Blight ng Talong (Phytophthora)",
+      "vernacular_name": "Phytophthora Blight sa Talong",
       "scientific_name": "Phytophthora capsici",
       "confidence": 0.935,
       "remediation": {
@@ -35,7 +35,7 @@
     {
       "crop": "Eggplant",
       "condition": "Cercospora Leaf Spot",
-      "vernacular_name": "Batik sa Dahon ng Talong (Cercospora)",
+      "vernacular_name": "Cercospora Leaf Spot sa Talong",
       "scientific_name": "Cercospora melongenae",
       "confidence": 0.042,
       "remediation": {
@@ -47,7 +47,7 @@
     {
       "crop": "Eggplant",
       "condition": "Leaf Wilt",
-      "vernacular_name": "Lanta ng Dahon / Bacterial Wilt ng Talong",
+      "vernacular_name": "Bacterial Wilt sa Talong",
       "scientific_name": "Ralstonia solanacearum",
       "confidence": 0.018,
       "remediation": {
@@ -63,6 +63,7 @@
     "chemical": "Apply metalaxyl + mancozeb or dimethomorph fungicides in rotation to prevent resistance."
   },
   "diagnostic_rationale": "Rapidly expanding water-soaked necrotic lesions with irregular margins across the Solanum melongena lamina.",
+  "diagnostic_rationale_fil": "Mabilis lumaking maitim at parang basang patches na irregular ang gilid sa dahon ng talong.",
   "verifier_used": true,
   "verification_status": "local_resolved",
   "symptoms": {

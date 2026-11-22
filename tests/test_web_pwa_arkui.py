@@ -842,10 +842,11 @@ class TestStrandCommandCenterAndDemoTrayContract:
         "tomato-bacterial-spot",
         "tomato-septoria-leaf-spot",
         "eggplant-phytophthora-blight",
+        "okra-alternaria-leaf-spot",
     ]
 
     def test_sample_jpeg_images_exist_and_valid(self):
-        """Verifies all 3 demo leaf sample images exist in web/public/samples/ and have valid JPEG headers."""
+        """Verifies all 4 demo leaf sample images exist in web/public/samples/ and have valid JPEG headers."""
         samples_dir = PUBLIC_DIR / "samples"
         assert samples_dir.exists(), f"samples directory missing at {samples_dir}"
 
@@ -867,7 +868,7 @@ class TestStrandCommandCenterAndDemoTrayContract:
         with open(manifest_path, encoding="utf-8") as f:
             manifest_data = json.load(f)
         assert "samples" in manifest_data
-        assert len(manifest_data["samples"]) >= 3
+        assert len(manifest_data["samples"]) == 4
 
         for sample_id in self.SAMPLE_IDS:
             json_path = samples_dir / f"{sample_id}.json"
@@ -890,7 +891,7 @@ class TestStrandCommandCenterAndDemoTrayContract:
             assert isinstance(delta_theta, dict), f"delta_theta missing in {sample_id}"
             assert delta_theta.get("radians", 0) > 0.25, "Delta theta must exceed 0.25 rad for High Separation tier"
             assert delta_theta.get("tier") == "High Separation"
-            assert "tier_tagalog" in delta_theta
+            assert delta_theta.get("tier_tagalog") == "Malinaw ang Agwat"
 
             # Top 3 Differential Diagnoses
             top_diagnoses = data.get("top_diagnoses")
@@ -1040,7 +1041,7 @@ class TestFoliarSaliencyCurtainContract:
         assert "saliency_matrix" in lib_code
 
         # Verify sample json files contain 2D saliency_matrix
-        for sample_id in ("tomato-bacterial-spot", "tomato-septoria-leaf-spot", "eggplant-phytophthora-blight"):
+        for sample_id in ("tomato-bacterial-spot", "tomato-septoria-leaf-spot", "eggplant-phytophthora-blight", "okra-alternaria-leaf-spot"):
             json_file = PUBLIC_DIR / "samples" / f"{sample_id}.json"
             assert json_file.exists()
             with open(json_file, encoding="utf-8") as f:
@@ -1327,7 +1328,7 @@ class TestDualModeSplitPlaneAndSunlightModeContract:
         assert "sunlight-mode-toggle" not in code
 
     def test_bottom_action_dock_pwa_contract(self):
-        """Verifies web/src/components/bottom-action-dock.tsx contract with 48px touch targets and 56px shutter."""
+        """Verifies web/src/components/bottom-action-dock.tsx contract with 48px touch targets and Canopy Forest floating pill."""
         dock_path = COMPONENTS_DIR / "bottom-action-dock.tsx"
         assert dock_path.exists(), f"bottom-action-dock.tsx missing at {dock_path}"
         code = dock_path.read_text(encoding="utf-8")
@@ -1336,32 +1337,33 @@ class TestDualModeSplitPlaneAndSunlightModeContract:
         assert "bottom-action-dock" in code
         assert "fixed bottom-0" in code or "sticky bottom-0" in code
 
-        # Opaque canvas surface token and hairline border (prevent bleed-through on mobile)
-        assert "bg-canvas" in code
-        assert "bg-canvas/95" not in code
-        assert "border-t border-hairline" in code
+        # Canopy Forest floating pill surface and zero shadow
+        assert "bg-[#144222]" in code
+        assert "border-white/15" in code
+        assert "shadow-none" in code
 
-        # 56px shutter button contract
-        assert "w-14 h-14" in code or "56px" in code
+        # 48px circular shutter button contract
+        assert "h-12 w-12" in code
         assert "dock-shutter-button" in code
 
         # Min 48px field touch target contract
         assert "min-h-[48px]" in code or "field-touch-target" in code
 
-        # History button
+        # History, Classes, and Account buttons
         assert "dock-history-button" in code
+        assert "dock-classes-button" in code
+        assert "dock-account-button" in code
 
     def test_bottom_dock_scan_routes_to_camera_first(self):
-        """Verifies bottom dock scan button routes directly to /scan?trigger=camera and uses Redwood Botanical tokens."""
+        """Verifies bottom dock scan button routes directly to /scan?trigger=camera and uses Buttercup Gold shutter tokens."""
         dock_path = COMPONENTS_DIR / "bottom-action-dock.tsx"
         assert dock_path.exists(), f"bottom-action-dock.tsx missing at {dock_path}"
         code = dock_path.read_text(encoding="utf-8")
 
         assert '/scan?trigger=camera' in code
         assert 'router.push("/scan?trigger=camera")' in code
-        assert "bg-primary text-on-primary hover:bg-primary-pressed" in code
+        assert "bg-[#fef08a] text-[#141813] hover:bg-[#fef9c3]" in code
         assert "bg-[#2a2e2a]" not in code
-        assert "text-white" not in code
 
     def test_app_layout_sunlight_provider_and_dock_integration(self):
         """Verifies web/src/app/layout.tsx renders BottomActionDock without SunlightModeProvider."""
@@ -1502,13 +1504,17 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert "Kamatis (Solanum lycopersicum)" not in code
         assert "Talong (Solanum melongena)" not in code
 
-        # Accurate foliar symptom descriptions must be present
+        # Accurate foliar symptom descriptions must be present in everyday QC Taglish
         assert "Angular lesions with yellow chlorotic halos" in code
-        assert "Batik na may dilaw na halo sa ibabaw ng dahon" in code
+        assert "Maliliit na kanto-kantong spots na may dilaw na gilid sa dahon" in code
         assert "Circular spots with dark borders and sunken centers" in code
-        assert "Mabilog na batik na may maitim na gilid at lumubog na gitna" in code
+        assert "Bilog na gray spots na may dark brown na gilid at maliliit na itim na tuldok sa gitna" in code
         assert "Irregular necrotic patches with water-soaked margins" in code
-        assert "Maitim at basang patse sa talim at dulo ng dahon" in code
+        assert "Mabilis kumalat na maitim at parang basang patches sa gilid at dulo ng dahon" in code
+        assert "Concentric brown target-board lesions with yellow chlorotic borders" in code
+        assert "Bilog na brown spots na may target rings at dilaw na gilid" in code
+        assert "High Separation (Malinaw)" not in code
+        assert "Malinaw ang Agwat" in code
 
     def test_unified_dropzone_and_elimination_of_redundant_upload_button(self, i18n_source: str):
         """Verifies page.tsx has eliminated the redundant standalone upload button and unified dropzone is present."""
@@ -1826,25 +1832,25 @@ class TestFieldReadyDiagnosticIntakeContract:
         assert 'id="photography-directives"' in page_code
 
     def test_camera_first_mobile_shutter_button_dimensions(self):
-        """Verifies bottom-action-dock provides the prominent mobile camera shutter button."""
+        """Verifies bottom-action-dock provides the prominent mobile camera shutter button (>=48px touch target)."""
         dock_path = COMPONENTS_DIR / "bottom-action-dock.tsx"
         assert dock_path.exists(), "web/src/components/bottom-action-dock.tsx missing"
         code = dock_path.read_text(encoding="utf-8")
 
-        # Bottom action dock must supply the camera shutter action with 56px touch target
+        # Bottom action dock must supply the camera shutter action with >=48px touch target
         assert "dock-shutter-button" in code
         assert "/scan?trigger=camera" in code
-        assert "h-14 w-14" in code
+        assert "h-12 w-12" in code
+        assert "min-h-[48px] min-w-[48px]" in code
 
     def test_floating_navbar_visible_on_mobile_and_desktop(self):
-        """Verifies top floating pill navbar is visible across mobile and desktop viewports with brand wordmark and menu toggle."""
+        """Verifies top floating pill navbar is scoped to desktop md+ viewports (paired with mobile BottomActionDock)."""
         navbar_path = COMPONENTS_DIR / "navbar.tsx"
         assert navbar_path.exists(), "web/src/components/navbar.tsx missing"
         code = navbar_path.read_text(encoding="utf-8")
 
-        # Header wrapper must be visible across mobile viewports (<header className="flex sticky ...)
-        assert '<header className="flex sticky top-0' in code
-        assert '<header className="hidden md:flex' not in code
+        # Desktop masthead wrapper hidden on mobile (<768px where BottomActionDock takes over) and visible on md+
+        assert '<header className="hidden md:flex sticky top-0' in code
         assert "CropLensWordmark" in code
 
         # Mobile menu toggle button and accessible controls
@@ -1991,10 +1997,10 @@ class TestDevPerformanceAndCloudResilienceContract:
         assert route_path.exists(), f"Route file missing at {route_path}"
         code = route_path.read_text(encoding="utf-8")
 
-        # 1. 60-second AbortSignal timeout (ADR-0021)
-        assert "60000" in code, "Expected 60000ms timeout in /api/scan/route.ts"
-        assert "AbortSignal.timeout(60000)" in code, (
-            "Expected AbortSignal.timeout(60000) in /api/scan/route.ts"
+        # 1. 50-second upstream AbortSignal timeout inside Vercel Hobby's 60s maxDuration (ADR-0033)
+        assert "maxDuration = 60" in code, "Expected maxDuration = 60 in /api/scan/route.ts"
+        assert "AbortSignal.timeout(50000)" in code, (
+            "Expected AbortSignal.timeout(50000) in /api/scan/route.ts"
         )
 
         # 2. 504 Gateway Timeout contract
@@ -2163,10 +2169,10 @@ class TestDevPerformanceAndCloudResilienceContract:
         config_path = WEB_DIR / "next.config.mjs"
         assert config_path.exists(), "web/next.config.mjs missing"
         config_code = config_path.read_text(encoding="utf-8")
-        assert "webpackBuildWorker: true" in config_code
-        assert "parallelServerBuildTraces: true" in config_code
-        assert "parallelServerCompiles: true" in config_code
-        assert "workerThreads: true" in config_code
+        assert "reactStrictMode: true" in config_code
+        assert "ignoreBuildErrors: false" in config_code
+        assert "unoptimized: true" in config_code
+        assert "X-Content-Type-Options" in config_code
 
 
 class TestScanPageUxUiRedesignAndSubnavRemovalContract:

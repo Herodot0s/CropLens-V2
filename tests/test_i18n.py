@@ -91,9 +91,9 @@ def test_i18n_required_navigation_keys(i18n_source):
     for key in required:
         assert key in en_dict, f"Missing required navigation key: {key}"
         assert len(en_dict[key].strip()) > 0, f"Empty value for key {key}"
-    assert en_dict.get("nav.classes") == "Guide"
-    assert en_dict.get("dock.classes") == "Guide"
-    assert en_dict.get("dock.guide") == "Guide"
+    assert en_dict.get("nav.classes") == "Classes"
+    assert en_dict.get("dock.classes") == "Classes"
+    assert en_dict.get("dock.guide") == "Classes"
 
 
 def test_i18n_plain_language_en_and_scoped_fil_guide_and_history_keys(i18n_source):
@@ -293,3 +293,77 @@ def test_botanical_taxonomy_present_and_complete(i18n_source, advisories_data, c
     ):
         assert ood_actual[field] == ood_expected[field]
     assert ood_actual["isHealthy"] is False
+
+
+def test_i18n_diagnostic_distinctness_and_qc_taglish_denylist(i18n_source):
+    """Enforces en != fil distinctness and blocks archaic/textbook phrasing, jargon, and 'lunas' outside disclaimer."""
+    en_dict = parse_typescript_object(i18n_source, "en")
+    fil_dict = parse_typescript_object(i18n_source, "fil")
+
+    en_json_path = REPO_ROOT / "web" / "src" / "locales" / "en.json"
+    fil_json_path = REPO_ROOT / "web" / "src" / "locales" / "fil.json"
+    en_json = json.loads(en_json_path.read_text(encoding="utf-8"))
+    fil_json = json.loads(fil_json_path.read_text(encoding="utf-8"))
+
+    assert en_json == en_dict, "web/src/locales/en.json must strictly match i18n.ts en"
+    assert fil_json == fil_dict, "web/src/locales/fil.json must strictly match i18n.ts fil"
+
+    allowed_identical_fil_keys = {
+        "crop.okra",
+        "history.okra",
+        "common.filipino",
+        "common.online",
+    }
+    identical = [
+        k for k, v in fil_dict.items()
+        if k not in allowed_identical_fil_keys and v.strip() == en_dict.get(k, "").strip()
+    ]
+    assert identical == [], f"Expected distinct fil translation vs en for keys: {identical}"
+
+    banned_fil_patterns = (
+        r"\bmaagang\s+salot\b",
+        r"\bbakteryal\s+na\s+batik\b",
+        r"\bpagkahiwalay\b",
+        r"\bnag-iinit\b",
+        r"\bsalain\b",
+        r"\bkumpiyansa\b",
+        r"\bmaalinsangan\b",
+        r"\bmahalumigmig\b",
+        r"\bmapusyaw\b",
+        r"\btsokolateng\s+batik\b",
+        r"\bsisidlan\s+ng\s+binhi\b",
+        r"\bkapaki-pakinabang\s+na\s+mikrobyo\b",
+        r"\bpungusin\b",
+        r"\bsalot\b",
+        r"\bmagsagawa\b",
+        r"\bpakisuri\b",
+        r"\blagda\b",
+        r"\bgamutan\b",
+        r"\bpananim\b",
+        r"\bpinagbatayang\s+sanggunian\b",
+        r"\bsanggunian\b",
+        r"\baking\s+profile\b",
+        r"\bpycnidia\b",
+        r"\bchlorotic\s+halo\b",
+        r"\bwater-soaked\s+lesions?\b",
+        r"\btagalog\b",
+        r"\btaglish\b",
+        r"\((?:High|Moderate|Low|Language|English|Sources|Reference basis|Spot Diameter|Kusa)\)",
+        r"\((?:Batik sa Dahon|Pagkalanta ng Dahon|Walang Sakit)\)",
+        r"\b(?:Amag \(Fungal\)|Bakterya \(Bacterial\))\b",
+    )
+
+    for source_name, dictionary in (("i18n.ts fil", fil_dict), ("locales/fil.json", fil_json)):
+        for key, val in dictionary.items():
+            for pattern in banned_fil_patterns:
+                assert not re.search(pattern, val, re.IGNORECASE), (
+                    f"{source_name} key '{key}' matches banned pattern '{pattern}': {val!r}"
+                )
+            if re.search(r"\blunas\b", val, re.IGNORECASE):
+                assert key in {"ipm.disclaimer", "rx.notes"}, (
+                    f"{source_name} key '{key}' uses prohibited 'lunas' outside disclaimer: {val!r}"
+                )
+                assert "hindi garantisadong diagnosis o lunas" in val.lower(), (
+                    f"{source_name} key '{key}' must keep 'lunas' strictly inside non-guarantee disclaimer: {val!r}"
+                )
+                assert len(re.findall(r"\blunas\b", val, re.IGNORECASE)) == 1

@@ -890,3 +890,248 @@ class TestI18nKeyParityAndZeroRegressions:
         assert "Checking scoped i18n dictionary contracts (ADR 0025)" in script_content
         assert "prohibitedInFil" in script_content
         assert "ALL I18N AND REMEDIATION CONTRACT VERIFICATIONS PASSED!" in script_content
+
+
+class TestCrossLayerQcTaglishDenylist:
+    """
+    Cross-layer contract assertions enforcing everyday QC Taglish and ADR-0030
+    honest care framing across all 6 localization artifacts:
+    - web/src/lib/i18n.ts
+    - web/src/locales/fil.json
+    - advisories.json
+    - web/src/generated/corpus-advisories.json
+    - web/src/lib/demo-samples.ts
+    - web/public/samples/*.json
+    """
+
+    BANNED_CROSS_LAYER_FIL_PATTERNS = (
+        r"\bmaagang\s+salot\b",
+        r"\bbakteryal\s+na\s+batik\b",
+        r"\bpagkahiwalay\b",
+        r"\bnag-iinit\b",
+        r"\bsalain\b",
+        r"\bkumpiyansa\b",
+        r"\bmaalinsangan\b",
+        r"\balinsangan\b",
+        r"\bmahalumigmig\b",
+        r"\bmapusyaw\b",
+        r"\btsokolate(?:ng)?(?:\s+batik)?\b",
+        r"\bsisidlan\s+ng\s+binhi\b",
+        r"\bkapaki-pakinabang\s+na\s+mikrobyo\b",
+        r"\bpungusin\b",
+        r"\bsalot\b",
+        r"\bmagsagawa\b",
+        r"\bpakisuri\b",
+        r"\blagda\b",
+        r"\bgamutan\b",
+        r"\bpananim\b",
+        r"\bkumonsulta\b",
+        r"\bpinagbatayang\s+sanggunian\b",
+        r"\bsanggunian\b",
+        r"\baking\s+profile\b",
+        r"\bpelus\b",
+        r"\bnaaangkop\b",
+        r"\bbatik\b",
+        r"\bpatse\b",
+        r"\bkayumanggi\w*\b",
+        r"\babong\b",
+        r"\blanta\s+ng\s+dahon\b",
+        r"\bkuping\s+amag\b",
+        r"\bcercospora\s+patse\b",
+        r"\bhigh\s+separation\s*\(\s*malinaw\s*\)",
+        # Specialist pathology jargon in Filipino text
+        r"\bpycnidia\b",
+        r"\bconidia\b",
+        r"\bchlorotic\s+halo\b",
+        r"\bwater-soaked(?:\s+lesions?|\s+spots)?\b",
+        r"\bbacterial\s+ooze\b",
+        r"\bsooty\s+mold\b",
+        r"\bshot-holes?\b",
+        # Redundant / filler parentheticals and legacy language wording
+        r"\(\s*(?:High|Moderate|Low|Language|English|Sources|Reference basis|Spot Diameter|Kusa|Batik sa Dahon|Pagkalanta ng Dahon|Walang Sakit|Itim na Patse|Amag sa Dahon|TYLCV / Kulot|overhead sprinkler|target-board rings)\s*\)",
+        r"\btagalog\b",
+        r"\btaglish\b",
+    )
+
+    @staticmethod
+    def _assert_clean_fil_text(source_label: str, text: str, allow_disclaimer_lunas: bool = False) -> None:
+        for pattern in TestCrossLayerQcTaglishDenylist.BANNED_CROSS_LAYER_FIL_PATTERNS:
+            assert not re.search(pattern, text, re.IGNORECASE), (
+                f"{source_label} matches banned QC Taglish pattern '{pattern}': {text!r}"
+            )
+        if re.search(r"\blunas\b", text, re.IGNORECASE):
+            assert allow_disclaimer_lunas and "hindi garantisadong diagnosis o lunas" in text.lower(), (
+                f"{source_label} contains prohibited 'lunas' outside explicit disclaimer: {text!r}"
+            )
+            assert len(re.findall(r"\blunas\b", text, re.IGNORECASE)) == 1
+
+    @staticmethod
+    def _extract_demo_samples_fil_strings(demo_ts: str) -> list[tuple[str, str]]:
+        extracted: list[tuple[str, str]] = []
+        scalar_pattern = re.compile(
+            r'\b(title_fil|crop_fil|condition_fil|vernacular_name|description_fil|tier_tagalog|diagnostic_rationale_fil)\s*:\s*"([^"]*)"'
+        )
+        for match in scalar_pattern.finditer(demo_ts):
+            extracted.append((match.group(1), match.group(2)))
+
+        for match in re.finditer(r"\bfil\s*:\s*\{", demo_ts):
+            start = match.end() - 1
+            depth = 0
+            in_str = False
+            esc = False
+            end = start
+            for idx in range(start, len(demo_ts)):
+                ch = demo_ts[idx]
+                if esc:
+                    esc = False
+                    continue
+                if ch == "\\":
+                    esc = True
+                    continue
+                if ch == '"':
+                    in_str = not in_str
+                    continue
+                if not in_str:
+                    if ch == "{":
+                        depth += 1
+                    elif ch == "}":
+                        depth -= 1
+                        if depth == 0:
+                            end = idx + 1
+                            break
+            block = demo_ts[start:end]
+            for line in block.splitlines():
+                for str_match in re.finditer(r'"([^"]*)"', line):
+                    extracted.append(("fil_block", str_match.group(1)))
+
+        return extracted
+
+    def test_cross_layer_i18n_and_locales_fil_denylist(self, i18n_source: str):
+        fil_dict = parse_typescript_object(i18n_source, "fil")
+        fil_json_path = WEB_DIR / "src" / "locales" / "fil.json"
+        assert fil_json_path.exists(), f"Missing {fil_json_path}"
+        fil_json = json.loads(fil_json_path.read_text(encoding="utf-8"))
+        assert fil_json == fil_dict, "web/src/locales/fil.json must match web/src/lib/i18n.ts fil"
+
+        for src_label, dictionary in (("i18n.ts fil", fil_dict), ("locales/fil.json", fil_json)):
+            for key, val in dictionary.items():
+                self._assert_clean_fil_text(
+                    f"{src_label}[{key}]",
+                    val,
+                    allow_disclaimer_lunas=(key in {"ipm.disclaimer", "rx.notes"}),
+                )
+
+    def test_cross_layer_advisories_and_generated_corpus_denylist(self, advisories_data: dict[str, Any]):
+        for cid in range(24):
+            entry = advisories_data["classes"][str(cid)]
+            fil_parts = [
+                entry.get("condition_fil", ""),
+                entry.get("vernacular_name", ""),
+                entry.get("clinical_description_fil", ""),
+                *entry.get("symptoms_fil", {}).values(),
+                *entry.get("remediation_fil", {}).values(),
+            ]
+            self._assert_clean_fil_text(f"advisories.json class {cid}", " ".join(str(p) for p in fil_parts))
+
+        ood = advisories_data["ood_recapture"]
+        ood_parts = [
+            ood.get("condition_fil", ""),
+            ood.get("vernacular_name", ""),
+            ood.get("clinical_description_fil", ""),
+            *ood.get("symptoms_fil", {}).values(),
+            *ood.get("remediation_fil", {}).values(),
+        ]
+        self._assert_clean_fil_text("advisories.json ood_recapture", " ".join(str(p) for p in ood_parts))
+
+        corpus_adv_path = WEB_DIR / "src" / "generated" / "corpus-advisories.json"
+        assert corpus_adv_path.exists(), f"Missing {corpus_adv_path}"
+        corpus_adv = json.loads(corpus_adv_path.read_text(encoding="utf-8"))
+
+        for entry in corpus_adv["classes"]:
+            cid = entry["classId"]
+            adv_fil = entry["standardAdvisory"]["fil"]
+            parts = [
+                entry.get("condition_fil", ""),
+                entry.get("vernacular_name", ""),
+                adv_fil.get("title", ""),
+                adv_fil.get("clinical_description", ""),
+                *adv_fil.get("symptom_profile", {}).values(),
+                *[d for tier in adv_fil.get("remediation", {}).values() for d in tier],
+            ]
+            self._assert_clean_fil_text(f"corpus-advisories.json class {cid}", " ".join(str(p) for p in parts))
+
+        ood_gen = corpus_adv["oodRecapture"]
+        ood_gen_fil = ood_gen["fil"]
+        ood_gen_parts = [
+            ood_gen.get("condition_fil", ""),
+            ood_gen.get("vernacular_name", ""),
+            ood_gen_fil.get("title", ""),
+            ood_gen_fil.get("clinical_description", ""),
+            *ood_gen_fil.get("symptom_profile", {}).values(),
+            *[d for tier in ood_gen_fil.get("remediation", {}).values() for d in tier],
+        ]
+        self._assert_clean_fil_text("corpus-advisories.json oodRecapture", " ".join(str(p) for p in ood_gen_parts))
+
+    def test_cross_layer_demo_samples_ts_denylist(self):
+        demo_path = LIB_DIR / "demo-samples.ts"
+        assert demo_path.exists(), f"Missing {demo_path}"
+        demo_ts = demo_path.read_text(encoding="utf-8")
+        fil_strings = self._extract_demo_samples_fil_strings(demo_ts)
+        assert len(fil_strings) >= 100, f"Expected >= 100 Filipino strings in demo-samples.ts, found {len(fil_strings)}"
+
+        tier_tagalogs = [val for key, val in fil_strings if key == "tier_tagalog"]
+        assert len(tier_tagalogs) == 4, f"Expected 4 tier_tagalog entries in demo-samples.ts, got {tier_tagalogs}"
+        for tier_val in tier_tagalogs:
+            assert tier_val == "Malinaw ang Agwat", f"Expected 'Malinaw ang Agwat', got {tier_val!r}"
+
+        for field_name, val in fil_strings:
+            self._assert_clean_fil_text(f"demo-samples.ts[{field_name}]", val)
+
+    def test_cross_layer_packaged_public_samples_denylist(self):
+        samples_dir = WEB_DIR / "public" / "samples"
+        expected_ids = [
+            "tomato-bacterial-spot",
+            "tomato-septoria-leaf-spot",
+            "eggplant-phytophthora-blight",
+            "okra-alternaria-leaf-spot",
+        ]
+
+        manifest_path = samples_dir / "manifest.json"
+        assert manifest_path.exists(), f"Missing {manifest_path}"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest_samples = manifest.get("samples", [])
+        assert [s.get("id") for s in manifest_samples] == expected_ids
+
+        def collect_sample_fil_fields(sample_obj: dict[str, Any]) -> list[tuple[str, str]]:
+            items: list[tuple[str, str]] = [
+                ("title_fil", str(sample_obj.get("title_fil", ""))),
+                ("crop_fil", str(sample_obj.get("crop_fil", ""))),
+                ("vernacular_name", str(sample_obj.get("vernacular_name", ""))),
+                ("description_fil", str(sample_obj.get("description_fil", ""))),
+                ("delta_theta.tier_tagalog", str(sample_obj.get("delta_theta", {}).get("tier_tagalog", ""))),
+            ]
+            if "diagnostic_rationale_fil" in sample_obj:
+                items.append(("diagnostic_rationale_fil", str(sample_obj["diagnostic_rationale_fil"])))
+            for idx, diag in enumerate(sample_obj.get("top_diagnoses", [])):
+                items.append((f"top_diagnoses[{idx}].vernacular_name", str(diag.get("vernacular_name", ""))))
+            return items
+
+        for sample_id in expected_ids:
+            sample_path = samples_dir / f"{sample_id}.json"
+            assert sample_path.exists(), f"Missing packaged sample JSON: {sample_path}"
+            data = json.loads(sample_path.read_text(encoding="utf-8"))
+
+            assert data.get("delta_theta", {}).get("tier_tagalog") == "Malinaw ang Agwat"
+            assert isinstance(data.get("saliency_matrix"), list) and len(data["saliency_matrix"]) == 16
+            assert all(isinstance(row, list) and len(row) == 16 for row in data["saliency_matrix"])
+
+            for field_name, val in collect_sample_fil_fields(data):
+                assert val.strip(), f"{sample_id}.json missing Filipino field {field_name}"
+                self._assert_clean_fil_text(f"{sample_id}.json[{field_name}]", val)
+
+        for idx, m_entry in enumerate(manifest_samples):
+            assert m_entry.get("delta_theta", {}).get("tier_tagalog") == "Malinaw ang Agwat"
+            for field_name, val in collect_sample_fil_fields(m_entry):
+                assert val.strip(), f"manifest.json samples[{idx}] missing Filipino field {field_name}"
+                self._assert_clean_fil_text(f"manifest.json[{idx}].{field_name}", val)
+

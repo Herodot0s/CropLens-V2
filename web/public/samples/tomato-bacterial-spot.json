@@ -1,29 +1,29 @@
 {
   "id": "tomato-bacterial-spot",
   "title": "Tomato Bacterial Spot",
-  "title_fil": "Bakteryal na Batik ng Kamatis",
+  "title_fil": "Bacterial Spot sa Kamatis",
   "crop": "Tomato",
   "crop_fil": "Kamatis",
   "condition": "Bacterial Spot",
   "scientific_name": "Solanum lycopersicum (Xanthomonas perforans)",
-  "vernacular_name": "Bakteryal na Batik / Patse ng Kamatis",
+  "vernacular_name": "Bacterial Spot sa Kamatis",
   "confidence": 0.942,
   "is_ood": false,
   "image_url": "/samples/tomato-bacterial-spot.jpg",
   "description_en": "Angular lesions with yellow chlorotic halos",
-  "description_fil": "Batik na may dilaw na halo sa ibabaw ng dahon",
+  "description_fil": "Maliliit na kanto-kantong spots na may dilaw na gilid sa dahon",
   "delta_theta": {
     "radians": 0.328,
     "degrees": 18.79,
     "tier": "High Separation",
-    "tier_tagalog": "Mataas na Pagkahiwalay",
+    "tier_tagalog": "Malinaw ang Agwat",
     "threshold_label": ">0.25 rad"
   },
   "top_diagnoses": [
     {
       "crop": "Tomato",
       "condition": "Bacterial Spot",
-      "vernacular_name": "Bakteryal na Batik / Patse ng Kamatis",
+      "vernacular_name": "Bacterial Spot sa Kamatis",
       "scientific_name": "Xanthomonas perforans",
       "confidence": 0.942,
       "remediation": {
@@ -35,7 +35,7 @@
     {
       "crop": "Tomato",
       "condition": "Septoria Leaf Spot",
-      "vernacular_name": "Septoria Batik sa Dahon ng Kamatis",
+      "vernacular_name": "Septoria Leaf Spot sa Kamatis",
       "scientific_name": "Septoria lycopersici",
       "confidence": 0.041,
       "remediation": {
@@ -47,7 +47,7 @@
     {
       "crop": "Tomato",
       "condition": "Early Blight",
-      "vernacular_name": "Maagang Salot / Early Blight ng Kamatis (Alternaria)",
+      "vernacular_name": "Early Blight sa Kamatis",
       "scientific_name": "Alternaria solani",
       "confidence": 0.012,
       "remediation": {
@@ -63,6 +63,7 @@
     "chemical": "Use DA-registered copper + mancozeb combination sprays or bactericides if canopy infection exceeds threshold."
   },
   "diagnostic_rationale": "DINOv3 foliar feature vectors reveal distinct dark angular lesions with yellow chlorotic halos typical of Xanthomonas perforans on Solanum lycopersicum.",
+  "diagnostic_rationale_fil": "Nakita sa dahon ang maliliit at maitim na kanto-kantong spots na may dilaw na gilid, na karaniwang sintomas ng Xanthomonas perforans sa kamatis.",
   "verifier_used": true,
   "verification_status": "local_resolved",
   "symptoms": {
