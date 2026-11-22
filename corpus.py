@@ -336,8 +336,8 @@ class AdvisoryCorpus:
             "crop_fil": ood.get("crop_fil", "Hindi Ma-identify"),
             "condition": ood.get("condition", "Out of Distribution / Non-Target Foliage"),
             "condition_en": ood.get("condition_en", "Unrecognized Foliage / Out of Distribution"),
-            "condition_fil": ood.get("condition_fil", "Hindi Ma-recognize na Dahon o Bagay"),
-            "vernacular_name": ood.get("vernacular_name", "Hindi Ma-recognize na Dahon o Bagay"),
+            "condition_fil": ood.get("condition_fil", "Hindi Ma-recognize ang Dahon"),
+            "vernacular_name": ood.get("vernacular_name", "Hindi Ma-recognize ang Dahon"),
             "scientific_name": ood.get("scientific_name", "Non-target specimen / Unrecognized foliage"),
             "clinical_description_en": ood.get("clinical_description_en", ""),
             "clinical_description_fil": ood.get("clinical_description_fil", ""),
@@ -502,7 +502,7 @@ class AdvisoryCorpus:
                 "clinical_description": str(
                     ood.get(
                         "clinical_description_fil",
-                        "General na kondisyon ng dahon. I-check ang halaman regularly.",
+                        "Karaniwang kondisyon ng dahon. I-check ang halaman nang regular.",
                     )
                 ),
                 "symptom_profile": dict(
@@ -578,7 +578,7 @@ class AdvisoryCorpus:
                 "vernacular_name": f"{crop} - {condition}",
                 "scientific_name": f"{crop} sp.",
                 "clinical_description_en": "General foliar condition.",
-                "clinical_description_fil": "General na kondisyon ng dahon.",
+                "clinical_description_fil": "Karaniwang kondisyon ng dahon.",
                 "symptoms_en": {
                     "spot_diameter": "Variable",
                     "chlorotic_halo": "Variable",
