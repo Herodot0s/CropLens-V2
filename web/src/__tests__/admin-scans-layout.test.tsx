@@ -55,6 +55,13 @@ describe("AdminScansPage layout and filter polish (Ticket 02)", () => {
     const html = renderAdminScansHtml();
 
     // Compact header cell padding so all 9 columns + Review button fit inside ~894px
+    const theadMatch = html.match(/<thead>[\s\S]*?<\/thead>/);
+    expect(theadMatch).not.toBeNull();
+    const theadHtml = theadMatch![0];
+    expect(theadHtml).toContain("text-xs");
+    expect(theadHtml).not.toContain("text-[11px]");
+    expect(html).not.toContain("text-[11px]");
+
     const thTags = html.match(/<th\b[^>]*>/g) ?? [];
     expect(thTags).toHaveLength(9);
     for (const th of thTags) {
