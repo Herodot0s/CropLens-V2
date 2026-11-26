@@ -277,11 +277,11 @@ class TestManifestSchemaContract:
         assert manifest_data.get("display") == "standalone", (
             f"Expected display 'standalone', got {manifest_data.get('display')}"
         )
-        assert manifest_data.get("theme_color") == "#16a34a", (
-            f"Expected theme_color '#16a34a' (canonical botanical emerald), got {manifest_data.get('theme_color')}"
+        assert manifest_data.get("theme_color") == "#15803d", (
+            f"Expected theme_color '#15803d' (botanical emerald per DESIGN.md), got {manifest_data.get('theme_color')}"
         )
-        assert manifest_data.get("background_color") == "#09130d", (
-            f"Expected background_color '#09130d' (dark baseline), got {manifest_data.get('background_color')}"
+        assert manifest_data.get("background_color") == "#faf9f5", (
+            f"Expected background_color '#faf9f5' (warm parchment light theme per DESIGN.md), got {manifest_data.get('background_color')}"
         )
         assert manifest_data.get("start_url") == "/", "Expected start_url '/'"
         assert manifest_data.get("orientation") == "portrait", "Expected orientation 'portrait'"

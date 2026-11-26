@@ -57,27 +57,27 @@ function getVerifierModeValue(scan: AdminScanRecord): string {
 function ReviewVerdictBadge({ review }: { review?: AdminScanReviewRecord | null }) {
   if (!review) {
     return (
-      <Badge variant="outline" className="font-mono text-xs border-hairline text-ink/70">
+      <Badge variant="outline" className="font-mono text-xs px-1.5 whitespace-nowrap border-hairline text-ink/70">
         Pending
       </Badge>
     );
   }
   if (review.verdict === "confirmed") {
     return (
-      <Badge variant="success" className="font-mono text-xs">
+      <Badge variant="success" className="font-mono text-xs px-1.5 whitespace-nowrap">
         Confirmed
       </Badge>
     );
   }
   if (review.verdict === "disputed") {
     return (
-      <Badge variant="warning" className="font-mono text-xs">
+      <Badge variant="warning" className="font-mono text-xs px-1.5 whitespace-nowrap">
         Disputed
       </Badge>
     );
   }
   return (
-    <Badge variant="destructive" className="font-mono text-xs">
+    <Badge variant="destructive" className="font-mono text-xs px-1.5 whitespace-nowrap">
       Unusable
     </Badge>
   );
@@ -457,7 +457,7 @@ export default function AdminScansPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
-              <tr className="border-b border-hairline bg-canvas-soft font-mono text-[11px] uppercase tracking-wide text-ink/75">
+              <tr className="border-b border-hairline bg-canvas-soft font-mono text-xs uppercase text-ink/75">
                 <th className="py-2.5 px-1.5">Leaf</th>
                 <th className="py-2.5 px-1.5">Timestamp & ID</th>
                 <th className="py-2.5 px-1.5">Farmer</th>
@@ -500,15 +500,15 @@ export default function AdminScansPage() {
                           className="h-9 w-9 shrink-0 object-cover rounded-xs border border-hairline bg-canvas-soft"
                         />
                       </td>
-                      <td className="py-2.5 px-1.5 max-w-[115px] leading-tight">
-                        <div className="font-mono text-[11px] text-ink">
+                      <td className="py-2.5 px-1.5 max-w-[104px] leading-tight">
+                        <div className="font-mono text-xs text-ink">
                           {formatDate(scan.createdAt)}
                         </div>
-                        <div className="font-mono text-[11px] text-ink/60">
+                        <div className="font-mono text-xs text-ink/60">
                           {scan.id.slice(0, 8)}…
                         </div>
                       </td>
-                      <td className="py-2.5 px-1.5 text-xs text-ink/85 max-w-[105px]">
+                      <td className="py-2.5 px-1.5 text-xs text-ink/85 max-w-[100px]">
                         <div
                           title={farmer.primaryLabel}
                           className={
@@ -530,12 +530,12 @@ export default function AdminScansPage() {
                           {farmer.secondaryLabel}
                         </div>
                       </td>
-                      <td className="py-2.5 px-1.5 max-w-[140px] leading-snug">
+                      <td className="py-2.5 px-1.5 max-w-[136px] leading-snug">
                         <div className="font-medium text-ink text-xs">
                           {cropLabel} — {scan.predictedCondition}
                         </div>
                         {scan.review?.verdict === "disputed" && scan.review.correctedCondition && (
-                          <div className="font-mono text-[11px] text-amber-800 mt-0.5">
+                          <div className="font-mono text-xs text-amber-800 mt-0.5">
                             Corrected:{" "}
                             {scan.review.correctedCrop
                               ? sanitizeCropLabel(scan.review.correctedCrop)
@@ -548,7 +548,7 @@ export default function AdminScansPage() {
                         {formatPercent(scan.confidence)}
                       </td>
                       <td className="py-2.5 px-1.5">
-                        <Badge variant={stage.tone} className="font-mono text-[11px] px-1.5 whitespace-nowrap">
+                        <Badge variant={stage.tone} className="font-mono text-xs px-1.5 whitespace-nowrap">
                           {stage.label}
                         </Badge>
                       </td>
@@ -566,7 +566,7 @@ export default function AdminScansPage() {
                             e.stopPropagation();
                             setSelectedScan(scan);
                           }}
-                          className="min-h-[40px] px-2 gap-1 border-hairline bg-canvas hover:bg-canvas-soft rounded-xs text-xs"
+                          className="min-h-[48px] px-2 gap-1 border-hairline bg-canvas hover:bg-canvas-soft rounded-xs text-xs"
                         >
                           <Eye className="h-3.5 w-3.5" />
                           <span>Review</span>
