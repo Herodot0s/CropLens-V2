@@ -8,6 +8,8 @@ import { GET } from "@/app/api/scans/route";
 import { getAuthenticatedUser, supabase } from "@/lib/supabase";
 import { prisma } from "@/lib/prisma";
 import { LanguageProvider } from "@/components/language-provider";
+import { en, fil } from "@/lib/i18n";
+import { toaster } from "@/components/ui/toast";
 import HistoryPage, { type HistoryScanRecord } from "@/app/history/page";
 import { HistoryHeroTrio } from "@/app/history/_components/HistoryHeroTrio";
 
@@ -1058,6 +1060,162 @@ describe("Ticket 03 & 06: History Guest Gate, Abort-Safe Filtering, and Crop San
           nextBtn.click();
         });
         expect(getDialogTitle()).toBe("Early Blight");
+
+        await act(async () => {
+          root.unmount();
+        });
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+  });
+
+  describe("Slice 6: Non-Destructive Archival Copy and Inspection Image Layout", () => {
+    it("uses non-destructive archival copy and Archive icon on HistoryRecordCard and archive error toasts in EN and FIL", async () => {
+      expect(en["history.delete"]).toBe("Archive Scan");
+      expect(en["history.deleteConfirm"]).toBe(
+        "Archive this scan from your personal history? The leaf photo and campus record remain safely preserved."
+      );
+      expect(fil["history.delete"]).toBe("I-archive ang Scan");
+      expect(fil["history.deleteConfirm"]).toBe(
+        "I-archive ba ang scan na ito mula sa history mo? Mananatiling naka-save ang photo ng dahon at campus record."
+      );
+
+      const scan = makeScan({ id: "scan-archive-1" });
+      const enHtml = ReactDOMServer.renderToString(
+        <LanguageProvider initialLanguage="en">
+          <HistoryPage initialScans={[scan]} initialIsAuthenticated={true} />
+        </LanguageProvider>
+      );
+      expect(enHtml).toContain('aria-label="Archive Scan"');
+      expect(enHtml).toContain("lucide-archive");
+      expect(enHtml).not.toContain("Delete Scan");
+      expect(enHtml).not.toContain("lucide-trash-2");
+
+      const filHtml = ReactDOMServer.renderToString(
+        <LanguageProvider initialLanguage="fil">
+          <HistoryPage initialScans={[scan]} initialIsAuthenticated={true} />
+        </LanguageProvider>
+      );
+      expect(filHtml).toContain('aria-label="I-archive ang Scan"');
+      expect(filHtml).not.toContain("Burahin ang Scan");
+
+      // Client archive error toast check
+      const { container } = installMinimalDom();
+      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+        data: { session: { access_token: "tok" } },
+      } as any);
+      const originalFetch = globalThis.fetch;
+      const originalConfirm = (globalThis as any).confirm;
+      const confirmMock = vi.fn(() => true);
+      (globalThis as any).confirm = confirmMock;
+      (globalThis as any).window.confirm = confirmMock;
+
+      globalThis.fetch = vi.fn(async (_url: any, init?: any) => {
+        if (init?.method === "DELETE") {
+          return { ok: false, status: 500, json: async () => ({}) } as any;
+        }
+        return { ok: true, json: async () => ({ scans: [scan] }) } as any;
+      }) as any;
+
+      try {
+        const root = createRoot(container);
+        await act(async () => {
+          root.render(
+            <LanguageProvider initialLanguage="en">
+              <HistoryPage />
+            </LanguageProvider>
+          );
+        });
+
+        const archiveBtn = container.querySelectorAll(
+          (n: any) => n.attributes?.["aria-label"] === "Archive Scan"
+        )[0];
+        expect(archiveBtn).toBeDefined();
+
+        await act(async () => {
+          archiveBtn.click();
+          await Promise.resolve();
+          await Promise.resolve();
+        });
+
+        expect(confirmMock).toHaveBeenCalledWith(
+          "Archive this scan from your personal history? The leaf photo and campus record remain safely preserved."
+        );
+        expect(toaster.create).toHaveBeenCalledWith(
+          expect.objectContaining({
+            title: "Archive Error",
+            description: "Failed to archive scan record",
+            type: "error",
+          })
+        );
+
+        await act(async () => {
+          root.unmount();
+        });
+      } finally {
+        globalThis.fetch = originalFetch;
+        (globalThis as any).confirm = originalConfirm;
+      }
+    });
+
+    it("renders HistoryInspectionDialog image frame with absolute inset-0 inner container and h-full w-full object-contain (preserving 1x/2x zoom)", async () => {
+      const scan = makeScan({ id: "scan-img-layout" });
+      const html = ReactDOMServer.renderToString(
+        <LanguageProvider initialLanguage="en">
+          <HistoryPage
+            initialScans={[scan]}
+            initialModalScan={scan}
+            initialIsAuthenticated={true}
+          />
+        </LanguageProvider>
+      );
+
+      expect(html).toContain(
+        "relative aspect-[4/3] w-full overflow-hidden rounded-xs bg-canvas-soft border border-hairline shadow-none"
+      );
+      expect(html).toContain(
+        "absolute inset-0 overflow-auto flex items-center justify-center p-2"
+      );
+      expect(html).toContain("h-full w-full object-contain");
+      expect(html).not.toContain("max-h-80 w-auto object-contain");
+
+      // Toggle zoom 1x -> 2x in DOM
+      const { container } = installMinimalDom();
+      vi.mocked(supabase.auth.getSession).mockResolvedValue({
+        data: { session: { access_token: "tok" } },
+      } as any);
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ scans: [scan] }),
+      }) as any;
+
+      try {
+        const root = createRoot(container);
+        await act(async () => {
+          root.render(
+            <LanguageProvider initialLanguage="en">
+              <HistoryPage
+                initialScans={[scan]}
+                initialModalScan={scan}
+                initialIsAuthenticated={true}
+              />
+            </LanguageProvider>
+          );
+        });
+
+        const zoomBtn = container.querySelectorAll(
+          (n: any) => n.tagName === "BUTTON" && n.textContent.includes("Zoom 2x")
+        )[0];
+        expect(zoomBtn).toBeDefined();
+
+        await act(async () => {
+          zoomBtn.click();
+        });
+
+        expect(container.textContent).toContain("2x Zoom");
+        expect(container.textContent).toContain("Fit 1x");
 
         await act(async () => {
           root.unmount();

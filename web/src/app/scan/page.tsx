@@ -185,6 +185,12 @@ export default function ScanPage(props: any = {}) {
           setImageFile(new File([blob], "staged-leaf.jpg", { type: blob.type || "image/jpeg" }));
         }).catch(() => {});
       }
+      if (!cropQuery && !demoId) {
+        const storedCrop = toCropChoice(sessionStorage.getItem("croplens_selected_crop"));
+        if (storedCrop) {
+          setSelectedCrop(storedCrop);
+        }
+      }
       if (searchParams.get("trigger") === "camera" && !stagedRaw && !demoId) {
         setAutoTriggerCamera(true);
       }
@@ -651,6 +657,7 @@ export default function ScanPage(props: any = {}) {
               open={isOodDialogOpen}
               onOpenChange={setIsOodDialogOpen}
               confidence={result.confidence}
+              verifierUsed={Boolean(result.verifier_used)}
               isMismatch={isMismatch}
               selectedCrop={result.crop || selectedCrop}
               detectedCrop={result.detected_crop}

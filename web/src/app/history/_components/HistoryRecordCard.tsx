@@ -8,11 +8,11 @@ import { resolveActiveAdvisory } from "@/lib/advisory";
 import type { Language } from "@/lib/i18n";
 import { cn, formatDate, formatPercent } from "@/lib/utils";
 import {
+  Archive,
   ChevronRight,
   ExternalLink,
   Leaf,
   Maximize2,
-  Trash2,
 } from "lucide-react";
 import {
   ETIOLOGY_THEME,
@@ -63,7 +63,7 @@ export function HistoryRecordCard({
     Boolean(adv.displayTitle)
   );
   const detailsLabel = `${adv.conditionTitle} — ${tDiag("history.details", "Details")}`;
-  const deleteLabel = tDiag("history.delete", "Delete Scan");
+  const deleteLabel = tDiag("history.delete", "Archive Scan");
 
   return (
     <article
@@ -153,7 +153,7 @@ export function HistoryRecordCard({
           title={deleteLabel}
           aria-label={deleteLabel}
         >
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
+          <Archive className="h-4 w-4" aria-hidden="true" />
         </Button>
       </div>
 
@@ -260,7 +260,7 @@ export function HistoryRecordCard({
               title={deleteLabel}
               aria-label={deleteLabel}
             >
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              <Archive className="h-4 w-4" aria-hidden="true" />
             </Button>
 
             <Button
