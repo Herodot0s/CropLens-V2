@@ -351,23 +351,23 @@ export function HistoryInspectionDialog({
                       </Button>
                     </div>
 
-                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xs bg-canvas-soft border border-hairline flex items-center justify-center p-2 shadow-none">
+                    <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xs bg-canvas-soft border border-hairline shadow-none">
                       {scan.imageUrl ? (
-                        <div className="w-full h-full overflow-auto flex items-center justify-center">
+                        <div className="absolute inset-0 overflow-auto flex items-center justify-center p-2">
                           <img
                             src={scan.imageUrl}
                             alt={`${modalAdv.cropDisplay} — ${modalAdv.conditionTitle}`}
                             onClick={onToggleZoom}
                             className={cn(
-                              "max-h-80 w-auto object-contain transition-transform duration-300 cursor-zoom-in",
+                              "h-full w-full object-contain transition-transform duration-300",
                               isZoomed
-                                ? "scale-150 sm:scale-[1.8] transform-gpu my-8"
-                                : "scale-100"
+                                ? "scale-150 sm:scale-[1.8] transform-gpu cursor-zoom-out"
+                                : "scale-100 cursor-zoom-in"
                             )}
                           />
                         </div>
                       ) : (
-                        <div className="h-48 w-full flex items-center justify-center text-ink/30">
+                        <div className="absolute inset-0 flex items-center justify-center text-ink/30">
                           <Leaf
                             className="h-12 w-12 opacity-30"
                             aria-hidden="true"

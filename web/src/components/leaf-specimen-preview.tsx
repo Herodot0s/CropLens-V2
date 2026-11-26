@@ -14,6 +14,7 @@ import {
   Portal,
 } from "@/components/ui/dialog";
 import { useLanguage } from "@/components/language-provider";
+import { getCropDisplayName, getVernacularTitle } from "@/lib/i18n";
 import {
   Leaf,
   Camera,
@@ -45,9 +46,27 @@ export function LeafSpecimenPreview({
   crop,
   className,
 }: LeafSpecimenPreviewProps) {
-  const { t } = useLanguage();
+  const { t: tShell, tDiagnostic, diagnosticLanguage } = useLanguage();
+  const t = tDiagnostic ?? tShell;
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
+
+  const localizedCrop = crop
+    ? getCropDisplayName(crop, diagnosticLanguage)
+    : t("specimen.foliarSpecimen", "Foliar Specimen");
+  const taxonomyTitle =
+    condition && crop && diagnosticLanguage === "fil"
+      ? getVernacularTitle(condition, diagnosticLanguage, crop)
+      : condition;
+  const localizedCondition = condition
+    ? taxonomyTitle && taxonomyTitle !== condition
+      ? taxonomyTitle
+      : t(`condition.${condition}`, condition)
+    : "";
+  const leafSpecimenFallback = t("rx.leafSpecimenLabel", "Leaf Specimen");
+  const specimenAlt = localizedCondition
+    ? `${localizedCrop} - ${localizedCondition}`
+    : leafSpecimenFallback;
 
   const handleZoomIn = () => setZoom((prev) => Math.min(Number((prev + 0.5).toFixed(1)), 3.5));
   const handleZoomOut = () => setZoom((prev) => Math.max(Number((prev - 0.5).toFixed(1)), 1));
@@ -62,6 +81,7 @@ export function LeafSpecimenPreview({
     <>
       <div
         data-testid="leaf-specimen-preview"
+        lang={diagnosticLanguage}
         className={cn(
           "rounded-md border border-hairline bg-canvas shadow-none overflow-hidden space-y-0",
           className
@@ -83,7 +103,7 @@ export function LeafSpecimenPreview({
           <div className="flex items-center gap-2">
             {crop && (
               <Badge variant="outline" className="text-[10px] font-mono font-bold uppercase tracking-wider rounded-xs border-hairline bg-canvas text-ink shadow-none">
-                {crop}
+                {getCropDisplayName(crop, diagnosticLanguage)}
               </Badge>
             )}
             <Badge variant="secondary" className="text-[10px] font-mono font-bold uppercase tracking-wider gap-1 rounded-xs border-hairline bg-canvas-tint text-ink shadow-none">
@@ -110,7 +130,7 @@ export function LeafSpecimenPreview({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={imageUrl}
-            alt={condition ? `${crop || "Foliar"} - ${condition}` : "Leaf Specimen"}
+            alt={specimenAlt}
             className="h-full w-full object-cover select-none transition-transform duration-300 group-hover:scale-105"
           />
 
@@ -127,11 +147,11 @@ export function LeafSpecimenPreview({
             <div className="text-white space-y-0.5">
               <p className="text-xs font-mono text-emerald-300 flex items-center gap-1.5">
                 <Leaf className="h-3.5 w-3.5" />
-                <span>{crop || "Foliar Specimen"}</span>
+                <span>{localizedCrop}</span>
               </p>
-              {condition && (
+              {localizedCondition && (
                 <p className="font-serif text-base sm:text-lg font-normal text-white tracking-normal">
-                  {condition}
+                  {localizedCondition}
                 </p>
               )}
             </div>
@@ -155,6 +175,7 @@ export function LeafSpecimenPreview({
           <DialogPositioner className="p-2 sm:p-6 flex items-center justify-center">
             <DialogContent
               data-testid="lesion-inspection-lightbox"
+              lang={diagnosticLanguage}
               className="w-full max-w-4xl bg-canvas border border-hairline p-6 rounded-md shadow-none flex flex-col gap-4 max-h-[95vh] overflow-hidden pointer-events-auto"
             >
               {/* Lightbox Header */}
@@ -165,7 +186,7 @@ export function LeafSpecimenPreview({
                     <span>{t("specimen.lightboxTitle", "Foliar Lesion Inspection")}</span>
                   </DialogTitle>
                   <DialogDescription className="font-sans text-xs text-ink/75">
-                    {condition ? `${condition} (${crop || "Crop"})` : "Leaf Specimen"} &bull;{" "}
+                    {localizedCondition ? `${localizedCondition} (${localizedCrop})` : leafSpecimenFallback} &bull;{" "}
                     {t(
                       "specimen.lightboxDesc",
                       "Examine lesion pycnidia, chlorotic halos, and tissue necrosis boundaries against physical leaves."
@@ -183,7 +204,7 @@ export function LeafSpecimenPreview({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={imageUrl}
-                  alt={condition ? `${crop || "Foliar"} - ${condition}` : "Leaf Specimen Inspection"}
+                  alt={specimenAlt}
                   style={{
                     transform: `scale(${zoom})`,
                     transformOrigin: "center center",
@@ -214,7 +235,7 @@ export function LeafSpecimenPreview({
                     aria-label={t("specimen.zoomOut", "Zoom Out")}
                   >
                     <ZoomOut className="h-4 w-4" />
-                    <span>Zoom Out</span>
+                    <span>{t("specimen.zoomOut", "Zoom Out")}</span>
                   </Button>
 
                   <Button
@@ -226,7 +247,7 @@ export function LeafSpecimenPreview({
                     aria-label={t("specimen.resetZoom", "Reset Zoom")}
                   >
                     <RotateCcw className="h-4 w-4" />
-                    <span>Reset</span>
+                    <span>{t("specimen.reset", "Reset")}</span>
                   </Button>
 
                   <Button
@@ -238,7 +259,7 @@ export function LeafSpecimenPreview({
                     aria-label={t("specimen.zoomIn", "Zoom In")}
                   >
                     <ZoomIn className="h-4 w-4" />
-                    <span>Zoom In</span>
+                    <span>{t("specimen.zoomIn", "Zoom In")}</span>
                   </Button>
 
                   <Button

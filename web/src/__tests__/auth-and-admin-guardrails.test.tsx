@@ -1440,6 +1440,12 @@ describe("ResetPasswordPage recovery request and password update modes", () => {
       (n: any) => n.nodeName === "INPUT" && n.id === "reset-email"
     )[0];
     expect(emailInput).toBeDefined();
+    expect(container.textContent).toContain("Email Address");
+    expect(container.textContent).not.toContain("Campus Email Address");
+    expect(container.textContent).not.toMatch(/campus email|campus account/i);
+    expect(emailInput.getAttribute("placeholder")).toBe(
+      "farmer@qcu.edu.ph or personal email"
+    );
 
     const submitBtn = container.querySelectorAll(
       (n: any) => n.nodeName === "BUTTON" && n.type === "submit"
@@ -1480,6 +1486,12 @@ describe("ResetPasswordPage recovery request and password update modes", () => {
       "utf-8"
     );
     expect(resetSrc).not.toContain("DiagnosticLanguageToggle");
+    expect(resetSrc).not.toMatch(/campus email/i);
+    expect(resetSrc).not.toContain("Campus Email Address");
+    expect(resetSrc).not.toContain("campus account");
+    expect(resetSrc).toContain("Email Address");
+    expect(resetSrc).toContain("farmer@qcu.edu.ph or personal email");
+    expect(resetSrc).toContain("verify your account");
 
     await act(async () => {
       root.unmount();

@@ -22,7 +22,7 @@ import {
 type RecoveryMode = "request" | "update";
 
 const COORDINATOR_FALLBACK_GUIDANCE =
-  "If email delivery is unavailable or rate-limited, please contact your QCU urban agriculture coordinator to verify your campus account and restore Urban Farmer access.";
+  "If email delivery is unavailable or rate-limited, please contact your QCU urban agriculture coordinator to verify your account and restore Urban Farmer access.";
 
 export default function ResetPasswordPage() {
   const { t } = useLanguage();
@@ -121,7 +121,7 @@ export default function ResetPasswordPage() {
       }
 
       setRequestSuccess(
-        "Password reset instructions have been sent to your campus email. Please check your inbox and spam folder."
+        "Password reset instructions have been sent to your email. Please check your inbox and spam folder."
       );
     } catch (err: any) {
       const rawMsg = (err?.message || "").toLowerCase();
@@ -130,7 +130,7 @@ export default function ResetPasswordPage() {
           `Email reset rate limit reached. ${COORDINATOR_FALLBACK_GUIDANCE}`
         );
       } else if (rawMsg.includes("valid email") || rawMsg.includes("invalid email")) {
-        setRequestError("Please enter a valid campus email address.");
+        setRequestError("Please enter a valid email address.");
       } else {
         setRequestError(
           `Unable to send password reset email right now. ${COORDINATOR_FALLBACK_GUIDANCE}`
@@ -203,7 +203,7 @@ export default function ResetPasswordPage() {
             <p className="font-sans text-xs sm:text-sm text-ink/70 leading-relaxed">
               {mode === "update"
                 ? "Enter a new password for your Quezon City University Urban Farmer account."
-                : "Enter your campus email address to receive a password recovery link."}
+                : "Enter your email address to receive a password recovery link."}
             </p>
           </div>
         </div>
@@ -241,7 +241,7 @@ export default function ResetPasswordPage() {
                   htmlFor="reset-email"
                   className="block font-sans text-xs font-semibold text-ink/80 uppercase tracking-wider"
                 >
-                  {t("auth.emailLabel", "Campus Email Address")}
+                  {t("auth.emailLabel", "Email Address")}
                 </label>
                 <input
                   id="reset-email"
@@ -250,7 +250,7 @@ export default function ResetPasswordPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t("auth.emailPlaceholder", "farmer@qcu.edu.ph")}
+                  placeholder={t("auth.emailPlaceholder", "farmer@qcu.edu.ph or personal email")}
                   className="w-full rounded-xs border border-field-border bg-canvas px-3.5 py-2.5 text-sm text-ink font-sans placeholder:text-ink/40 min-h-[48px] shadow-none focus:outline-none focus:border-focus focus:ring-1 focus:ring-focus transition-colors"
                 />
               </div>

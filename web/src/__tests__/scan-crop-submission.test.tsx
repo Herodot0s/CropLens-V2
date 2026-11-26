@@ -883,4 +883,99 @@ describe("CropSelectorCard styling isolation and SegmentGroup indicator regressi
       root.unmount();
     });
   });
+
+  it("pre-populates selectedCrop from sessionStorage('croplens_selected_crop') when ?crop= is absent, while keeping ?crop= precedence and rejecting 'auto'", async () => {
+    const { body } = installMinimalDom();
+    const container = (globalThis as any).document.createElement("div");
+    body.appendChild(container);
+
+    globalThis.fetch = vi.fn(async (url: any) => {
+      if (String(url) === "/api/health") {
+        return new Response(
+          JSON.stringify({ ok: true, status: "online", model_ready: true }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    }) as any;
+
+    const { default: ScanPage } = await import("@/app/scan/page");
+
+    // 1. No ?crop= query param, sessionStorage has "eggplant" -> pre-selects eggplant
+    (globalThis as any).window.location.search = "";
+    vi.mocked((globalThis as any).sessionStorage.getItem).mockImplementation((key: string) =>
+      key === "croplens_selected_crop" ? "eggplant" : null
+    );
+
+    const root1 = createRoot(container);
+    await act(async () => {
+      root1.render(
+        <LanguageProvider initialLanguage="en">
+          <ScanPage />
+        </LanguageProvider>
+      );
+      await new Promise((r) => setTimeout(r, 30));
+    });
+
+    const eggplantFromStorage = container.querySelectorAll(
+      (n: any) => n.attributes?.["data-value"] === "eggplant"
+    )[0];
+    expect(eggplantFromStorage?.attributes?.["data-state"]).toBe("checked");
+
+    await act(async () => {
+      root1.unmount();
+    });
+
+    // 2. ?crop=okra takes precedence over sessionStorage("eggplant")
+    (globalThis as any).window.location.search = "?crop=okra";
+    const root2 = createRoot(container);
+    await act(async () => {
+      root2.render(
+        <LanguageProvider initialLanguage="en">
+          <ScanPage />
+        </LanguageProvider>
+      );
+      await new Promise((r) => setTimeout(r, 30));
+    });
+
+    const okraFromQuery = container.querySelectorAll(
+      (n: any) => n.attributes?.["data-value"] === "okra"
+    )[0];
+    const eggplantOverridden = container.querySelectorAll(
+      (n: any) => n.attributes?.["data-value"] === "eggplant"
+    )[0];
+    expect(okraFromQuery?.attributes?.["data-state"]).toBe("checked");
+    expect(eggplantOverridden?.attributes?.["data-state"]).toBe("unchecked");
+
+    await act(async () => {
+      root2.unmount();
+    });
+
+    // 3. Invalid / "auto" value in sessionStorage leaves selectedCrop unselected
+    (globalThis as any).window.location.search = "";
+    vi.mocked((globalThis as any).sessionStorage.getItem).mockImplementation((key: string) =>
+      key === "croplens_selected_crop" ? "auto" : null
+    );
+
+    const root3 = createRoot(container);
+    await act(async () => {
+      root3.render(
+        <LanguageProvider initialLanguage="en">
+          <ScanPage />
+        </LanguageProvider>
+      );
+      await new Promise((r) => setTimeout(r, 30));
+    });
+
+    for (const crop of ["tomato", "eggplant", "okra"]) {
+      const item = container.querySelectorAll(
+        (n: any) => n.attributes?.["data-value"] === crop
+      )[0];
+      expect(item?.attributes?.["data-state"]).toBe("unchecked");
+    }
+
+    await act(async () => {
+      root3.unmount();
+    });
+  });
 });
