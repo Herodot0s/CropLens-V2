@@ -44,6 +44,9 @@ interface PaginationState {
   totalPages: number;
 }
 
+const FILTER_SELECT_CLASS =
+  "w-full min-w-[140px] min-h-[48px] px-3 pr-8 rounded-xs border border-field-border bg-canvas text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/20";
+
 function getVerifierModeValue(scan: AdminScanRecord): string {
   if (scan.verificationStatus === "cloud_overridden") return "cloud_overridden";
   if (scan.verificationStatus === "crop_mismatch") return "crop_mismatch";
@@ -328,18 +331,18 @@ export default function AdminScansPage() {
 
       {/* Server-Backed Filter Bar */}
       <div className="rounded-xs border border-hairline bg-canvas p-4 sm:p-5 space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
-          <div className="relative xl:col-span-2">
-            <Search className="h-4 w-4 text-ink/50 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search condition, farmer name/email, or scan ID..."
-              className="w-full min-h-[48px] pl-10 pr-4 rounded-xs border border-field-border bg-canvas text-sm text-ink placeholder:text-ink/50 focus:outline-none focus:ring-2 focus:ring-ink/20"
-            />
-          </div>
+        <div className="relative w-full">
+          <Search className="h-4 w-4 text-ink/50 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Search condition, farmer name/email, or scan ID..."
+            className="w-full min-h-[48px] pl-10 pr-4 rounded-xs border border-field-border bg-canvas text-sm text-ink placeholder:text-ink/50 focus:outline-none focus:ring-2 focus:ring-ink/20"
+          />
+        </div>
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <select
             aria-label="Filter Crop Species"
             value={crop}
@@ -347,7 +350,7 @@ export default function AdminScansPage() {
               setCrop(e.target.value);
               setPage(1);
             }}
-            className="min-h-[48px] px-3.5 rounded-xs border border-field-border bg-canvas text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/20"
+            className={FILTER_SELECT_CLASS}
           >
             <option value="all">All Crops</option>
             <option value="Tomato">Tomato</option>
@@ -362,7 +365,7 @@ export default function AdminScansPage() {
               setOutcome(e.target.value);
               setPage(1);
             }}
-            className="min-h-[48px] px-3.5 rounded-xs border border-field-border bg-canvas text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/20"
+            className={FILTER_SELECT_CLASS}
           >
             <option value="all">All Outcomes</option>
             <option value="diseased">Pathology Detected</option>
@@ -372,38 +375,36 @@ export default function AdminScansPage() {
             <option value="ood">Unrecognized Leaf (OOD)</option>
           </select>
 
-          <div className="grid grid-cols-2 gap-2">
-            <select
-              aria-label="Filter Review Status"
-              value={reviewStatus}
-              onChange={(e) => {
-                setReviewStatus(e.target.value);
-                setPage(1);
-              }}
-              className="min-h-[48px] px-3 rounded-xs border border-field-border bg-canvas text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/20"
-            >
-              <option value="all">All Reviews</option>
-              <option value="unreviewed">Unreviewed</option>
-              <option value="confirmed">Confirmed</option>
-              <option value="disputed">Disputed</option>
-              <option value="unusable_specimen">Unusable</option>
-            </select>
+          <select
+            aria-label="Filter Review Status"
+            value={reviewStatus}
+            onChange={(e) => {
+              setReviewStatus(e.target.value);
+              setPage(1);
+            }}
+            className={FILTER_SELECT_CLASS}
+          >
+            <option value="all">All Reviews</option>
+            <option value="unreviewed">Unreviewed</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="disputed">Disputed</option>
+            <option value="unusable_specimen">Unusable</option>
+          </select>
 
-            <select
-              aria-label="Filter Date Range"
-              value={days}
-              onChange={(e) => {
-                setDays(e.target.value);
-                setPage(1);
-              }}
-              className="min-h-[48px] px-3 rounded-xs border border-field-border bg-canvas text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/20"
-            >
-              <option value="all">All Time</option>
-              <option value="7">Last 7d</option>
-              <option value="30">Last 30d</option>
-              <option value="90">Last 90d</option>
-            </select>
-          </div>
+          <select
+            aria-label="Filter Date Range"
+            value={days}
+            onChange={(e) => {
+              setDays(e.target.value);
+              setPage(1);
+            }}
+            className={FILTER_SELECT_CLASS}
+          >
+            <option value="all">All Time</option>
+            <option value="7">Last 7d</option>
+            <option value="30">Last 30d</option>
+            <option value="90">Last 90d</option>
+          </select>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-ink/70">
@@ -457,15 +458,15 @@ export default function AdminScansPage() {
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="border-b border-hairline bg-canvas-soft font-mono text-xs uppercase tracking-wider text-ink/75">
-                <th className="py-3 px-3">Leaf</th>
-                <th className="py-3 px-3">Timestamp & ID</th>
-                <th className="py-3 px-3">Farmer</th>
-                <th className="py-3 px-3">Predicted Diagnosis</th>
-                <th className="py-3 px-3">Confidence</th>
-                <th className="py-3 px-3">Resolution</th>
-                <th className="py-3 px-3">Latency</th>
-                <th className="py-3 px-3">Admin Review</th>
-                <th className="py-3 px-3 text-right">Inspect</th>
+                <th className="py-2.5 px-2.5">Leaf</th>
+                <th className="py-2.5 px-2.5">Timestamp & ID</th>
+                <th className="py-2.5 px-2.5">Farmer</th>
+                <th className="py-2.5 px-2.5">Predicted Diagnosis</th>
+                <th className="py-2.5 px-2.5">Confidence</th>
+                <th className="py-2.5 px-2.5">Resolution</th>
+                <th className="py-2.5 px-2.5">Latency</th>
+                <th className="py-2.5 px-2.5">Admin Review</th>
+                <th className="py-2.5 px-2.5 text-right">Inspect</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline">
@@ -492,14 +493,14 @@ export default function AdminScansPage() {
                       onClick={() => setSelectedScan(scan)}
                       className="hover:bg-canvas-tint/60 transition-colors cursor-pointer"
                     >
-                      <td className="py-3 px-3">
+                      <td className="py-2.5 px-2.5">
                         <img
                           src={scan.imageUrl}
                           alt={`${cropLabel} leaf`}
-                          className="h-12 w-12 object-cover rounded-xs border border-hairline bg-canvas-soft"
+                          className="h-10 w-10 shrink-0 object-cover rounded-xs border border-hairline bg-canvas-soft"
                         />
                       </td>
-                      <td className="py-3 px-3">
+                      <td className="py-2.5 px-2.5 whitespace-nowrap">
                         <div className="font-mono text-xs text-ink">
                           {formatDate(scan.createdAt)}
                         </div>
@@ -507,16 +508,30 @@ export default function AdminScansPage() {
                           {scan.id.slice(0, 8)}…
                         </div>
                       </td>
-                      <td className="py-3 px-3 text-xs text-ink/85">
-                        <div className={farmer.isAnonymized ? "font-medium text-ink/70 italic" : "font-medium text-ink"}>
+                      <td className="py-2.5 px-2.5 text-xs text-ink/85 max-w-[120px]">
+                        <div
+                          title={farmer.primaryLabel}
+                          className={
+                            farmer.isAnonymized
+                              ? "font-medium text-ink/70 italic truncate"
+                              : "font-medium text-ink truncate"
+                          }
+                        >
                           {farmer.primaryLabel}
                         </div>
-                        <div className={farmer.isAnonymized ? "text-ink/55" : "text-ink/65"}>
+                        <div
+                          title={farmer.secondaryLabel}
+                          className={
+                            farmer.isAnonymized
+                              ? "text-ink/55 truncate"
+                              : "text-ink/65 truncate"
+                          }
+                        >
                           {farmer.secondaryLabel}
                         </div>
                       </td>
-                      <td className="py-3 px-3">
-                        <div className="font-medium text-ink">
+                      <td className="py-2.5 px-2.5 max-w-[165px] leading-snug">
+                        <div className="font-medium text-ink text-xs sm:text-sm">
                           {cropLabel} — {scan.predictedCondition}
                         </div>
                         {scan.review?.verdict === "disputed" && scan.review.correctedCondition && (
@@ -529,21 +544,21 @@ export default function AdminScansPage() {
                           </div>
                         )}
                       </td>
-                      <td className="py-3 px-3 font-mono text-xs tabular-nums text-ink">
+                      <td className="py-2.5 px-2.5 font-mono text-xs tabular-nums text-ink whitespace-nowrap">
                         {formatPercent(scan.confidence)}
                       </td>
-                      <td className="py-3 px-3">
-                        <Badge variant={stage.tone} className="font-mono text-xs">
+                      <td className="py-2.5 px-2.5">
+                        <Badge variant={stage.tone} className="font-mono text-xs whitespace-nowrap">
                           {stage.label}
                         </Badge>
                       </td>
-                      <td className="py-3 px-3 font-mono text-xs tabular-nums text-ink/80">
+                      <td className="py-2.5 px-2.5 font-mono text-xs tabular-nums text-ink/80 whitespace-nowrap">
                         {formatLatencyDisplay(scan.inferenceLatencyMs)}
                       </td>
-                      <td className="py-3 px-3">
+                      <td className="py-2.5 px-2.5">
                         <ReviewVerdictBadge review={scan.review} />
                       </td>
-                      <td className="py-3 px-3 text-right">
+                      <td className="py-2.5 px-2.5 text-right whitespace-nowrap">
                         <Button
                           type="button"
                           variant="outline"
@@ -551,7 +566,7 @@ export default function AdminScansPage() {
                             e.stopPropagation();
                             setSelectedScan(scan);
                           }}
-                          className="min-h-[42px] px-3 gap-1.5 border-hairline bg-canvas hover:bg-canvas-soft rounded-xs text-xs"
+                          className="min-h-[40px] px-2.5 gap-1.5 border-hairline bg-canvas hover:bg-canvas-soft rounded-xs text-xs"
                         >
                           <Eye className="h-3.5 w-3.5" />
                           <span>Review</span>
