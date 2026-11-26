@@ -3,7 +3,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import fs from "fs";
 import path from "path";
-import { en, translate } from "@/lib/i18n";
+import { en, fil, translate } from "@/lib/i18n";
 import HomePage from "@/app/page";
 
 // Mock subcomponents of the home page so we isolate the page structure and guarantee cards
@@ -109,6 +109,23 @@ describe("Ticket 01 UI Contract: Dual-Stage AI Verification Guarantee Card", () 
       expect(html).not.toContain("Offline Mode");
       expect(html).not.toContain("Zero Data Consumption");
       expect(html).not.toContain("lucide-wifi-off");
+      expect(html).not.toContain("(Soon) Public Access");
+      expect(html).toContain("Public Access");
+    });
+  });
+
+  describe("Ticket 01 Copy & Manifest Hygiene", () => {
+    it("removes (Soon) from home.telemetry.lossTitle, removes dead common.offline key, and sets active brand colors in manifest.json", () => {
+      expect(en["home.telemetry.lossTitle"]).toBe("Public Access");
+      expect(en["home.telemetry.lossTitle"]).not.toContain("(Soon)");
+      expect((en as Record<string, string>)["common.offline"]).toBeUndefined();
+      expect((fil as Record<string, string>)["common.offline"]).toBeUndefined();
+
+      const manifest = JSON.parse(
+        fs.readFileSync(path.resolve(__dirname, "../../public/manifest.json"), "utf-8")
+      );
+      expect(manifest.background_color).toBe("#faf9f5");
+      expect(manifest.theme_color).toBe("#15803d");
     });
   });
 });

@@ -70,7 +70,10 @@ if (prohibitedInFil.length > 0) {
 const requiredDiagnosticKeys = [
   "crop.auto", "crop.tomato", "crop.eggplant", "crop.okra",
   "ood.title", "ood.subtitle", "ood.reason", "ood.recapture", "ood.tips",
-  "ood.matchQuality", "ood.summaryAdvice", "ood.inspectChecklist", "ood.confidenceTemplate", "ood.lowConfidence",
+  "ood.matchQuality", "ood.summaryAdvice", "ood.inspectChecklist", "ood.confidenceTemplate", "ood.nonLeafConfirmedTemplate", "ood.lowConfidence",
+  "specimen.title", "specimen.verified", "specimen.inspectAria", "specimen.inspectAffordance", "specimen.foliarSpecimen",
+  "specimen.fieldSpecimen", "specimen.lightboxTitle", "specimen.lightboxDesc", "specimen.zoomLevel", "specimen.zoomOut",
+  "specimen.reset", "specimen.resetZoom", "specimen.zoomIn",
   "mismatch.matchPct", "mismatch.taxonomicConflict",
   "ipm.sanitationTitle", "ipm.organicTitle", "ipm.chemicalTitle", "ipm.urgencyImmediate", "ipm.urgencyMedium", "ipm.urgencyControlled",
   "rx.title", "rx.subtitle", "rx.printButton", "rx.confidenceScore", "rx.modelVerifier", "rx.notes",

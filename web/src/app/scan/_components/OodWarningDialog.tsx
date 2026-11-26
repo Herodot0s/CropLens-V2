@@ -24,6 +24,9 @@ import {
 import { useLanguage } from "@/components/language-provider";
 import { formatCropMismatchExplanation, formatSwitchAndDiagnoseButton } from "@/lib/i18n";
 
+const FOOTER_ACTION_LAYOUT =
+  "w-full sm:flex-1 sm:w-auto h-auto py-2.5 px-4 whitespace-normal text-center leading-snug";
+
 export interface OodRecaptureChecklistProps {
   className?: string;
 }
@@ -144,18 +147,18 @@ export function CropMismatchAlertCard({
         <Button
           onClick={() => onSwitchAndDiagnose()}
           data-testid="switch-and-diagnose-btn"
-          className="w-full sm:w-1/2 gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs field-touch-target min-h-[48px] shadow-none font-bold"
+          className={`${FOOTER_ACTION_LAYOUT} gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs field-touch-target min-h-[48px] shadow-none font-bold`}
         >
-          <ArrowLeftRight className="h-4 w-4" />
+          <ArrowLeftRight className="h-4 w-4 shrink-0" />
           <span>{switchLabel}</span>
         </Button>
         <Button
           onClick={onRetake}
           variant="outline"
           data-testid="mismatch-retake-btn"
-          className="w-full sm:w-1/2 gap-2 field-touch-target min-h-[48px] rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
+          className={`${FOOTER_ACTION_LAYOUT} gap-2 field-touch-target min-h-[48px] rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none`}
         >
-          <RefreshCw className="h-4 w-4" />
+          <RefreshCw className="h-4 w-4 shrink-0" />
           <span>{t("mismatch.retake", "Retake Photo")}</span>
         </Button>
       </CardFooter>
@@ -229,17 +232,17 @@ export function OodAlertCard({
         <Button
           onClick={onOpenChecklist}
           variant="outline"
-          className="w-full sm:w-1/2 field-touch-target min-h-[48px] rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
+          className={`${FOOTER_ACTION_LAYOUT} gap-1.5 field-touch-target min-h-[48px] rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none`}
         >
-          <Info className="h-4 w-4 mr-1.5" />
-          {t("ood.inspectChecklist", "Inspect Recapture Checklist")}
+          <Info className="h-4 w-4 shrink-0" />
+          <span>{t("ood.inspectChecklist", "Inspect Recapture Checklist")}</span>
         </Button>
         <Button
           onClick={onRetake}
-          className="w-full sm:w-1/2 gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs field-touch-target min-h-[48px] shadow-none"
+          className={`${FOOTER_ACTION_LAYOUT} gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs field-touch-target min-h-[48px] shadow-none`}
         >
-          <RefreshCw className="h-4 w-4" />
-          {t("ood.recapture", "Retake Photo")}
+          <RefreshCw className="h-4 w-4 shrink-0" />
+          <span>{t("ood.recapture", "Retake Photo")}</span>
         </Button>
       </CardFooter>
     </Card>
@@ -250,6 +253,7 @@ export interface OodWarningDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   confidence?: number;
+  verifierUsed?: boolean;
   onRetake: () => void;
   isMismatch?: boolean;
   selectedCrop?: string | null;
@@ -261,13 +265,14 @@ function formatConfidenceSubtitle(
   t: (key: string, fallback?: string) => string,
   confidence: number | undefined,
   emptyKey: string,
-  emptyFallback: string
+  emptyFallback: string,
+  useNonLeafConfirmed: boolean = false
 ): string {
   if (confidence !== undefined) {
-    return t("ood.confidenceTemplate", "Confidence: {pct}%").replace(
-      "{pct}",
-      (confidence * 100).toFixed(1)
-    );
+    const template = useNonLeafConfirmed
+      ? t("ood.nonLeafConfirmedTemplate", "Non-Leaf Confirmed: {pct}%")
+      : t("ood.confidenceTemplate", "Confidence: {pct}%");
+    return template.replace("{pct}", (confidence * 100).toFixed(1));
   }
   return t(emptyKey, emptyFallback);
 }
@@ -276,6 +281,7 @@ export function OodWarningDialog({
   open,
   onOpenChange,
   confidence,
+  verifierUsed = false,
   onRetake,
   isMismatch = false,
   selectedCrop,
@@ -302,7 +308,7 @@ export function OodWarningDialog({
         <DialogPositioner>
           <DialogContent
             data-testid={isMismatch ? "crop-mismatch-dialog" : "ood-warning-dialog"}
-            className="border border-hairline bg-canvas p-6 shadow-none max-w-md w-full rounded-md text-ink"
+            className="border border-hairline bg-canvas p-6 shadow-none max-w-lg w-full rounded-md text-ink"
           >
             {isMismatch ? (
               <>
@@ -352,9 +358,9 @@ export function OodWarningDialog({
                         onOpenChange(false);
                         onSwitchAndDiagnose();
                       }}
-                      className="w-full sm:w-1/2 gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white field-touch-target min-h-[48px] font-bold rounded-xs shadow-none"
+                      className={`${FOOTER_ACTION_LAYOUT} gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white field-touch-target min-h-[48px] font-bold rounded-xs shadow-none`}
                     >
-                      <ArrowLeftRight className="h-4 w-4" />
+                      <ArrowLeftRight className="h-4 w-4 shrink-0" />
                       <span>{switchLabel}</span>
                     </Button>
                   )}
@@ -362,9 +368,9 @@ export function OodWarningDialog({
                     type="button"
                     variant="outline"
                     onClick={onRetake}
-                    className="w-full sm:w-1/2 gap-2 field-touch-target min-h-[48px] rounded-xs border border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
+                    className={`${FOOTER_ACTION_LAYOUT} gap-2 field-touch-target min-h-[48px] rounded-xs border border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none`}
                   >
-                    <RefreshCw className="h-4 w-4" />
+                    <RefreshCw className="h-4 w-4 shrink-0" />
                     <span>{t("mismatch.retake", "Retake Photo")}</span>
                   </Button>
                 </div>
@@ -384,7 +390,8 @@ export function OodWarningDialog({
                         t,
                         confidence,
                         "ood.lowConfidence",
-                        "Low Confidence"
+                        "Low Confidence",
+                        verifierUsed
                       )}
                     </p>
                   </div>
@@ -406,16 +413,16 @@ export function OodWarningDialog({
                     type="button"
                     variant="outline"
                     onClick={() => onOpenChange(false)}
-                    className="w-full sm:w-1/2 field-touch-target min-h-[48px] rounded-xs border border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none"
+                    className={`${FOOTER_ACTION_LAYOUT} field-touch-target min-h-[48px] rounded-xs border border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none`}
                   >
                     {t("ood.closeDialog", "Dismiss & Review")}
                   </Button>
                   <Button
                     type="button"
                     onClick={onRetake}
-                    className="w-full sm:w-1/2 gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white field-touch-target min-h-[48px] font-bold rounded-xs shadow-none"
+                    className={`${FOOTER_ACTION_LAYOUT} gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white field-touch-target min-h-[48px] font-bold rounded-xs shadow-none`}
                   >
-                    <RefreshCw className="h-4 w-4" />
+                    <RefreshCw className="h-4 w-4 shrink-0" />
                     <span>{t("ood.recapture", "Retake Photo")}</span>
                   </Button>
                 </div>

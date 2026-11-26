@@ -175,7 +175,7 @@ export default function HistoryPage(props: any = {}) {
   const handleDeleteScan = async (scanId: string) => {
     const confirmPrompt = tDiag(
       "history.deleteConfirm",
-      "Are you sure you want to delete this scan record? The associated leaf image will also be removed."
+      "Archive this scan from your personal history? The leaf photo and campus record remain safely preserved."
     );
     if (!confirm(confirmPrompt)) {
       return;
@@ -196,7 +196,7 @@ export default function HistoryPage(props: any = {}) {
       });
 
       if (!res.ok) {
-        throw new Error("Failed to delete scan record");
+        throw new Error("Failed to archive scan record");
       }
 
       setScans((prev) => prev.filter((s) => s.id !== scanId));
@@ -207,8 +207,8 @@ export default function HistoryPage(props: any = {}) {
       }
     } catch (err: any) {
       toaster.create({
-        title: "Delete Error",
-        description: err.message || "Could not delete scan",
+        title: "Archive Error",
+        description: err.message || "Could not archive scan",
         type: "error",
       });
     } finally {

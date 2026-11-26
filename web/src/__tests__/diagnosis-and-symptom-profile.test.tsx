@@ -9,8 +9,10 @@ import {
   type DiagnosisResultData,
 } from "@/app/scan/_components/DiagnosisWorkstation";
 import { SymptomContrastMatrix } from "@/components/symptom-contrast-matrix";
+import { LeafSpecimenPreview } from "@/components/leaf-specimen-preview";
 import ScanPage from "@/app/scan/page";
 import { resolveActiveAdvisory, type SymptomTraitEntry } from "@/lib/advisory";
+import { en, fil } from "@/lib/i18n";
 
 vi.mock("next/link", () => ({
   default: ({ children, href, ...props }: any) => (
@@ -706,6 +708,92 @@ describe("Ticket 05: Honest Primary Diagnosis Card and Botanical Physical Sympto
       );
       expect(seamWorkstationFil).toBe(fallbackWorkstationFil);
       expect(seamWorkstationFil).toContain("Sira ng Flea Beetles sa Talong");
+    });
+  });
+
+  describe("LeafSpecimenPreview bilingual parity under Vernacular Localization", () => {
+    it("translates specimen header, badges, crop, condition, and fallback foliar label into FIL using everyday Taglish", () => {
+      const specimenKeys = [
+        "specimen.title",
+        "specimen.verified",
+        "specimen.inspectAria",
+        "specimen.inspectAffordance",
+        "specimen.foliarSpecimen",
+        "specimen.fieldSpecimen",
+        "specimen.lightboxTitle",
+        "specimen.lightboxDesc",
+        "specimen.zoomLevel",
+        "specimen.zoomOut",
+        "specimen.reset",
+        "specimen.resetZoom",
+        "specimen.zoomIn",
+      ] as const;
+
+      for (const key of specimenKeys) {
+        expect((en as Record<string, string>)[key]).toBeTruthy();
+        expect((fil as Record<string, string>)[key]).toBeTruthy();
+        expect((fil as Record<string, string>)[key]).not.toBe(
+          (en as Record<string, string>)[key]
+        );
+      }
+
+      const enHtml = renderWithLang(
+        <LeafSpecimenPreview
+          imageUrl="/samples/tomato_leaf_mold.jpg"
+          crop="Tomato"
+          condition="Leaf Mold"
+        />,
+        "en"
+      );
+      expect(enHtml).toContain('lang="en"');
+      expect(enHtml).toContain("Field Foliar Specimen");
+      expect(enHtml).toContain("Tomato");
+      expect(enHtml).toContain("Captured");
+      expect(enHtml).toContain("Inspect Lesion Details");
+      expect(enHtml).toContain("Field Specimen");
+      expect(enHtml).toContain("Leaf Mold");
+
+      const filHtml = renderWithLang(
+        <LeafSpecimenPreview
+          imageUrl="/samples/tomato_leaf_mold.jpg"
+          crop="Tomato"
+          condition="Leaf Mold"
+        />,
+        "fil"
+      );
+      expect(filHtml).toContain('lang="fil"');
+      expect(filHtml).toContain((fil as Record<string, string>)["specimen.title"]);
+      expect(filHtml).toContain("Kamatis");
+      expect(filHtml).toContain((fil as Record<string, string>)["specimen.verified"]);
+      expect(filHtml).toContain((fil as Record<string, string>)["specimen.inspectAffordance"]);
+      expect(filHtml).toContain((fil as Record<string, string>)["specimen.fieldSpecimen"]);
+      expect(filHtml).toContain("Leaf Mold sa Kamatis");
+      expect(filHtml).not.toContain("Field Foliar Specimen");
+      expect(filHtml).not.toContain("Inspect Lesion Details");
+      expect(filHtml).not.toContain("Field Specimen");
+
+      const filNoCropHtml = renderWithLang(
+        <LeafSpecimenPreview
+          imageUrl="/samples/okra_cercospora.jpg"
+          condition="Cercospora Leaf Spot"
+        />,
+        "fil"
+      );
+      expect(filNoCropHtml).toContain(
+        (fil as Record<string, string>)["specimen.foliarSpecimen"]
+      );
+      expect(filNoCropHtml).not.toContain("Foliar Specimen");
+
+      const filOkraHtml = renderWithLang(
+        <LeafSpecimenPreview
+          imageUrl="/samples/okra_cercospora.jpg"
+          crop="Okra"
+          condition="Cercospora Leaf Spot"
+        />,
+        "fil"
+      );
+      expect(filOkraHtml).toContain("Cercospora Leaf Spot sa Okra");
+      expect(filOkraHtml).not.toContain("sa Talong");
     });
   });
 });

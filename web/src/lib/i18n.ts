@@ -88,6 +88,7 @@ export const en = {
   "ood.summaryAdvice": "To prevent misdiagnosis and inappropriate chemical intervention, please consult the recapture quality checklist and photograph a clear single leaf blade in outdoor daylight.",
   "ood.inspectChecklist": "Inspect Recapture Checklist",
   "ood.confidenceTemplate": "Confidence: {pct\u007D%",
+  "ood.nonLeafConfirmedTemplate": "Non-Leaf Confirmed: {pct\u007D%",
   "ood.lowConfidence": "Low Confidence",
 
   // Crop Mismatch Alert copy
@@ -249,7 +250,6 @@ export const en = {
   "common.retry": "Retry Diagnosis",
   "common.close": "Close",
   "common.cancel": "Cancel",
-  "common.offline": "Offline - Queued locally",
   "common.online": "Online",
 
   // Backend degradation and offline recovery
@@ -283,8 +283,8 @@ export const en = {
   "history.myProfile": "My Profile",
   "history.inspect": "Inspect Diagnostic Record",
   "history.details": "Details",
-  "history.delete": "Delete Scan",
-  "history.deleteConfirm": "Are you sure you want to delete this scan record? The associated leaf image will also be removed.",
+  "history.delete": "Archive Scan",
+  "history.deleteConfirm": "Archive this scan from your personal history? The leaf photo and campus record remain safely preserved.",
   "history.loading": "Loading saved leaf scans...",
   "history.cloudVerified": "Cloud Verified",
   "history.edgeResolved": "On-Device DINOv3",
@@ -513,7 +513,7 @@ export const en = {
   "home.telemetry.badge": "Community Impact ⁝ Field Guarantees",
   "home.telemetry.backboneTitle": "Pathology Coverage",
   "home.telemetry.backboneVal": "24 Local Plant Conditions",
-  "home.telemetry.lossTitle": "(Soon) Public Access",
+  "home.telemetry.lossTitle": "Public Access",
   "home.telemetry.lossVal": "100% Free for QC Gardeners",
   "home.telemetry.cropsTitle": "Treatment Guidance",
   "home.telemetry.cropsVal": "DA-BAR Organic Treatments",
@@ -545,6 +545,17 @@ export const en = {
   // Leaf Specimen Preview (ADR 0024)
   "specimen.title": "Field Foliar Specimen",
   "specimen.verified": "Captured",
+  "specimen.inspectAria": "Tap or click to open interactive lesion inspection lightbox",
+  "specimen.inspectAffordance": "Inspect Lesion Details",
+  "specimen.foliarSpecimen": "Foliar Specimen",
+  "specimen.fieldSpecimen": "Field Specimen",
+  "specimen.lightboxTitle": "Foliar Lesion Inspection",
+  "specimen.lightboxDesc": "Examine lesion pycnidia, chlorotic halos, and tissue necrosis boundaries against physical leaves.",
+  "specimen.zoomLevel": "Zoom",
+  "specimen.zoomOut": "Zoom Out",
+  "specimen.reset": "Reset",
+  "specimen.resetZoom": "Reset Zoom",
+  "specimen.zoomIn": "Zoom In",
 
   // Foliar Saliency Curtain & Activation Heatmap (Ticket #26)
   "saliency.title": "Foliar Saliency & Lesion Activation Map",
@@ -672,6 +683,7 @@ export const fil: Partial<Record<keyof typeof en, string>> = {
   "ood.summaryAdvice": "Para iwas maling diagnosis at maling spray, i-check muna ang retake checklist at kuhanan nang malinaw ang iisang dahon sa natural na liwanag sa labas.",
   "ood.inspectChecklist": "Tingnan ang Checklist sa Pagkuha",
   "ood.confidenceTemplate": "Antas ng Confidence: {pct\u007D%",
+  "ood.nonLeafConfirmedTemplate": "Kumpirmadong Hindi Dahon: {pct\u007D%",
   "ood.lowConfidence": "Mababa ang Confidence",
   // Crop Mismatch Alert copy
   "mismatch.title": "Hindi Tugmang Crop ang Na-detect",
@@ -826,7 +838,6 @@ export const fil: Partial<Record<keyof typeof en, string>> = {
   "common.retry": "I-scan Ulit",
   "common.close": "Isara",
   "common.cancel": "I-cancel",
-  "common.offline": "Offline - Naka-queue locally",
   "common.online": "Online",
   // Backend degradation and offline recovery
   "error.backendUnavailableTitle": "Offline o Hindi Ma-reach ang Scanner",
@@ -894,8 +905,8 @@ export const fil: Partial<Record<keyof typeof en, string>> = {
   "history.myProfile": "Profile Ko",
   "history.inspect": "Tingnan ang Detalye",
   "history.details": "Detalye",
-  "history.delete": "Burahin ang Scan",
-  "history.deleteConfirm": "Sigurado ka bang gusto mong burahin ang scan na ito? Mabubura rin ang photo ng dahon.",
+  "history.delete": "I-archive ang Scan",
+  "history.deleteConfirm": "I-archive ba ang scan na ito mula sa history mo? Mananatiling naka-save ang photo ng dahon at campus record.",
   "history.loading": "Nilo-load ang mga naka-save na scan...",
   "history.cloudVerified": "Na-check ng Cloud Verifier",
   "history.edgeResolved": "DINOv3 sa Device",
@@ -949,6 +960,20 @@ export const fil: Partial<Record<keyof typeof en, string>> = {
   "dock.mobileSheetTitle": "Mga Resulta ng Scan at Care Guide",
   "dock.viewOutcomes": "Tingnan ang Resulta ng Scan",
   "dock.closeSheet": "Isara ang Results Sheet",
+  // Leaf Specimen Preview (ADR 0024)
+  "specimen.title": "Sample ng Dahon sa Taniman",
+  "specimen.verified": "Nakuha na",
+  "specimen.inspectAria": "I-tap o i-click para buksan at i-zoom ang photo ng dahon",
+  "specimen.inspectAffordance": "I-zoom at Tingnan ang Spots",
+  "specimen.foliarSpecimen": "Dahon ng Tanim",
+  "specimen.fieldSpecimen": "Kuha sa Taniman",
+  "specimen.lightboxTitle": "Malapitang Pag-check ng Spots",
+  "specimen.lightboxDesc": "Tingnan nang malapitan ang mga spots, dilaw na gilid, at tuyong bahagi sa totoong dahon.",
+  "specimen.zoomLevel": "Laki ng Zoom",
+  "specimen.zoomOut": "I-zoom Out",
+  "specimen.reset": "I-reset",
+  "specimen.resetZoom": "I-reset ang Zoom",
+  "specimen.zoomIn": "I-zoom In",
 };
 
 export type TranslationKey = keyof typeof en;

@@ -319,5 +319,117 @@ describe("Ticket 07: Crop Mismatch Alert UI & One-Tap Switch Contracts", () => {
     it("retake photo action resets scan and returns to capture", () => {
       expect(scanPageSrc).toContain("onRetake={resetScan}");
     });
+
+    it("passes verifierUsed={Boolean(result.verifier_used)} to OodWarningDialog", () => {
+      expect(scanPageSrc).toContain("verifierUsed={Boolean(result.verifier_used)}");
+    });
+  });
+
+  describe("5. Ticket 01: OOD Non-Leaf Confirmation Badge & Unclipped Wrapping Buttons", () => {
+    it("has EN and FIL translations for ood.nonLeafConfirmedTemplate", () => {
+      expect((en as Record<string, string>)["ood.nonLeafConfirmedTemplate"]).toBe(
+        "Non-Leaf Confirmed: {pct}%"
+      );
+      expect((fil as Record<string, string>)["ood.nonLeafConfirmedTemplate"]).toBe(
+        "Kumpirmadong Hindi Dahon: {pct}%"
+      );
+    });
+
+    it("widens OodWarningDialog to max-w-lg and renders wrapping flex-1 footer buttons with shrink-0 icons", () => {
+      const cardHtml = renderWithLanguage(
+        <CropMismatchAlertCard
+          selectedCrop="Tomato"
+          detectedCrop="Eggplant"
+          onSwitchAndDiagnose={() => {}}
+          onRetake={() => {}}
+        />,
+        "en"
+      );
+      expect(cardHtml).toContain("Switch to Eggplant &amp; Diagnose");
+      expect(cardHtml).toContain(
+        "w-full sm:flex-1 sm:w-auto h-auto py-2.5 px-4 whitespace-normal text-center leading-snug"
+      );
+      expect(cardHtml).toContain("lucide-arrow-left-right h-4 w-4 shrink-0");
+
+      const dialogHtml = renderWithLanguage(
+        <OodWarningDialog
+          open={true}
+          onOpenChange={() => {}}
+          isMismatch={true}
+          selectedCrop="Tomato"
+          detectedCrop="Eggplant"
+          onSwitchAndDiagnose={() => {}}
+          onRetake={() => {}}
+        />,
+        "fil"
+      );
+      expect(dialogHtml).toContain("max-w-lg");
+      expect(dialogHtml).toContain("Lumipat sa Talong at I-scan");
+      expect(dialogHtml).toContain(
+        "w-full sm:flex-1 sm:w-auto h-auto py-2.5 px-4 whitespace-normal text-center leading-snug"
+      );
+      expect(dialogHtml).toContain("lucide-arrow-left-right h-4 w-4 shrink-0");
+    });
+
+    it("renders ood.nonLeafConfirmedTemplate on Tier-2 verifier OOD rejections (EN + FIL) while keeping ood.confidenceTemplate for Tier-1 or mismatch", () => {
+      const tier2En = renderWithLanguage(
+        <OodWarningDialog
+          open={true}
+          onOpenChange={() => {}}
+          isMismatch={false}
+          verifierUsed={true}
+          confidence={1.0}
+          onRetake={() => {}}
+        />,
+        "en"
+      );
+      expect(tier2En).toContain("Non-Leaf Confirmed: 100.0%");
+      expect(tier2En).not.toContain(">Confidence: 100.0%<");
+
+      const tier2Fil = renderWithLanguage(
+        <OodWarningDialog
+          open={true}
+          onOpenChange={() => {}}
+          isMismatch={false}
+          verifierUsed={true}
+          confidence={1.0}
+          onRetake={() => {}}
+        />,
+        "fil"
+      );
+      expect(tier2Fil).toContain("Kumpirmadong Hindi Dahon: 100.0%");
+      expect(tier2Fil).not.toContain("Antas ng Confidence: 100.0%");
+
+      const tier1En = renderWithLanguage(
+        <OodWarningDialog
+          open={true}
+          onOpenChange={() => {}}
+          isMismatch={false}
+          verifierUsed={false}
+          confidence={0.412}
+          onRetake={() => {}}
+        />,
+        "en"
+      );
+      expect(tier1En).toContain("Confidence: 41.2%");
+      expect(tier1En).not.toContain("Non-Leaf Confirmed");
+
+      const mismatchWithVerifier = renderWithLanguage(
+        <OodWarningDialog
+          open={true}
+          onOpenChange={() => {}}
+          isMismatch={true}
+          verifierUsed={true}
+          selectedCrop="Eggplant"
+          detectedCrop="Tomato"
+          confidence={0.91}
+          onSwitchAndDiagnose={() => {}}
+          onRetake={() => {}}
+        />,
+        "en"
+      );
+      expect(mismatchWithVerifier).toContain("Confidence: 91.0%");
+      expect(mismatchWithVerifier).not.toContain("Non-Leaf Confirmed");
+    });
   });
 });
