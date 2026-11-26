@@ -5,18 +5,18 @@ Relying exclusively on a lab-trained vision model leaves visually ambiguous micr
 ## Considered Options
 
 - **Local Model Alone (0% Cloud Verifier):** Fast inference, but vulnerable to lab-to-field domain shift when urban farm backgrounds (soil, mulch, hydroponic pipes) dilute global patch embeddings or when early-stage lesions converge visually.
-- **Cloud VLM Alone (No Local DINOv3 Priors):** Slower end-to-end response and empirically lower top-1 accuracy (79.17% vs. 83.33% local edge on held-out test data) when unseeded by fine-tuned 24-class metric priors.
+- **Cloud VLM Alone (No Local DINOv3 Priors):** Slower end-to-end response (`7,073.20 ms` P50) and empirically lower top-1 accuracy (`83.33%` vs. `100.00%` local edge on the 24-sample stratified held-out test split, and `99.21%` on the full 4,533-sample test split) when unseeded by fine-tuned 24-class metric priors.
 - **Online Confidence-Gated Hybrid Cascade:** Optimal accuracy balance. High-certainty foliar scans retain proven local DINOv3 metric authority, while borderline, background-shifted, or cross-crop conflicted captures invoke the prior-seeded Cloud Diagnostic Verifier.
 
 ## Empirical Benchmark Evidence & Operational Metrics
 
-Empirically validated in Ticket 11 on the stratified held-out test split using real Google Gemini 3.5 Flash-Lite:
+Empirically validated against the promoted `99.21%` Colab L4 `Inference Artifact` on local RTX 3070 CUDA across the 24-sample stratified held-out test split (`1` sample per class) and 8 confident `Specimen Advisory` evaluations using real Google Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`):
 
-1. **Cloud Escalation & Call Avoidance:** Exactly 2 of 24 stratified test classes triggered escalation (Okra Cercospora Leaf Spot at 0.569 confidence, Okra Downy Mildew at 0.719 confidence), achieving an empirical **91.67% cloud call reduction** (exceeding the $\ge 80.0\%$ SLA target).
-2. **Diagnostic Accuracy:** Cascade achieved **83.33% Top-1 accuracy** and **80.56% Macro F1**, outperforming Cloud Alone (79.17% Top-1, 75.00% Macro F1). The local model's authority is preserved on high-confidence scans, preventing cloud overrides on proven local features.
+1. **Cloud Escalation & Call Avoidance:** `0` of `24` stratified test samples triggered borderline escalation, achieving **100.00% cloud call avoidance** (exceeding the $\ge 80.0\%$ SLA target) as the promoted `99.21%` artifact resolved all 24 samples above the `0.75` peak confidence and `0.15` top-2 margin gates at `396.19 ms` P50 (`416.34 ms` mean, `669.26 ms` P95).
+2. **Diagnostic Accuracy:** Hybrid Cascade achieved **100.00% Top-1 accuracy** and **100.00% Macro F1** (`100.00%` recall floor) on the 24-sample stratified split, outperforming Cloud Alone (**83.33% Top-1**, **77.78% Macro F1**, **16.67% override/dissent rate** across 4 misclassifications). Retaining local metric authority on high-confidence scans prevents unnecessary cloud overrides on proven local features.
 3. **Dual Cost Model:**
-   - *Guest / Verification-Only Scans:* **$0.0562 per 10,000 queries** under empirical 8.33% escalation ($0.1012 at a conservative 15% escalation budget), delivering a **91.67% API cost reduction** compared to 100% cloud alone ($0.6750 per 10k queries).
-   - *Signed-In Scans (ADR-0026 Specimen Advisory):* **$2.8500 per 10,000 scans** (~1,200 input tokens + ~650 output tokens at $0.075 / $0.30 per 1M tokens), generating leaf-specific bilingual clinical descriptions, 5-trait symptom profiles, and 3-tier localized IPM remediation.
+   - *Guest / Verification-Only Scans:* **$0.0000 per 10,000 queries** under empirical `0.00%` escalation (`$0.1013` at a conservative `15%` escalation budget), delivering a **100.00% verification API cost reduction** compared to 100% Cloud Alone (`$0.6750` per 10k queries).
+   - *Signed-In Scans (ADR-0026 Specimen Advisory):* **$2.8500 per 10,000 scans** (~1,200 input tokens + ~650 output tokens at `$0.075` / `$0.30` per 1M tokens), generating leaf-specific bilingual clinical descriptions, 5-trait symptom profiles, and 3-tier localized IPM remediation.
 4. **Timeouts & Deadlines:**
-   - *Borderline Verification Timeout:* Configured to **10.0s** (adjusted from provisional 8.0s due to the Google GenAI SDK's hard 10,000 ms minimum HTTP client deadline constraint), providing ample buffer over normal ~3.5s–4.5s HTTPS calls while preventing UI lockups.
-   - *Advisory Generation Timeout:* Configured to **15.0s**, accommodating complex bilingual JSON generation (empirical P50 = 3,923 ms, P95 = 5,074 ms) in background execution.
+   - *Borderline Verification Timeout:* Configured to **10.0s** (adjusted from provisional 8.0s due to the Google GenAI SDK's hard 10,000 ms minimum HTTP client deadline constraint), accommodating live HTTPS calls (`7,073.20 ms` P50 / `14,561.22 ms` P95 under Cloud Alone) while failing open cleanly to the local prediction when exceeded.
+   - *Advisory Generation Timeout:* Configured to **15.0s**, accommodating complex bilingual JSON generation (measured live `P50 = 7,780.44 ms`, `P95 = 13,125.07 ms`, `mean = 8,766.97 ms`, `87.50%` specimen generation success across 8 confident specimens with fail-open fallback to the Standard Advisory on timeout) in background execution.

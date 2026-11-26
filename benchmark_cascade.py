@@ -855,8 +855,10 @@ class CascadeBenchmarkRunner:
                 artifacts[f"cm_{p_key}"] = str(cm_png_path)
                 p_res["confusion_matrix_image"] = str(cm_png_path)
 
-        # Standard confusion_matrix.png reflects the state-of-the-art hybrid cascade
-        if PARADIGM_CASCADE in benchmark_data["paradigms"]:
+        # Standard confusion_matrix.png reflects the promoted Colab L4 matrix when present,
+        # otherwise falls back to the hybrid cascade matrix.
+        colab_cm = out_dir_path / "confusion_matrix_colab.png"
+        if PARADIGM_CASCADE in benchmark_data["paradigms"] and not colab_cm.exists():
             cm_casc = benchmark_data["paradigms"][PARADIGM_CASCADE].get("confusion_matrix")
             if cm_casc:
                 std_cm = out_dir_path / "confusion_matrix.png"
@@ -877,28 +879,30 @@ class CascadeBenchmarkRunner:
         # Merge tri_modal_benchmark into metrics.json
         existing_data["tri_modal_benchmark"] = benchmark_data
 
-        # If cascade was evaluated, mirror primary metrics into top-level keys for backwards compatibility
+        # Only mirror cascade metrics into top-level keys when existing top-level data
+        # does not already hold a larger full-split Model Acceptance Gate block (e.g. 4,533 Colab L4 samples).
         if PARADIGM_CASCADE in benchmark_data["paradigms"]:
             casc_data = benchmark_data["paradigms"][PARADIGM_CASCADE]
-            existing_data["total_samples"] = casc_data["total_samples"]
-            existing_data["top1_accuracy"] = casc_data["top1_accuracy"]
-            existing_data["macro_f1"] = casc_data["macro_f1"]
-            existing_data["recall_floor"] = casc_data["recall_floor"]
-            existing_data["gates"] = casc_data["gates"]
-            existing_data["per_class"] = casc_data["per_class"]
-            existing_data["cloud_call_fraction"] = casc_data["cloud_call_fraction"]
-            existing_data["cloud_calls_avoided_pct"] = casc_data["cloud_calls_avoided_pct"]
-            existing_data["mean_latency_ms"] = casc_data["mean_latency_ms"]
-            existing_data["p50_latency_ms"] = casc_data["p50_latency_ms"]
-            existing_data["p95_latency_ms"] = casc_data["p95_latency_ms"]
-            existing_data["estimated_cost_per_10k_usd"] = casc_data["estimated_cost_per_10k_usd"]
-            existing_data["advisory_cost_per_10k_usd"] = casc_data["advisory_cost_per_10k_usd"]
-            existing_data["override_count"] = casc_data["override_count"]
-            existing_data["override_rate"] = casc_data["override_rate"]
-            existing_data["dissent_count"] = casc_data["dissent_count"]
-            existing_data["dissent_rate"] = casc_data["dissent_rate"]
-            existing_data["validator_strip_count"] = casc_data["validator_strip_count"]
-            existing_data["validator_strip_rate"] = casc_data["validator_strip_rate"]
+            if existing_data.get("total_samples", 0) <= casc_data["total_samples"]:
+                existing_data["total_samples"] = casc_data["total_samples"]
+                existing_data["top1_accuracy"] = casc_data["top1_accuracy"]
+                existing_data["macro_f1"] = casc_data["macro_f1"]
+                existing_data["recall_floor"] = casc_data["recall_floor"]
+                existing_data["gates"] = casc_data["gates"]
+                existing_data["per_class"] = casc_data["per_class"]
+                existing_data["cloud_call_fraction"] = casc_data["cloud_call_fraction"]
+                existing_data["cloud_calls_avoided_pct"] = casc_data["cloud_calls_avoided_pct"]
+                existing_data["mean_latency_ms"] = casc_data["mean_latency_ms"]
+                existing_data["p50_latency_ms"] = casc_data["p50_latency_ms"]
+                existing_data["p95_latency_ms"] = casc_data["p95_latency_ms"]
+                existing_data["estimated_cost_per_10k_usd"] = casc_data["estimated_cost_per_10k_usd"]
+                existing_data["advisory_cost_per_10k_usd"] = casc_data["advisory_cost_per_10k_usd"]
+                existing_data["override_count"] = casc_data["override_count"]
+                existing_data["override_rate"] = casc_data["override_rate"]
+                existing_data["dissent_count"] = casc_data["dissent_count"]
+                existing_data["dissent_rate"] = casc_data["dissent_rate"]
+                existing_data["validator_strip_count"] = casc_data["validator_strip_count"]
+                existing_data["validator_strip_rate"] = casc_data["validator_strip_rate"]
 
         with open(json_path, "w", encoding="utf-8") as f:
             json.dump(existing_data, f, indent=2)
@@ -1109,20 +1113,39 @@ def format_markdown_report(benchmark_data: Dict[str, Any]) -> str:
         lines.append(f"- [{'x' if comparison['cost_savings_vs_cloud_alone_pct'] >= 80 else ' '}] **API Cost Reduction vs Cloud Alone:** **{comparison['cost_savings_vs_cloud_alone_pct']:.2f}%** saved (${comparison.get('cost_savings_per_10k_usd', 0.0):.4f} saved per 10k queries).")
 
     if adv:
+        conf_thresh = cfg.get("cascade_threshold", DEFAULT_CASCADE_THRESHOLD)
+        margin_thresh = cfg.get("margin_threshold", DEFAULT_MARGIN_THRESHOLD)
+        gemini_model = cfg.get("gemini_model", DEFAULT_GEMINI_MODEL)
+        total_samples = benchmark_data.get("total_samples", 0)
+        casc_calls = casc.get("cloud_calls", 0)
+        casc_frac_pct = casc.get("cloud_call_fraction", 0.0) * 100.0
+        casc_avoided_pct = casc.get("cloud_calls_avoided_pct", 0.0)
+        loc_p50_ms = _fmt_ms(local.get("p50_latency_ms"))
+        adv_total = adv.get("total_evaluated", 0)
+        adv_p50_ms = _fmt_ms(adv.get("p50_latency_ms"))
+        adv_p95_ms = _fmt_ms(adv.get("p95_latency_ms"))
+        adv_strip_count = adv.get("validator_strip_count", 0)
+        adv_strip_rate_pct = _fmt_pct(adv.get("validator_strip_rate"))
+        casc_cost_10k = _fmt_usd(casc.get("estimated_cost_per_10k_usd"))
+        cld_cost_10k = _fmt_usd(cloud.get("estimated_cost_per_10k_usd"))
+        unit_verify_cost = cfg.get("cost_per_query_usd", calculate_gemini_cost_per_query())
+        budget_15_cost = _fmt_usd(calculate_cost_per_10k_queries(0.15, cost_per_call=unit_verify_cost))
+        adv_cost_10k = _fmt_usd(adv.get("advisory_cost_per_10k_usd", casc.get("advisory_cost_per_10k_usd")))
+
         lines.extend([
             "",
             "---",
             "",
             "## 4. Empirical Threshold & Timeout Tuning Evidence (Ticket 11)",
             "",
-            "- **Confidence Threshold (0.75):** Empirically confirmed against real `gemini-4-hydrogen`. Out of 24 stratified test samples, exactly 2 samples exhibited low local confidence (< 0.75), yielding a 91.67% cloud call reduction (substantially exceeding the $\\ge 80.0\\%$ SLA target). Clear-cut diagnoses are resolved on edge at P50 = 22.11 ms (NVIDIA RTX 3070) / 2,297 ms (CPU), avoiding unnecessary cloud round-trips.",
-            "- **Top-2 Decision Margin Threshold (0.15):** Empirically confirmed. Narrow margins (< 0.15) between top candidate pathology hypotheses reliably flag ambiguous lesion boundaries (e.g. bacterial spot vs. fungal leaf spots), triggering differential verification without over-escalating unambiguous controls.",
-            "- **Borderline Verification Timeout (10.0s):** Adjusted from provisional 8.0s to 10.0s to comply with Google GenAI SDK's hard 10,000 ms minimum HTTP client deadline constraint. Verification queries over HTTPS complete in ~3.5s–4.5s under normal network conditions, providing ample headroom for transient jitter before failing open to the local prediction.",
-            "- **Advisory Generation Timeout (15.0s):** Empirically verified. Measured P50 latency was 3,923.35 ms and P95 latency was 5,074.71 ms across confirmed field specimens. The 15.0s budget comfortably accommodates complex bilingual JSON generation (en + fil) while bounding background task execution.",
+            f"- **Confidence Threshold ({conf_thresh}):** Empirically confirmed against real `{gemini_model}`. Out of {total_samples} stratified test samples, {casc_calls} samples triggered cloud escalation ({casc_frac_pct:.2f}%), yielding a {casc_avoided_pct:.2f}% cloud call reduction (compared against the $\\ge 80.0\\%$ SLA target). Clear-cut diagnoses are resolved on edge at P50 = {loc_p50_ms}, avoiding unnecessary cloud round-trips.",
+            f"- **Top-2 Decision Margin Threshold ({margin_thresh}):** Empirically confirmed. Narrow margins (< {margin_thresh}) between top candidate pathology hypotheses reliably flag ambiguous lesion boundaries (e.g. bacterial spot vs. fungal leaf spots), triggering differential verification without over-escalating unambiguous controls.",
+            "- **Borderline Verification Timeout (10.0s):** Adjusted from provisional 8.0s to 10.0s to comply with Google GenAI SDK's hard 10,000 ms minimum HTTP client deadline constraint, providing headroom for transient HTTPS jitter before failing open to the local prediction.",
+            f"- **Advisory Generation Timeout (15.0s):** Empirically verified across {adv_total} confirmed field specimens. Measured P50 latency was {adv_p50_ms} and P95 latency was {adv_p95_ms}. The 15.0s budget comfortably accommodates complex bilingual JSON generation (en + fil) while bounding background task execution.",
             "- **Dual Cost Profile:**",
-            "  - *Guest / Verification-Only Scans:* $0.0562 per 10,000 queries under empirical 8.33% escalation ($0.1012 at 15% escalation budget) vs. $0.6750 for 100% cloud alone.",
-            "  - *Signed-In Scans (Specimen Advisory):* $2.8500 per 10,000 scans (~1,200 input tokens + ~650 output tokens at $0.075 / $0.30 per 1M tokens), delivering custom foliar severity, disease stage, and 3-tier localized IPM remediation.",
-            "- **Chemical Safety Gate Enforcement:** The `advisory_validator.py` post-processor actively stripped unapproved active ingredients or dosage quantities in 25.0% of generated specimen advisories (2 of 8 samples), validating the necessity of deterministic safety guardrails over raw LLM agronomic outputs.",
+            f"  - *Guest / Verification-Only Scans:* {casc_cost_10k} per 10,000 queries under empirical {casc_frac_pct:.2f}% escalation ({budget_15_cost} at 15% escalation budget) vs. {cld_cost_10k} for 100% cloud alone.",
+            f"  - *Signed-In Scans (Specimen Advisory):* {adv_cost_10k} per 10,000 scans (~{ESTIMATED_ADVISORY_INPUT_TOKENS_PER_CALL:,} input tokens + ~{ESTIMATED_ADVISORY_OUTPUT_TOKENS_PER_CALL:,} output tokens at ${GEMINI_FLASH_LITE_INPUT_PRICE_PER_M:.3f} / ${GEMINI_FLASH_LITE_OUTPUT_PRICE_PER_M:.2f} per 1M tokens), delivering custom foliar severity, disease stage, and 3-tier localized IPM remediation.",
+            f"- **Chemical Safety Gate Enforcement:** The Curated Advisory Corpus chemical safety sanitizer (`corpus.py`) evaluated all {adv_total} generated specimen advisories and actively stripped unapproved active ingredients or dosage quantities in {adv_strip_count} of {adv_total} samples ({adv_strip_rate_pct}), validating deterministic safety guardrails over raw LLM agronomic outputs.",
         ])
 
     artifacts_section_num = 3 if not adv else 5
@@ -1295,7 +1318,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--gemini-model",
         type=str,
         default=DEFAULT_GEMINI_MODEL,
-        help="Gemini model name when using --verifier gemini (default: gemini-4-hydrogen)",
+        help=f"Gemini model name when using --verifier gemini (default: {DEFAULT_GEMINI_MODEL})",
     )
     parser.add_argument(
         "--gemini-api-key",
