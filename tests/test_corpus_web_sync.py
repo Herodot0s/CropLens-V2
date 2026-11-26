@@ -228,7 +228,6 @@ def test_build_web_corpus_artifacts_strips_all_four_bilingual_dose_patterns(tmp_
                         "publisher": "Fertilizer and Pesticide Authority (FPA)",
                         "year": 2026,
                         "url": "https://fpa.da.gov.ph/example",
-                        "tier": 1,
                         "kind": "government",
                     }
                 ],

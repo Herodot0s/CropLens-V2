@@ -233,7 +233,11 @@ export const en = {
   "sources.provenanceSpecimen": "AI-generated from the curated corpus",
   "sources.provenanceStandard": "Curated reference",
   "sources.tierPhilippine": "Philippine Authority",
-  "sources.tierInternational": "International Reference",
+  "sources.kindGovernment": "Government Agency",
+  "sources.kindExtension": "Extension Guide",
+  "sources.kindAcademic": "State University",
+  "sources.kindJournal": "PH Peer-Reviewed Journal",
+  "sources.kindCompendium": "PH Compendium",
   "sources.noReferences": "No curated references attached yet for this condition.",
 
   // Common UI labels
@@ -807,7 +811,11 @@ export const fil: Partial<Record<keyof typeof en, string>> = {
   "sources.provenanceSpecimen": "AI-generated mula sa curated corpus",
   "sources.provenanceStandard": "Pinagbasehang curated reference",
   "sources.tierPhilippine": "Opisyal na Source sa Pilipinas",
-  "sources.tierInternational": "International na Source",
+  "sources.kindGovernment": "Ahensya ng Gobyerno",
+  "sources.kindExtension": "Gabay sa Pagsasaka",
+  "sources.kindAcademic": "Unibersidad sa Pilipinas",
+  "sources.kindJournal": "Journal sa Pilipinas",
+  "sources.kindCompendium": "Kompendyum sa Pilipinas",
   "sources.noReferences": "Wala pang naka-attach na source para sa kondisyong ito.",
   // Common UI labels
   "common.language": "Wika",

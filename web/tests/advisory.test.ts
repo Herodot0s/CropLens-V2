@@ -1017,6 +1017,30 @@ describe("resolveActiveAdvisory", () => {
         expected: "UPLB",
       },
       {
+        publisher:
+          "Department of Agriculture - Bureau of Agriculture and Fisheries Standards (DA-BAFS)",
+        expected: "DA-BAFS",
+      },
+      {
+        publisher:
+          "Department of Agriculture - Bureau of Agricultural Research (DA-BAR) & UPLB",
+        expected: "DA-BAR",
+      },
+      {
+        publisher:
+          "Department of Agriculture - Philippine Rice Research Institute (DA-PhilRice)",
+        expected: "DA-PhilRice",
+      },
+      {
+        publisher: "Visayas State University - Annals of Tropical Research",
+        expected: "VSU",
+      },
+      {
+        publisher:
+          "Benguet State University - Mountain Journal of Science and Interdisciplinary Research",
+        expected: "BSU",
+      },
+      {
         publisher: "University of Florida IFAS Extension",
         expected: "UF/IFAS",
       },
@@ -1497,8 +1521,11 @@ describe("resolveActiveAdvisory", () => {
       expect(leafMold.remediation_references).toBeDefined();
       expect(leafMold.symptom_references).toBeDefined();
       expect(Array.isArray(leafMold.clinical_references)).toBe(true);
-      expect(leafMold.claim_references).toEqual({
-        "85%": ["cornell-tomato-leaf-mold", "psu-leaf-mold-high-tunnels"],
+      expect(leafMold.claim_references).toEqual({});
+
+      const okraHealthy = buildStandardAdvisory("Okra", "Healthy");
+      expect(okraHealthy.claim_references).toEqual({
+        "14-14-14": ["da-rfo2-okra-2017", "da-aticar-okra-2022"],
       });
 
       const fallback = buildStandardAdvisory("Dragonfruit", "Unknown Condition");
@@ -1561,15 +1588,16 @@ describe("resolveActiveAdvisory", () => {
       expect(enriched.remediation_references).toEqual(builtLeafMold.remediation_references);
       expect(enriched.symptom_references).toEqual(builtLeafMold.symptom_references);
       expect(enriched.clinical_references).toEqual(builtLeafMold.clinical_references);
-      expect(enriched.claim_references).toEqual({
-        "85%": ["cornell-tomato-leaf-mold", "psu-leaf-mold-high-tunnels"],
-      });
+      expect(enriched.claim_references).toEqual({});
 
       // Null existing builds full StandardAdvisory
       const fromNull = enrichStandardAdvisory(null, "Tomato", "Leaf Mold")!;
-      expect(fromNull.claim_references).toEqual({
-        "85%": ["cornell-tomato-leaf-mold", "psu-leaf-mold-high-tunnels"],
-      });
+      expect(fromNull.claim_references).toEqual({});
+
+      // Backfills non-empty claim_references for Okra Healthy ("14-14-14")
+      const builtOkraHealthy = buildStandardAdvisory("Okra", "Healthy");
+      const okraFromNull = enrichStandardAdvisory(null, "Okra", "Healthy")!;
+      expect(okraFromNull.claim_references).toEqual(builtOkraHealthy.claim_references);
     });
 
     it("getAllDiagnosticClasses exposes initialized citation metadata across all 24 classes", () => {

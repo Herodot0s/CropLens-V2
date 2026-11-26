@@ -93,7 +93,12 @@ describe("Ticket 02: AdvisorySourcesSection & Tomato Sources End-to-End SSR", ()
 
       expect(html).toContain("Reference basis");
       expect(html).toContain("AI-generated from the curated corpus");
-      expect(html).toContain("Early Blight of Tomato");
+      expect(html).toContain("Tomato Production Guide");
+      expect(html).toContain(
+        "Inventory and incidence of plant diseases affecting vegetables in selected areas in the Visayas and Mindanao"
+      );
+      expect(html).toContain("Government Agency");
+      expect(html).toContain("PH Peer-Reviewed Journal");
       expect(html).toContain("Compiled by the CropLens team — pending agronomist review");
     });
 
@@ -128,9 +133,11 @@ describe("Ticket 02: AdvisorySourcesSection & Tomato Sources End-to-End SSR", ()
       expect(html).not.toContain("(Sources)");
       expect(html).not.toContain("(Reference basis)");
       expect(html).not.toMatch(/sanggunian/i);
-      // Reference titles stay in original language (ADR-0030)
-      expect(html).toContain("Early Blight of Tomato");
+      // Reference titles stay in original language (ADR-0030) and source kind badges are localized
+      expect(html).toContain("Tomato Production Guide");
       expect(html).toContain("List of Registered Agricultural Pesticides (as of September 30, 2026)");
+      expect(html).toContain("Ahensya ng Gobyerno");
+      expect(html).toContain("Journal sa Pilipinas");
     });
 
     it("renders always-expanded summary-sources-review and summary-source-item-* when given advisory and variant='static'", () => {
@@ -160,6 +167,92 @@ describe("Ticket 02: AdvisorySourcesSection & Tomato Sources End-to-End SSR", ()
         expect(html).toContain(`data-testid="summary-source-item-${ref.id}"`);
         expect(html).toContain(ref.title);
       }
+    });
+
+    it("renders localized institutional kind badges in EN and FIL and gracefully handles legacy stored tier payloads", () => {
+      const mixedRefs = [
+        {
+          id: "gov-1",
+          title: "Gov Doc",
+          publisher: "DA-BPI",
+          year: 2024,
+          url: "https://buplant.da.gov.ph/",
+          kind: "government" as const,
+        },
+        {
+          id: "ext-1",
+          title: "Ext Doc",
+          publisher: "DA-ATI 7",
+          year: 2020,
+          url: "https://ati2.da.gov.ph/",
+          kind: "extension" as const,
+        },
+        {
+          id: "acad-1",
+          title: "Acad Doc",
+          publisher: "UPLB UKDR",
+          year: 2020,
+          url: "https://www.ukdr.uplb.edu.ph/",
+          kind: "academic" as const,
+        },
+        {
+          id: "jour-1",
+          title: "Journal Doc",
+          publisher: "VSU - Annals of Tropical Research",
+          year: 2017,
+          url: "https://atr.vsu.edu.ph/",
+          kind: "journal" as const,
+        },
+        {
+          id: "comp-1",
+          title: "Compendium Doc",
+          publisher: "DA-BAR & UPLB",
+          year: 2015,
+          url: "https://bar.gov.ph/",
+          kind: "compendium" as const,
+        },
+        {
+          id: "legacy-1",
+          title: "Legacy Saved Ref",
+          publisher: "Legacy Org",
+          year: 2022,
+          url: "https://example.edu.ph/",
+          tier: 2 as const,
+          kind: undefined as any,
+        },
+      ];
+
+      const enHtml = renderWithLanguage(
+        <AdvisorySourcesSection
+          references={mixedRefs}
+          review={{ reviewedBy: null, reviewedAt: null }}
+          provenance="standard"
+        />,
+        "en"
+      );
+      expect(enHtml).toContain("Government Agency");
+      expect(enHtml).toContain("Extension Guide");
+      expect(enHtml).toContain("State University");
+      expect(enHtml).toContain("PH Peer-Reviewed Journal");
+      expect(enHtml).toContain("PH Compendium");
+      expect(enHtml).toContain("Philippine Authority");
+      expect(enHtml).not.toContain("International Reference");
+
+      const filHtml = renderWithLanguage(
+        <AdvisorySourcesSection
+          references={mixedRefs}
+          review={{ reviewedBy: null, reviewedAt: null }}
+          provenance="standard"
+        />,
+        "fil"
+      );
+      expect(filHtml).toContain("Ahensya ng Gobyerno");
+      expect(filHtml).toContain("Gabay sa Pagsasaka");
+      expect(filHtml).toContain("Unibersidad sa Pilipinas");
+      expect(filHtml).toContain("Journal sa Pilipinas");
+      expect(filHtml).toContain("Kompendyum sa Pilipinas");
+      expect(filHtml).toContain("Opisyal na Source sa Pilipinas");
+      expect(filHtml).not.toContain("International na Source");
     });
   });
 
@@ -210,7 +303,12 @@ describe("Ticket 02: AdvisorySourcesSection & Tomato Sources End-to-End SSR", ()
 
       expect(html).toContain("Reference basis");
       expect(html).toContain("AI-generated from the curated corpus");
-      expect(html).toContain("Early Blight of Tomato");
+      expect(html).toContain("Tomato Production Guide");
+      expect(html).toContain(
+        "Inventory and incidence of plant diseases affecting vegetables in selected areas in the Visayas and Mindanao"
+      );
+      expect(html).toContain("Government Agency");
+      expect(html).toContain("PH Peer-Reviewed Journal");
       expect(html).toContain("Compiled by the CropLens team — pending agronomist review");
     });
 

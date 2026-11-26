@@ -99,7 +99,6 @@
             "publisher": "Fertilizer and Pesticide Authority (FPA)",
             "year": 2026,
             "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -108,7 +107,6 @@
             "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
             "year": 2020,
             "url": "https://ati2.da.gov.ph/ati-7/content/sites/default/files/users/user16/eggplant_final.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -117,70 +115,88 @@
             "publisher": "DOST-PCAARRD",
             "year": 2018,
             "url": "https://www.pcaarrd.dost.gov.ph/index.php/quick-information-dispatch-qid-articles/eggplant-varieties-with-increased-resistance-against-insect-pests-being-developed",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "ucanr-eggplant-aphids",
-            "title": "Aphids / Eggplant / Agriculture: Pest Management Guidelines",
-            "publisher": "UC IPM",
-            "year": 2022,
-            "url": "https://ipm.ucanr.edu/agriculture/eggplant/aphids/",
-            "tier": 2,
+            "id": "da-rfo4a-pesteng-insekto-2023",
+            "title": "Gabay sa mga Pesteng Insekto ng Gulay",
+            "publisher": "Department of Agriculture - Regional Field Office CALABARZON (DA-RFO 4A)",
+            "year": 2023,
+            "url": "https://calabarzon.da.gov.ph/wp-content/uploads/2023/12/Gabay-sa-mga-Pesteng-Insekto-ng-Gulay.pdf",
             "kind": "extension"
+          },
+          {
+            "id": "clsu-uplb-eggplant-insects-2004",
+            "title": "Damage and abundance of insects in eggplant-based multiple cropping system",
+            "publisher": "University of the Philippines Los Baños UKDR / The Philippine Entomologist",
+            "year": 2004,
+            "url": "https://www.ukdr.uplb.edu.ph/journal-articles/5624/",
+            "kind": "journal"
+          },
+          {
+            "id": "da-bar-uplb-pests-diseases-2015",
+            "title": "Pests and Diseases of Economically Important Crops in the Philippines",
+            "publisher": "Department of Agriculture - Bureau of Agricultural Research (DA-BAR) & UPLB",
+            "year": 2015,
+            "url": "https://bar.gov.ph/",
+            "kind": "compendium"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
-              "ucanr-eggplant-aphids",
-              "da-ati7-eggplant-2020"
+              "da-ati7-eggplant-2020",
+              "da-rfo4a-pesteng-insekto-2023"
             ],
             [
-              "ucanr-eggplant-aphids"
+              "da-rfo4a-pesteng-insekto-2023",
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
-              "ucanr-eggplant-aphids",
-              "da-ati7-eggplant-2020"
+              "da-ati7-eggplant-2020",
+              "da-bar-uplb-pests-diseases-2015"
             ]
           ],
           "organic": [
             [
               "da-ati7-eggplant-2020",
-              "ucanr-eggplant-aphids"
+              "da-rfo4a-pesteng-insekto-2023"
             ],
             [
-              "ucanr-eggplant-aphids",
-              "da-ati7-eggplant-2020"
+              "da-ati7-eggplant-2020",
+              "clsu-uplb-eggplant-insects-2004"
             ]
           ],
           "chemical": [
             [
               "fpa-registered-pesticides-2026",
-              "ucanr-eggplant-aphids"
+              "da-rfo4a-pesteng-insekto-2023"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "ucanr-eggplant-aphids"
+            "da-bar-uplb-pests-diseases-2015",
+            "da-rfo4a-pesteng-insekto-2023"
           ],
           "chlorotic_halo": [
-            "ucanr-eggplant-aphids",
+            "da-bar-uplb-pests-diseases-2015",
             "dost-pcaarrd-eggplant-2018"
           ],
           "concentric_rings": [
-            "ucanr-eggplant-aphids"
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "sporulation": [
-            "ucanr-eggplant-aphids"
+            "da-bar-uplb-pests-diseases-2015",
+            "da-rfo4a-pesteng-insekto-2023"
           ],
           "leaf_texture": [
-            "ucanr-eggplant-aphids"
+            "da-bar-uplb-pests-diseases-2015",
+            "da-rfo4a-pesteng-insekto-2023"
           ]
         },
         "clinical_references": [
-          "ucanr-eggplant-aphids",
+          "da-bar-uplb-pests-diseases-2015",
           "da-ati7-eggplant-2020",
           "dost-pcaarrd-eggplant-2018"
         ],
@@ -290,7 +306,6 @@
             "publisher": "Fertilizer and Pesticide Authority (FPA)",
             "year": 2026,
             "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -299,48 +314,54 @@
             "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
             "year": 2017,
             "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "ppq-eggplant-diseases-2024",
-            "title": "Diseases of Eggplant (Solanum melongena L.) and Sustainable Management in Asia",
-            "publisher": "Plant Pathology & Quarantine",
-            "year": 2024,
-            "url": "https://plantpathologyquarantine.org/pdf/PPQ_14_1_9.pdf",
-            "tier": 2,
+            "id": "vsu-atr-vegetable-diseases-2017",
+            "title": "Inventory and incidence of plant diseases affecting vegetables in selected areas in the Visayas and Mindanao",
+            "publisher": "Visayas State University - Annals of Tropical Research",
+            "year": 2017,
+            "url": "https://atr.vsu.edu.ph/index.php/ATR/article/view/167",
             "kind": "journal"
+          },
+          {
+            "id": "da-bar-uplb-pests-diseases-2015",
+            "title": "Pests and Diseases of Economically Important Crops in the Philippines",
+            "publisher": "Department of Agriculture - Bureau of Agricultural Research (DA-BAR) & UPLB",
+            "year": 2015,
+            "url": "https://bar.gov.ph/",
+            "kind": "compendium"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
               "da-rfo2-eggplant-2017",
-              "ppq-eggplant-diseases-2024"
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
               "da-rfo2-eggplant-2017",
-              "ppq-eggplant-diseases-2024"
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
               "da-rfo2-eggplant-2017",
-              "ppq-eggplant-diseases-2024"
+              "da-bar-uplb-pests-diseases-2015"
             ]
           ],
           "organic": [
             [
-              "ppq-eggplant-diseases-2024",
+              "da-bar-uplb-pests-diseases-2015",
               "da-rfo2-eggplant-2017"
             ],
             [
               "da-rfo2-eggplant-2017",
-              "ppq-eggplant-diseases-2024"
+              "da-bar-uplb-pests-diseases-2015"
             ]
           ],
           "chemical": [
             [
               "fpa-registered-pesticides-2026",
-              "ppq-eggplant-diseases-2024"
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
               "fpa-registered-pesticides-2026",
@@ -350,25 +371,29 @@
         },
         "symptom_references": {
           "spot_diameter": [
-            "ppq-eggplant-diseases-2024"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "chlorotic_halo": [
-            "ppq-eggplant-diseases-2024",
+            "vsu-atr-vegetable-diseases-2017",
             "da-rfo2-eggplant-2017"
           ],
           "concentric_rings": [
-            "ppq-eggplant-diseases-2024"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "sporulation": [
-            "ppq-eggplant-diseases-2024"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "leaf_texture": [
-            "ppq-eggplant-diseases-2024",
+            "vsu-atr-vegetable-diseases-2017",
             "da-rfo2-eggplant-2017"
           ]
         },
         "clinical_references": [
-          "ppq-eggplant-diseases-2024",
+          "vsu-atr-vegetable-diseases-2017",
+          "da-bar-uplb-pests-diseases-2015",
           "da-rfo2-eggplant-2017"
         ],
         "claim_references": {},
@@ -475,7 +500,6 @@
             "publisher": "Fertilizer and Pesticide Authority (FPA)",
             "year": 2026,
             "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -484,7 +508,6 @@
             "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
             "year": 2017,
             "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -493,37 +516,44 @@
             "publisher": "University of the Philippines Los Baños UKDR",
             "year": 2011,
             "url": "https://www.ukdr.uplb.edu.ph/journal-articles/5243/",
-            "tier": 1,
             "kind": "academic"
           },
           {
-            "id": "ucanr-eggplant-flea-beetle",
-            "title": "Flea Beetles / Eggplant / Agriculture: Pest Management Guidelines",
-            "publisher": "UC IPM",
-            "year": 2022,
-            "url": "https://ipm.ucanr.edu/agriculture/eggplant/flea-beetle/",
-            "tier": 2,
+            "id": "da-rfo4a-pesteng-insekto-2023",
+            "title": "Gabay sa mga Pesteng Insekto ng Gulay",
+            "publisher": "Department of Agriculture - Regional Field Office CALABARZON (DA-RFO 4A)",
+            "year": 2023,
+            "url": "https://calabarzon.da.gov.ph/wp-content/uploads/2023/12/Gabay-sa-mga-Pesteng-Insekto-ng-Gulay.pdf",
             "kind": "extension"
+          },
+          {
+            "id": "da-bar-uplb-pests-diseases-2015",
+            "title": "Pests and Diseases of Economically Important Crops in the Philippines",
+            "publisher": "Department of Agriculture - Bureau of Agricultural Research (DA-BAR) & UPLB",
+            "year": 2015,
+            "url": "https://bar.gov.ph/",
+            "kind": "compendium"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
-              "ucanr-eggplant-flea-beetle",
-              "da-rfo2-eggplant-2017"
+              "da-rfo2-eggplant-2017",
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
-              "ucanr-eggplant-flea-beetle",
-              "da-rfo2-eggplant-2017"
+              "da-rfo2-eggplant-2017",
+              "da-rfo4a-pesteng-insekto-2023"
             ],
             [
-              "ucanr-eggplant-flea-beetle",
+              "da-rfo4a-pesteng-insekto-2023",
               "uplb-ukdr-eggplant-ipm-2011"
             ]
           ],
           "organic": [
             [
-              "ucanr-eggplant-flea-beetle"
+              "da-rfo4a-pesteng-insekto-2023",
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
               "da-rfo2-eggplant-2017",
@@ -533,31 +563,33 @@
           "chemical": [
             [
               "fpa-registered-pesticides-2026",
-              "ucanr-eggplant-flea-beetle",
-              "uplb-ukdr-eggplant-ipm-2011"
+              "uplb-ukdr-eggplant-ipm-2011",
+              "da-rfo4a-pesteng-insekto-2023"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "ucanr-eggplant-flea-beetle"
+            "da-bar-uplb-pests-diseases-2015",
+            "da-rfo4a-pesteng-insekto-2023"
           ],
           "chlorotic_halo": [
-            "ucanr-eggplant-flea-beetle"
+            "da-bar-uplb-pests-diseases-2015",
+            "da-rfo4a-pesteng-insekto-2023"
           ],
           "concentric_rings": [
-            "ucanr-eggplant-flea-beetle"
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "sporulation": [
-            "ucanr-eggplant-flea-beetle"
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "leaf_texture": [
-            "ucanr-eggplant-flea-beetle",
+            "da-bar-uplb-pests-diseases-2015",
             "da-rfo2-eggplant-2017"
           ]
         },
         "clinical_references": [
-          "ucanr-eggplant-flea-beetle",
+          "da-bar-uplb-pests-diseases-2015",
           "da-rfo2-eggplant-2017",
           "uplb-ukdr-eggplant-ipm-2011"
         ],
@@ -644,7 +676,6 @@
             "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
             "year": 2017,
             "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -653,24 +684,14 @@
             "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
             "year": 2020,
             "url": "https://ati2.da.gov.ph/ati-7/content/sites/default/files/users/user16/eggplant_final.pdf",
-            "tier": 1,
             "kind": "government"
-          },
-          {
-            "id": "ucanr-eggplant-guidelines",
-            "title": "Eggplant / Agriculture: Pest Management Guidelines",
-            "publisher": "UC IPM",
-            "year": 2022,
-            "url": "https://ipm.ucanr.edu/agriculture/eggplant/",
-            "tier": 2,
-            "kind": "extension"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
               "da-rfo2-eggplant-2017",
-              "ucanr-eggplant-guidelines"
+              "da-ati7-eggplant-2020"
             ],
             [
               "da-rfo2-eggplant-2017",
@@ -685,36 +706,35 @@
           "chemical": [
             [
               "da-rfo2-eggplant-2017",
-              "ucanr-eggplant-guidelines"
+              "da-ati7-eggplant-2020"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
             "da-rfo2-eggplant-2017",
-            "ucanr-eggplant-guidelines"
+            "da-ati7-eggplant-2020"
           ],
           "chlorotic_halo": [
             "da-rfo2-eggplant-2017",
-            "ucanr-eggplant-guidelines"
+            "da-ati7-eggplant-2020"
           ],
           "concentric_rings": [
             "da-rfo2-eggplant-2017",
-            "ucanr-eggplant-guidelines"
+            "da-ati7-eggplant-2020"
           ],
           "sporulation": [
             "da-rfo2-eggplant-2017",
-            "ucanr-eggplant-guidelines"
+            "da-ati7-eggplant-2020"
           ],
           "leaf_texture": [
             "da-rfo2-eggplant-2017",
-            "ucanr-eggplant-guidelines"
+            "da-ati7-eggplant-2020"
           ]
         },
         "clinical_references": [
           "da-rfo2-eggplant-2017",
-          "da-ati7-eggplant-2020",
-          "ucanr-eggplant-guidelines"
+          "da-ati7-eggplant-2020"
         ],
         "claim_references": {},
         "reviewed_by": null,
@@ -805,7 +825,6 @@
             "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
             "year": 2017,
             "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -814,107 +833,95 @@
             "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
             "year": 2020,
             "url": "https://ati2.da.gov.ph/ati-7/content/sites/default/files/users/user16/eggplant_final.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "ppq-eggplant-diseases-2024",
-            "title": "Diseases of Eggplant (Solanum melongena L.) and Sustainable Management in Asia",
-            "publisher": "Plant Pathology & Quarantine",
-            "year": 2024,
-            "url": "https://plantpathologyquarantine.org/pdf/PPQ_14_1_9.pdf",
-            "tier": 2,
-            "kind": "journal"
-          },
-          {
-            "id": "frontiers-eggplant-bw-2017",
-            "title": "Eggplant Resistance to the Ralstonia solanacearum Species Complex Involves Both Broad-Spectrum and Strain-Specific Quantitative Trait Loci",
-            "publisher": "Frontiers in Plant Science",
+            "id": "vsu-atr-vegetable-diseases-2017",
+            "title": "Inventory and incidence of plant diseases affecting vegetables in selected areas in the Visayas and Mindanao",
+            "publisher": "Visayas State University - Annals of Tropical Research",
             "year": 2017,
-            "url": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2017.00828/full",
-            "tier": 2,
+            "url": "https://atr.vsu.edu.ph/index.php/ATR/article/view/167",
             "kind": "journal"
           },
           {
-            "id": "frontiers-eggplant-trichoderma-2024",
-            "title": "Demonstration of the synergistic effect of biochar and Trichoderma harzianum on the development of Ralstonia solanacearum in eggplant",
-            "publisher": "Frontiers in Microbiology",
-            "year": 2024,
-            "url": "https://www.frontiersin.org/journals/microbiology/articles/10.3389/fmicb.2024.1360703/full",
-            "tier": 2,
-            "kind": "journal"
+            "id": "dost-pcaarrd-biofungicide-2018",
+            "title": "Biofungicide for tomato and eggplant project set in motion",
+            "publisher": "DOST-PCAARRD",
+            "year": 2018,
+            "url": "https://www.pcaarrd.dost.gov.ph/index.php/quick-information-dispatch-qid-articles/biofungicide-for-tomato-and-eggplant-project-set-in-motion",
+            "kind": "government"
           },
           {
-            "id": "ncsu-bacterial-wilt-tomato",
-            "title": "Bacterial Wilt of Tomato",
-            "publisher": "NC State Extension",
-            "year": 2025,
-            "url": "https://content.ces.ncsu.edu/bacterial-wilt-of-tomatoes",
-            "tier": 2,
-            "kind": "extension"
+            "id": "da-bar-uplb-pests-diseases-2015",
+            "title": "Pests and Diseases of Economically Important Crops in the Philippines",
+            "publisher": "Department of Agriculture - Bureau of Agricultural Research (DA-BAR) & UPLB",
+            "year": 2015,
+            "url": "https://bar.gov.ph/",
+            "kind": "compendium"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
-              "ncsu-bacterial-wilt-tomato",
-              "ppq-eggplant-diseases-2024"
+              "da-rfo2-eggplant-2017",
+              "vsu-atr-vegetable-diseases-2017"
             ],
             [
               "da-rfo2-eggplant-2017",
-              "ncsu-bacterial-wilt-tomato"
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
-              "ppq-eggplant-diseases-2024",
-              "da-ati7-eggplant-2020"
+              "da-ati7-eggplant-2020",
+              "da-rfo2-eggplant-2017"
             ],
             [
               "da-rfo2-eggplant-2017",
-              "ppq-eggplant-diseases-2024"
+              "da-bar-uplb-pests-diseases-2015"
             ]
           ],
           "organic": [
             [
-              "frontiers-eggplant-trichoderma-2024",
+              "dost-pcaarrd-biofungicide-2018",
               "da-ati7-eggplant-2020"
             ]
           ],
           "chemical": [
             [
-              "ncsu-bacterial-wilt-tomato",
-              "ppq-eggplant-diseases-2024"
+              "da-rfo2-eggplant-2017",
+              "vsu-atr-vegetable-diseases-2017",
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
               "da-rfo2-eggplant-2017",
-              "frontiers-eggplant-bw-2017",
-              "ncsu-bacterial-wilt-tomato"
+              "da-ati7-eggplant-2020"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "ppq-eggplant-diseases-2024",
-            "ncsu-bacterial-wilt-tomato"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "chlorotic_halo": [
-            "ncsu-bacterial-wilt-tomato",
-            "ppq-eggplant-diseases-2024"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "concentric_rings": [
-            "ppq-eggplant-diseases-2024"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "sporulation": [
-            "ncsu-bacterial-wilt-tomato",
-            "ppq-eggplant-diseases-2024"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "leaf_texture": [
-            "ppq-eggplant-diseases-2024",
+            "vsu-atr-vegetable-diseases-2017",
             "da-rfo2-eggplant-2017"
           ]
         },
         "clinical_references": [
-          "ppq-eggplant-diseases-2024",
-          "ncsu-bacterial-wilt-tomato",
+          "vsu-atr-vegetable-diseases-2017",
+          "da-bar-uplb-pests-diseases-2015",
           "da-rfo2-eggplant-2017"
         ],
         "claim_references": {},
@@ -1013,7 +1020,6 @@
             "publisher": "Fertilizer and Pesticide Authority (FPA)",
             "year": 2026,
             "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -1022,95 +1028,92 @@
             "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
             "year": 2020,
             "url": "https://ati2.da.gov.ph/ati-7/content/sites/default/files/users/user16/eggplant_final.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "ppq-eggplant-diseases-2024",
-            "title": "Diseases of Eggplant (Solanum melongena L.) and Sustainable Management in Asia",
-            "publisher": "Plant Pathology & Quarantine",
-            "year": 2024,
-            "url": "https://plantpathologyquarantine.org/pdf/PPQ_14_1_9.pdf",
-            "tier": 2,
+            "id": "da-rfo2-eggplant-2017",
+            "title": "Eggplant Production Guide",
+            "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
+            "year": 2017,
+            "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
+            "kind": "government"
+          },
+          {
+            "id": "vsu-atr-vegetable-diseases-2017",
+            "title": "Inventory and incidence of plant diseases affecting vegetables in selected areas in the Visayas and Mindanao",
+            "publisher": "Visayas State University - Annals of Tropical Research",
+            "year": 2017,
+            "url": "https://atr.vsu.edu.ph/index.php/ATR/article/view/167",
             "kind": "journal"
           },
           {
-            "id": "cornell-eggplant-phytophthora",
-            "title": "Phytophthora Blight (Eggplant)",
-            "publisher": "Cornell Vegetables / Cornell Cooperative Extension",
-            "year": 2022,
-            "url": "https://www.vegetables.cornell.edu/crops/eggplant/phytophthora-blight/",
-            "tier": 2,
-            "kind": "extension"
-          },
-          {
-            "id": "psu-phytophthora-vegetables",
-            "title": "Phytophthora Blight in Vegetable Crops",
-            "publisher": "Penn State Extension",
-            "year": 2026,
-            "url": "https://extension.psu.edu/phytophthora-blight-in-vegetable-crops",
-            "tier": 2,
-            "kind": "extension"
+            "id": "da-bar-uplb-pests-diseases-2015",
+            "title": "Pests and Diseases of Economically Important Crops in the Philippines",
+            "publisher": "Department of Agriculture - Bureau of Agricultural Research (DA-BAR) & UPLB",
+            "year": 2015,
+            "url": "https://bar.gov.ph/",
+            "kind": "compendium"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
-              "cornell-eggplant-phytophthora",
-              "psu-phytophthora-vegetables"
+              "da-rfo2-eggplant-2017",
+              "da-ati7-eggplant-2020"
             ],
             [
-              "cornell-eggplant-phytophthora",
-              "psu-phytophthora-vegetables"
+              "da-rfo2-eggplant-2017",
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
               "da-ati7-eggplant-2020",
-              "ppq-eggplant-diseases-2024"
+              "da-rfo2-eggplant-2017"
             ]
           ],
           "organic": [
             [
-              "ppq-eggplant-diseases-2024",
-              "da-ati7-eggplant-2020"
+              "da-ati7-eggplant-2020",
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
-              "cornell-eggplant-phytophthora",
-              "psu-phytophthora-vegetables"
+              "da-rfo2-eggplant-2017",
+              "vsu-atr-vegetable-diseases-2017"
             ]
           ],
           "chemical": [
             [
               "fpa-registered-pesticides-2026",
-              "ppq-eggplant-diseases-2024",
-              "cornell-eggplant-phytophthora"
+              "vsu-atr-vegetable-diseases-2017",
+              "da-bar-uplb-pests-diseases-2015"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "cornell-eggplant-phytophthora",
-            "ppq-eggplant-diseases-2024"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "chlorotic_halo": [
-            "cornell-eggplant-phytophthora",
-            "psu-phytophthora-vegetables"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "concentric_rings": [
-            "cornell-eggplant-phytophthora"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "sporulation": [
-            "cornell-eggplant-phytophthora",
-            "psu-phytophthora-vegetables"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "leaf_texture": [
-            "cornell-eggplant-phytophthora",
-            "ppq-eggplant-diseases-2024"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ]
         },
         "clinical_references": [
-          "cornell-eggplant-phytophthora",
-          "ppq-eggplant-diseases-2024",
-          "psu-phytophthora-vegetables"
+          "vsu-atr-vegetable-diseases-2017",
+          "da-bar-uplb-pests-diseases-2015",
+          "da-ati7-eggplant-2020"
         ],
         "claim_references": {},
         "reviewed_by": null,
@@ -1214,7 +1217,6 @@
             "publisher": "Fertilizer and Pesticide Authority (FPA)",
             "year": 2026,
             "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -1223,90 +1225,88 @@
             "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
             "year": 2017,
             "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "ppq-eggplant-diseases-2024",
-            "title": "Diseases of Eggplant (Solanum melongena L.) and Sustainable Management in Asia",
-            "publisher": "Plant Pathology & Quarantine",
-            "year": 2024,
-            "url": "https://plantpathologyquarantine.org/pdf/PPQ_14_1_9.pdf",
-            "tier": 2,
+            "id": "vsu-atr-vegetable-diseases-2017",
+            "title": "Inventory and incidence of plant diseases affecting vegetables in selected areas in the Visayas and Mindanao",
+            "publisher": "Visayas State University - Annals of Tropical Research",
+            "year": 2017,
+            "url": "https://atr.vsu.edu.ph/index.php/ATR/article/view/167",
             "kind": "journal"
           },
           {
-            "id": "ucanr-powdery-mildew-vegetables",
-            "title": "Powdery Mildew on Vegetables (Pest Notes)",
-            "publisher": "UC IPM",
-            "year": 2008,
-            "url": "https://ipm.ucanr.edu/legacy_assets/PDF/PESTNOTES/pnpowderymildewvegetables.pdf",
-            "tier": 2,
-            "kind": "extension"
+            "id": "da-bafs-organic-permitted-substances-2020",
+            "title": "National List of Permitted Substances for Organic Agriculture (Department Circular No. 09, s. 2020)",
+            "publisher": "Department of Agriculture - Bureau of Agriculture and Fisheries Standards (DA-BAFS)",
+            "year": 2020,
+            "url": "https://bafs.da.gov.ph/wp-content/uploads/2025/04/DC.No_.09-s-2020-National-List-of-Permitted-Substances-for-OA.pdf",
+            "kind": "government"
           },
           {
-            "id": "cornell-pepper-powdery-mildew",
-            "title": "Powdery Mildew of Pepper (Leveillula taurica)",
-            "publisher": "Cornell Vegetables / Cornell Cooperative Extension",
-            "year": 2022,
-            "url": "https://www.vegetables.cornell.edu/pest-management/disease-factsheets/powdery-mildew-of-pepper/",
-            "tier": 2,
-            "kind": "extension"
+            "id": "da-bar-uplb-pests-diseases-2015",
+            "title": "Pests and Diseases of Economically Important Crops in the Philippines",
+            "publisher": "Department of Agriculture - Bureau of Agricultural Research (DA-BAR) & UPLB",
+            "year": 2015,
+            "url": "https://bar.gov.ph/",
+            "kind": "compendium"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
-              "ucanr-powdery-mildew-vegetables",
-              "da-rfo2-eggplant-2017"
+              "da-rfo2-eggplant-2017",
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
-              "ucanr-powdery-mildew-vegetables",
-              "cornell-pepper-powdery-mildew"
+              "da-rfo2-eggplant-2017",
+              "da-bar-uplb-pests-diseases-2015"
             ]
           ],
           "organic": [
             [
-              "ucanr-powdery-mildew-vegetables"
+              "da-bafs-organic-permitted-substances-2020",
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
-              "ucanr-powdery-mildew-vegetables",
-              "ppq-eggplant-diseases-2024"
+              "fpa-registered-pesticides-2026",
+              "da-bafs-organic-permitted-substances-2020"
             ]
           ],
           "chemical": [
             [
               "fpa-registered-pesticides-2026",
-              "ppq-eggplant-diseases-2024",
-              "ucanr-powdery-mildew-vegetables"
+              "vsu-atr-vegetable-diseases-2017",
+              "da-bar-uplb-pests-diseases-2015"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "cornell-pepper-powdery-mildew",
-            "ppq-eggplant-diseases-2024"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "chlorotic_halo": [
-            "cornell-pepper-powdery-mildew",
-            "ucanr-powdery-mildew-vegetables"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "concentric_rings": [
-            "cornell-pepper-powdery-mildew"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "sporulation": [
-            "cornell-pepper-powdery-mildew",
-            "ucanr-powdery-mildew-vegetables"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "leaf_texture": [
-            "cornell-pepper-powdery-mildew",
-            "ppq-eggplant-diseases-2024"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ]
         },
         "clinical_references": [
-          "cornell-pepper-powdery-mildew",
-          "ppq-eggplant-diseases-2024",
-          "ucanr-powdery-mildew-vegetables"
+          "vsu-atr-vegetable-diseases-2017",
+          "da-bar-uplb-pests-diseases-2015",
+          "da-rfo2-eggplant-2017"
         ],
         "claim_references": {},
         "reviewed_by": null,
@@ -1349,13 +1349,13 @@
           },
           "remediation": {
             "cultural": [
-              "Disinfect pruning shears and hands with milk or soap",
+              "Disinfect pruning shears and hands with soap and water",
               "Strictly prohibit smoking near crops",
               "Rogue infected plants."
             ],
             "organic": [
               "Apply reflective silver mulches to repel potential sap-feeding vectors",
-              "Spray skim milk solution during field work."
+              "Spray botanical neem or soap solution to deter insect carriers."
             ],
             "chemical": [
               "No chemical cure for viral infections",
@@ -1376,13 +1376,13 @@
           },
           "remediation": {
             "cultural": [
-              "Hugasan ang kamay at gunting sa pagpuputol gamit ang gatas o sabon",
+              "Hugasan ang kamay at gunting sa pagpuputol gamit ang sabon at tubig",
               "Bawal manigarilyo malapit sa taniman",
               "Bunutin at ibaon agad ang may sakit na tanim."
             ],
             "organic": [
               "Maglagay ng silver reflective mulch para itaboy ang mga insektong nagkakalat ng virus",
-              "Mag-spray ng skim milk habang nagtatrabaho sa taniman."
+              "Mag-spray ng neem o sabon laban sa mga insektong nagdadala ng sakit."
             ],
             "chemical": [
               "Walang chemical spray na para sa virus",
@@ -1397,89 +1397,94 @@
             "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
             "year": 2017,
             "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Eggplant.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "ucanr-eggplant-tmv",
-            "title": "Tobacco Mosaic Tobamoviruses / Eggplant / Agriculture: Pest Management Guidelines",
-            "publisher": "UC IPM",
-            "year": 2022,
-            "url": "https://ipm.ucanr.edu/agriculture/eggplant/tobacco-mosaic/",
-            "tier": 2,
-            "kind": "extension"
+            "id": "da-bafs-gap-manual-2023",
+            "title": "Explanatory Manual on the Code of Good Agricultural Practices (GAP) for Fruits and Vegetable Farming",
+            "publisher": "Department of Agriculture - Bureau of Agriculture and Fisheries Standards (DA-BAFS)",
+            "year": 2023,
+            "url": "https://bafs.da.gov.ph/wp-content/uploads/2025/04/EM-Code-of-GAP-for-Fruits-and-Vegetable-Farming.pdf",
+            "kind": "government"
           },
           {
-            "id": "psu-tmv",
-            "title": "Tobacco Mosaic Virus (TMV)",
-            "publisher": "Penn State Extension",
-            "year": 2023,
-            "url": "https://extension.psu.edu/tobacco-mosaic-virus-tmv",
-            "tier": 2,
-            "kind": "extension"
+            "id": "da-bar-uplb-pests-diseases-2015",
+            "title": "Pests and Diseases of Economically Important Crops in the Philippines",
+            "publisher": "Department of Agriculture - Bureau of Agricultural Research (DA-BAR) & UPLB",
+            "year": 2015,
+            "url": "https://bar.gov.ph/",
+            "kind": "compendium"
+          },
+          {
+            "id": "philrice-tangonan-host-index-1999",
+            "title": "Host Index of Plant Diseases in the Philippines (3rd ed.)",
+            "publisher": "Department of Agriculture - Philippine Rice Research Institute (DA-PhilRice)",
+            "year": 1999,
+            "url": "https://www.philrice.gov.ph/",
+            "kind": "compendium"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
-              "ucanr-eggplant-tmv",
-              "psu-tmv"
+              "da-bafs-gap-manual-2023",
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
-              "ucanr-eggplant-tmv",
-              "psu-tmv"
+              "da-rfo2-eggplant-2017",
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
-              "ucanr-eggplant-tmv",
-              "da-rfo2-eggplant-2017"
+              "da-rfo2-eggplant-2017",
+              "da-bar-uplb-pests-diseases-2015"
             ]
           ],
           "organic": [
             [
               "da-rfo2-eggplant-2017",
-              "ucanr-eggplant-tmv"
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
-              "psu-tmv",
-              "ucanr-eggplant-tmv"
+              "da-rfo2-eggplant-2017",
+              "da-bar-uplb-pests-diseases-2015"
             ]
           ],
           "chemical": [
             [
-              "ucanr-eggplant-tmv",
-              "psu-tmv"
+              "da-bar-uplb-pests-diseases-2015",
+              "philrice-tangonan-host-index-1999"
             ],
             [
               "da-rfo2-eggplant-2017",
-              "ucanr-eggplant-tmv"
+              "da-bafs-gap-manual-2023"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "ucanr-eggplant-tmv",
-            "psu-tmv"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ],
           "chlorotic_halo": [
-            "ucanr-eggplant-tmv",
-            "psu-tmv"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ],
           "concentric_rings": [
-            "ucanr-eggplant-tmv",
-            "psu-tmv"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ],
           "sporulation": [
-            "ucanr-eggplant-tmv",
-            "psu-tmv"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ],
           "leaf_texture": [
-            "ucanr-eggplant-tmv",
-            "psu-tmv"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ]
         },
         "clinical_references": [
-          "ucanr-eggplant-tmv",
-          "psu-tmv",
+          "da-bar-uplb-pests-diseases-2015",
+          "philrice-tangonan-host-index-1999",
           "da-rfo2-eggplant-2017"
         ],
         "claim_references": {},
@@ -1578,7 +1583,6 @@
             "publisher": "Fertilizer and Pesticide Authority (FPA)",
             "year": 2026,
             "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -1587,45 +1591,52 @@
             "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
             "year": 2017,
             "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Okra.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "frontiers-okra-multi-stress-2026",
-            "title": "Advancing okra (Abelmoschus esculentus L. Moench) breeding to unlock inherent multi-stress resistance for efficiency and sustainability in agriculture",
-            "publisher": "Frontiers in Plant Science",
-            "year": 2026,
-            "url": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2026.1728617/full",
-            "tier": 2,
-            "kind": "journal"
+            "id": "da-ati7-okra-2020",
+            "title": "Okra Production Guide",
+            "publisher": "Department of Agriculture - Agricultural Training Institute Region VII (DA-ATI 7)",
+            "year": 2020,
+            "url": "https://ati2.da.gov.ph/ati-7/content/sites/default/files/users/user16/OKRA%20final_2.pdf",
+            "kind": "extension"
           },
           {
-            "id": "frontiers-trichoderma-alternaria-2026",
-            "title": "In vitro antagonistic potential of Trichoderma species against phytopathogenic fungi isolated from selected vegetable crops",
-            "publisher": "Frontiers in Microbiology",
-            "year": 2026,
-            "url": "https://www.frontiersin.org/journals/microbiology/articles/10.3389/fmicb.2026.1845088/full",
-            "tier": 2,
-            "kind": "journal"
+            "id": "da-bar-uplb-pests-diseases-2015",
+            "title": "Pests and Diseases of Economically Important Crops in the Philippines",
+            "publisher": "Department of Agriculture - Bureau of Agricultural Research (DA-BAR) & UPLB",
+            "year": 2015,
+            "url": "https://bar.gov.ph/",
+            "kind": "compendium"
+          },
+          {
+            "id": "philrice-tangonan-host-index-1999",
+            "title": "Host Index of Plant Diseases in the Philippines (3rd ed.)",
+            "publisher": "Department of Agriculture - Philippine Rice Research Institute (DA-PhilRice)",
+            "year": 1999,
+            "url": "https://www.philrice.gov.ph/",
+            "kind": "compendium"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
-              "da-rfo2-okra-2017"
+              "da-rfo2-okra-2017",
+              "da-ati7-okra-2020"
             ],
             [
               "da-rfo2-okra-2017",
-              "frontiers-okra-multi-stress-2026"
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
-              "da-rfo2-okra-2017"
+              "da-rfo2-okra-2017",
+              "da-ati7-okra-2020"
             ]
           ],
           "organic": [
             [
-              "frontiers-trichoderma-alternaria-2026",
-              "da-rfo2-okra-2017"
+              "da-ati7-okra-2020",
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
               "da-rfo2-okra-2017"
@@ -1640,30 +1651,30 @@
         },
         "symptom_references": {
           "spot_diameter": [
-            "frontiers-okra-multi-stress-2026",
-            "frontiers-trichoderma-alternaria-2026"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ],
           "chlorotic_halo": [
-            "frontiers-okra-multi-stress-2026",
+            "da-bar-uplb-pests-diseases-2015",
             "da-rfo2-okra-2017"
           ],
           "concentric_rings": [
-            "frontiers-okra-multi-stress-2026",
-            "frontiers-trichoderma-alternaria-2026"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ],
           "sporulation": [
-            "frontiers-trichoderma-alternaria-2026",
-            "frontiers-okra-multi-stress-2026"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ],
           "leaf_texture": [
-            "frontiers-okra-multi-stress-2026",
+            "da-bar-uplb-pests-diseases-2015",
             "da-rfo2-okra-2017"
           ]
         },
         "clinical_references": [
           "da-rfo2-okra-2017",
-          "frontiers-okra-multi-stress-2026",
-          "frontiers-trichoderma-alternaria-2026"
+          "da-ati7-okra-2020",
+          "da-bar-uplb-pests-diseases-2015"
         ],
         "claim_references": {},
         "reviewed_by": null,
@@ -1750,7 +1761,6 @@
             "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
             "year": 2017,
             "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Okra.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -1759,43 +1769,49 @@
             "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
             "year": 2022,
             "url": "https://ati2.da.gov.ph/ati-car/content/sites/default/files/2022-12/okra_production_flyer_.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "frontiers-okra-agronomy-2026",
-            "title": "Agronomic practices for climate-resilient okra production in agroecological systems: a review",
-            "publisher": "Frontiers in Agronomy",
-            "year": 2026,
-            "url": "https://www.frontiersin.org/journals/agronomy/articles/10.3389/fagro.2026.1771721/full",
-            "tier": 2,
-            "kind": "journal"
+            "id": "da-ati7-okra-2020",
+            "title": "Okra Production Guide",
+            "publisher": "Department of Agriculture - Agricultural Training Institute Region VII (DA-ATI 7)",
+            "year": 2020,
+            "url": "https://ati2.da.gov.ph/ati-7/content/sites/default/files/users/user16/OKRA%20final_2.pdf",
+            "kind": "extension"
           },
           {
-            "id": "frontiers-okra-africa-2025",
-            "title": "Tapping into the potential of okra (Abelmoschus spp.) in Africa: integrating value-added traits into breeding",
-            "publisher": "Frontiers in Plant Science",
-            "year": 2025,
-            "url": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2025.1631221/full",
-            "tier": 2,
-            "kind": "journal"
+            "id": "da-bar-uplb-pests-diseases-2015",
+            "title": "Pests and Diseases of Economically Important Crops in the Philippines",
+            "publisher": "Department of Agriculture - Bureau of Agricultural Research (DA-BAR) & UPLB",
+            "year": 2015,
+            "url": "https://bar.gov.ph/",
+            "kind": "compendium"
+          },
+          {
+            "id": "philrice-tangonan-host-index-1999",
+            "title": "Host Index of Plant Diseases in the Philippines (3rd ed.)",
+            "publisher": "Department of Agriculture - Philippine Rice Research Institute (DA-PhilRice)",
+            "year": 1999,
+            "url": "https://www.philrice.gov.ph/",
+            "kind": "compendium"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
               "da-rfo2-okra-2017",
-              "da-aticar-okra-2022"
+              "da-aticar-okra-2022",
+              "da-ati7-okra-2020"
             ],
             [
               "da-rfo2-okra-2017",
-              "frontiers-okra-agronomy-2026"
+              "da-ati7-okra-2020"
             ]
           ],
           "organic": [
             [
               "da-aticar-okra-2022",
-              "frontiers-okra-agronomy-2026"
+              "da-ati7-okra-2020"
             ]
           ],
           "chemical": [
@@ -1805,35 +1821,36 @@
             ],
             [
               "da-rfo2-okra-2017",
-              "da-aticar-okra-2022"
+              "da-ati7-okra-2020"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "frontiers-okra-africa-2025",
+            "da-bar-uplb-pests-diseases-2015",
             "da-rfo2-okra-2017"
           ],
           "chlorotic_halo": [
-            "frontiers-okra-africa-2025",
+            "da-bar-uplb-pests-diseases-2015",
             "da-rfo2-okra-2017"
           ],
           "concentric_rings": [
-            "frontiers-okra-africa-2025"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ],
           "sporulation": [
-            "frontiers-okra-africa-2025",
+            "da-bar-uplb-pests-diseases-2015",
             "da-rfo2-okra-2017"
           ],
           "leaf_texture": [
-            "frontiers-okra-africa-2025",
+            "da-bar-uplb-pests-diseases-2015",
             "da-rfo2-okra-2017"
           ]
         },
         "clinical_references": [
           "da-rfo2-okra-2017",
-          "frontiers-okra-africa-2025",
-          "frontiers-okra-agronomy-2026"
+          "da-ati7-okra-2020",
+          "da-bar-uplb-pests-diseases-2015"
         ],
         "claim_references": {},
         "reviewed_by": null,
@@ -1924,98 +1941,102 @@
             "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
             "year": 2017,
             "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Okra.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "frontiers-okra-agronomy-2026",
-            "title": "Agronomic practices for climate-resilient okra production in agroecological systems: a review",
-            "publisher": "Frontiers in Agronomy",
-            "year": 2026,
-            "url": "https://www.frontiersin.org/journals/agronomy/articles/10.3389/fagro.2026.1771721/full",
-            "tier": 2,
-            "kind": "journal"
-          },
-          {
-            "id": "ncsu-cucurbit-downy-mildew",
-            "title": "Cucurbit Downy Mildew",
-            "publisher": "NC State Extension",
-            "year": 2023,
-            "url": "https://content.ces.ncsu.edu/cucurbit-downy-mildew",
-            "tier": 2,
-            "kind": "extension"
-          },
-          {
-            "id": "cornell-cucurbit-downy-mildew",
-            "title": "Downy Mildew",
-            "publisher": "Cornell Vegetables / Cornell Cooperative Extension",
+            "id": "da-aticar-okra-2022",
+            "title": "Okra Production Guide",
+            "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
             "year": 2022,
-            "url": "https://www.vegetables.cornell.edu/crops/cucurbits/downy-mildew/",
-            "tier": 2,
+            "url": "https://ati2.da.gov.ph/ati-car/content/sites/default/files/2022-12/okra_production_flyer_.pdf",
+            "kind": "government"
+          },
+          {
+            "id": "da-ati7-okra-2020",
+            "title": "Okra Production Guide",
+            "publisher": "Department of Agriculture - Agricultural Training Institute Region VII (DA-ATI 7)",
+            "year": 2020,
+            "url": "https://ati2.da.gov.ph/ati-7/content/sites/default/files/users/user16/OKRA%20final_2.pdf",
             "kind": "extension"
+          },
+          {
+            "id": "da-bar-uplb-pests-diseases-2015",
+            "title": "Pests and Diseases of Economically Important Crops in the Philippines",
+            "publisher": "Department of Agriculture - Bureau of Agricultural Research (DA-BAR) & UPLB",
+            "year": 2015,
+            "url": "https://bar.gov.ph/",
+            "kind": "compendium"
+          },
+          {
+            "id": "philrice-tangonan-host-index-1999",
+            "title": "Host Index of Plant Diseases in the Philippines (3rd ed.)",
+            "publisher": "Department of Agriculture - Philippine Rice Research Institute (DA-PhilRice)",
+            "year": 1999,
+            "url": "https://www.philrice.gov.ph/",
+            "kind": "compendium"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
               "da-rfo2-okra-2017",
-              "frontiers-okra-agronomy-2026"
+              "da-ati7-okra-2020"
             ],
             [
-              "frontiers-okra-agronomy-2026",
-              "cornell-cucurbit-downy-mildew"
+              "da-ati7-okra-2020",
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
               "da-rfo2-okra-2017",
-              "ncsu-cucurbit-downy-mildew"
+              "da-aticar-okra-2022"
             ]
           ],
           "organic": [
             [
-              "frontiers-okra-agronomy-2026",
+              "da-aticar-okra-2022",
               "da-rfo2-okra-2017"
             ],
             [
               "da-rfo2-okra-2017",
-              "cornell-cucurbit-downy-mildew"
+              "da-ati7-okra-2020"
             ]
           ],
           "chemical": [
             [
               "da-rfo2-okra-2017",
-              "ncsu-cucurbit-downy-mildew"
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
               "da-rfo2-okra-2017",
-              "frontiers-okra-agronomy-2026"
+              "da-ati7-okra-2020"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "ncsu-cucurbit-downy-mildew",
-            "cornell-cucurbit-downy-mildew"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ],
           "chlorotic_halo": [
-            "ncsu-cucurbit-downy-mildew",
-            "cornell-cucurbit-downy-mildew"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ],
           "concentric_rings": [
-            "ncsu-cucurbit-downy-mildew",
-            "cornell-cucurbit-downy-mildew"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ],
           "sporulation": [
-            "ncsu-cucurbit-downy-mildew",
-            "cornell-cucurbit-downy-mildew"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ],
           "leaf_texture": [
-            "ncsu-cucurbit-downy-mildew",
-            "cornell-cucurbit-downy-mildew"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ]
         },
         "clinical_references": [
-          "ncsu-cucurbit-downy-mildew",
-          "cornell-cucurbit-downy-mildew",
+          "da-bar-uplb-pests-diseases-2015",
+          "philrice-tangonan-host-index-1999",
           "da-rfo2-okra-2017"
         ],
         "claim_references": {},
@@ -2101,7 +2122,6 @@
             "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
             "year": 2017,
             "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Okra.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -2110,17 +2130,15 @@
             "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
             "year": 2022,
             "url": "https://ati2.da.gov.ph/ati-car/content/sites/default/files/2022-12/okra_production_flyer_.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "frontiers-okra-agronomy-2026",
-            "title": "Agronomic practices for climate-resilient okra production in agroecological systems: a review",
-            "publisher": "Frontiers in Agronomy",
-            "year": 2026,
-            "url": "https://www.frontiersin.org/journals/agronomy/articles/10.3389/fagro.2026.1771721/full",
-            "tier": 2,
-            "kind": "journal"
+            "id": "da-ati7-okra-2020",
+            "title": "Okra Production Guide",
+            "publisher": "Department of Agriculture - Agricultural Training Institute Region VII (DA-ATI 7)",
+            "year": 2020,
+            "url": "https://ati2.da.gov.ph/ati-7/content/sites/default/files/users/user16/OKRA%20final_2.pdf",
+            "kind": "extension"
           }
         ],
         "remediation_references": {
@@ -2133,7 +2151,7 @@
           "organic": [
             [
               "da-aticar-okra-2022",
-              "frontiers-okra-agronomy-2026"
+              "da-ati7-okra-2020"
             ]
           ],
           "chemical": [
@@ -2143,7 +2161,7 @@
             ],
             [
               "da-rfo2-okra-2017",
-              "frontiers-okra-agronomy-2026"
+              "da-ati7-okra-2020"
             ]
           ]
         },
@@ -2172,7 +2190,7 @@
         "clinical_references": [
           "da-rfo2-okra-2017",
           "da-aticar-okra-2022",
-          "frontiers-okra-agronomy-2026"
+          "da-ati7-okra-2020"
         ],
         "claim_references": {
           "14-14-14": [
@@ -2271,7 +2289,6 @@
             "publisher": "Fertilizer and Pesticide Authority (FPA)",
             "year": 2026,
             "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -2280,95 +2297,84 @@
             "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
             "year": 2017,
             "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Okra.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "frontiers-okra-begomovirus-2017",
-            "title": "Biotechnological Advancements and Begomovirus Management in Okra (Abelmoschus esculentus L.): Status and Perspectives",
-            "publisher": "Frontiers in Plant Science",
-            "year": 2017,
-            "url": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2017.00360/full",
-            "tier": 2,
-            "kind": "journal"
-          },
-          {
-            "id": "frontiers-okra-multi-stress-2026",
-            "title": "Advancing okra (Abelmoschus esculentus L. Moench) breeding to unlock inherent multi-stress resistance for efficiency and sustainability in agriculture",
-            "publisher": "Frontiers in Plant Science",
-            "year": 2026,
-            "url": "https://www.frontiersin.org/journals/plant-science/articles/10.3389/fpls.2026.1728617/full",
-            "tier": 2,
-            "kind": "journal"
-          },
-          {
-            "id": "psu-cotton-leafhopper-2025",
-            "title": "Invasive Insect: Two-Spotted Cotton Leafhopper",
-            "publisher": "Penn State Extension",
-            "year": 2025,
-            "url": "https://extension.psu.edu/invasive-insect-two-spotted-cotton-leafhopper",
-            "tier": 2,
+            "id": "da-ati2-okra-2024",
+            "title": "Gabay sa Pagtatanim ng Okra",
+            "publisher": "Department of Agriculture - Agricultural Training Institute Region II (DA-ATI 2)",
+            "year": 2024,
+            "url": "https://ati2.da.gov.ph/ati-2/content/sites/default/files/2024-03/Gabay%20sa%20Pagtatanim%20ng%20Okra.pdf",
             "kind": "extension"
           },
           {
-            "id": "worldveg-okra-begomovirus",
-            "title": "Developing new markets with better okra genetics: WorldVeg begomovirus resistant lines with improved horticultural traits",
-            "publisher": "World Vegetable Center",
-            "year": 2025,
-            "url": "https://www.worldveg.org/what-we-do/projects/developing-new-markets-with-better-okra-genetics-worldveg-begomovirus-resistant-lines-with-improved-horticultural-traits-to-breed-breakthrough-f1-hybrids/",
-            "tier": 2,
-            "kind": "academic"
+            "id": "da-bar-uplb-pests-diseases-2015",
+            "title": "Pests and Diseases of Economically Important Crops in the Philippines",
+            "publisher": "Department of Agriculture - Bureau of Agricultural Research (DA-BAR) & UPLB",
+            "year": 2015,
+            "url": "https://bar.gov.ph/",
+            "kind": "compendium"
+          },
+          {
+            "id": "philrice-tangonan-host-index-1999",
+            "title": "Host Index of Plant Diseases in the Philippines (3rd ed.)",
+            "publisher": "Department of Agriculture - Philippine Rice Research Institute (DA-PhilRice)",
+            "year": 1999,
+            "url": "https://www.philrice.gov.ph/",
+            "kind": "compendium"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
               "da-rfo2-okra-2017",
-              "frontiers-okra-begomovirus-2017"
+              "da-ati2-okra-2024"
             ],
             [
-              "frontiers-okra-begomovirus-2017",
-              "da-rfo2-okra-2017"
+              "da-rfo2-okra-2017",
+              "da-ati2-okra-2024"
             ]
           ],
           "organic": [
             [
               "da-rfo2-okra-2017",
-              "frontiers-okra-begomovirus-2017"
+              "da-ati2-okra-2024"
             ]
           ],
           "chemical": [
             [
               "fpa-registered-pesticides-2026",
               "da-rfo2-okra-2017",
-              "frontiers-okra-begomovirus-2017"
+              "da-ati2-okra-2024"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "frontiers-okra-begomovirus-2017",
-            "worldveg-okra-begomovirus"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ],
           "chlorotic_halo": [
-            "frontiers-okra-begomovirus-2017",
-            "worldveg-okra-begomovirus"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ],
           "concentric_rings": [
-            "frontiers-okra-begomovirus-2017"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ],
           "sporulation": [
-            "frontiers-okra-begomovirus-2017"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ],
           "leaf_texture": [
-            "frontiers-okra-begomovirus-2017",
-            "frontiers-okra-multi-stress-2026"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999"
           ]
         },
         "clinical_references": [
-          "frontiers-okra-begomovirus-2017",
-          "worldveg-okra-begomovirus",
-          "da-rfo2-okra-2017"
+          "da-bar-uplb-pests-diseases-2015",
+          "philrice-tangonan-host-index-1999",
+          "da-ati2-okra-2024"
         ],
         "claim_references": {},
         "reviewed_by": null,
@@ -2459,7 +2465,6 @@
             "publisher": "Department of Agriculture - Regional Field Office No. 02 (DA-RFO 02)",
             "year": 2017,
             "url": "https://cagayanvalley.da.gov.ph/wp-content/uploads/2018/02/Okra.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -2468,24 +2473,38 @@
             "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
             "year": 2022,
             "url": "https://ati2.da.gov.ph/ati-car/content/sites/default/files/2022-12/okra_production_flyer_.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "frontiers-okra-agronomy-2026",
-            "title": "Agronomic practices for climate-resilient okra production in agroecological systems: a review",
-            "publisher": "Frontiers in Agronomy",
-            "year": 2026,
-            "url": "https://www.frontiersin.org/journals/agronomy/articles/10.3389/fagro.2026.1771721/full",
-            "tier": 2,
-            "kind": "journal"
+            "id": "da-ati7-okra-2020",
+            "title": "Okra Production Guide",
+            "publisher": "Department of Agriculture - Agricultural Training Institute Region VII (DA-ATI 7)",
+            "year": 2020,
+            "url": "https://ati2.da.gov.ph/ati-7/content/sites/default/files/users/user16/OKRA%20final_2.pdf",
+            "kind": "extension"
+          },
+          {
+            "id": "da-bar-uplb-pests-diseases-2015",
+            "title": "Pests and Diseases of Economically Important Crops in the Philippines",
+            "publisher": "Department of Agriculture - Bureau of Agricultural Research (DA-BAR) & UPLB",
+            "year": 2015,
+            "url": "https://bar.gov.ph/",
+            "kind": "compendium"
+          },
+          {
+            "id": "philrice-tangonan-host-index-1999",
+            "title": "Host Index of Plant Diseases in the Philippines (3rd ed.)",
+            "publisher": "Department of Agriculture - Philippine Rice Research Institute (DA-PhilRice)",
+            "year": 1999,
+            "url": "https://www.philrice.gov.ph/",
+            "kind": "compendium"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
               "da-rfo2-okra-2017",
-              "frontiers-okra-agronomy-2026"
+              "da-ati7-okra-2020"
             ],
             [
               "da-rfo2-okra-2017",
@@ -2493,13 +2512,13 @@
             ],
             [
               "da-rfo2-okra-2017",
-              "frontiers-okra-agronomy-2026"
+              "da-ati7-okra-2020"
             ]
           ],
           "organic": [
             [
               "da-aticar-okra-2022",
-              "frontiers-okra-agronomy-2026"
+              "da-ati7-okra-2020"
             ],
             [
               "da-rfo2-okra-2017",
@@ -2513,36 +2532,41 @@
             ],
             [
               "da-rfo2-okra-2017",
-              "da-aticar-okra-2022"
+              "da-ati7-okra-2020"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "da-rfo2-okra-2017",
-            "frontiers-okra-agronomy-2026"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999",
+            "da-rfo2-okra-2017"
           ],
           "chlorotic_halo": [
-            "da-rfo2-okra-2017",
-            "frontiers-okra-agronomy-2026"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999",
+            "da-rfo2-okra-2017"
           ],
           "concentric_rings": [
-            "frontiers-okra-agronomy-2026",
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999",
             "da-rfo2-okra-2017"
           ],
           "sporulation": [
-            "frontiers-okra-agronomy-2026",
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999",
             "da-rfo2-okra-2017"
           ],
           "leaf_texture": [
-            "da-rfo2-okra-2017",
-            "frontiers-okra-agronomy-2026"
+            "da-bar-uplb-pests-diseases-2015",
+            "philrice-tangonan-host-index-1999",
+            "da-rfo2-okra-2017"
           ]
         },
         "clinical_references": [
           "da-rfo2-okra-2017",
           "da-aticar-okra-2022",
-          "frontiers-okra-agronomy-2026"
+          "da-bar-uplb-pests-diseases-2015"
         ],
         "claim_references": {},
         "reviewed_by": null,
@@ -2656,7 +2680,6 @@
             "publisher": "Fertilizer and Pesticide Authority (FPA)",
             "year": 2026,
             "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -2665,86 +2688,90 @@
             "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
             "year": 2024,
             "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "ucanr-tomato-bacterial-spot",
-            "title": "Bacterial Spot / Tomato / Agriculture: Pest Management Guidelines",
-            "publisher": "University of California Statewide IPM Program (UC IPM)",
-            "year": 2025,
-            "url": "https://ipm.ucanr.edu/agriculture/tomato/bacterial-spot/",
-            "tier": 2,
+            "id": "vsu-atr-vegetable-diseases-2017",
+            "title": "Inventory and incidence of plant diseases affecting vegetables in selected areas in the Visayas and Mindanao",
+            "publisher": "Visayas State University - Annals of Tropical Research",
+            "year": 2017,
+            "url": "https://atr.vsu.edu.ph/index.php/ATR/article/view/167",
+            "kind": "journal"
+          },
+          {
+            "id": "da-ati4b-kamatis-2024",
+            "title": "Gabay sa Produksyon ng Kamatis",
+            "publisher": "Department of Agriculture - Agricultural Training Institute MIMAROPA (DA-ATI 4B)",
+            "year": 2024,
+            "url": "https://ati2.da.gov.ph/ati-4b/content/sites/default/files/2024-06/Gabay%20sa%20Produksyon%20ng%20Kamatis.pdf",
             "kind": "extension"
           },
           {
-            "id": "ncsu-tomato-bacterial-spot",
-            "title": "Bacterial Spot of Pepper and Tomato",
-            "publisher": "NC State Extension",
-            "year": 2019,
-            "url": "https://content.ces.ncsu.edu/bacterial-spot-of-pepper-and-tomato",
-            "tier": 2,
-            "kind": "extension"
+            "id": "da-bar-uplb-pests-diseases-2015",
+            "title": "Pests and Diseases of Economically Important Crops in the Philippines",
+            "publisher": "Department of Agriculture - Bureau of Agricultural Research (DA-BAR) & UPLB",
+            "year": 2015,
+            "url": "https://bar.gov.ph/",
+            "kind": "compendium"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
               "da-bpi-tomato-2024",
-              "ncsu-tomato-bacterial-spot"
+              "da-ati4b-kamatis-2024"
             ],
             [
-              "ucanr-tomato-bacterial-spot",
-              "ncsu-tomato-bacterial-spot"
+              "da-bpi-tomato-2024",
+              "da-bar-uplb-pests-diseases-2015"
             ],
             [
-              "ucanr-tomato-bacterial-spot",
-              "da-bpi-tomato-2024"
+              "da-bpi-tomato-2024",
+              "da-ati4b-kamatis-2024"
             ]
           ],
           "organic": [
             [
-              "ucanr-tomato-bacterial-spot",
+              "fpa-registered-pesticides-2026",
               "da-bpi-tomato-2024"
             ],
             [
-              "ucanr-tomato-bacterial-spot",
-              "ncsu-tomato-bacterial-spot"
+              "da-bpi-tomato-2024",
+              "da-bar-uplb-pests-diseases-2015"
             ]
           ],
           "chemical": [
             [
               "fpa-registered-pesticides-2026",
-              "da-bpi-tomato-2024",
-              "ucanr-tomato-bacterial-spot"
+              "da-bpi-tomato-2024"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "ucanr-tomato-bacterial-spot",
-            "ncsu-tomato-bacterial-spot"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "chlorotic_halo": [
-            "ucanr-tomato-bacterial-spot",
-            "ncsu-tomato-bacterial-spot"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "concentric_rings": [
-            "ucanr-tomato-bacterial-spot",
-            "ncsu-tomato-bacterial-spot"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "sporulation": [
-            "ucanr-tomato-bacterial-spot",
-            "ncsu-tomato-bacterial-spot"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "leaf_texture": [
-            "ucanr-tomato-bacterial-spot",
-            "ncsu-tomato-bacterial-spot"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ]
         },
         "clinical_references": [
-          "ucanr-tomato-bacterial-spot",
-          "ncsu-tomato-bacterial-spot",
+          "vsu-atr-vegetable-diseases-2017",
+          "da-bar-uplb-pests-diseases-2015",
           "da-bpi-tomato-2024"
         ],
         "claim_references": {},
@@ -2859,7 +2886,6 @@
             "publisher": "Fertilizer and Pesticide Authority (FPA)",
             "year": 2026,
             "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -2868,25 +2894,30 @@
             "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
             "year": 2024,
             "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "ncsu-tomato-early-blight",
-            "title": "Early Blight of Tomato",
-            "publisher": "NC State Extension",
-            "year": 2025,
-            "url": "https://content.ces.ncsu.edu/early-blight-of-tomato",
-            "tier": 2,
-            "kind": "extension"
+            "id": "vsu-atr-vegetable-diseases-2017",
+            "title": "Inventory and incidence of plant diseases affecting vegetables in selected areas in the Visayas and Mindanao",
+            "publisher": "Visayas State University - Annals of Tropical Research",
+            "year": 2017,
+            "url": "https://atr.vsu.edu.ph/index.php/ATR/article/view/167",
+            "kind": "journal"
           },
           {
-            "id": "psu-tomato-diseases",
-            "title": "Tomato Diseases and Disorders in the Home Garden",
-            "publisher": "Penn State Extension",
-            "year": 2025,
-            "url": "https://extension.psu.edu/tomato-diseases-and-disorders-in-the-home-garden",
-            "tier": 2,
+            "id": "dost-pcaarrd-biofungicide-2018",
+            "title": "Biofungicide for tomato and eggplant project set in motion",
+            "publisher": "DOST-PCAARRD",
+            "year": 2018,
+            "url": "https://www.pcaarrd.dost.gov.ph/index.php/quick-information-dispatch-qid-articles/biofungicide-for-tomato-and-eggplant-project-set-in-motion",
+            "kind": "government"
+          },
+          {
+            "id": "da-ati4b-kamatis-2024",
+            "title": "Gabay sa Produksyon ng Kamatis",
+            "publisher": "Department of Agriculture - Agricultural Training Institute MIMAROPA (DA-ATI 4B)",
+            "year": 2024,
+            "url": "https://ati2.da.gov.ph/ati-4b/content/sites/default/files/2024-06/Gabay%20sa%20Produksyon%20ng%20Kamatis.pdf",
             "kind": "extension"
           }
         ],
@@ -2894,61 +2925,60 @@
           "cultural": [
             [
               "da-bpi-tomato-2024",
-              "ncsu-tomato-early-blight"
+              "da-ati4b-kamatis-2024"
             ],
             [
               "da-bpi-tomato-2024",
-              "psu-tomato-diseases"
+              "da-ati4b-kamatis-2024"
             ],
             [
-              "ncsu-tomato-early-blight",
-              "psu-tomato-diseases"
+              "da-bpi-tomato-2024",
+              "vsu-atr-vegetable-diseases-2017"
             ]
           ],
           "organic": [
             [
-              "ncsu-tomato-early-blight",
-              "psu-tomato-diseases"
+              "dost-pcaarrd-biofungicide-2018",
+              "fpa-registered-pesticides-2026"
             ],
             [
-              "ncsu-tomato-early-blight",
-              "da-bpi-tomato-2024"
+              "da-bpi-tomato-2024",
+              "da-ati4b-kamatis-2024"
             ]
           ],
           "chemical": [
             [
               "fpa-registered-pesticides-2026",
-              "da-bpi-tomato-2024",
-              "ncsu-tomato-early-blight"
+              "da-bpi-tomato-2024"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "ncsu-tomato-early-blight",
-            "psu-tomato-diseases"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bpi-tomato-2024"
           ],
           "chlorotic_halo": [
-            "ncsu-tomato-early-blight",
-            "psu-tomato-diseases"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bpi-tomato-2024"
           ],
           "concentric_rings": [
-            "ncsu-tomato-early-blight",
-            "psu-tomato-diseases"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bpi-tomato-2024"
           ],
           "sporulation": [
-            "ncsu-tomato-early-blight",
-            "psu-tomato-diseases"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bpi-tomato-2024"
           ],
           "leaf_texture": [
-            "ncsu-tomato-early-blight",
-            "psu-tomato-diseases"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bpi-tomato-2024"
           ]
         },
         "clinical_references": [
-          "ncsu-tomato-early-blight",
-          "psu-tomato-diseases",
-          "da-bpi-tomato-2024"
+          "vsu-atr-vegetable-diseases-2017",
+          "da-bpi-tomato-2024",
+          "dost-pcaarrd-biofungicide-2018"
         ],
         "claim_references": {},
         "reviewed_by": null,
@@ -3031,7 +3061,6 @@
             "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
             "year": 2024,
             "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -3040,7 +3069,6 @@
             "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
             "year": 2022,
             "url": "https://ati2.da.gov.ph/ati-car/content/sites/default/files/2022-12/tomato_production_guide_leaflet.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -3049,7 +3077,6 @@
             "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
             "year": 2024,
             "url": "https://ati2.da.gov.ph/ati-4b/content/sites/default/files/2024-06/FFJ.pdf",
-            "tier": 1,
             "kind": "government"
           }
         ],
@@ -3209,7 +3236,6 @@
             "publisher": "Fertilizer and Pesticide Authority (FPA)",
             "year": 2026,
             "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -3218,82 +3244,100 @@
             "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
             "year": 2024,
             "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "ucanr-tomato-late-blight",
-            "title": "Late Blight / Tomato / Agriculture: Pest Management Guidelines",
-            "publisher": "University of California Statewide IPM Program (UC IPM)",
-            "year": 2025,
-            "url": "https://ipm.ucanr.edu/agriculture/tomato/late-blight/",
-            "tier": 2,
-            "kind": "extension"
+            "id": "vsu-atr-vegetable-diseases-2017",
+            "title": "Inventory and incidence of plant diseases affecting vegetables in selected areas in the Visayas and Mindanao",
+            "publisher": "Visayas State University - Annals of Tropical Research",
+            "year": 2017,
+            "url": "https://atr.vsu.edu.ph/index.php/ATR/article/view/167",
+            "kind": "journal"
           },
           {
-            "id": "cornell-tomato-late-blight",
-            "title": "Late Blight",
-            "publisher": "Cornell Vegetables / Cornell Cooperative Extension",
-            "year": 2022,
-            "url": "https://www.vegetables.cornell.edu/crops/tomatoes/late-blight/",
-            "tier": 2,
-            "kind": "extension"
+            "id": "dost-pcaarrd-tomato-icm-2020",
+            "title": "Tomato productivity in Ilocos Region to be addressed with integrated crop management",
+            "publisher": "DOST-PCAARRD",
+            "year": 2020,
+            "url": "https://www.pcaarrd.dost.gov.ph/index.php/quick-information-dispatch-qid-articles/tomato-productivity-in-ilocos-region-to-be-addressed-with-integrated-crop-management",
+            "kind": "government"
+          },
+          {
+            "id": "bsu-mjsir-cordillera-diseases-2015",
+            "title": "Quarantine and Other Important Diseases Affecting Economic Crops in the Cordillera",
+            "publisher": "Benguet State University - Mountain Journal of Science and Interdisciplinary Research",
+            "year": 2015,
+            "url": "https://journals.bsu.edu.ph/mjsir/article/view/42",
+            "kind": "journal"
+          },
+          {
+            "id": "da-bar-uplb-pests-diseases-2015",
+            "title": "Pests and Diseases of Economically Important Crops in the Philippines",
+            "publisher": "Department of Agriculture - Bureau of Agricultural Research (DA-BAR) & UPLB",
+            "year": 2015,
+            "url": "https://bar.gov.ph/",
+            "kind": "compendium"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
-              "ucanr-tomato-late-blight",
-              "cornell-tomato-late-blight"
-            ],
-            [
-              "cornell-tomato-late-blight",
-              "da-bpi-tomato-2024"
+              "da-bpi-tomato-2024",
+              "bsu-mjsir-cordillera-diseases-2015"
             ],
             [
               "da-bpi-tomato-2024",
-              "ucanr-tomato-late-blight"
+              "dost-pcaarrd-tomato-icm-2020"
+            ],
+            [
+              "da-bpi-tomato-2024",
+              "vsu-atr-vegetable-diseases-2017"
             ]
           ],
           "organic": [
             [
-              "ucanr-tomato-late-blight",
-              "cornell-tomato-late-blight"
+              "fpa-registered-pesticides-2026",
+              "da-bar-uplb-pests-diseases-2015"
             ]
           ],
           "chemical": [
             [
               "fpa-registered-pesticides-2026",
               "da-bpi-tomato-2024",
-              "ucanr-tomato-late-blight"
+              "dost-pcaarrd-tomato-icm-2020"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "ucanr-tomato-late-blight",
-            "cornell-tomato-late-blight"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015",
+            "bsu-mjsir-cordillera-diseases-2015"
           ],
           "chlorotic_halo": [
-            "ucanr-tomato-late-blight",
-            "cornell-tomato-late-blight"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015",
+            "bsu-mjsir-cordillera-diseases-2015"
           ],
           "concentric_rings": [
-            "ucanr-tomato-late-blight",
-            "cornell-tomato-late-blight"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015",
+            "bsu-mjsir-cordillera-diseases-2015"
           ],
           "sporulation": [
-            "ucanr-tomato-late-blight",
-            "cornell-tomato-late-blight"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015",
+            "bsu-mjsir-cordillera-diseases-2015"
           ],
           "leaf_texture": [
-            "ucanr-tomato-late-blight",
-            "cornell-tomato-late-blight"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015",
+            "bsu-mjsir-cordillera-diseases-2015"
           ]
         },
         "clinical_references": [
-          "ucanr-tomato-late-blight",
-          "cornell-tomato-late-blight",
+          "vsu-atr-vegetable-diseases-2017",
+          "da-bar-uplb-pests-diseases-2015",
           "da-bpi-tomato-2024"
         ],
         "claim_references": {},
@@ -3355,7 +3399,7 @@
           "remediation": {
             "cultural": [
               "Ventilate greenhouses and open field rows",
-              "Keep relative humidity below 85%",
+              "Prune dense lower leaves to reduce canopy humidity",
               "Drip-irrigate."
             ],
             "organic": [
@@ -3380,7 +3424,7 @@
           "remediation": {
             "cultural": [
               "Ayusin ang airflow sa greenhouse o taniman",
-              "Panatilihing mababa sa 85% ang humidity",
+              "I-prune ang makapal na dahon sa ibaba para bumaba ang humidity",
               "Gumamit ng drip irrigation."
             ],
             "organic": [
@@ -3398,7 +3442,6 @@
             "publisher": "Fertilizer and Pesticide Authority (FPA)",
             "year": 2026,
             "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -3407,90 +3450,98 @@
             "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
             "year": 2024,
             "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "cornell-tomato-leaf-mold",
-            "title": "Tomato Leaf Mold",
-            "publisher": "Cornell Vegetables / Cornell Cooperative Extension",
-            "year": 2022,
-            "url": "https://www.vegetables.cornell.edu/pest-management/disease-factsheets/tomato-leaf-mold/",
-            "tier": 2,
-            "kind": "extension"
+            "id": "vsu-atr-vegetable-diseases-2017",
+            "title": "Inventory and incidence of plant diseases affecting vegetables in selected areas in the Visayas and Mindanao",
+            "publisher": "Visayas State University - Annals of Tropical Research",
+            "year": 2017,
+            "url": "https://atr.vsu.edu.ph/index.php/ATR/article/view/167",
+            "kind": "journal"
           },
           {
-            "id": "psu-leaf-mold-high-tunnels",
-            "title": "Managing Leaf Mold in High Tunnels",
-            "publisher": "Penn State Extension",
-            "year": 2025,
-            "url": "https://extension.psu.edu/managing-leaf-mold-in-high-tunnels",
-            "tier": 2,
-            "kind": "extension"
+            "id": "dost-pcaarrd-nvsu-leaf-mold-2024",
+            "title": "Environment-friendly fungicide against tomato black leaf mold developed by Nueva Vizcaya State University",
+            "publisher": "DOST-PCAARRD",
+            "year": 2024,
+            "url": "https://www.pcaarrd.dost.gov.ph/index.php/quick-information-dispatch-qid-articles/environment-friendly-fungicide-against-tomato-black-leaf-mold-developed-by-nueva-vizcaya-state-university",
+            "kind": "government"
+          },
+          {
+            "id": "dost-pcaarrd-natural-control-2014",
+            "title": "A natural way to control tomato and eggplant disease",
+            "publisher": "DOST-PCAARRD",
+            "year": 2014,
+            "url": "https://www.pcaarrd.dost.gov.ph/index.php/quick-information-dispatch-qid-articles/a-natural-way-to-control-tomato-and-eggplant-disease",
+            "kind": "government"
+          },
+          {
+            "id": "da-bafs-organic-permitted-substances-2020",
+            "title": "National List of Permitted Substances for Organic Agriculture (Department Circular No. 09, s. 2020)",
+            "publisher": "Department of Agriculture - Bureau of Agriculture and Fisheries Standards (DA-BAFS)",
+            "year": 2020,
+            "url": "https://bafs.da.gov.ph/wp-content/uploads/2025/04/DC.No_.09-s-2020-National-List-of-Permitted-Substances-for-OA.pdf",
+            "kind": "government"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
-              "cornell-tomato-leaf-mold",
-              "psu-leaf-mold-high-tunnels"
+              "da-bpi-tomato-2024",
+              "vsu-atr-vegetable-diseases-2017"
             ],
             [
-              "cornell-tomato-leaf-mold",
-              "psu-leaf-mold-high-tunnels"
+              "da-bpi-tomato-2024",
+              "dost-pcaarrd-nvsu-leaf-mold-2024"
             ],
             [
-              "psu-leaf-mold-high-tunnels",
               "da-bpi-tomato-2024"
             ]
           ],
           "organic": [
             [
-              "psu-leaf-mold-high-tunnels",
-              "cornell-tomato-leaf-mold"
+              "da-bafs-organic-permitted-substances-2020",
+              "fpa-registered-pesticides-2026",
+              "dost-pcaarrd-natural-control-2014"
             ]
           ],
           "chemical": [
             [
               "fpa-registered-pesticides-2026",
               "da-bpi-tomato-2024",
-              "psu-leaf-mold-high-tunnels"
+              "dost-pcaarrd-nvsu-leaf-mold-2024"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "cornell-tomato-leaf-mold",
-            "psu-leaf-mold-high-tunnels"
+            "vsu-atr-vegetable-diseases-2017",
+            "dost-pcaarrd-nvsu-leaf-mold-2024"
           ],
           "chlorotic_halo": [
-            "cornell-tomato-leaf-mold",
-            "psu-leaf-mold-high-tunnels"
+            "vsu-atr-vegetable-diseases-2017",
+            "dost-pcaarrd-nvsu-leaf-mold-2024"
           ],
           "concentric_rings": [
-            "cornell-tomato-leaf-mold",
-            "psu-leaf-mold-high-tunnels"
+            "vsu-atr-vegetable-diseases-2017",
+            "dost-pcaarrd-nvsu-leaf-mold-2024"
           ],
           "sporulation": [
-            "cornell-tomato-leaf-mold",
-            "psu-leaf-mold-high-tunnels"
+            "vsu-atr-vegetable-diseases-2017",
+            "dost-pcaarrd-nvsu-leaf-mold-2024"
           ],
           "leaf_texture": [
-            "cornell-tomato-leaf-mold",
-            "psu-leaf-mold-high-tunnels"
+            "vsu-atr-vegetable-diseases-2017",
+            "dost-pcaarrd-nvsu-leaf-mold-2024"
           ]
         },
         "clinical_references": [
-          "cornell-tomato-leaf-mold",
-          "psu-leaf-mold-high-tunnels",
+          "vsu-atr-vegetable-diseases-2017",
+          "dost-pcaarrd-nvsu-leaf-mold-2024",
           "da-bpi-tomato-2024"
         ],
-        "claim_references": {
-          "85%": [
-            "cornell-tomato-leaf-mold",
-            "psu-leaf-mold-high-tunnels"
-          ]
-        },
+        "claim_references": {},
         "reviewed_by": null,
         "reviewed_at": null
       }
@@ -3531,7 +3582,7 @@
           },
           "remediation": {
             "cultural": [
-              "Wash hands and tools in skim milk or trisodium phosphate",
+              "Wash hands and disinfect pruning tools with soap and water",
               "Destroy infected plants",
               "Isolate from tobacco."
             ],
@@ -3558,7 +3609,7 @@
           },
           "remediation": {
             "cultural": [
-              "Hugasan ang kamay at mga tools gamit ang gatas o trisodium phosphate",
+              "Hugasan ang kamay at linisin ang mga tools gamit ang sabon at tubig",
               "Bunutin agad ang may sakit na tanim",
               "Ilayo sa tabako o sigarilyo."
             ],
@@ -3579,47 +3630,60 @@
             "publisher": "Department of Agriculture - Agricultural Training Institute (DA-ATI)",
             "year": 2022,
             "url": "https://ati2.da.gov.ph/ati-car/content/sites/default/files/2022-12/tomato_production_guide_leaflet.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "ucanr-tomato-tobacco-mosaic",
-            "title": "Tobacco Mosaic / Tomato / Agriculture: Pest Management Guidelines",
-            "publisher": "University of California Statewide IPM Program (UC IPM)",
-            "year": 2025,
-            "url": "https://ipm.ucanr.edu/agriculture/tomato/tobacco-mosaic/",
-            "tier": 2,
+            "id": "da-ati4b-kamatis-2024",
+            "title": "Gabay sa Produksyon ng Kamatis",
+            "publisher": "Department of Agriculture - Agricultural Training Institute MIMAROPA (DA-ATI 4B)",
+            "year": 2024,
+            "url": "https://ati2.da.gov.ph/ati-4b/content/sites/default/files/2024-06/Gabay%20sa%20Produksyon%20ng%20Kamatis.pdf",
             "kind": "extension"
           },
           {
-            "id": "ncsu-tomato-tobamoviruses",
-            "title": "Tobamoviruses that affect tomato (TMV, ToMV, ToBRFV)",
-            "publisher": "NC State Extension",
+            "id": "vsu-atr-vegetable-diseases-2017",
+            "title": "Inventory and incidence of plant diseases affecting vegetables in selected areas in the Visayas and Mindanao",
+            "publisher": "Visayas State University - Annals of Tropical Research",
+            "year": 2017,
+            "url": "https://atr.vsu.edu.ph/index.php/ATR/article/view/167",
+            "kind": "journal"
+          },
+          {
+            "id": "bsu-mjsir-cordillera-diseases-2015",
+            "title": "Quarantine and Other Important Diseases Affecting Economic Crops in the Cordillera",
+            "publisher": "Benguet State University - Mountain Journal of Science and Interdisciplinary Research",
+            "year": 2015,
+            "url": "https://journals.bsu.edu.ph/mjsir/article/view/42",
+            "kind": "journal"
+          },
+          {
+            "id": "da-bafs-gap-manual-2023",
+            "title": "Explanatory Manual on the Code of Good Agricultural Practices (GAP) for Fruits and Vegetable Farming",
+            "publisher": "Department of Agriculture - Bureau of Agriculture and Fisheries Standards (DA-BAFS)",
             "year": 2023,
-            "url": "https://content.ces.ncsu.edu/tobamoviruses-that-affect-tomato-tmv-tomv-tobrfv",
-            "tier": 2,
-            "kind": "extension"
+            "url": "https://bafs.da.gov.ph/wp-content/uploads/2025/04/EM-Code-of-GAP-for-Fruits-and-Vegetable-Farming.pdf",
+            "kind": "government"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
-              "ucanr-tomato-tobacco-mosaic",
-              "ncsu-tomato-tobamoviruses"
+              "da-bafs-gap-manual-2023",
+              "da-ati4b-kamatis-2024"
             ],
             [
-              "ncsu-tomato-tobamoviruses",
-              "da-ati-tomato-car-2022"
+              "da-ati-tomato-car-2022",
+              "vsu-atr-vegetable-diseases-2017"
             ],
             [
-              "ucanr-tomato-tobacco-mosaic",
-              "ncsu-tomato-tobamoviruses"
+              "da-ati4b-kamatis-2024",
+              "bsu-mjsir-cordillera-diseases-2015"
             ]
           ],
           "organic": [
             [
               "da-ati-tomato-car-2022",
-              "ucanr-tomato-tobacco-mosaic"
+              "da-ati4b-kamatis-2024"
             ],
             [
               "da-ati-tomato-car-2022"
@@ -3627,40 +3691,40 @@
           ],
           "chemical": [
             [
-              "ucanr-tomato-tobacco-mosaic",
-              "ncsu-tomato-tobamoviruses"
+              "vsu-atr-vegetable-diseases-2017",
+              "bsu-mjsir-cordillera-diseases-2015"
             ],
             [
               "da-ati-tomato-car-2022",
-              "ucanr-tomato-tobacco-mosaic"
+              "da-ati4b-kamatis-2024"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "ucanr-tomato-tobacco-mosaic",
-            "ncsu-tomato-tobamoviruses"
+            "vsu-atr-vegetable-diseases-2017",
+            "bsu-mjsir-cordillera-diseases-2015"
           ],
           "chlorotic_halo": [
-            "ucanr-tomato-tobacco-mosaic",
-            "ncsu-tomato-tobamoviruses"
+            "vsu-atr-vegetable-diseases-2017",
+            "bsu-mjsir-cordillera-diseases-2015"
           ],
           "concentric_rings": [
-            "ucanr-tomato-tobacco-mosaic",
-            "ncsu-tomato-tobamoviruses"
+            "vsu-atr-vegetable-diseases-2017",
+            "bsu-mjsir-cordillera-diseases-2015"
           ],
           "sporulation": [
-            "ucanr-tomato-tobacco-mosaic",
-            "ncsu-tomato-tobamoviruses"
+            "vsu-atr-vegetable-diseases-2017",
+            "bsu-mjsir-cordillera-diseases-2015"
           ],
           "leaf_texture": [
-            "ucanr-tomato-tobacco-mosaic",
-            "ncsu-tomato-tobamoviruses"
+            "vsu-atr-vegetable-diseases-2017",
+            "bsu-mjsir-cordillera-diseases-2015"
           ]
         },
         "clinical_references": [
-          "ucanr-tomato-tobacco-mosaic",
-          "ncsu-tomato-tobamoviruses",
+          "vsu-atr-vegetable-diseases-2017",
+          "bsu-mjsir-cordillera-diseases-2015",
           "da-ati-tomato-car-2022"
         ],
         "claim_references": {},
@@ -3731,7 +3795,7 @@
             "cultural": [
               "Never work in wet tomato plots",
               "Pick off bottom infected leaves promptly",
-              "Rotate fields for at least 2 years."
+              "Rotate fields with non-solanaceous crops."
             ],
             "organic": [
               "Apply bio-rational copper fungicides or bio-fungicide Serenade (Bacillus subtilis)."
@@ -3756,7 +3820,7 @@
             "cultural": [
               "Huwag magtrabaho sa taniman kapag basa ang mga dahon",
               "Tanggalin agad ang may sakit na dahon sa ibaba",
-              "Mag-crop rotation nang 2 taon."
+              "Mag-crop rotation gamit ang tanim na hindi kauri ng kamatis."
             ],
             "organic": [
               "Mag-spray ng copper fungicide o bio-fungicide na may Bacillus subtilis."
@@ -3773,7 +3837,6 @@
             "publisher": "Fertilizer and Pesticide Authority (FPA)",
             "year": 2026,
             "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -3782,89 +3845,89 @@
             "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
             "year": 2024,
             "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "ncsu-tomato-septoria",
-            "title": "Septoria Leaf Spot of Tomato",
-            "publisher": "NC State Extension",
-            "year": 2021,
-            "url": "https://content.ces.ncsu.edu/septoria-leaf-spot-of-tomato",
-            "tier": 2,
+            "id": "vsu-atr-vegetable-diseases-2017",
+            "title": "Inventory and incidence of plant diseases affecting vegetables in selected areas in the Visayas and Mindanao",
+            "publisher": "Visayas State University - Annals of Tropical Research",
+            "year": 2017,
+            "url": "https://atr.vsu.edu.ph/index.php/ATR/article/view/167",
+            "kind": "journal"
+          },
+          {
+            "id": "da-ati4b-kamatis-2024",
+            "title": "Gabay sa Produksyon ng Kamatis",
+            "publisher": "Department of Agriculture - Agricultural Training Institute MIMAROPA (DA-ATI 4B)",
+            "year": 2024,
+            "url": "https://ati2.da.gov.ph/ati-4b/content/sites/default/files/2024-06/Gabay%20sa%20Produksyon%20ng%20Kamatis.pdf",
             "kind": "extension"
           },
           {
-            "id": "psu-tomato-diseases",
-            "title": "Tomato Diseases and Disorders in the Home Garden",
-            "publisher": "Penn State Extension",
-            "year": 2025,
-            "url": "https://extension.psu.edu/tomato-diseases-and-disorders-in-the-home-garden",
-            "tier": 2,
-            "kind": "extension"
+            "id": "dost-pcaarrd-biofungicide-2018",
+            "title": "Biofungicide for tomato and eggplant project set in motion",
+            "publisher": "DOST-PCAARRD",
+            "year": 2018,
+            "url": "https://www.pcaarrd.dost.gov.ph/index.php/quick-information-dispatch-qid-articles/biofungicide-for-tomato-and-eggplant-project-set-in-motion",
+            "kind": "government"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
-              "ncsu-tomato-septoria",
-              "psu-tomato-diseases"
+              "da-bpi-tomato-2024",
+              "da-ati4b-kamatis-2024"
             ],
             [
-              "ncsu-tomato-septoria",
-              "psu-tomato-diseases"
+              "da-bpi-tomato-2024",
+              "vsu-atr-vegetable-diseases-2017"
             ],
             [
-              "ncsu-tomato-septoria",
-              "psu-tomato-diseases"
+              "da-bpi-tomato-2024",
+              "da-ati4b-kamatis-2024"
             ]
           ],
           "organic": [
             [
-              "ncsu-tomato-septoria",
-              "psu-tomato-diseases"
+              "fpa-registered-pesticides-2026",
+              "dost-pcaarrd-biofungicide-2018"
             ]
           ],
           "chemical": [
             [
               "fpa-registered-pesticides-2026",
-              "da-bpi-tomato-2024",
-              "ncsu-tomato-septoria"
+              "da-bpi-tomato-2024"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "ncsu-tomato-septoria",
-            "psu-tomato-diseases"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bpi-tomato-2024"
           ],
           "chlorotic_halo": [
-            "ncsu-tomato-septoria",
-            "psu-tomato-diseases"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bpi-tomato-2024"
           ],
           "concentric_rings": [
-            "ncsu-tomato-septoria",
-            "psu-tomato-diseases"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bpi-tomato-2024"
           ],
           "sporulation": [
-            "ncsu-tomato-septoria",
-            "psu-tomato-diseases"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bpi-tomato-2024"
           ],
           "leaf_texture": [
-            "ncsu-tomato-septoria",
-            "psu-tomato-diseases"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bpi-tomato-2024"
           ]
         },
         "clinical_references": [
-          "ncsu-tomato-septoria",
-          "psu-tomato-diseases",
-          "da-bpi-tomato-2024"
+          "vsu-atr-vegetable-diseases-2017",
+          "da-bpi-tomato-2024",
+          "dost-pcaarrd-biofungicide-2018"
         ],
-        "claim_references": {
-          "2 years": [
-            "ncsu-tomato-septoria"
-          ]
-        },
+        "claim_references": {},
         "reviewed_by": null,
         "reviewed_at": null
       }
@@ -3966,7 +4029,6 @@
             "publisher": "Fertilizer and Pesticide Authority (FPA)",
             "year": 2026,
             "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -3975,82 +4037,87 @@
             "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
             "year": 2024,
             "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "wisc-twospotted-spider-mite",
-            "title": "Twospotted Spider Mite, Tetranychus urticae",
-            "publisher": "University of Wisconsin-Madison Horticulture Extension",
-            "year": 2026,
-            "url": "https://hort.extension.wisc.edu/articles/twospotted-spider-mite-tetranychus-urticae/",
-            "tier": 2,
+            "id": "da-rfo12-spider-mites-2024",
+            "title": "Let's learn more about Spider Mites and its Management Recommendations",
+            "publisher": "Department of Agriculture - Regional Field Office XII (DA-RFO 12)",
+            "year": 2024,
+            "url": "https://rfo12.da.gov.ph/?p=5948",
             "kind": "extension"
           },
           {
-            "id": "kstate-twospotted-spider-mites",
-            "title": "Twospotted Spider Mites",
-            "publisher": "Kansas State University Research and Extension",
-            "year": 2019,
-            "url": "https://www.k-state.edu/news/kansasbugs/articles/2019/08/twospotted-spider-mites-2.html",
-            "tier": 2,
+            "id": "da-rfo4a-pesteng-insekto-2023",
+            "title": "Gabay sa mga Pesteng Insekto ng Gulay",
+            "publisher": "Department of Agriculture - Regional Field Office CALABARZON (DA-RFO 4A)",
+            "year": 2023,
+            "url": "https://calabarzon.da.gov.ph/wp-content/uploads/2023/12/Gabay-sa-mga-Pesteng-Insekto-ng-Gulay.pdf",
             "kind": "extension"
+          },
+          {
+            "id": "da-bar-uplb-pests-diseases-2015",
+            "title": "Pests and Diseases of Economically Important Crops in the Philippines",
+            "publisher": "Department of Agriculture - Bureau of Agricultural Research (DA-BAR) & UPLB",
+            "year": 2015,
+            "url": "https://bar.gov.ph/",
+            "kind": "compendium"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
-              "wisc-twospotted-spider-mite",
-              "kstate-twospotted-spider-mites"
-            ],
-            [
-              "wisc-twospotted-spider-mite",
-              "kstate-twospotted-spider-mites"
-            ],
-            [
-              "wisc-twospotted-spider-mite",
+              "da-rfo12-spider-mites-2024",
               "da-bpi-tomato-2024"
+            ],
+            [
+              "da-rfo12-spider-mites-2024",
+              "da-rfo4a-pesteng-insekto-2023"
+            ],
+            [
+              "da-bpi-tomato-2024",
+              "da-rfo12-spider-mites-2024"
             ]
           ],
           "organic": [
             [
-              "wisc-twospotted-spider-mite",
-              "kstate-twospotted-spider-mites"
+              "da-rfo12-spider-mites-2024",
+              "da-rfo4a-pesteng-insekto-2023"
             ]
           ],
           "chemical": [
             [
               "fpa-registered-pesticides-2026",
               "da-bpi-tomato-2024",
-              "wisc-twospotted-spider-mite"
+              "da-rfo12-spider-mites-2024"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "wisc-twospotted-spider-mite",
-            "kstate-twospotted-spider-mites"
+            "da-bar-uplb-pests-diseases-2015",
+            "da-rfo12-spider-mites-2024"
           ],
           "chlorotic_halo": [
-            "wisc-twospotted-spider-mite",
-            "kstate-twospotted-spider-mites"
+            "da-bar-uplb-pests-diseases-2015",
+            "da-rfo12-spider-mites-2024"
           ],
           "concentric_rings": [
-            "wisc-twospotted-spider-mite",
-            "kstate-twospotted-spider-mites"
+            "da-bar-uplb-pests-diseases-2015",
+            "da-rfo12-spider-mites-2024"
           ],
           "sporulation": [
-            "wisc-twospotted-spider-mite",
-            "kstate-twospotted-spider-mites"
+            "da-bar-uplb-pests-diseases-2015",
+            "da-rfo12-spider-mites-2024"
           ],
           "leaf_texture": [
-            "wisc-twospotted-spider-mite",
-            "kstate-twospotted-spider-mites"
+            "da-bar-uplb-pests-diseases-2015",
+            "da-rfo12-spider-mites-2024"
           ]
         },
         "clinical_references": [
-          "wisc-twospotted-spider-mite",
-          "kstate-twospotted-spider-mites",
+          "da-bar-uplb-pests-diseases-2015",
+          "da-rfo12-spider-mites-2024",
           "da-bpi-tomato-2024"
         ],
         "claim_references": {},
@@ -4155,7 +4222,6 @@
             "publisher": "Fertilizer and Pesticide Authority (FPA)",
             "year": 2026,
             "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -4164,82 +4230,86 @@
             "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
             "year": 2024,
             "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "frontiers-target-spot-2022",
-            "title": "Comparative genomics of host-specialized populations of Corynespora cassiicola causing target spot epidemics in the southeastern United States",
-            "publisher": "Frontiers in Fungal Biology",
-            "year": 2022,
-            "url": "https://www.frontiersin.org/journals/fungal-biology/articles/10.3389/ffunb.2022.910232/full",
-            "tier": 2,
+            "id": "vsu-atr-vegetable-diseases-2017",
+            "title": "Inventory and incidence of plant diseases affecting vegetables in selected areas in the Visayas and Mindanao",
+            "publisher": "Visayas State University - Annals of Tropical Research",
+            "year": 2017,
+            "url": "https://atr.vsu.edu.ph/index.php/ATR/article/view/167",
             "kind": "journal"
           },
           {
-            "id": "cornell-tomato-circular-spots",
-            "title": "Tomato Diagnostic Key: Circular Spots",
-            "publisher": "Cornell Vegetables / Cornell Cooperative Extension",
-            "year": 2022,
-            "url": "https://www.vegetables.cornell.edu/pest-management/keys-for-identifying-vegetable-diseases/tomato-diagnostic-key/symptoms-on-leaves/circular-spots/",
-            "tier": 2,
+            "id": "da-aticar-organic-veg-2023",
+            "title": "Organic Vegetable Production Guide",
+            "publisher": "Department of Agriculture - Agricultural Training Institute CAR (DA-ATI CAR)",
+            "year": 2023,
+            "url": "https://ati2.da.gov.ph/ati-car/content/sites/default/files/2023-08/ORGANIC%20VEGETABLE%20PRODUCTION.pdf",
             "kind": "extension"
+          },
+          {
+            "id": "da-bar-uplb-pests-diseases-2015",
+            "title": "Pests and Diseases of Economically Important Crops in the Philippines",
+            "publisher": "Department of Agriculture - Bureau of Agricultural Research (DA-BAR) & UPLB",
+            "year": 2015,
+            "url": "https://bar.gov.ph/",
+            "kind": "compendium"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
               "da-bpi-tomato-2024",
-              "cornell-tomato-circular-spots"
+              "da-aticar-organic-veg-2023"
             ],
             [
               "da-bpi-tomato-2024",
-              "cornell-tomato-circular-spots"
+              "da-aticar-organic-veg-2023"
             ],
             [
               "da-bpi-tomato-2024",
-              "frontiers-target-spot-2022"
+              "da-bar-uplb-pests-diseases-2015"
             ]
           ],
           "organic": [
             [
               "da-bpi-tomato-2024",
-              "cornell-tomato-circular-spots"
+              "da-aticar-organic-veg-2023"
             ]
           ],
           "chemical": [
             [
               "fpa-registered-pesticides-2026",
-              "da-bpi-tomato-2024",
-              "frontiers-target-spot-2022"
+              "da-bpi-tomato-2024"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "cornell-tomato-circular-spots",
-            "frontiers-target-spot-2022"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "chlorotic_halo": [
-            "cornell-tomato-circular-spots",
-            "frontiers-target-spot-2022"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "concentric_rings": [
-            "cornell-tomato-circular-spots",
-            "frontiers-target-spot-2022"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "sporulation": [
-            "cornell-tomato-circular-spots",
-            "frontiers-target-spot-2022"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ],
           "leaf_texture": [
-            "cornell-tomato-circular-spots",
-            "frontiers-target-spot-2022"
+            "vsu-atr-vegetable-diseases-2017",
+            "da-bar-uplb-pests-diseases-2015"
           ]
         },
         "clinical_references": [
-          "cornell-tomato-circular-spots",
-          "frontiers-target-spot-2022",
+          "vsu-atr-vegetable-diseases-2017",
+          "da-bar-uplb-pests-diseases-2015",
           "da-bpi-tomato-2024"
         ],
         "claim_references": {},
@@ -4300,7 +4370,7 @@
           },
           "remediation": {
             "cultural": [
-              "Install 50-mesh insect-proof netting in seedling nurseries",
+              "Install fine nylon insect-proof netting in seedling nurseries",
               "Eliminate weed hosts",
               "Rogue infected plants."
             ],
@@ -4325,7 +4395,7 @@
           },
           "remediation": {
             "cultural": [
-              "Maglagay ng 50-mesh na pinong lambat o insect net sa punlaan",
+              "Maglagay ng pinong lambat o insect net sa punlaan",
               "Tanggalin ang mga damo sa paligid",
               "Bunutin agad ang may sakit na tanim."
             ],
@@ -4344,7 +4414,6 @@
             "publisher": "Fertilizer and Pesticide Authority (FPA)",
             "year": 2026,
             "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -4353,7 +4422,6 @@
             "publisher": "DOST-PCAARRD",
             "year": 2021,
             "url": "https://pcaarrd.dost.gov.ph/index.php/quick-information-dispatch-qid-articles/dost-pcaarrd-webinar-features-technologies-to-increase-tomato-yield",
-            "tier": 1,
             "kind": "government"
           },
           {
@@ -4362,96 +4430,98 @@
             "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
             "year": 2024,
             "url": "https://buplant.da.gov.ph/wp-content/uploads/2024/Production/Tomato.pdf",
-            "tier": 1,
             "kind": "government"
           },
           {
-            "id": "ucanr-tomato-tylcv",
-            "title": "Tomato Yellow Leaf Curl / Tomato / Agriculture: Pest Management Guidelines",
-            "publisher": "University of California Statewide IPM Program (UC IPM)",
-            "year": 2025,
-            "url": "https://ipm.ucanr.edu/agriculture/tomato/tomato-yellow-leaf-curl/",
-            "tier": 2,
-            "kind": "extension"
-          },
-          {
-            "id": "worldveg-protected-cultivation-2021",
-            "title": "Evaluating the Potential of Protected Cultivation for Off-Season Leafy Vegetable Production: Prospects for Crop Productivity and Nutritional Improvement",
-            "publisher": "World Vegetable Center / Frontiers in Sustainable Food Systems",
-            "year": 2021,
-            "url": "https://www.frontiersin.org/journals/sustainable-food-systems/articles/10.3389/fsufs.2021.731181/full",
-            "tier": 2,
+            "id": "vsu-atr-vegetable-diseases-2017",
+            "title": "Inventory and incidence of plant diseases affecting vegetables in selected areas in the Visayas and Mindanao",
+            "publisher": "Visayas State University - Annals of Tropical Research",
+            "year": 2017,
+            "url": "https://atr.vsu.edu.ph/index.php/ATR/article/view/167",
             "kind": "journal"
           },
           {
-            "id": "worldveg-tomato-resistance-2022",
-            "title": "Triple tomato breakthrough: WorldVeg pioneers insect resistance, virus tolerance, and market-ready traits",
-            "publisher": "World Vegetable Center",
-            "year": 2022,
-            "url": "https://www.worldveg.org/tomato-insect-and-virus-resistance/",
-            "tier": 2,
+            "id": "dost-pcaarrd-tylcv-lamp-2025",
+            "title": "Optimized LAMP technology for reliable, rapid detection of tomato yellow leaf curl virus underway",
+            "publisher": "DOST-PCAARRD",
+            "year": 2025,
+            "url": "https://www.pcaarrd.dost.gov.ph/index.php/quick-information-dispatch-qid-articles/optimized-lamp-technology-for-reliable-rapid-detection-of-tomato-yellow-leaf-curl-virus-underway",
+            "kind": "government"
+          },
+          {
+            "id": "uplb-ukdr-tylcv-whitefly-2020",
+            "title": "Development of weather-based empirical forecasting models of tomato leaf curl disease in Northern Mindanao, Philippines",
+            "publisher": "University of the Philippines Los Baños UKDR",
+            "year": 2020,
+            "url": "https://www.ukdr.uplb.edu.ph/journal-articles/154/",
             "kind": "academic"
+          },
+          {
+            "id": "da-aticar-organic-veg-2023",
+            "title": "Organic Vegetable Production Guide",
+            "publisher": "Department of Agriculture - Agricultural Training Institute CAR (DA-ATI CAR)",
+            "year": 2023,
+            "url": "https://ati2.da.gov.ph/ati-car/content/sites/default/files/2023-08/ORGANIC%20VEGETABLE%20PRODUCTION.pdf",
+            "kind": "extension"
           }
         ],
         "remediation_references": {
           "cultural": [
             [
-              "worldveg-protected-cultivation-2021",
-              "ucanr-tomato-tylcv"
+              "da-aticar-organic-veg-2023",
+              "dost-pcaarrd-tomato-2021"
             ],
             [
-              "ucanr-tomato-tylcv",
-              "da-bpi-tomato-2024"
+              "da-bpi-tomato-2024",
+              "uplb-ukdr-tylcv-whitefly-2020"
             ],
             [
-              "ucanr-tomato-tylcv",
-              "da-bpi-tomato-2024"
+              "da-bpi-tomato-2024",
+              "dost-pcaarrd-tylcv-lamp-2025"
             ]
           ],
           "organic": [
             [
               "da-bpi-tomato-2024",
-              "ucanr-tomato-tylcv"
+              "da-aticar-organic-veg-2023"
             ]
           ],
           "chemical": [
             [
               "fpa-registered-pesticides-2026",
               "da-bpi-tomato-2024",
-              "ucanr-tomato-tylcv"
+              "uplb-ukdr-tylcv-whitefly-2020"
             ]
           ]
         },
         "symptom_references": {
           "spot_diameter": [
-            "ucanr-tomato-tylcv",
-            "worldveg-tomato-resistance-2022"
+            "vsu-atr-vegetable-diseases-2017",
+            "dost-pcaarrd-tylcv-lamp-2025"
           ],
           "chlorotic_halo": [
-            "ucanr-tomato-tylcv",
-            "worldveg-tomato-resistance-2022"
+            "vsu-atr-vegetable-diseases-2017",
+            "dost-pcaarrd-tylcv-lamp-2025"
           ],
           "concentric_rings": [
-            "ucanr-tomato-tylcv"
+            "vsu-atr-vegetable-diseases-2017",
+            "dost-pcaarrd-tylcv-lamp-2025"
           ],
           "sporulation": [
-            "ucanr-tomato-tylcv"
+            "vsu-atr-vegetable-diseases-2017",
+            "dost-pcaarrd-tylcv-lamp-2025"
           ],
           "leaf_texture": [
-            "ucanr-tomato-tylcv",
-            "worldveg-tomato-resistance-2022"
+            "vsu-atr-vegetable-diseases-2017",
+            "dost-pcaarrd-tylcv-lamp-2025"
           ]
         },
         "clinical_references": [
-          "ucanr-tomato-tylcv",
+          "vsu-atr-vegetable-diseases-2017",
           "da-bpi-tomato-2024",
           "dost-pcaarrd-tomato-2021"
         ],
-        "claim_references": {
-          "50-mesh": [
-            "worldveg-protected-cultivation-2021"
-          ]
-        },
+        "claim_references": {},
         "reviewed_by": null,
         "reviewed_at": null
       }

@@ -31,7 +31,7 @@ export interface AdvisoryReference {
   publisher: string;
   year: number;
   url: string;
-  tier: AdvisoryReferenceTier;
+  tier?: AdvisoryReferenceTier;
   kind: AdvisoryReferenceKind;
 }
 
@@ -50,7 +50,7 @@ export interface ResolvedCitationChip {
   publisher: string;
   tooltip: string; // "${title} — ${publisher} (${year})"
   url: string;
-  tier: AdvisoryReferenceTier;
+  tier?: AdvisoryReferenceTier;
 }
 
 export interface RemediationDirectiveReferences {
@@ -658,6 +658,38 @@ const SHORT_PUBLISHER_RULES: ReadonlyArray<{
     shortName: "UPLB",
   },
   {
+    match: (l) =>
+      l.includes("da-bafs") ||
+      l.includes("bureau of agriculture and fisheries standards"),
+    shortName: "DA-BAFS",
+  },
+  {
+    match: (l) =>
+      l.includes("da-bar") ||
+      l.includes("bureau of agricultural research"),
+    shortName: "DA-BAR",
+  },
+  {
+    match: (l) =>
+      l.includes("philrice") ||
+      l.includes("philippine rice research institute"),
+    shortName: "DA-PhilRice",
+  },
+  {
+    match: (l) =>
+      l.includes("annals of tropical research") ||
+      l.includes("visayas state university"),
+    shortName: "VSU",
+  },
+  {
+    match: (l) => l.includes("benguet state university"),
+    shortName: "BSU",
+  },
+  {
+    match: (l) => l.includes("philippine entomologist"),
+    shortName: "UPLB",
+  },
+  {
     match: (l) => l.includes("university of florida") || l.includes("uf/ifas"),
     shortName: "UF/IFAS",
   },
@@ -747,7 +779,7 @@ export function resolveCitationChips(
       publisher: ref.publisher,
       tooltip: `${ref.title} — ${ref.publisher} (${ref.year})`,
       url,
-      tier: ref.tier,
+      ...(ref.tier !== undefined ? { tier: ref.tier } : {}),
     });
   }
 

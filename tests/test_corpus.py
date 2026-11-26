@@ -321,8 +321,11 @@ def test_corpus_advisory_references_integrity_for_all_classes():
         ref_by_id = {}
         for ref in refs:
             assert isinstance(ref, dict), f"Class {cid_str} reference must be a dict"
-            for field in ("id", "title", "publisher", "year", "url", "tier", "kind"):
+            for field in ("id", "title", "publisher", "year", "url", "kind"):
                 assert field in ref, f"Class {cid_str} reference missing '{field}'"
+            assert "tier" not in ref, (
+                f"Class {cid_str} reference '{ref.get('id')}' must not carry deprecated 'tier' field"
+            )
 
             ref_id = ref["id"]
             assert isinstance(ref_id, str) and len(ref_id.strip()) > 0
@@ -347,14 +350,14 @@ def test_corpus_advisory_references_integrity_for_all_classes():
             parsed = urlparse(url)
             host = (parsed.hostname or "").lower()
             assert host and "." in host, f"Class {cid_str} invalid host in url '{url}'"
+            assert host.endswith(".gov.ph") or host.endswith(".edu.ph"), (
+                f"Class {cid_str} reference '{ref_id}' must use a Philippine institutional domain (.gov.ph or .edu.ph), got '{host}'"
+            )
             assert not any(
                 host == denied or host.endswith(f".{denied}")
                 for denied in DENYLISTED_REFERENCE_HOSTS
             ), f"Class {cid_str} reference '{ref_id}' uses denylisted host '{host}'"
 
-            assert ref["tier"] in (1, 2), (
-                f"Class {cid_str} reference '{ref_id}' tier must be 1 or 2"
-            )
             assert ref["kind"] in ALLOWED_REFERENCE_KINDS, (
                 f"Class {cid_str} reference '{ref_id}' invalid kind '{ref['kind']}'"
             )

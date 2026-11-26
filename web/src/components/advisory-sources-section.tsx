@@ -32,6 +32,26 @@ function isSafeHttpsUrl(url: string): boolean {
   return typeof url === "string" && url.trim().startsWith("https://");
 }
 
+function getReferenceKindLabel(
+  ref: AdvisoryReference,
+  tDiagnostic: (key: string, defaultValue: string) => string
+): string {
+  switch (ref.kind) {
+    case "government":
+      return tDiagnostic("sources.kindGovernment", "Government Agency");
+    case "extension":
+      return tDiagnostic("sources.kindExtension", "Extension Guide");
+    case "academic":
+      return tDiagnostic("sources.kindAcademic", "State University");
+    case "journal":
+      return tDiagnostic("sources.kindJournal", "PH Peer-Reviewed Journal");
+    case "compendium":
+      return tDiagnostic("sources.kindCompendium", "PH Compendium");
+    default:
+      return tDiagnostic("sources.tierPhilippine", "Philippine Authority");
+  }
+}
+
 const CITATION_CHIP_VARIANT_CLASSES: Record<"light" | "dark", string> = {
   light:
     "inline-flex items-center gap-1 rounded-xs border border-hairline bg-canvas-soft px-2 py-0.5 font-mono text-[11px] font-medium text-ink/80 hover:border-link hover:text-link hover:underline transition-colors tabular-nums shrink-0 print:border-black print:bg-transparent print:text-black",
@@ -207,10 +227,7 @@ export function AdvisorySourcesSection(props: AdvisorySourcesSectionProps) {
           ) : (
             <ol className="space-y-2 list-decimal list-inside">
               {safeRefs.map((ref) => {
-                const tierLabel =
-                  ref.tier === 1
-                    ? tDiagnostic("sources.tierPhilippine", "Philippine Authority")
-                    : tDiagnostic("sources.tierInternational", "International Reference");
+                const kindLabel = getReferenceKindLabel(ref, tDiagnostic);
 
                 return (
                   <li
@@ -238,7 +255,7 @@ export function AdvisorySourcesSection(props: AdvisorySourcesSectionProps) {
                         variant="outline"
                         className="rounded-xs font-mono text-[11px] px-1.5 py-0.5 bg-canvas text-ink/80 border-hairline print:border-black print:bg-transparent print:text-black shadow-none shrink-0"
                       >
-                        {tierLabel}
+                        {kindLabel}
                       </Badge>
                     </div>
                     <p className="text-ink/75 font-mono text-[11px] print:text-black">
@@ -326,10 +343,7 @@ export function AdvisorySourcesSection(props: AdvisorySourcesSectionProps) {
           ) : (
             <ol className="space-y-2.5 list-decimal list-inside">
               {safeRefs.map((ref) => {
-                const tierLabel =
-                  ref.tier === 1
-                    ? tDiagnostic("sources.tierPhilippine", "Philippine Authority")
-                    : tDiagnostic("sources.tierInternational", "International Reference");
+                const kindLabel = getReferenceKindLabel(ref, tDiagnostic);
 
                 return (
                   <li
@@ -355,7 +369,7 @@ export function AdvisorySourcesSection(props: AdvisorySourcesSectionProps) {
                         variant="outline"
                         className="rounded-xs font-mono text-[11px] px-1.5 py-0.5 bg-canvas text-ink/80 border-hairline shadow-none shrink-0"
                       >
-                        {tierLabel}
+                        {kindLabel}
                       </Badge>
                     </div>
                     <p className="text-ink/75 font-mono text-[11px]">

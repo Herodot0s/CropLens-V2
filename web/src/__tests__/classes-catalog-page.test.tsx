@@ -313,9 +313,10 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
       const clinicalSection = html.slice(summaryStart, matrixStart);
       expect(clinicalSection).toContain('data-testid="citation-chip-da-rfo2-okra-2017"');
       expect(clinicalSection).toContain("[2 · DA-RFO 02 2017]");
-      expect(clinicalSection).toContain('data-testid="citation-chip-frontiers-okra-multi-stress-2026"');
-      expect(clinicalSection).toContain("[3 · Frontiers in Plant Science 2026]");
-      expect(clinicalSection).toContain('data-testid="citation-chip-frontiers-trichoderma-alternaria-2026"');
+      expect(clinicalSection).toContain('data-testid="citation-chip-da-ati7-okra-2020"');
+      expect(clinicalSection).toContain("[3 · DA-ATI 7 2020]");
+      expect(clinicalSection).toContain('data-testid="citation-chip-da-bar-uplb-pests-diseases-2015"');
+      expect(clinicalSection).toContain("[4 · DA-BAR 2015]");
 
       const matrixSection = html.slice(matrixStart, remediationStart);
       expect(matrixSection).not.toContain('data-testid="citation-chip-list"');

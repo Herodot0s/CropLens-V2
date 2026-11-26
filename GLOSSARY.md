@@ -61,8 +61,8 @@ The authoritative bilingual per-class agronomic fact base (clinical description,
 _Avoid_: Predefined info, static advisories, hard-coded content, standalone validator
 
 **Advisory Reference**:
-A human-curated published source (title, publisher, year, link) attached to a Diagnostic Class in the Curated Advisory Corpus that backs its agronomic facts; Specimen Advisories inherit their class's Advisory References as their reference basis and never cite sources of their own.
-_Avoid_: AI citation, generated source, bibliography
+A human-curated source published by a Philippine institution (title, publisher, year, link, kind) attached to a Diagnostic Class in the Curated Advisory Corpus that backs its agronomic facts; Specimen Advisories inherit their class's Advisory References as their reference basis and never cite sources of their own.
+_Avoid_: AI citation, generated footnote, external source link, international extension source
 
 **Standard Advisory**:
 The ungenerated, class-level advisory drawn directly from the Curated Advisory Corpus and presented in the Diagnostic Class Catalog or in place of a Specimen Advisory when cloud generation is unavailable or the user is not signed in.

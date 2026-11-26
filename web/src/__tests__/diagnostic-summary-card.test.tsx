@@ -1060,7 +1060,7 @@ describe("Ticket 05: Vernacular localization parity, demo references, and summar
       "en"
     );
     expect(demoDialogHtml).not.toContain("0 sources");
-    expect(demoDialogHtml).toContain("4 sources");
+    expect(demoDialogHtml).toContain(`${bacterialResolved.references.length} sources`);
     expect(demoDialogHtml).toContain('data-testid="summary-source-item-');
   });
 
