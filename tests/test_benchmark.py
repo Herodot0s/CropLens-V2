@@ -875,3 +875,141 @@ def test_format_markdown_report_ticket11_rows():
     assert "Est. Cost / 10,000 Queries" in report
     assert "Est. Cost / 10k Signed-In Advisory Scans" in report
     assert "$2.85" in report
+
+
+def test_save_artifacts_preserves_full_eval_metrics_and_colab_cm(temp_benchmark_dir):
+    """
+    Verifies that save_artifacts does not clobber a larger existing top-level
+    Model Acceptance Gate block (e.g., 4533-sample Colab L4 metrics) or
+    confusion_matrix.png when confusion_matrix_colab.png is present.
+    """
+    out_json = temp_benchmark_dir / "metrics.json"
+    colab_cm = temp_benchmark_dir / "confusion_matrix_colab.png"
+    std_cm = temp_benchmark_dir / "confusion_matrix.png"
+    colab_cm.write_bytes(b"COLAB_MATRIX_BYTES_123456")
+    std_cm.write_bytes(b"PROMOTED_COLAB_STD_MATRIX")
+
+    existing_full_gate = {
+        "total_samples": 4533,
+        "top1_accuracy": 0.9921,
+        "macro_f1": 0.9851,
+        "recall_floor": 0.8857,
+        "gates": {"all_passed": True},
+        "per_class": [{"class_id": 0, "f1": 0.9362}],
+    }
+    out_json.write_text(json.dumps(existing_full_gate, indent=2), encoding="utf-8")
+
+    records = [
+        {"image_path": f"small_{i}.jpg", "class_id": i % 24, "crop": "Tomato", "condition": "Bacterial Spot"}
+        for i in range(24)
+    ]
+    mock_engine = DeterministicMockDiagnosticEngine(default_confidence=0.95)
+    mock_verifier = MockVisionVerifier(mode="agreement")
+    runner = CascadeBenchmarkRunner(engine=mock_engine, verifier=mock_verifier)
+    benchmark_data = runner.run_benchmark(records=records, paradigms=ALL_PARADIGMS)
+
+    runner.save_artifacts(
+        benchmark_data=benchmark_data,
+        output_json=str(out_json),
+        output_dir=str(temp_benchmark_dir),
+        output_md="benchmark_report.md",
+    )
+
+    saved = json.loads(out_json.read_text(encoding="utf-8"))
+    assert saved["total_samples"] == 4533
+    assert saved["top1_accuracy"] == 0.9921
+    assert saved["macro_f1"] == 0.9851
+    assert saved["recall_floor"] == 0.8857
+    assert saved["gates"] == {"all_passed": True}
+    assert saved["per_class"] == [{"class_id": 0, "f1": 0.9362}]
+    assert saved["tri_modal_benchmark"]["total_samples"] == 24
+    assert std_cm.read_bytes() == b"PROMOTED_COLAB_STD_MATRIX"
+
+
+def test_format_markdown_report_section4_uses_dynamic_telemetry():
+    """
+    Verifies that Section 4 of format_markdown_report dynamically renders
+    benchmark_data telemetry and cites corpus.py without stale hardcoded values.
+    """
+    dummy_benchmark_data = {
+        "timestamp": "2026-11-26T12:00:00",
+        "total_samples": 24,
+        "configuration": {
+            "cascade_threshold": 0.75,
+            "margin_threshold": 0.15,
+            "gemini_model": "gemini-3.5-flash-lite",
+            "verifier_type": "GeminiVisionVerifier",
+            "verifier_mode": "real",
+            "cost_per_query_usd": 0.0000675,
+            "advisory_cost_per_query_usd": 0.000285,
+        },
+        "paradigms": {
+            PARADIGM_LOCAL: {
+                "top1_accuracy": 0.9167, "macro_f1": 0.90, "recall_floor": 0.80,
+                "minority_5_f1": 0.85, "tomato_bacterial_vs_septoria_errors": 0,
+                "tomato_bacterial_vs_septoria_error_rate": 0.0, "cloud_calls": 0,
+                "cloud_call_fraction": 0.0, "cloud_calls_avoided_pct": 100.0,
+                "mean_latency_ms": 21.50, "p50_latency_ms": 19.80, "p95_latency_ms": 24.10,
+                "estimated_cost_per_10k_usd": 0.0, "advisory_cost_per_10k_usd": 0.0,
+                "override_count": 0, "override_rate": 0.0, "dissent_count": 0,
+                "dissent_rate": 0.0, "validator_strip_count": 0, "validator_strip_rate": 0.0,
+            },
+            PARADIGM_CLOUD: {
+                "top1_accuracy": 0.875, "macro_f1": 0.86, "recall_floor": 0.75,
+                "minority_5_f1": 0.80, "tomato_bacterial_vs_septoria_errors": 1,
+                "tomato_bacterial_vs_septoria_error_rate": 0.1, "cloud_calls": 24,
+                "cloud_call_fraction": 1.0, "cloud_calls_avoided_pct": 0.0,
+                "mean_latency_ms": 3400.0, "p50_latency_ms": 3100.0, "p95_latency_ms": 4100.0,
+                "estimated_cost_per_10k_usd": 0.675, "advisory_cost_per_10k_usd": 2.85,
+                "override_count": 4, "override_rate": 0.1667, "dissent_count": 4,
+                "dissent_rate": 0.1667, "validator_strip_count": 1, "validator_strip_rate": 0.0417,
+            },
+            PARADIGM_CASCADE: {
+                "top1_accuracy": 0.9583, "macro_f1": 0.94, "recall_floor": 0.85,
+                "minority_5_f1": 0.90, "tomato_bacterial_vs_septoria_errors": 0,
+                "tomato_bacterial_vs_septoria_error_rate": 0.0, "cloud_calls": 3,
+                "cloud_call_fraction": 0.125, "cloud_calls_avoided_pct": 87.50,
+                "mean_latency_ms": 420.0, "p50_latency_ms": 20.10, "p95_latency_ms": 3300.0,
+                "estimated_cost_per_10k_usd": 0.0844, "advisory_cost_per_10k_usd": 2.85,
+                "override_count": 1, "override_rate": 0.0417, "dissent_count": 1,
+                "dissent_rate": 0.0417, "validator_strip_count": 0, "validator_strip_rate": 0.0,
+            },
+        },
+        "comparison": {
+            "cloud_calls_avoided_pct": 87.50,
+            "cascade_vs_local_accuracy_gain": 0.0416,
+            "cost_savings_vs_cloud_alone_pct": 87.50,
+            "cost_savings_per_10k_usd": 0.5906,
+        },
+        "specimen_advisory_path": {
+            "total_evaluated": 8,
+            "mean_latency_ms": 3800.0,
+            "p50_latency_ms": 3711.25,
+            "p95_latency_ms": 4912.40,
+            "dissent_count": 1,
+            "dissent_rate": 0.125,
+            "validator_strip_count": 1,
+            "validator_strip_rate": 0.125,
+            "specimen_generation_success_rate": 1.0,
+            "advisory_cost_per_10k_usd": 2.85,
+        },
+    }
+
+    report = format_markdown_report(dummy_benchmark_data)
+    assert "## 4. Empirical Threshold" in report
+    sec4 = report.split("## 4. Empirical Threshold", 1)[1]
+    assert "gemini-4" not in report
+    assert "advisory_validator.py" not in report
+    assert "3,923.35 ms" not in report
+    assert "91.67%" not in sec4
+    assert "gemini-3.5-flash-lite" in sec4
+    assert "87.50%" in sec4
+    assert "19.80 ms" in sec4
+    assert "3711.25 ms" in sec4 or "3,711.25 ms" in sec4
+    assert "4912.40 ms" in sec4 or "4,912.40 ms" in sec4
+    assert "$0.0844" in sec4
+    assert "1 of 8" in sec4
+    assert "12.50%" in sec4
+    assert "corpus.py" in sec4
+
+

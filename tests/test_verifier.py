@@ -128,7 +128,7 @@ def test_cloud_verification_result_structure():
         confidence=0.92,
         differential_rationale="Small circular water-soaked lesions with chlorotic halo.",
         verification_status="cloud_verified",
-        raw_response={"model": "gemini-4-hydrogen"},
+        raw_response={"model": "gemini-3.5-flash-lite"},
         fallback_to_standard=False,
         specimen_advisory={"foliar_severity_pct": 25.0},
         verifier_dissent={"suggested_condition": "Septoria"},
@@ -139,7 +139,7 @@ def test_cloud_verification_result_structure():
     assert res.confidence == 0.92
     assert res.verification_status == "cloud_verified"
     assert "chlorotic halo" in res.differential_rationale
-    assert res.raw_response == {"model": "gemini-4-hydrogen"}
+    assert res.raw_response == {"model": "gemini-3.5-flash-lite"}
     assert res.fallback_to_standard is False
     assert res.specimen_advisory == {"foliar_severity_pct": 25.0}
     assert res.verifier_dissent == {"suggested_condition": "Septoria"}
