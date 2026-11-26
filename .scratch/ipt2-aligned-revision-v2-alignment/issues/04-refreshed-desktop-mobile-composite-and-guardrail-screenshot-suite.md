@@ -1,7 +1,7 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Refreshed Desktop, Mobile Composite, and Guardrail Screenshot Suite -->
-<!-- DSH-STATUS: ready-for-agent -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-STATUS: done -->
+<!-- DSH-LABELS: done -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: ipt2-aligned-revision-v2-alignment/spec.md -->
 <!-- DSH-IDEMPOTENCY-KEY: ipt2-alignment-ticket-04 -->
@@ -24,10 +24,10 @@
 
 **Blocked by:** `01: Farmer Scan, History, OOD, and Bilingual UI Polish`, `02: Admin Console Scans Table Layout & Filter Polish`
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] All five core farmer Section 4 screens (`4.1`, `4.3`, `4.4`, `4.5`, `4.9`) are delivered as crisp side-by-side Desktop + Mobile (`390×844`) composite PNGs with zero clipping or blank frames
-- [ ] Every previously broken, blank, duplicated, or caption-contradicting figure (Figs 8–15, `/admin/model`, `/admin/scans`) is replaced with a distinct PNG verified via SHA-256 uniqueness and direct visual inspection
-- [ ] Body Fig 11 visibly frames the chair specimen context alongside the updated Tier-2 `Cloud Diagnostic Verifier` non-leaf confirmation badge
-- [ ] `/admin/scans` screenshot shows untruncated dropdowns, unclipped action buttons, and zero personal student Gmail PII
-- [ ] Promoted Colab L4 confusion matrix asset is staged and an exact capture metadata manifest logs every displayed score and UI state for Ticket `05` caption alignment
+- [x] All five core farmer Section 4 screens (`4.1`, `4.3`, `4.4`, `4.5`, `4.9`) are delivered as crisp side-by-side Desktop + Mobile (`390×844`) composite PNGs with zero clipping or blank frames
+- [x] Every previously broken, blank, duplicated, or caption-contradicting figure (Figs 8–15, `/admin/model`, `/admin/scans`) is replaced with a distinct PNG verified via SHA-256 uniqueness and direct visual inspection
+- [x] Body Fig 11 visibly frames the chair specimen context alongside the updated Tier-2 `Cloud Diagnostic Verifier` non-leaf confirmation badge
+- [x] `/admin/scans` screenshot shows untruncated dropdowns, unclipped action buttons, and zero personal student Gmail PII
+- [x] Promoted Colab L4 confusion matrix asset is staged and an exact capture metadata manifest logs every displayed score and UI state for Ticket `05` caption alignment

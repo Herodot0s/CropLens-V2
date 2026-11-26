@@ -1,7 +1,7 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Farmer Scan, History, OOD, and Bilingual UI Polish -->
-<!-- DSH-STATUS: ready-for-agent -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-STATUS: done -->
+<!-- DSH-LABELS: done -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: ipt2-aligned-revision-v2-alignment/spec.md -->
 <!-- DSH-IDEMPOTENCY-KEY: ipt2-alignment-ticket-01 -->
@@ -21,12 +21,12 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Selecting an optional crop on Home pre-populates `/scan` on mount while keeping Home selection optional and `/scan` submission crop-gated
-- [ ] Saved History archival button and confirmation modal read accurately as non-destructive soft archival in both `EN` and `FIL` without claiming leaf photo deletion
-- [ ] History Inspection modal renders the full leaf specimen image cleanly with zero ~15px collapsed sliver
-- [ ] Out-of-Distribution & Crop Mismatch dialog displays unclipped crop-switch CTA text and an unambiguous non-leaf confirmation badge on Tier-2 OOD rejections in both `EN` and `FIL`
-- [ ] Leaf Specimen Preview switches to everyday Quezon City Taglish (`FIL`) alongside the diagnosis panel when `Vernacular Localization` is active
-- [ ] Password Reset removes `"campus email"`, Home Guarantee Card #2 removes `"(Soon) Public Access"`, PWA manifest uses active brand colors, and the dead offline-queue localization key is removed
-- [ ] Web Vitest suite, localization parity verification, TypeScript check, and Next.js production build all pass cleanly
+- [x] Selecting an optional crop on Home pre-populates `/scan` on mount while keeping Home selection optional and `/scan` submission crop-gated
+- [x] Saved History archival button and confirmation modal read accurately as non-destructive soft archival in both `EN` and `FIL` without claiming leaf photo deletion
+- [x] History Inspection modal renders the full leaf specimen image cleanly with zero ~15px collapsed sliver
+- [x] Out-of-Distribution & Crop Mismatch dialog displays unclipped crop-switch CTA text and an unambiguous non-leaf confirmation badge on Tier-2 OOD rejections in both `EN` and `FIL`
+- [x] Leaf Specimen Preview switches to everyday Quezon City Taglish (`FIL`) alongside the diagnosis panel when `Vernacular Localization` is active
+- [x] Password Reset removes `"campus email"`, Home Guarantee Card #2 removes `"(Soon) Public Access"`, PWA manifest uses active brand colors, and the dead offline-queue localization key is removed
+- [x] Web Vitest suite, localization parity verification, TypeScript check, and Next.js production build all pass cleanly

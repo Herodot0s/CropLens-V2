@@ -1,7 +1,7 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Live Gemini 3.5 Flash-Lite Cascade Benchmark Refresh and Model ID Cleanup -->
-<!-- DSH-STATUS: ready-for-agent -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-STATUS: done -->
+<!-- DSH-LABELS: done -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: ipt2-aligned-revision-v2-alignment/spec.md -->
 <!-- DSH-IDEMPOTENCY-KEY: ipt2-alignment-ticket-03 -->
@@ -18,9 +18,9 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Zero stale `"gemini-4-hydrogen"` strings remain in cascade benchmark tooling or verifier test modules
-- [ ] Live `gemini-3.5-flash-lite` cascade and `Specimen Advisory` evaluation completes cleanly on local CUDA against the promoted `99.21%` Colab L4 `Inference Artifact`
-- [ ] Saved metrics JSON and markdown benchmark report reflect the fresh live Gemini cascade & advisory telemetry alongside the intact `99.21%` Colab L4 `Model Acceptance Gate` block (no leftover mock verifier block)
-- [ ] ADRs `0019` and `0026` match the refreshed live numbers, and the Pytest suite passes cleanly
+- [x] Zero stale `"gemini-4-hydrogen"` strings remain in cascade benchmark tooling or verifier test modules
+- [x] Live `gemini-3.5-flash-lite` cascade and `Specimen Advisory` evaluation completes cleanly on local CUDA against the promoted `99.21%` Colab L4 `Inference Artifact`
+- [x] Saved metrics JSON and markdown benchmark report reflect the fresh live Gemini cascade & advisory telemetry alongside the intact `99.21%` Colab L4 `Model Acceptance Gate` block (no leftover mock verifier block)
+- [x] ADRs `0019` and `0026` match the refreshed live numbers, and the Pytest suite passes cleanly

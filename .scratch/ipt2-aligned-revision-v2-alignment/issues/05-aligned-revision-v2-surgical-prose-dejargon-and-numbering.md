@@ -1,7 +1,7 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Aligned Revision V2 Surgical Prose Alignment, Plain-Language De-Jargon Pass, and Heading/Appendix Numbering -->
-<!-- DSH-STATUS: ready-for-agent -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-STATUS: done -->
+<!-- DSH-LABELS: done -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: ipt2-aligned-revision-v2-alignment/spec.md -->
 <!-- DSH-IDEMPOTENCY-KEY: ipt2-alignment-ticket-05 -->
@@ -27,11 +27,11 @@
 
 **Blocked by:** `03: Live Gemini 3.5 Flash-Lite Cascade Benchmark Refresh & Model ID Cleanup`, `04: Refreshed Desktop, Mobile Composite, and Guardrail Screenshot Suite`
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Section 5.1 cascade & `Specimen Advisory` numbers match Ticket `03`'s live benchmark output, and all figure captions match Ticket `04`'s verified capture manifest
-- [ ] Tier-2 `Cloud Diagnostic Verifier` `Out-of-Distribution Rejection` is documented consistently across TC-01, Section 5, Body Fig 11, and Appendix B
-- [ ] All verified factual discrepancies are fixed in clear, professor-friendly plain language without unnecessary low-level patch/SQL/internal-route jargon
-- [ ] Cover page, typography, margins, section structure, and existing architecture/ERD/Relational diagram graphics remain untouched
-- [ ] Google Docs outline/TOC shows zero polluted cover headings, zero reset `1.` numbers, and clean heading hierarchy
-- [ ] All 12 body tables map 1:1 sequentially to Appendix A (`A.1`–`A.12`), and all body figures map 1:1 sequentially to Appendix B (`B.1`–`B.N`) with explicit cross-reference tags
+- [x] Section 5.1 cascade & `Specimen Advisory` numbers match Ticket `03`'s live benchmark output, and all figure captions match Ticket `04`'s verified capture manifest
+- [x] Tier-2 `Cloud Diagnostic Verifier` `Out-of-Distribution Rejection` is documented consistently across TC-01, Section 5, Body Fig 11, and Appendix B
+- [x] All verified factual discrepancies are fixed in clear, professor-friendly plain language without unnecessary low-level patch/SQL/internal-route jargon
+- [x] Cover page, typography, margins, section structure, and existing architecture/ERD/Relational diagram graphics remain untouched
+- [x] Google Docs outline/TOC shows zero polluted cover headings, zero reset `1.` numbers, and clean heading hierarchy
+- [x] All 12 body tables map 1:1 sequentially to Appendix A (`A.1`–`A.12`), and all body figures map 1:1 sequentially to Appendix B (`B.1`–`B.N`) with explicit cross-reference tags

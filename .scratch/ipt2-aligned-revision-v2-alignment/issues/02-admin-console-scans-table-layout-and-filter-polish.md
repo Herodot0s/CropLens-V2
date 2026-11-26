@@ -1,7 +1,7 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Admin Console Scans Table Layout and Filter Polish -->
-<!-- DSH-STATUS: ready-for-agent -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-STATUS: done -->
+<!-- DSH-LABELS: done -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: ipt2-aligned-revision-v2-alignment/spec.md -->
 <!-- DSH-IDEMPOTENCY-KEY: ipt2-alignment-ticket-02 -->
@@ -17,8 +17,8 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] All `/admin/scans` filter dropdowns render complete, untruncated option labels across `1280px` and `1440px` desktop widths
-- [ ] The right-hand inspection action button column renders cleanly inside the container with zero horizontal clipping
-- [ ] Existing `Admin Review` drawer opening, filtering, and Web Vitest / TypeScript / Next.js production build checks pass cleanly
+- [x] All `/admin/scans` filter dropdowns render complete, untruncated option labels across `1280px` and `1440px` desktop widths
+- [x] The right-hand inspection action button column renders cleanly inside the container with zero horizontal clipping
+- [x] Existing `Admin Review` drawer opening, filtering, and Web Vitest / TypeScript / Next.js production build checks pass cleanly

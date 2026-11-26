@@ -1,7 +1,7 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Aligned Revision V2 Safe Visual Embedding and End-to-End Document Verification -->
-<!-- DSH-STATUS: ready-for-agent -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-STATUS: done -->
+<!-- DSH-LABELS: done -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: ipt2-aligned-revision-v2-alignment/spec.md -->
 <!-- DSH-IDEMPOTENCY-KEY: ipt2-alignment-ticket-06 -->
@@ -20,10 +20,10 @@
 
 **Blocked by:** `04: Refreshed Desktop, Mobile Composite, and Guardrail Screenshot Suite`, `05: Aligned Revision V2 Surgical Prose Alignment, Plain-Language De-Jargon Pass & Heading/Appendix Numbering`
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] All five Desktop + Mobile (`390×844`) composites and every refreshed single-view UI/guardrail/admin screenshot replace their Body and Appendix B slots cleanly without cropping or aspect-ratio distortion
-- [ ] Existing architecture, Physical ERD, and Relational Model diagram images remain completely untouched (confirmed unchanged in post-edit image audit)
-- [ ] Promoted Colab L4 confusion matrix appears cleanly in Section 5.1 and its matching 1:1 Appendix B slot
-- [ ] Automated image and structural readback confirms zero duplicate mismatched screenshots, zero blank panels, and zero student personal Gmail PII
-- [ ] Full page-by-page PNG visual review confirms intact cover page, consistent styling, valid clickable TOC/numbering, and 100% prose-to-visual alignment across **Aligned Revision V2**
+- [x] All five Desktop + Mobile (`390×844`) composites and every refreshed single-view UI/guardrail/admin screenshot replace their Body and Appendix B slots cleanly without cropping or aspect-ratio distortion
+- [x] Existing architecture, Physical ERD, and Relational Model diagram images remain completely untouched (confirmed unchanged in post-edit image audit)
+- [x] Promoted Colab L4 confusion matrix appears cleanly in Section 5.1 and its matching 1:1 Appendix B slot
+- [x] Automated image and structural readback confirms zero duplicate mismatched screenshots, zero blank panels, and zero student personal Gmail PII
+- [x] Full page-by-page PNG visual review confirms intact cover page, consistent styling, valid clickable TOC/numbering, and 100% prose-to-visual alignment across **Aligned Revision V2**

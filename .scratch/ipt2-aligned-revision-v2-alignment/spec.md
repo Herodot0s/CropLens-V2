@@ -1,7 +1,7 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: IPT2 Aligned Revision V2 Documentation, Visuals, and Web App Alignment -->
-<!-- DSH-STATUS: ready-for-agent -->
-<!-- DSH-LABELS: ready-for-agent -->
+<!-- DSH-STATUS: done -->
+<!-- DSH-LABELS: done -->
 <!-- DSH-IDEMPOTENCY-KEY: spec-ipt2-aligned-revision-v2-alignment-20261126 -->
 <!-- DSH-CREATED: 2026-11-26T03:32:00.000Z -->
 
@@ -119,3 +119,15 @@ Verification relies exclusively on existing high-level behavioral and artifact s
 
 - **Target Document**: Google Doc ID `1V7zHWgf3VMscjgucbRCDmS7BzUyeWJBX4iS10p_eTPY`, tab `t.593f0sw0c39r` (**Aligned Revision V2**, verified 0 open comments as of 2026-11-26).
 - **Verified Clean Guardrails (Do Not Alter)**: 24-class foliar taxonomy across Eggplant (`0–7`), Okra (`8–13`), and Tomato (`14–23`); `45,351` dataset partition counts (`36,285` train / `4,533` val / `4,533` test); promoted `99.21%` Top-1 / `98.51%` Macro F1 Colab L4 `Model Acceptance Gate` results; 30 unique Philippine-only (`*.gov.ph` / `*.edu.ph`) `Advisory References` and chemical withholding on Healthy / `< 50%` Low confidence; 4-table PostgreSQL 17.11 footprint; and baseline `427` Pytest / `396` Vitest test counts.
+
+## Completion Summary
+
+- **Integration Branch**: `feature/ipt2-aligned-revision-v2-alignment` (final code merge commit `c0bb98d6`)
+- **Live `gemini-3.5-flash-lite` Benchmark (`reports/benchmark_report.md` / `reports/metrics.json`)**:
+  - Local Edge DINOv3 (24): `100.00%` Top-1 / `100.00%` Macro F1 / `100.00%` Recall Floor, P50 `396.19 ms` / P95 `669.26 ms`, `$0.0000` / 10k
+  - Cloud Alone (24): `83.33%` Top-1 / `77.78%` Macro F1 / `0.00%` Recall Floor, P50 `7,073.20 ms` / P95 `14,561.22 ms`, `$0.6750` / 10k
+  - Hybrid Cascade (24): `100.00%` Top-1 / `100.00%` Macro F1 / `100.00%` Recall Floor, `100.0%` cloud calls avoided, P50 `396.19 ms` / P95 `669.26 ms`, `$0.0000` / 10k (`$2.8500` / 10k advisory)
+  - Specimen Advisory (8): `87.50%` specimen generation success (`0/8` safety strips via `corpus.py`), P50 `7,780.44 ms` / P95 `13,125.07 ms`, `$2.8500` / 10k
+  - Top-level Colab L4 `Model Acceptance Gate` preserved intact (`total_samples: 4533`, `top1_accuracy: 0.9921`, `macro_f1: 0.9851`, `recall_floor: 0.8857`)
+- **Verification**: `npm.cmd --prefix web run i18n:verify` (`571` EN / `299` FIL), `tsc -p web/tsconfig.json --noEmit` (0 errors), `npm.cmd --prefix web test` (`26` files / `407` tests passed), `npm.cmd --prefix web run build` (`17` static pages), `pytest -q tests/test_web_pwa_arkui.py tests/test_verifier.py tests/test_benchmark.py tests/test_corpus.py` (`180` passed, `1` live-Gemini skip), `0` `"gemini-4-hydrogen"` hits
+- **Live Google Doc (`Aligned Revision V2`)**: `https://docs.google.com/document/d/1V7zHWgf3VMscjgucbRCDmS7BzUyeWJBX4iS10p_eTPY/edit?tab=t.593f0sw0c39r` (50 inline images, all 7 protected Architecture/ERD/Relational diagrams untouched, 1:1 `Table 1–12` / `A.1–A.12` and `Figure 1–20` / `B.1–B.20`, 100-page PDF visually verified)
