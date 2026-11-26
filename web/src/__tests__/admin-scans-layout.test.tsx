@@ -51,15 +51,15 @@ describe("AdminScansPage layout and filter polish (Ticket 02)", () => {
     expect(html).toContain(">All Time<");
   });
 
-  it("uses compact table column padding (py-2.5 px-2.5) while preserving all columns, exports, and pagination", () => {
+  it("uses compact table column padding (py-2.5 px-1.5) while preserving all columns, exports, and pagination", () => {
     const html = renderAdminScansHtml();
 
-    // Compact header cell padding so all 9 columns + Review button fit inside ~890px
+    // Compact header cell padding so all 9 columns + Review button fit inside ~894px
     const thTags = html.match(/<th\b[^>]*>/g) ?? [];
     expect(thTags).toHaveLength(9);
     for (const th of thTags) {
       expect(th).toContain("py-2.5");
-      expect(th).toContain("px-2.5");
+      expect(th).toContain("px-1.5");
     }
 
     // All 9 expected columns remain intact
