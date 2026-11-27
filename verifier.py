@@ -356,6 +356,7 @@ class GeminiVisionVerifier:
         corpus_entries: Optional[List[Dict[str, Any]]] = None,
         allow_override: bool = True,
         generate_advisory: bool = True,
+        retrieved_citations: Optional[List[Dict[str, Any]]] = None,
     ) -> str:
         """
         Formats a prior-conditioned differential pathology verification and advisory prompt.
@@ -548,11 +549,28 @@ class GeminiVisionVerifier:
                 ref_hint = ", ".join(known_ref_ids) if known_ref_ids else "(use ref_id from retrieved chunk custom_metadata)"
                 lines.extend([
                     "- LIVE FILE SEARCH RAG FOR IPM REMEDIATION (ADR-0035):",
-                    "  * Consult the Philippine Agricultural Document Store using the file_search tool to ground Suggested IPM Actions.",
+                    "  * Consult the Philippine Agricultural Document Store via file_search to ground Suggested IPM Actions.",
                     "  * Populate specimen_advisory.remediation_directives with paired bilingual objects { en, fil, source_ref_ids } under 'cultural', 'organic', and 'chemical' grounded strictly in the retrieved Philippine documents (keeping EN and FIL directives 1:1 aligned).",
                     f"  * Include valid ref_id strings from the retrieved file_search chunks in each directive's source_ref_ids array (ID format reference for this crop: {ref_hint}).",
                     "  * NEVER emit raw URLs (https://...) or inline bibliographic/bracket citations inside directive text, clinical_description, or symptom_profile; keep clinical_description and symptom_profile completely uncited.",
                 ])
+                if retrieved_citations:
+                    lines.append("")
+                    lines.append("Retrieved Philippine Agricultural Document Passages (Live File Search Results — cite ONLY these exact ref_ids in remediation_directives[].source_ref_ids):")
+                    for idx, cite in enumerate(retrieved_citations, start=1):
+                        r_id = str(cite.get("ref_id") or "").strip()
+                        if not r_id:
+                            continue
+                        r_title = str(cite.get("title") or r_id).strip()
+                        r_pub = str(cite.get("publisher") or "").strip()
+                        r_year = cite.get("year")
+                        r_page = cite.get("page_number")
+                        r_excerpt = str(cite.get("excerpt") or "").strip()
+                        meta_parts = [p for p in (r_pub, str(r_year) if r_year is not None else "", f"p. {r_page}" if r_page is not None else "") if p]
+                        meta_str = f" ({', '.join(meta_parts)})" if meta_parts else ""
+                        lines.append(f"  [{idx}] ref_id=\"{r_id}\" | {r_title}{meta_str}")
+                        if r_excerpt:
+                            lines.append(f"      Passage: {r_excerpt}")
             else:
                 lines.append(
                     "- NO GENERATED CITATIONS (ADR-0030): NEVER include URLs, publication titles, or inline bibliographic citations in the advisory text; curated Advisory References are attached automatically by the application."
@@ -798,6 +816,153 @@ class GeminiVisionVerifier:
             },
         )
 
+    def _invoke_with_failover(
+        self,
+        client: Any,
+        candidate_models: Sequence[str],
+        contents: Any,
+        config: Any = None,
+    ) -> Any:
+        """Executes client.models.generate_content with retryable model failover."""
+        response = None
+        last_exc: Optional[Exception] = None
+        for idx, current_model in enumerate(candidate_models):
+            try:
+                if hasattr(client, "models") and hasattr(client.models, "generate_content"):
+                    kwargs: Dict[str, Any] = {"model": current_model, "contents": contents}
+                    if config is not None:
+                        kwargs["config"] = config
+                    response = client.models.generate_content(**kwargs)
+                elif callable(client):
+                    response = client(model=current_model, contents=contents)
+                else:
+                    raise RuntimeError(f"Unsupported client interface: {type(client)}")
+                last_exc = None
+                break
+            except Exception as model_exc:
+                last_exc = model_exc
+                has_next = idx < (len(candidate_models) - 1)
+                if has_next and self._is_retryable_model_error(model_exc):
+                    logger.warning(
+                        "Gemini model '%s' failed with retryable quota/availability error (%s); failing over to '%s'.",
+                        current_model,
+                        self._redact_key(str(model_exc)),
+                        candidate_models[idx + 1],
+                    )
+                    continue
+                raise
+
+        if last_exc is not None:
+            raise last_exc
+        return response
+
+    @staticmethod
+    def _truncate_excerpt(text: str, max_chars: int = 600) -> str:
+        raw = (text or "").strip()
+        if raw.startswith("---"):
+            stripped_fm = re.sub(r"^---\s*\n.*?\n---\s*", "", raw, count=1, flags=re.DOTALL).strip()
+            if stripped_fm:
+                raw = stripped_fm
+        cleaned = re.sub(r"\s+", " ", raw).strip()
+        if len(cleaned) <= max_chars:
+            return cleaned
+        cutoff = cleaned.rfind(" ", 0, max_chars - 1)
+        if cutoff < max_chars // 2:
+            cutoff = max_chars - 1
+        return cleaned[:cutoff].rstrip(" ,;:") + "..."
+
+    def _retrieve_file_search_citations(
+        self,
+        client: Any,
+        candidate_models: Sequence[str],
+        crop: str,
+        condition: str,
+        allowlist: Sequence[str],
+        remaining_timeout_s: float,
+    ) -> List[Dict[str, Any]]:
+        """
+        Phase 1 retrieval against the Philippine Agricultural Document Store using Gemini's
+        built-in file_search tool (without response_schema, since Gemini skips tool calls
+        when response_mime_type='application/json' / response_schema is active).
+        """
+        if not self.file_search_store_name or not (GENAI_AVAILABLE and types is not None):
+            return []
+        if remaining_timeout_s <= 0:
+            raise TimeoutError("Cloud verifier timed out before file_search retrieval")
+
+        norm_crop: Optional[str] = None
+        try:
+            from corpus import CROP_ALIASES, normalize_crop_name
+
+            candidate_crop = normalize_crop_name(crop)
+            if candidate_crop and candidate_crop in set(CROP_ALIASES.values()):
+                norm_crop = candidate_crop
+        except Exception:
+            norm_crop = None
+
+        allowlist_str = ", ".join(allowlist) if allowlist else "none (no curative synthetic chemical)"
+        target_label = f"{norm_crop or crop} {condition}".strip()
+        query = (
+            f"Search the Philippine Department of Agriculture (DA, ATI, BPI, BAFS, RFO), "
+            f"DOST-PCAARRD, Philippine state university (UPLB, VSU, BSU, CLSU) guides, and FPA "
+            f"Registered Pesticides list for {target_label}. "
+            f"Summarize the official Philippine cultural/sanitation practices, organic/biological options, "
+            f"and FPA-registered chemical guidance (allowlist: {allowlist_str})."
+        )
+
+        deadline = time.monotonic() + remaining_timeout_s
+        attempts: List[Optional[str]] = [f'crops:"{norm_crop}"', None] if norm_crop else [None]
+        raw_citations: List[Dict[str, Any]] = []
+
+        for idx, meta_filter in enumerate(attempts):
+            rem = deadline - time.monotonic()
+            if rem <= 0:
+                raise TimeoutError("Cloud verifier timed out during file_search retrieval")
+            if idx > 0 and rem <= 10.0:
+                break
+
+            retrieval_budget = min(20.0, rem * 0.45) if idx == 0 else min(12.0, rem * 0.45)
+            timeout_ms = max(1, int(retrieval_budget * 1000))
+            fs_kwargs: Dict[str, Any] = {"file_search_store_names": [self.file_search_store_name]}
+            if meta_filter:
+                fs_kwargs["metadata_filter"] = meta_filter
+
+            retrieval_cfg = types.GenerateContentConfig(
+                tools=[types.Tool(file_search=types.FileSearch(**fs_kwargs))],
+                temperature=0.1,
+                http_options=types.HttpOptions(timeout=timeout_ms),
+            )
+            retrieval_resp = self._invoke_with_failover(
+                client=client,
+                candidate_models=candidate_models,
+                contents=query,
+                config=retrieval_cfg,
+            )
+            raw_citations = self._extract_grounding_citations(retrieval_resp)
+            if raw_citations:
+                break
+
+        deduped: List[Dict[str, Any]] = []
+        seen_keys: set[Tuple[str, Optional[int], str]] = set()
+        for cite in raw_citations:
+            ref_id = str(cite.get("ref_id") or "").strip()
+            excerpt = self._truncate_excerpt(str(cite.get("excerpt") or ""), max_chars=600)
+            if not ref_id or not excerpt:
+                continue
+            page_num = cite.get("page_number")
+            dedup_key = (ref_id, page_num if isinstance(page_num, int) else None, excerpt[:120].lower())
+            if dedup_key in seen_keys:
+                continue
+            seen_keys.add(dedup_key)
+            updated_cite = dict(cite)
+            updated_cite["excerpt"] = excerpt
+            updated_cite["text"] = excerpt
+            deduped.append(updated_cite)
+            if len(deduped) >= 8:
+                break
+
+        return deduped
+
     def assess(
         self,
         image_bytes: bytes,
@@ -828,81 +993,69 @@ class GeminiVisionVerifier:
             if (generate_advisory or not allow_override)
             else self.borderline_timeout
         )
-        prompt = self._format_unified_prompt(
-            candidates=candidates,
-            crop_context=crop_context,
-            corpus_entries=corpus_entries,
-            allow_override=allow_override,
-            generate_advisory=generate_advisory,
-        )
         mime_type = self._detect_mime_type(image_bytes)
 
         try:
+            candidate_models = [self.model_name] + [
+                m for m in self.fallback_models if m != self.model_name
+            ]
+            deadline = time.monotonic() + selected_timeout
+
+            phase1_citations: List[Dict[str, Any]] = []
+            ran_phase1 = False
+            if generate_advisory and self.file_search_store_name and GENAI_AVAILABLE and types is not None:
+                ran_phase1 = True
+                top_cand = candidates[0] if candidates else {}
+                query_crop = str(top_cand.get("crop") or crop_context or "").strip()
+                query_cond = str(top_cand.get("condition") or "").strip()
+                allowlist_terms: List[str] = []
+                if corpus_entries:
+                    first_entry = corpus_entries[0]
+                    for item in first_entry.get("chemical_allowlist", []):
+                        if isinstance(item, dict):
+                            name = str(item.get("name_en") or item.get("id") or "").strip()
+                            if name:
+                                allowlist_terms.append(name)
+                phase1_citations = self._retrieve_file_search_citations(
+                    client=client,
+                    candidate_models=candidate_models,
+                    crop=query_crop,
+                    condition=query_cond,
+                    allowlist=allowlist_terms,
+                    remaining_timeout_s=deadline - time.monotonic(),
+                )
+
+            prompt = self._format_unified_prompt(
+                candidates=candidates,
+                crop_context=crop_context,
+                corpus_entries=corpus_entries,
+                allow_override=allow_override,
+                generate_advisory=generate_advisory,
+                retrieved_citations=phase1_citations or None,
+            )
+
             if GENAI_AVAILABLE and types is not None:
+                rem = (deadline - time.monotonic()) if ran_phase1 else selected_timeout
+                if rem <= 0:
+                    raise TimeoutError("Cloud verifier timed out before structured advisory generation")
                 part = types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
                 contents = [part, prompt]
-                tools_cfg: Optional[List[Any]] = None
-                if generate_advisory and self.file_search_store_name:
-                    file_search_kwargs: Dict[str, Any] = {
-                        "file_search_store_names": [self.file_search_store_name]
-                    }
-                    if crop_context:
-                        try:
-                            from corpus import CROP_ALIASES, normalize_crop_name
-
-                            norm_crop = normalize_crop_name(crop_context)
-                            if norm_crop and norm_crop in set(CROP_ALIASES.values()):
-                                file_search_kwargs["metadata_filter"] = f'crops="{norm_crop}"'
-                        except Exception:
-                            pass
-                    tools_cfg = [types.Tool(file_search=types.FileSearch(**file_search_kwargs))]
-
-                config_kwargs: Dict[str, Any] = {
-                    "response_mime_type": "application/json",
-                    "response_schema": UnifiedAssessmentSchema,
-                    "temperature": 0.1,
-                    "http_options": types.HttpOptions(timeout=int(selected_timeout * 1000)),
-                }
-                if tools_cfg is not None:
-                    config_kwargs["tools"] = tools_cfg
-                config = types.GenerateContentConfig(**config_kwargs)
+                config = types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=UnifiedAssessmentSchema,
+                    temperature=0.1,
+                    http_options=types.HttpOptions(timeout=max(1, int(rem * 1000))),
+                )
             else:
                 contents = [image_bytes, prompt]
                 config = None
 
-            candidate_models = [self.model_name] + [
-                m for m in self.fallback_models if m != self.model_name
-            ]
-            response = None
-            last_exc: Optional[Exception] = None
-            for idx, current_model in enumerate(candidate_models):
-                try:
-                    if hasattr(client, "models") and hasattr(client.models, "generate_content"):
-                        kwargs: Dict[str, Any] = {"model": current_model, "contents": contents}
-                        if config is not None:
-                            kwargs["config"] = config
-                        response = client.models.generate_content(**kwargs)
-                    elif callable(client):
-                        response = client(model=current_model, contents=contents)
-                    else:
-                        raise RuntimeError(f"Unsupported client interface: {type(client)}")
-                    last_exc = None
-                    break
-                except Exception as model_exc:
-                    last_exc = model_exc
-                    has_next = idx < (len(candidate_models) - 1)
-                    if has_next and self._is_retryable_model_error(model_exc):
-                        logger.warning(
-                            "Gemini model '%s' failed with retryable quota/availability error (%s); failing over to '%s'.",
-                            current_model,
-                            self._redact_key(str(model_exc)),
-                            candidate_models[idx + 1],
-                        )
-                        continue
-                    raise
-
-            if last_exc is not None:
-                raise last_exc
+            response = self._invoke_with_failover(
+                client=client,
+                candidate_models=candidate_models,
+                contents=contents,
+                config=config,
+            )
 
             # Parse strictly via UnifiedAssessmentSchema (stripping optional ```json fences when parsed is absent)
             assessment: UnifiedAssessmentSchema
@@ -936,7 +1089,7 @@ class GeminiVisionVerifier:
                     raise ValueError("Missing specimen_advisory in Gemini structured response")
                 specimen_adv_dict = assessment.specimen_advisory.model_dump()
 
-            extracted_citations = self._extract_grounding_citations(response)
+            extracted_citations = phase1_citations or self._extract_grounding_citations(response)
             retrieved_citations: Optional[List[Dict[str, Any]]]
             if extracted_citations or (generate_advisory and self.file_search_store_name):
                 retrieved_citations = extracted_citations

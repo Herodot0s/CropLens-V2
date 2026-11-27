@@ -472,7 +472,7 @@ def test_mock_verifier_invalid_mode(sample_jpeg_bytes, sample_candidates):
 
 def test_gemini_prompt_formatting(sample_candidates):
     """Verifies that GeminiVisionVerifier generates structured prompts seeded with candidate priors."""
-    verifier = GeminiVisionVerifier(api_key="test-key", client=MagicMock())
+    verifier = GeminiVisionVerifier(api_key="test-key", client=MagicMock(), file_search_store_name="")
     prompt = verifier._format_candidates_prompt(sample_candidates, crop_context="Tomato")
 
     assert "Tomato" in prompt
@@ -625,7 +625,7 @@ def test_gemini_assess_borderline_path_sdk_call(sample_jpeg_bytes, sample_candid
         generate_advisory=True,
     )
     _, adv_kwargs = mock_client.models.generate_content.call_args
-    assert adv_kwargs["config"].http_options.timeout == 45000  # 45.0s advisory timeout
+    assert 1 <= adv_kwargs["config"].http_options.timeout <= 45000  # 45.0s advisory budget
     assert result_adv.specimen_advisory is not None
     assert result_adv.specimen_advisory["disease_stage"] == "mid"
 
@@ -686,6 +686,7 @@ def test_gemini_assess_advisory_path_timeout_and_dissent(sample_jpeg_bytes, samp
     verifier = GeminiVisionVerifier(
         api_key="test-dummy-key",
         client=mock_client,
+        file_search_store_name="",
     )
     result = verifier.assess(
         sample_jpeg_bytes,
@@ -1031,7 +1032,7 @@ def test_gemini_multi_model_failover_on_quota_exhausted(sample_jpeg_bytes, sampl
 
 def test_gemini_prompt_includes_species_leaf_blade_morphology_key(sample_candidates):
     """Verifies _format_unified_prompt includes the 3-crop Leaf-Blade Morphology Key when crop_context is set."""
-    verifier = GeminiVisionVerifier(api_key="test-key", client=MagicMock())
+    verifier = GeminiVisionVerifier(api_key="test-key", client=MagicMock(), file_search_store_name="")
     prompt = verifier._format_unified_prompt(
         candidates=[{"crop": "Eggplant", "condition": "Cercospora Leaf Spot", "confidence": 0.60}],
         crop_context="Eggplant",
@@ -1052,7 +1053,7 @@ def test_gemini_prompt_grounds_ipm_remediation_from_corpus_when_generating_advis
 
     corpus = AdvisoryCorpus("advisories.json")
     entry = corpus.get_grounding_payload("Eggplant", "Aphids")
-    verifier = GeminiVisionVerifier(api_key="test-key", client=MagicMock())
+    verifier = GeminiVisionVerifier(api_key="test-key", client=MagicMock(), file_search_store_name="")
     prompt = verifier._format_unified_prompt(
         candidates=[{"crop": "Eggplant", "condition": "Aphids", "confidence": 0.92}],
         crop_context="Eggplant",
@@ -1079,7 +1080,7 @@ def test_gemini_prompt_omits_ipm_remediation_when_generate_advisory_false():
 
     corpus = AdvisoryCorpus("advisories.json")
     entry = corpus.get_grounding_payload("Eggplant", "Aphids")
-    verifier = GeminiVisionVerifier(api_key="test-key", client=MagicMock())
+    verifier = GeminiVisionVerifier(api_key="test-key", client=MagicMock(), file_search_store_name="")
     prompt = verifier._format_unified_prompt(
         candidates=[{"crop": "Eggplant", "condition": "Aphids", "confidence": 0.60}],
         crop_context="Eggplant",
@@ -1095,7 +1096,7 @@ def test_gemini_prompt_omits_ipm_remediation_when_generate_advisory_false():
 
 def test_gemini_prompt_supports_list_and_remediation_alias_in_corpus_entries():
     """Verifies _format_unified_prompt handles list[str] tiers and the raw 'remediation' alias."""
-    verifier = GeminiVisionVerifier(api_key="test-key", client=MagicMock())
+    verifier = GeminiVisionVerifier(api_key="test-key", client=MagicMock(), file_search_store_name="")
     synthetic_entry = {
         "crop": "Tomato",
         "condition": "Early Blight",
@@ -1158,7 +1159,7 @@ _BANNED_PATHOLOGY_JARGON = (
 
 def test_gemini_prompt_fil_block_enforces_qc_taglish_and_bans_archaic_terms(sample_candidates):
     """Verifies _format_unified_prompt enforces everyday QC Taglish, bans archaic/jargon/lunas terms, and gives examples."""
-    verifier = GeminiVisionVerifier(api_key="test-key", client=MagicMock())
+    verifier = GeminiVisionVerifier(api_key="test-key", client=MagicMock(), file_search_store_name="")
     prompt = verifier._format_unified_prompt(
         candidates=sample_candidates,
         crop_context="Tomato",
@@ -1503,10 +1504,8 @@ def test_gemini_assess_attaches_file_search_and_extracts_grounding_citations(sam
         )
     )
 
-    mock_response = MagicMock()
-    mock_response.parsed = None
-    mock_response.text = f"```json\n{json.dumps(paired_payload)}\n```"
-    mock_response.candidates = [
+    retrieval_response = MagicMock()
+    retrieval_response.candidates = [
         MagicMock(
             grounding_metadata=types.GroundingMetadata(
                 grounding_chunks=[chunk1, chunk2, chunk3],
@@ -1514,8 +1513,13 @@ def test_gemini_assess_attaches_file_search_and_extracts_grounding_citations(sam
         )
     ]
 
+    mock_response = MagicMock()
+    mock_response.parsed = None
+    mock_response.text = f"```json\n{json.dumps(paired_payload)}\n```"
+    mock_response.candidates = [MagicMock(grounding_metadata=None)]
+
     mock_client = MagicMock()
-    mock_client.models.generate_content.return_value = mock_response
+    mock_client.models.generate_content.side_effect = [retrieval_response, mock_response]
 
     verifier = GeminiVisionVerifier(
         api_key="test-key",
@@ -1530,16 +1534,31 @@ def test_gemini_assess_attaches_file_search_and_extracts_grounding_citations(sam
         generate_advisory=True,
     )
 
-    _, call_kwargs = mock_client.models.generate_content.call_args
-    cfg = call_kwargs["config"]
-    assert cfg.http_options.timeout == 45000
-    # Full reasoning preserved (never thinking_budget=0)
-    thinking_cfg = getattr(cfg, "thinking_config", None)
-    assert thinking_cfg is None or getattr(thinking_cfg, "thinking_budget", None) != 0
-    # FileSearch tool attached with normalized crop metadata_filter
-    assert cfg.tools and len(cfg.tools) == 1
-    assert cfg.tools[0].file_search.file_search_store_names == ["fileSearchStores/ph-ag-store-01"]
-    assert cfg.tools[0].file_search.metadata_filter == 'crops="Tomato"'
+    assert mock_client.models.generate_content.call_count == 2
+    phase1_kwargs = mock_client.models.generate_content.call_args_list[0].kwargs
+    phase2_kwargs = mock_client.models.generate_content.call_args_list[1].kwargs
+
+    cfg1 = phase1_kwargs["config"]
+    # Phase 1: FileSearch tool attached with AIP-160 list syntax crops:"Tomato", NO response_schema
+    assert getattr(cfg1, "response_schema", None) is None
+    assert cfg1.tools and len(cfg1.tools) == 1
+    assert cfg1.tools[0].file_search.file_search_store_names == ["fileSearchStores/ph-ag-store-01"]
+    assert cfg1.tools[0].file_search.metadata_filter == 'crops:"Tomato"'
+    thinking_cfg1 = getattr(cfg1, "thinking_config", None)
+    assert thinking_cfg1 is None or getattr(thinking_cfg1, "thinking_budget", None) != 0
+
+    cfg2 = phase2_kwargs["config"]
+    # Phase 2: strict UnifiedAssessmentSchema synthesis with retrieved passages in prompt, NO tools
+    assert cfg2.response_mime_type == "application/json"
+    assert cfg2.response_schema is UnifiedAssessmentSchema
+    assert getattr(cfg2, "tools", None) is None
+    assert 1 <= cfg2.http_options.timeout <= 45000
+    thinking_cfg2 = getattr(cfg2, "thinking_config", None)
+    assert thinking_cfg2 is None or getattr(thinking_cfg2, "thinking_budget", None) != 0
+    phase2_prompt = phase2_kwargs["contents"][1]
+    assert "Retrieved Philippine Agricultural Document Passages" in phase2_prompt
+    assert 'ref_id="da-bpi-tomato-2024"' in phase2_prompt
+    assert "Prune infected lower tomato leaves" in phase2_prompt
 
     assert res.verification_status == "cloud_verified"
     assert res.specimen_advisory is not None
@@ -1554,6 +1573,70 @@ def test_gemini_assess_attaches_file_search_and_extracts_grounding_citations(sam
     assert res.retrieved_citations[1]["page_number"] == 12
     assert res.retrieved_citations[2]["ref_id"] == "fpa-registered-pesticides-2026"
     assert res.retrieved_citations[2]["page_number"] == 2
+
+
+def test_gemini_assess_file_search_retries_unfiltered_when_crop_filter_returns_empty(sample_jpeg_bytes, sample_candidates):
+    """Verifies Phase 1 retries once without metadata_filter if crop-filtered search returns 0 chunks."""
+    from google.genai import types
+
+    empty_retrieval = MagicMock()
+    empty_retrieval.candidates = [MagicMock(grounding_metadata=None)]
+
+    unfiltered_chunk = types.GroundingChunk(
+        retrieved_context=types.GroundingChunkRetrievedContext(
+            text="Sanitize pruning tools and remove heavily spotted leaves.",
+            page_number=3,
+            title="Tomato Production Guide",
+            custom_metadata=[types.GroundingChunkCustomMetadata(key="ref_id", string_value="da-bpi-tomato-2024")],
+        )
+    )
+    unfiltered_retrieval = MagicMock()
+    unfiltered_retrieval.candidates = [
+        MagicMock(grounding_metadata=types.GroundingMetadata(grounding_chunks=[unfiltered_chunk]))
+    ]
+
+    structured_resp = MagicMock()
+    structured_resp.parsed = {
+        "verified_crop": "Tomato",
+        "verified_condition": "Bacterial Spot",
+        "confidence": 0.9,
+        "differential_rationale": "Consistent lesions.",
+        "is_ood": False,
+        "specimen_advisory": _generate_mock_specimen_advisory(
+            "Tomato",
+            "Bacterial Spot",
+            include_paired_directives=True,
+            source_ref_ids=["da-bpi-tomato-2024"],
+        ),
+    }
+
+    mock_client = MagicMock()
+    mock_client.models.generate_content.side_effect = [
+        empty_retrieval,
+        unfiltered_retrieval,
+        structured_resp,
+    ]
+
+    verifier = GeminiVisionVerifier(
+        api_key="test-key",
+        client=mock_client,
+        file_search_store_name="fileSearchStores/ph-ag-store-01",
+    )
+    res = verifier.assess(
+        sample_jpeg_bytes,
+        sample_candidates,
+        crop_context="Tomato",
+        allow_override=False,
+        generate_advisory=True,
+    )
+
+    assert mock_client.models.generate_content.call_count == 3
+    first_fs = mock_client.models.generate_content.call_args_list[0].kwargs["config"].tools[0].file_search
+    second_fs = mock_client.models.generate_content.call_args_list[1].kwargs["config"].tools[0].file_search
+    assert first_fs.metadata_filter == 'crops:"Tomato"'
+    assert second_fs.metadata_filter is None
+    assert res.retrieved_citations is not None
+    assert res.retrieved_citations[0]["ref_id"] == "da-bpi-tomato-2024"
 
 
 def test_gemini_prompt_with_file_search_rag_instructions(sample_candidates):
