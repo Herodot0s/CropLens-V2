@@ -474,6 +474,106 @@ def _sanitize_directive_text(raw_text: Any) -> Tuple[str, int]:
     return dose_clean, url_count + dose_count
 
 
+def _filter_tier_directives(
+    directives: List[Any],
+    tier: str,
+    allowed_terms: Set[str],
+) -> Tuple[List[str], int]:
+    """
+    Shared single-language directive sanitizer and chemical allowlist filter.
+    Returns (kept_directives, removed_count).
+    """
+    cleaned: List[str] = []
+    removed_count = 0
+    for item in directives:
+        clean_item, strip_count = _sanitize_directive_text(item)
+        removed_count += strip_count
+        if not clean_item:
+            if tier == "chemical":
+                removed_count += 1
+            continue
+        if tier == "chemical" and not _is_chemical_directive_allowlisted(clean_item, allowed_terms):
+            removed_count += 1
+            continue
+        cleaned.append(clean_item)
+    return cleaned, removed_count
+
+
+def _finalize_chemical_directives(
+    directives: List[str],
+    corpus_fallback: List[str],
+    is_fil: bool,
+    has_active_chemicals: bool,
+    allowlist_reviewed: bool,
+) -> Tuple[List[str], bool]:
+    """
+    Shared chemical-tier finalizer: falls back to corpus directives when unreviewed
+    or emptied, otherwise ensures label/agriculturist dosage guidance.
+    Returns (final_directives, fell_back_to_corpus).
+    """
+    if not allowlist_reviewed or not directives:
+        return list(corpus_fallback), True
+    return (
+        _ensure_dosage_guidance(
+            list(directives),
+            is_fil=is_fil,
+            has_active_chemicals=has_active_chemicals,
+        ),
+        False,
+    )
+
+
+def _verify_directive_ref_ids(
+    raw_ref_ids: List[str],
+    retrieved_by_ref_id: Dict[str, Dict[str, Any]],
+    corpus_refs_by_id: Dict[str, Dict[str, Any]],
+) -> Tuple[List[str], int]:
+    """
+    Layers 1 & 2: deduplicates directive ref_ids, verifies presence in retrieved
+    grounding_chunks, and enforces Philippine institutional domain lock.
+    """
+    verified_ids: List[str] = []
+    seen_dir_ids: Set[str] = set()
+    removed_count = 0
+    for rid in raw_ref_ids:
+        if rid in seen_dir_ids:
+            continue
+        seen_dir_ids.add(rid)
+        chunk = retrieved_by_ref_id.get(rid)
+        if chunk is None or not _is_verified_philippine_source(rid, chunk, corpus_refs_by_id):
+            removed_count += 1
+            continue
+        verified_ids.append(rid)
+    return verified_ids, removed_count
+
+
+def _hydrate_retrieved_citations(
+    verified_ref_ids: List[str],
+    retrieved_by_ref_id: Dict[str, Dict[str, Any]],
+    corpus_refs_by_id: Dict[str, Dict[str, Any]],
+) -> List[Dict[str, Any]]:
+    """Builds deduplicated retrieved_citations records for surviving verified PH sources."""
+    hydrated: List[Dict[str, Any]] = []
+    for rid in verified_ref_ids:
+        chunk = retrieved_by_ref_id.get(rid)
+        if chunk is None:
+            continue
+        cref = corpus_refs_by_id.get(rid, {})
+        hydrated.append(
+            {
+                "ref_id": rid,
+                "excerpt": chunk.get("excerpt") or "",
+                "page_number": chunk.get("page_number"),
+                "title": chunk.get("title") or cref.get("title"),
+                "publisher": chunk.get("publisher") or cref.get("publisher"),
+                "year": chunk.get("year") if chunk.get("year") is not None else cref.get("year"),
+                "url": chunk.get("url") or cref.get("url"),
+                "kind": chunk.get("kind") or cref.get("kind"),
+            }
+        )
+    return hydrated
+
+
 def _validate_legacy_unpaired(
     advisory: Dict[str, Any],
     corpus_entry: Dict[str, Any],
@@ -489,38 +589,16 @@ def _validate_legacy_unpaired(
         lang_block = advisory.get(lang)
         if not isinstance(lang_block, dict):
             continue
-
         remediation = lang_block.get("remediation")
         if not isinstance(remediation, dict):
             continue
-
-        for tier in ("cultural", "organic"):
+        for tier in ("cultural", "organic", "chemical"):
             directives = remediation.get(tier, [])
             if not isinstance(directives, list):
                 continue
-
-            cleaned_directives: List[str] = []
-            for item in directives:
-                clean_item, count = _sanitize_directive_text(item)
-                validator_removed_count += count
-                if clean_item:
-                    cleaned_directives.append(clean_item)
-            remediation[tier] = cleaned_directives
-
-        chem_directives = remediation.get("chemical", [])
-        if isinstance(chem_directives, list):
-            cleaned_chem_directives: List[str] = []
-            for item in chem_directives:
-                clean_item, count = _sanitize_directive_text(item)
-                validator_removed_count += count
-                if not clean_item:
-                    validator_removed_count += 1
-                    continue
-                if _is_chemical_directive_allowlisted(clean_item, allowed_terms):
-                    cleaned_chem_directives.append(clean_item)
-                else:
-                    validator_removed_count += 1
-            remediation["chemical"] = cleaned_chem_directives
+            filtered, tier_removed = _filter_tier_directives(directives, tier, allowed_terms)
+            validator_removed_count += tier_removed
+            remediation[tier] = filtered
 
     corpus_chem_en, corpus_chem_fil, corpus_chem_refs = _get_corpus_tier_with_refs(
         corpus_entry, "chemical", corpus=corpus
@@ -532,34 +610,21 @@ def _validate_legacy_unpaired(
     fil_rem = fil_block.get("remediation", {}) if isinstance(fil_block, dict) else {}
 
     chem_fell_back = False
-    if not allowlist_reviewed:
-        chem_fell_back = True
-        if isinstance(en_rem, dict):
-            en_rem["chemical"] = list(corpus_chem_en)
-        if isinstance(fil_rem, dict):
-            fil_rem["chemical"] = list(corpus_chem_fil)
-    else:
-        if isinstance(en_rem, dict):
-            if not en_rem.get("chemical"):
-                en_rem["chemical"] = list(corpus_chem_en)
-                chem_fell_back = True
-            else:
-                en_rem["chemical"] = _ensure_dosage_guidance(
-                    en_rem["chemical"],
-                    is_fil=False,
-                    has_active_chemicals=has_active_chemicals,
-                )
-
-        if isinstance(fil_rem, dict):
-            if not fil_rem.get("chemical"):
-                fil_rem["chemical"] = list(corpus_chem_fil)
-                chem_fell_back = True
-            else:
-                fil_rem["chemical"] = _ensure_dosage_guidance(
-                    fil_rem["chemical"],
-                    is_fil=True,
-                    has_active_chemicals=has_active_chemicals,
-                )
+    for rem_block, corpus_chem, is_fil in (
+        (en_rem, corpus_chem_en, False),
+        (fil_rem, corpus_chem_fil, True),
+    ):
+        if not isinstance(rem_block, dict):
+            continue
+        final_chem, fell_back = _finalize_chemical_directives(
+            directives=rem_block.get("chemical", []) if isinstance(rem_block.get("chemical"), list) else [],
+            corpus_fallback=corpus_chem,
+            is_fil=is_fil,
+            has_active_chemicals=has_active_chemicals,
+            allowlist_reviewed=allowlist_reviewed,
+        )
+        rem_block["chemical"] = final_chem
+        chem_fell_back = chem_fell_back or fell_back
 
     if isinstance(en_rem, dict) or isinstance(fil_rem, dict):
         advisory.setdefault(
@@ -630,7 +695,6 @@ def validate_specimen_advisory(
     fil_legacy_rem = advisory["fil"].get("remediation") if isinstance(advisory["fil"].get("remediation"), dict) else {}
 
     for tier in ("cultural", "organic", "chemical"):
-        # Build paired input tuples: (en_text, fil_text, source_ref_ids)
         paired_inputs: List[Tuple[str, str, List[str]]] = []
         if has_paired_directives:
             raw_tier_items = raw_paired.get(tier, [])
@@ -665,7 +729,6 @@ def validate_specimen_advisory(
                 validator_removed_count += 1
                 continue
 
-            # Layer 3: FPA chemical allowlist validation
             if tier == "chemical":
                 en_ok = _is_chemical_directive_allowlisted(clean_en, allowed_terms)
                 fil_ok = _is_chemical_directive_allowlisted(clean_fil, allowed_terms)
@@ -673,26 +736,11 @@ def validate_specimen_advisory(
                     validator_removed_count += (0 if en_ok else 1) + (0 if fil_ok else 1)
                     continue
 
-            # Layers 1 & 2: API grounding_chunks cross-check + PH institutional domain lock
-            verified_ids: List[str] = []
-            seen_dir_ids: Set[str] = set()
-            for rid in raw_ref_ids:
-                if rid in seen_dir_ids:
-                    continue
-                seen_dir_ids.add(rid)
+            verified_ids, ref_removed = _verify_directive_ref_ids(
+                raw_ref_ids, retrieved_by_ref_id, corpus_refs_by_id
+            )
+            validator_removed_count += ref_removed
 
-                chunk = retrieved_by_ref_id.get(rid)
-                if chunk is None:
-                    # Layer 1 violation: ref_id was not retrieved in Gemini grounding_chunks
-                    validator_removed_count += 1
-                    continue
-                if not _is_verified_philippine_source(rid, chunk, corpus_refs_by_id):
-                    # Layer 2 violation: non-PH or spoofed URL
-                    validator_removed_count += 1
-                    continue
-                verified_ids.append(rid)
-
-            # Layer 4 (directive level): drop directive if 0 verified PH citations remain
             if not verified_ids:
                 validator_removed_count += 1
                 continue
@@ -701,7 +749,6 @@ def validate_specimen_advisory(
             kept_fil.append(clean_fil)
             kept_refs.append(verified_ids)
 
-        # Layer 4 (tier level): fall back cleanly to Curated Advisory Corpus if emptied or chemical unreviewed
         use_corpus_fallback = (len(kept_en) == 0) or (tier == "chemical" and not allowlist_reviewed)
         if use_corpus_fallback:
             fb_en, fb_fil, fb_refs = _get_corpus_tier_with_refs(corpus_entry, tier, corpus=corpus)
@@ -710,15 +757,15 @@ def validate_specimen_advisory(
             remediation_references[tier] = fb_refs
         else:
             if tier == "chemical":
-                kept_en = _ensure_dosage_guidance(
-                    kept_en,
-                    is_fil=False,
+                kept_en, _ = _finalize_chemical_directives(
+                    kept_en, [], is_fil=False,
                     has_active_chemicals=has_active_chemicals,
+                    allowlist_reviewed=allowlist_reviewed,
                 )
-                kept_fil = _ensure_dosage_guidance(
-                    kept_fil,
-                    is_fil=True,
+                kept_fil, _ = _finalize_chemical_directives(
+                    kept_fil, [], is_fil=True,
                     has_active_chemicals=has_active_chemicals,
+                    allowlist_reviewed=allowlist_reviewed,
                 )
             en_remediation[tier] = kept_en
             fil_remediation[tier] = kept_fil
@@ -732,26 +779,8 @@ def validate_specimen_advisory(
     advisory["en"]["remediation"] = en_remediation
     advisory["fil"]["remediation"] = fil_remediation
     advisory["remediation_references"] = remediation_references
-
-    # Hydrate deduplicated retrieved_citations only for surviving API-verified PH sources
-    hydrated_citations: List[Dict[str, Any]] = []
-    for rid in verified_retrieved_ids_used:
-        chunk = retrieved_by_ref_id.get(rid)
-        if chunk is None:
-            continue
-        cref = corpus_refs_by_id.get(rid, {})
-        hydrated_citations.append(
-            {
-                "ref_id": rid,
-                "excerpt": chunk.get("excerpt") or "",
-                "page_number": chunk.get("page_number"),
-                "title": chunk.get("title") or cref.get("title"),
-                "publisher": chunk.get("publisher") or cref.get("publisher"),
-                "year": chunk.get("year") if chunk.get("year") is not None else cref.get("year"),
-                "url": chunk.get("url") or cref.get("url"),
-                "kind": chunk.get("kind") or cref.get("kind"),
-            }
-        )
-    advisory["retrieved_citations"] = hydrated_citations
+    advisory["retrieved_citations"] = _hydrate_retrieved_citations(
+        verified_retrieved_ids_used, retrieved_by_ref_id, corpus_refs_by_id
+    )
 
     return advisory, validator_removed_count

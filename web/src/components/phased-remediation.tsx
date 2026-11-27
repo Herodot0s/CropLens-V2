@@ -517,7 +517,7 @@ export function PhasedRemediation({
                                       aria-label={jumpAria}
                                       data-testid={`directive-citation-badge-${chip.id}`}
                                       data-citation-index={chip.index}
-                                      className="inline-flex items-center justify-center rounded-xs border border-hairline bg-canvas-soft px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none text-link hover:border-link hover:bg-canvas-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus transition-colors tabular-nums cursor-pointer print:border-none print:bg-transparent print:text-black print:p-0"
+                                      className="relative inline-flex items-center justify-center rounded-xs border border-hairline bg-canvas-soft px-1.5 py-0.5 font-mono text-xs font-semibold leading-none text-link hover:border-link hover:bg-canvas-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus transition-colors tabular-nums cursor-pointer after:content-[''] after:absolute after:-inset-3 print:border-none print:bg-transparent print:text-black print:p-0 print:after:hidden"
                                     >
                                       {`[${chip.index}]`}
                                     </button>

@@ -1665,6 +1665,11 @@ def test_gemini_prompt_with_file_search_rag_instructions(sample_candidates):
     assert "fpa-registered-pesticides-2026" in prompt
     assert "clinical_description" in prompt
     assert "symptom_profile" in prompt
+    assert "Clinical EN:" in prompt
+    assert "Chemical Active Ingredient Allowlist:" in prompt
+    assert "STRICT CORPUS IPM GROUNDING" not in prompt
+    assert "Permitted IPM Remediation EN:" not in prompt
+    assert "Permitted IPM Remediation FIL:" not in prompt
 
 
 def test_mock_verifier_paired_directives_and_retrieved_citations(sample_jpeg_bytes, sample_candidates):

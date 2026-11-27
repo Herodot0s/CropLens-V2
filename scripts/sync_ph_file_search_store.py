@@ -29,6 +29,8 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from corpus import is_philippine_institutional_url
+
 DEFAULT_ADVISORIES_PATH = REPO_ROOT / "advisories.json"
 DEFAULT_LOCAL_DIR = REPO_ROOT / "data" / "ph_sources"
 DEFAULT_CACHE_DIR = REPO_ROOT / ".cache" / "ph_sources"
@@ -41,7 +43,6 @@ COMPENDIUM_REF_IDS: FrozenSet[str] = frozenset(
     }
 )
 FPA_LOCAL_REF_ID = "fpa-registered-pesticides-2026"
-PH_ALLOWED_HOST_SUFFIXES: tuple[str, ...] = (".gov.ph", ".edu.ph")
 
 SourceStrategy = Literal["compendium", "fpa_local", "direct_url"]
 
@@ -62,19 +63,17 @@ class PhSourceRecord:
 def validate_ph_url(url: str) -> str:
     """
     Validates that a source URL uses HTTPS and belongs to a Philippine institutional
-    domain (*.gov.ph or *.edu.ph). Raises ValueError otherwise.
+    domain (*.gov.ph or *.edu.ph). Delegates to corpus.is_philippine_institutional_url.
+    Raises ValueError otherwise.
     """
     if not url or not isinstance(url, str):
         raise ValueError("Source URL must be a non-empty string.")
-    parsed = urlparse(url.strip())
-    if parsed.scheme.lower() != "https":
-        raise ValueError(f"Source URL must use https://, got '{url}'.")
-    host = (parsed.hostname or "").strip().lower()
-    if not host or not any(host.endswith(suffix) for suffix in PH_ALLOWED_HOST_SUFFIXES):
+    cleaned = url.strip()
+    if not is_philippine_institutional_url(cleaned):
         raise ValueError(
-            f"Source URL host '{host}' must end with .gov.ph or .edu.ph (got '{url}')."
+            f"Source URL must use https:// and belong to a Philippine institutional domain (.gov.ph or .edu.ph), got '{url}'."
         )
-    return url.strip()
+    return cleaned
 
 
 def classify_source(record: PhSourceRecord) -> SourceStrategy:

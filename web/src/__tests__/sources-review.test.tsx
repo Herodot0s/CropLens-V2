@@ -81,12 +81,21 @@ describe("Ticket 02: AdvisorySourcesSection & Tomato Sources End-to-End SSR", ()
       );
 
       for (const ref of earlyBlightRefs) {
+        expect(html).toContain(`id="source-item-${ref.id}"`);
         expect(html).toContain(`data-source-ref-id="${ref.id}"`);
         expect(html).toContain(ref.title);
+        expect(ref.publisher).toBeTruthy();
         expect(html).toContain(ref.publisher);
         expect(html).toContain(String(ref.year));
         expect(html).toContain(`href="${ref.url}"`);
       }
+
+      // DESIGN.md 12px floor & zero brand-mark outside masthead/leaf specimen
+      expect(html).not.toContain("text-[11px]");
+      expect(html).not.toContain("text-[10px]");
+      expect(html).not.toContain("brand-mark");
+      expect(html).not.toContain("data-[highlighted=true]:ring-2");
+      expect(html).toContain("data-[highlighted=true]:border-field-border data-[highlighted=true]:bg-canvas-tint");
     });
 
     it("labels Specimen Advisory references as 'Reference basis' and switches to live document provenance + excerpts when isRetrieved is present", () => {
@@ -133,6 +142,10 @@ describe("Ticket 02: AdvisorySourcesSection & Tomato Sources End-to-End SSR", ()
         "Prune lower senescent leaves and improve spacing in humid weather."
       );
       expect(liveHtml).toContain("p. 14");
+      expect(liveHtml).not.toContain("border-l-2");
+      expect(liveHtml).not.toContain("text-[11px]");
+      expect(liveHtml).not.toContain("text-[10px]");
+      expect(liveHtml).toContain("rounded-xs bg-canvas px-3 py-2 text-xs text-ink/85 leading-relaxed italic");
     });
 
     it("accepts legacy review prop as a no-op without rendering Reviewed badges or reviewer sign-off lines", () => {
@@ -243,6 +256,7 @@ describe("Ticket 02: AdvisorySourcesSection & Tomato Sources End-to-End SSR", ()
       expect(html).toContain("p. 5");
 
       for (const ref of earlyBlightRefs) {
+        expect(html).toContain(`id="summary-source-item-${ref.id}"`);
         expect(html).toContain(`data-testid="summary-source-item-${ref.id}"`);
         expect(html).toContain(`data-source-ref-id="${ref.id}"`);
         expect(html).toContain(ref.title);

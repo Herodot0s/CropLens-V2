@@ -54,9 +54,9 @@ function getReferenceKindLabel(
 
 const CITATION_CHIP_VARIANT_CLASSES: Record<"light" | "dark", string> = {
   light:
-    "inline-flex items-center gap-1 rounded-xs border border-hairline bg-canvas-soft px-2 py-0.5 font-mono text-[11px] font-medium text-ink/80 hover:border-link hover:text-link hover:underline transition-colors tabular-nums shrink-0 print:border-black print:bg-transparent print:text-black",
+    "inline-flex items-center gap-1 rounded-xs border border-hairline bg-canvas-soft px-2 py-0.5 font-mono text-xs font-medium text-ink/80 hover:border-link hover:text-link hover:underline transition-colors tabular-nums shrink-0 print:border-black print:bg-transparent print:text-black",
   dark:
-    "inline-flex items-center gap-1 rounded-xs border border-white/20 bg-white/10 px-2 py-0.5 font-mono text-[11px] font-medium text-on-primary/90 hover:bg-white/20 hover:underline transition-colors tabular-nums shrink-0",
+    "inline-flex items-center gap-1 rounded-xs border border-white/20 bg-white/10 px-2 py-0.5 font-mono text-xs font-medium text-on-primary/90 hover:bg-white/20 hover:underline transition-colors tabular-nums shrink-0",
 };
 
 /**
@@ -136,12 +136,13 @@ function SourceReferenceItem({
 
   return (
     <li
+      id={isStatic ? `summary-source-item-${reference.id}` : `source-item-${reference.id}`}
       data-testid={testId}
       data-source-ref-id={reference.id}
       className={cn(
-        "rounded-xs border border-hairline bg-canvas-soft/60 text-xs leading-relaxed transition-colors duration-300 data-[highlighted=true]:ring-2 data-[highlighted=true]:ring-focus data-[highlighted=true]:border-link data-[highlighted=true]:bg-accent-gold-soft/45",
+        "rounded-xs border border-hairline bg-canvas-soft/60 text-xs leading-relaxed shadow-none transition-colors duration-300 data-[highlighted=true]:border-field-border data-[highlighted=true]:bg-canvas-tint",
         isStatic
-          ? "p-2.5 space-y-1 print:border-black print:bg-transparent print:ring-0"
+          ? "p-2.5 space-y-1 print:border-black print:bg-transparent"
           : "p-3 space-y-1"
       )}
     >
@@ -170,7 +171,7 @@ function SourceReferenceItem({
         <Badge
           variant="outline"
           className={cn(
-            "rounded-xs font-mono text-[11px] px-1.5 py-0.5 bg-canvas text-ink/80 border-hairline shadow-none shrink-0",
+            "rounded-xs font-mono text-xs px-1.5 py-0.5 bg-canvas text-ink/80 border-hairline shadow-none shrink-0",
             isStatic && "print:border-black print:bg-transparent print:text-black"
           )}
         >
@@ -179,7 +180,7 @@ function SourceReferenceItem({
       </div>
       <p
         className={cn(
-          "text-ink/75 font-mono text-[11px]",
+          "text-ink/75 font-mono text-xs",
           isStatic && "print:text-black"
         )}
       >
@@ -188,11 +189,11 @@ function SourceReferenceItem({
       {trimmedExcerpt.length > 0 && (
         <blockquote
           data-testid={`source-excerpt-${reference.id}`}
-          className="mt-1.5 rounded-xs border-l-2 border-brand-mark/60 bg-canvas px-2.5 py-1.5 text-[11px] leading-relaxed text-ink/85 print:border-l-2 print:border-black print:bg-transparent print:text-black"
+          className="mt-1.5 rounded-xs bg-canvas px-3 py-2 text-xs text-ink/85 leading-relaxed italic print:bg-transparent print:text-black print:px-0"
         >
-          <span className="italic">&ldquo;{trimmedExcerpt}&rdquo;</span>
+          <span>&ldquo;{trimmedExcerpt}&rdquo;</span>
           {pageLabel && (
-            <span className="ml-1.5 font-mono text-[10px] font-semibold text-ink/70 not-italic tabular-nums print:text-black">
+            <span className="ml-1.5 font-mono text-xs font-semibold text-ink/70 not-italic tabular-nums print:text-black">
               ({pageLabel})
             </span>
           )}
@@ -266,7 +267,7 @@ export function AdvisorySourcesSection(props: AdvisorySourcesSectionProps) {
       >
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-2.5 print:border-black">
           <h3 className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-ink flex items-center gap-2 print:text-black">
-            <BookOpen className="h-4 w-4 text-brand-mark print:text-black" aria-hidden="true" />
+            <BookOpen className="h-4 w-4 text-ink/75 print:text-black" aria-hidden="true" />
             <span>{sectionTitle}</span>
           </h3>
           <div className="flex flex-wrap items-center gap-2">
@@ -331,7 +332,7 @@ export function AdvisorySourcesSection(props: AdvisorySourcesSectionProps) {
     >
       <summary className="field-touch-target min-h-[48px] flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-canvas-soft hover:bg-canvas-tint cursor-pointer list-none select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
         <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-ink">
-          <BookOpen className="h-4 w-4 text-brand-mark shrink-0" aria-hidden="true" />
+          <BookOpen className="h-4 w-4 text-ink/75 shrink-0" aria-hidden="true" />
           <span>{sectionTitle}</span>
         </span>
 

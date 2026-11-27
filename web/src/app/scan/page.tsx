@@ -340,13 +340,13 @@ export default function ScanPage(props: any = {}) {
         advisoryAbortControllerRef.current = controller;
         setIsAdvisoryLoading(true);
         (async () => {
+          const isCancelled = () =>
+            !mountedRef.current ||
+            advisoryRequestIdRef.current !== advToken ||
+            controller.signal.aborted;
           try {
             const { data: { session: advSession } } = await supabase.auth.getSession();
-            if (
-              !mountedRef.current ||
-              advisoryRequestIdRef.current !== advToken ||
-              controller.signal.aborted
-            ) {
+            if (isCancelled()) {
               return;
             }
             const advHeaders: Record<string, string> = advSession?.access_token
@@ -357,20 +357,12 @@ export default function ScanPage(props: any = {}) {
               headers: advHeaders,
               signal: controller.signal,
             });
-            if (
-              !mountedRef.current ||
-              advisoryRequestIdRef.current !== advToken ||
-              controller.signal.aborted
-            ) {
+            if (isCancelled()) {
               return;
             }
             if (advRes.ok) {
               const advData = await advRes.json();
-              if (
-                !mountedRef.current ||
-                advisoryRequestIdRef.current !== advToken ||
-                controller.signal.aborted
-              ) {
+              if (isCancelled()) {
                 return;
               }
               setResult((prev) => {
@@ -392,10 +384,7 @@ export default function ScanPage(props: any = {}) {
               );
             }
           } catch (advErr: any) {
-            if (advErr?.name === "AbortError" || controller.signal.aborted) {
-              return;
-            }
-            if (!mountedRef.current || advisoryRequestIdRef.current !== advToken) {
+            if (advErr?.name === "AbortError" || isCancelled()) {
               return;
             }
             console.warn("Async advisory fetch error:", advErr);

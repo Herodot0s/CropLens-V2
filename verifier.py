@@ -416,7 +416,11 @@ class GeminiVisionVerifier:
         if corpus_entries:
             lines.extend([
                 "",
-                "Curated Advisory Corpus Grounding Facts (Use ONLY these botanical and remediation facts):",
+                (
+                    "Curated Advisory Corpus Grounding Facts (Botanical, Clinical, and Chemical Allowlist):"
+                    if self.file_search_store_name
+                    else "Curated Advisory Corpus Grounding Facts (Use ONLY these botanical and remediation facts):"
+                ),
             ])
             for entry in corpus_entries:
                 c_crop = entry.get("crop", "")
@@ -438,7 +442,7 @@ class GeminiVisionVerifier:
                     lines.append(f"  Chemical Active Ingredient Allowlist: {', '.join(c_allowlist)}")
                 else:
                     lines.append("  Chemical Active Ingredient Allowlist: [None registered / curative]")
-                if generate_advisory:
+                if generate_advisory and not self.file_search_store_name:
                     rem_en = entry.get("remediation_en") or entry.get("remediation")
                     rem_fil = entry.get("remediation_fil")
                     for heading, rem_block in (
@@ -516,7 +520,6 @@ class GeminiVisionVerifier:
                 "    - Symptom / Clinical example: \"Maraming maliliit (2-5mm) na bilog na spots na gray ang gitna at dark brown ang gilid; may maliliit na itim na tuldok na parang paminta sa loob ng spots, kadalasang nakikita sa ibabang mga dahon.\"",
                 "    - IPM Directive example: \"Bigyan ng sapat na espasyo ang mga tanim para maganda ang airflow; i-check ang ilalim ng dahon at tanggalin ang mga infected na bahagi.\"",
                 "- CHEMICAL SAFETY: Recommend ONLY active ingredients explicitly listed in the Chemical Active Ingredient Allowlist. NEVER generate numeric doses, rates, or mixing quantities. Always instruct the farmer to follow the product label or consult their municipal agriculturist.",
-                "- STRICT CORPUS IPM GROUNDING: Base every item in en.remediation and fil.remediation (cultural, organic, and chemical) STRICTLY on the Permitted IPM Remediation facts provided above for the verified crop/condition. You may select, order, and tailor emphasis to the leaf's observed severity and disease stage, but MUST NOT invent new treatments, unverified home remedies, numeric thresholds or intervals, or practices absent from the corpus. If a tier has no permitted corpus actions (or the leaf is healthy with no chemical control), do not invent actions for it.",
             ])
             if self.file_search_store_name:
                 known_ref_ids: List[str] = []
@@ -572,9 +575,10 @@ class GeminiVisionVerifier:
                         if r_excerpt:
                             lines.append(f"      Passage: {r_excerpt}")
             else:
-                lines.append(
-                    "- NO GENERATED CITATIONS (ADR-0030): NEVER include URLs, publication titles, or inline bibliographic citations in the advisory text; curated Advisory References are attached automatically by the application."
-                )
+                lines.extend([
+                    "- STRICT CORPUS IPM GROUNDING: Base every item in en.remediation and fil.remediation (cultural, organic, and chemical) STRICTLY on the Permitted IPM Remediation facts provided above for the verified crop/condition. You may select, order, and tailor emphasis to the leaf's observed severity and disease stage, but MUST NOT invent new treatments, unverified home remedies, numeric thresholds or intervals, or practices absent from the corpus. If a tier has no permitted corpus actions (or the leaf is healthy with no chemical control), do not invent actions for it.",
+                    "- NO GENERATED CITATIONS (ADR-0030): NEVER include URLs, publication titles, or inline bibliographic citations in the advisory text; curated Advisory References are attached automatically by the application.",
+                ])
         else:
             lines.extend([
                 "",
@@ -628,36 +632,18 @@ class GeminiVisionVerifier:
         )
 
     @classmethod
-    def _extract_grounding_citations(
+    def _read_attr(cls, obj: Any, name: str) -> Any:
+        val = obj.get(name) if isinstance(obj, dict) else getattr(obj, name, None)
+        if cls._is_mock_value(val):
+            return None
+        return val
+
+    @classmethod
+    def _build_corpus_ref_index(
         cls,
-        response: Any,
         corpus: Optional[Any] = None,
-    ) -> List[Dict[str, Any]]:
-        """
-        Extracts retrieved Philippine document chunks from Gemini response.candidates[0].grounding_metadata.grounding_chunks
-        and resolves ref_id from custom_metadata['ref_id'] or canonical corpus URL/title lookup.
-        """
-        candidates = getattr(response, "candidates", None)
-        if not isinstance(candidates, (list, tuple)) or not candidates:
-            return []
-
-        first_candidate = candidates[0]
-        grounding_metadata = (
-            first_candidate.get("grounding_metadata")
-            if isinstance(first_candidate, dict)
-            else getattr(first_candidate, "grounding_metadata", None)
-        )
-        if grounding_metadata is None or cls._is_mock_value(grounding_metadata):
-            return []
-
-        grounding_chunks = (
-            grounding_metadata.get("grounding_chunks")
-            if isinstance(grounding_metadata, dict)
-            else getattr(grounding_metadata, "grounding_chunks", None)
-        )
-        if not isinstance(grounding_chunks, (list, tuple)) or not grounding_chunks:
-            return []
-
+    ) -> Tuple[Dict[str, Dict[str, Any]], Dict[str, str], Dict[str, str], Dict[str, str]]:
+        """Builds lookup maps from canonical corpus references keyed by ID, URL, and title."""
         corpus_refs: Dict[str, Dict[str, Any]] = {}
         try:
             if corpus is None:
@@ -680,47 +666,73 @@ class GeminiVisionVerifier:
             if c_title:
                 title_to_ref_id[c_title] = cid
 
-        def _read_attr(obj: Any, name: str) -> Any:
-            val = obj.get(name) if isinstance(obj, dict) else getattr(obj, name, None)
-            if cls._is_mock_value(val):
-                return None
-            return val
+        return corpus_refs, url_to_ref_id, title_to_ref_id, id_lower_to_ref_id
+
+    @classmethod
+    def _unpack_custom_metadata(cls, raw_meta: Any) -> Dict[str, Any]:
+        """Unpacks GroundingChunkRetrievedContext.custom_metadata (dict or list) into a plain dict."""
+        meta_dict: Dict[str, Any] = {}
+        if isinstance(raw_meta, dict):
+            for mk, mv in raw_meta.items():
+                if not cls._is_mock_value(mv):
+                    meta_dict[str(mk)] = mv
+            return meta_dict
+
+        if isinstance(raw_meta, (list, tuple)):
+            for item in raw_meta:
+                if item is None or cls._is_mock_value(item):
+                    continue
+                key = cls._read_attr(item, "key")
+                if not key:
+                    continue
+                sv = cls._read_attr(item, "string_value")
+                nv = cls._read_attr(item, "numeric_value")
+                slv = cls._read_attr(item, "string_list_value")
+                if sv is not None:
+                    meta_dict[str(key)] = str(sv)
+                elif nv is not None and not isinstance(nv, bool):
+                    num = float(nv)
+                    meta_dict[str(key)] = int(num) if num.is_integer() else num
+                elif slv is not None:
+                    vals = cls._read_attr(slv, "values")
+                    meta_dict[str(key)] = list(vals) if isinstance(vals, (list, tuple)) else []
+        return meta_dict
+
+    @classmethod
+    def _extract_grounding_citations(
+        cls,
+        response: Any,
+        corpus: Optional[Any] = None,
+    ) -> List[Dict[str, Any]]:
+        """
+        Extracts retrieved Philippine document chunks from Gemini response.candidates[0].grounding_metadata.grounding_chunks
+        and resolves ref_id from custom_metadata['ref_id'] or canonical corpus URL/title lookup.
+        """
+        candidates = getattr(response, "candidates", None)
+        if not isinstance(candidates, (list, tuple)) or not candidates:
+            return []
+
+        grounding_metadata = cls._read_attr(candidates[0], "grounding_metadata")
+        if grounding_metadata is None:
+            return []
+
+        grounding_chunks = cls._read_attr(grounding_metadata, "grounding_chunks")
+        if not isinstance(grounding_chunks, (list, tuple)) or not grounding_chunks:
+            return []
+
+        corpus_refs, url_to_ref_id, title_to_ref_id, id_lower_to_ref_id = cls._build_corpus_ref_index(corpus)
 
         citations: List[Dict[str, Any]] = []
         for chunk in grounding_chunks:
-            ctx = _read_attr(chunk, "retrieved_context")
+            ctx = cls._read_attr(chunk, "retrieved_context")
             if ctx is None:
                 continue
 
-            text_val = _read_attr(ctx, "text")
-            page_val = _read_attr(ctx, "page_number")
-            title_val = _read_attr(ctx, "title")
-            uri_val = _read_attr(ctx, "uri")
-            raw_meta = _read_attr(ctx, "custom_metadata")
-
-            meta_dict: Dict[str, Any] = {}
-            if isinstance(raw_meta, dict):
-                for mk, mv in raw_meta.items():
-                    if not cls._is_mock_value(mv):
-                        meta_dict[str(mk)] = mv
-            elif isinstance(raw_meta, (list, tuple)):
-                for item in raw_meta:
-                    if item is None or cls._is_mock_value(item):
-                        continue
-                    key = _read_attr(item, "key")
-                    if not key:
-                        continue
-                    sv = _read_attr(item, "string_value")
-                    nv = _read_attr(item, "numeric_value")
-                    slv = _read_attr(item, "string_list_value")
-                    if sv is not None:
-                        meta_dict[str(key)] = str(sv)
-                    elif nv is not None and not isinstance(nv, bool):
-                        num = float(nv)
-                        meta_dict[str(key)] = int(num) if num.is_integer() else num
-                    elif slv is not None:
-                        vals = _read_attr(slv, "values")
-                        meta_dict[str(key)] = list(vals) if isinstance(vals, (list, tuple)) else []
+            text_val = cls._read_attr(ctx, "text")
+            page_val = cls._read_attr(ctx, "page_number")
+            title_val = cls._read_attr(ctx, "title")
+            uri_val = cls._read_attr(ctx, "uri")
+            meta_dict = cls._unpack_custom_metadata(cls._read_attr(ctx, "custom_metadata"))
 
             ref_id_raw = meta_dict.get("ref_id")
             ref_id: Optional[str] = str(ref_id_raw).strip() if ref_id_raw else None
@@ -751,13 +763,8 @@ class GeminiVisionVerifier:
                 if not kind_val:
                     kind_val = cref.get("kind")
 
-            norm_page: Optional[int] = None
-            if isinstance(page_val, (int, float)) and not isinstance(page_val, bool):
-                norm_page = int(page_val)
-
-            norm_year: Optional[int] = None
-            if isinstance(year_val, (int, float)) and not isinstance(year_val, bool):
-                norm_year = int(year_val)
+            norm_page = int(page_val) if isinstance(page_val, (int, float)) and not isinstance(page_val, bool) else None
+            norm_year = int(year_val) if isinstance(year_val, (int, float)) and not isinstance(year_val, bool) else None
 
             excerpt_text = str(text_val).strip() if text_val else ""
             citations.append(
@@ -1183,6 +1190,45 @@ class GeminiVisionVerifier:
         )
 
 
+def _build_mock_retrieved_citations(
+    crop: str,
+    ref_ids: Optional[Sequence[str]] = None,
+) -> List[Dict[str, Any]]:
+    """Builds deterministic mock retrieved_citations payloads for offline File Search RAG tests."""
+    target_ids = list(ref_ids) if ref_ids else ["da-bpi-tomato-2024"]
+    citations: List[Dict[str, Any]] = []
+    for rid in target_ids:
+        if rid == "da-bpi-tomato-2024":
+            citations.append(
+                {
+                    "ref_id": "da-bpi-tomato-2024",
+                    "excerpt": "Prune infected lower leaves and improve spacing.",
+                    "text": "Prune infected lower leaves and improve spacing.",
+                    "page_number": 4,
+                    "title": "Tomato Production Guide",
+                    "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+                    "year": 2024,
+                    "url": "https://buplant.da.gov.ph/images/1641530347-Tomato%20Production%20Guide.pdf",
+                    "kind": "government",
+                }
+            )
+        else:
+            citations.append(
+                {
+                    "ref_id": rid,
+                    "excerpt": f"Official Philippine IPM guidance for {crop}.",
+                    "text": f"Official Philippine IPM guidance for {crop}.",
+                    "page_number": 1,
+                    "title": f"Philippine {crop} IPM Reference",
+                    "publisher": "Department of Agriculture (DA)",
+                    "year": 2024,
+                    "url": "https://buplant.da.gov.ph/",
+                    "kind": "government",
+                }
+            )
+    return citations
+
+
 def _generate_mock_specimen_advisory(
     crop: str,
     condition: str,
@@ -1442,19 +1488,7 @@ class MockVisionVerifier:
                 mock_citations = (
                     list(self.retrieved_citations)
                     if self.retrieved_citations is not None
-                    else [
-                        {
-                            "ref_id": "da-bpi-tomato-2024",
-                            "excerpt": "Prune infected lower leaves and improve spacing.",
-                            "text": "Prune infected lower leaves and improve spacing.",
-                            "page_number": 4,
-                            "title": "Tomato Production Guide",
-                            "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
-                            "year": 2024,
-                            "url": "https://buplant.da.gov.ph/images/1641530347-Tomato%20Production%20Guide.pdf",
-                            "kind": "government",
-                        }
-                    ]
+                    else _build_mock_retrieved_citations(agreed_crop)
                 )
             source_ref_ids = [c["ref_id"] for c in (mock_citations or []) if c.get("ref_id")]
 
@@ -1526,27 +1560,13 @@ class MockVisionVerifier:
                 dissent = None
 
             use_paired = self.include_paired_directives
-            mock_citations = (
-                list(self.retrieved_citations)
-                if (generate_advisory and self.retrieved_citations is not None)
-                else (
-                    [
-                        {
-                            "ref_id": "da-bpi-tomato-2024",
-                            "excerpt": "Prune infected lower leaves and improve spacing.",
-                            "text": "Prune infected lower leaves and improve spacing.",
-                            "page_number": 4,
-                            "title": "Tomato Production Guide",
-                            "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
-                            "year": 2024,
-                            "url": "https://buplant.da.gov.ph/images/1641530347-Tomato%20Production%20Guide.pdf",
-                            "kind": "government",
-                        }
-                    ]
-                    if (generate_advisory and use_paired)
-                    else None
+            mock_citations: Optional[List[Dict[str, Any]]] = None
+            if generate_advisory and (use_paired or self.retrieved_citations is not None):
+                mock_citations = (
+                    list(self.retrieved_citations)
+                    if self.retrieved_citations is not None
+                    else _build_mock_retrieved_citations(final_crop)
                 )
-            )
             source_ref_ids = [c["ref_id"] for c in (mock_citations or []) if c.get("ref_id")]
 
             advisory = None

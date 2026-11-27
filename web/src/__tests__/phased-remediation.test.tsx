@@ -558,8 +558,11 @@ describe("Ticket 04: Honest Suggested IPM Actions (PhasedRemediation)", () => {
       expect(html).toContain('data-citation-index="3"');
       expect(html).toContain(">[3]</button>");
 
-      // Clean print classes
-      expect(html).toContain("print:border-none print:bg-transparent print:text-black print:p-0");
+      // Clean print classes, 12px floor, and expanded outdoor tap area
+      expect(html).toContain("text-xs font-semibold");
+      expect(html).not.toContain("text-[11px]");
+      expect(html).toContain("after:content-[''] after:absolute after:-inset-3");
+      expect(html).toContain("print:border-none print:bg-transparent print:text-black print:p-0 print:after:hidden");
 
       // Localized FIL aria-label
       const filHtml = renderRemediation(
