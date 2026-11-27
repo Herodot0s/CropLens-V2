@@ -53,16 +53,20 @@ A diagnostic gate that withholds disease classification and prompts the user whe
 _Avoid_: Fallback error, low confidence, invalid image
 
 **Remediation Protocol**:
-A structured agronomic advisory suggesting tiered cultural, organic, and chemical countermeasures for a diagnosed foliar condition on a specific scanned leaf, restating only facts held in the Curated Advisory Corpus; it recommends actions without guaranteeing a cure and its execution is not tracked.
+A structured agronomic advisory suggesting tiered cultural, organic, and chemical countermeasures for a diagnosed foliar condition on a specific scanned leaf, grounded in verified Philippine institutional sources with per-directive citations; it recommends actions without guaranteeing a cure and its execution is not tracked.
 _Avoid_: Cure, prescription, treatment plan, AI advice, task checklist
 
 **Curated Advisory Corpus**:
-The authoritative bilingual per-class agronomic fact base (clinical description, symptom traits, permitted remediation, active-ingredient allowlist, and Advisory References) that grounds every generated scan advisory, enforces post-generation chemical allowlist and dose-stripping sanitization on Specimen Advisories, and serves as the Standard Advisory source for both fallback/guest scan views and the Diagnostic Class Catalog.
+The authoritative bilingual per-class Philippine agronomic fact base (clinical description, symptom traits, permitted remediation, FPA active-ingredient allowlist, and Philippine Advisory References) that enforces post-generation chemical allowlist and dose-stripping safety gates on Specimen Advisories and serves as the Standard Advisory source for fallback/guest scan views and the Diagnostic Class Catalog.
 _Avoid_: Predefined info, static advisories, hard-coded content, standalone validator
 
 **Advisory Reference**:
-A human-curated source published by a Philippine institution (title, publisher, year, link, kind) attached to a Diagnostic Class in the Curated Advisory Corpus that backs its agronomic facts; Specimen Advisories inherit their class's Advisory References as their reference basis and never cite sources of their own.
-_Avoid_: AI citation, generated footnote, external source link, international extension source
+A verified source published by a Philippine institution (title, publisher, year, link, kind) attached to a Diagnostic Class in the Curated Advisory Corpus or retrieved from the Philippine Agricultural Document Store; every cited Remediation Protocol directive maps strictly to verified Philippine Advisory References without invented or foreign citations.
+_Avoid_: Unverified AI citation, fabricated link, external blog, international extension source
+
+**Philippine Agricultural Document Store**:
+The managed full-text library of verified official Philippine agricultural publications (DA agencies, FPA pesticide registry, DOST-PCAARRD, and Philippine state university guides) queried live to retrieve grounded passages and citations for Specimen Advisory Remediation Protocols.
+_Avoid_: Open web search, scraped blogs, static record fallback, international PDF library
 
 **Standard Advisory**:
 The ungenerated, class-level advisory drawn directly from the Curated Advisory Corpus and presented in the Diagnostic Class Catalog or in place of a Specimen Advisory when cloud generation is unavailable or the user is not signed in.
@@ -81,7 +85,7 @@ An unaugmented, field-representative leaf photograph illustrating the canonical 
 _Avoid_: Stock photo, AI illustration, training thumbnail
 
 **Specimen Advisory**:
-The immutable, bilingual, scan-specific advisory generated for a single scanned leaf, combining its clinical description, Botanical Physical Symptom Profile, Foliar Severity, Disease Stage, and Remediation Protocol, all grounded in the Curated Advisory Corpus.
+The immutable, bilingual, scan-specific advisory generated for a single scanned leaf, combining its leaf-specific visual assessment (clinical description, Botanical Physical Symptom Profile, Foliar Severity, Disease Stage, lesion distribution, prioritised tier) with a Remediation Protocol grounded via live retrieval against the Philippine Agricultural Document Store and bounded by Curated Advisory Corpus safety rules.
 _Avoid_: Information card, AI card, insight card, leaf info
 
 **Foliar Severity**:
