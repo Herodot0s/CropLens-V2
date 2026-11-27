@@ -682,13 +682,12 @@ def test_borderline_without_generate_advisory_returns_standard_guest(mock_artifa
     assert mock_verifier.last_generate_advisory is False
 
 
-def test_borderline_with_generate_advisory_returns_validated_specimen(mock_artifact):
+def test_borderline_with_generate_advisory_returns_pending_tool_free(mock_artifact):
     """
-    Ticket 04: When borderline and generate_advisory=True:
-    - calls assess with allow_override=True and generate_advisory=True
+    ADR-0035 / Ticket 03: When borderline and generate_advisory=True:
+    - calls assess with allow_override=True and generate_advisory=False (tool-free fast visual verification)
     - verifier correction replaces diagnosis
-    - specimen_advisory is validated and returned
-    - advisory_source is 'specimen'
+    - returns advisory_source='pending' and specimen_advisory=None for deferred 50s async RAG
     - standard_advisory is also present
     """
     mock_verifier = MockVisionVerifier(
@@ -710,26 +709,24 @@ def test_borderline_with_generate_advisory_returns_validated_specimen(mock_artif
     result = engine.diagnose(test_img, generate_advisory=True)
 
     assert mock_verifier.call_count == 1
-    assert mock_verifier.last_generate_advisory is True
+    assert mock_verifier.last_generate_advisory is False
     assert mock_verifier.last_allow_override is True
     assert result["verifier_used"] is True
     assert result["verification_status"] == "cloud_verified"
     assert result["crop"] == "Tomato"
     assert result["condition"] == "Septoria Leaf Spot"
-    assert result["advisory_source"] == "specimen"
-    assert result["specimen_advisory"] is not None
-    assert "foliar_severity_pct" in result["specimen_advisory"]
-    assert "en" in result["specimen_advisory"]
-    assert "fil" in result["specimen_advisory"]
+    assert result["advisory_source"] == "pending"
+    assert result["specimen_advisory"] is None
+    assert result["validator_removed_count"] == 0
     assert result["standard_advisory"] is not None
     assert result["standard_advisory"]["crop"] == "Tomato"
     assert result["standard_advisory"]["condition"] == "Septoria Leaf Spot"
 
 
-def test_borderline_with_non_allowlisted_chemical_and_dose(mock_artifact):
+def test_generate_advisory_sanitizes_non_allowlisted_chemical_and_dose(mock_artifact):
     """
-    Ticket 04: Verifier producing non-allowlisted chemicals and dose rates
-    has them sanitized, with validator_removed_count > 0.
+    Ticket 03 / ADR-0026: Deferred generate_advisory() sanitizes non-allowlisted chemicals
+    and dose rates via validate_specimen_advisory, reporting validator_removed_count > 0.
     """
     mock_verifier = MockVisionVerifier(
         mode="non_allowlisted_chemical_and_dose",
@@ -745,11 +742,107 @@ def test_borderline_with_non_allowlisted_chemical_and_dose(mock_artifact):
         device="cpu",
     )
     test_img = Image.new("RGB", (512, 512), color=(34, 139, 34))
-    result = engine.diagnose(test_img, generate_advisory=True)
+    result = engine.generate_advisory(
+        test_img,
+        crop="Tomato",
+        condition="Bacterial Spot",
+    )
 
+    assert mock_verifier.last_allow_override is False
+    assert mock_verifier.last_generate_advisory is True
     assert result["advisory_source"] == "specimen"
     assert result["specimen_advisory"] is not None
     assert result["validator_removed_count"] > 0
+
+
+def test_generate_advisory_grounding_and_unconfigured_store_fail_open(mock_artifact, monkeypatch):
+    """
+    ADR-0035 / Ticket 03:
+    - When verifier defines file_search_store_name=None (unconfigured store), generate_advisory()
+      fails open safely to advisory_source='standard' so uncited AI IPM directives are never emitted.
+    - When verifier has file_search_store_name configured, retrieved_citations and require_grounding=True
+      are passed to validate_specimen_advisory(), hydrating remediation_references and retrieved_citations.
+    """
+    from unittest.mock import MagicMock
+    from verifier import GeminiVisionVerifier, CloudVerificationResult, _generate_mock_specimen_advisory
+
+    monkeypatch.delenv("GEMINI_FILE_SEARCH_STORE_ID", raising=False)
+    test_img = Image.new("RGB", (512, 512), color=(34, 139, 34))
+
+    # 1. GeminiVisionVerifier without file_search_store_name -> fail open to standard
+    mock_client = MagicMock()
+    unconfigured_verifier = GeminiVisionVerifier(
+        api_key="test-key",
+        client=mock_client,
+        file_search_store_name=None,
+    )
+    engine_unconfigured = FoliarDiagnosticEngine(
+        artifact_path=str(mock_artifact),
+        advisories_path="advisories.json",
+        verifier=unconfigured_verifier,
+        device="cpu",
+    )
+    res_unconfigured = engine_unconfigured.generate_advisory(
+        test_img,
+        crop="Tomato",
+        condition="Bacterial Spot",
+    )
+    assert res_unconfigured["advisory_source"] == "standard"
+    assert res_unconfigured["specimen_advisory"] is None
+    assert res_unconfigured["standard_advisory"] is not None
+    assert mock_client.models.generate_content.call_count == 0
+
+    # 2. Verifier with file_search_store_name set -> require_grounding=True & retrieved_citations hydrated
+    paired_adv = _generate_mock_specimen_advisory(
+        "Tomato",
+        "Bacterial Spot",
+        include_paired_directives=True,
+        source_ref_ids=["da-bpi-tomato-2024", "hallucinated-nonexistent-id"],
+    )
+    retrieved = [
+        {
+            "ref_id": "da-bpi-tomato-2024",
+            "excerpt": "Prune infected lower leaves and improve spacing.",
+            "page_number": 4,
+            "title": "Tomato Production Guide",
+            "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+            "year": 2024,
+            "url": "https://buplant.da.gov.ph/images/1641530347-Tomato%20Production%20Guide.pdf",
+            "kind": "government",
+        }
+    ]
+    configured_verifier = MagicMock()
+    configured_verifier.file_search_store_name = "fileSearchStores/ph-ag-store-01"
+    configured_verifier.assess.return_value = CloudVerificationResult(
+        verified_crop="Tomato",
+        verified_condition="Bacterial Spot",
+        confidence=0.95,
+        differential_rationale="Confirmed bacterial lesions.",
+        verification_status="cloud_verified",
+        fallback_to_standard=False,
+        specimen_advisory=paired_adv,
+        verifier_dissent=None,
+        retrieved_citations=retrieved,
+    )
+    engine_configured = FoliarDiagnosticEngine(
+        artifact_path=str(mock_artifact),
+        advisories_path="advisories.json",
+        verifier=configured_verifier,
+        device="cpu",
+    )
+    res_grounded = engine_configured.generate_advisory(
+        test_img,
+        crop="Tomato",
+        condition="Bacterial Spot",
+    )
+    assert res_grounded["advisory_source"] == "specimen"
+    assert res_grounded["validator_removed_count"] > 0  # hallucinated-nonexistent-id stripped
+    spec = res_grounded["specimen_advisory"]
+    assert spec is not None
+    assert spec["remediation_references"]["cultural"][0] == ["da-bpi-tomato-2024"]
+    assert len(spec["retrieved_citations"]) == 1
+    assert spec["retrieved_citations"][0]["ref_id"] == "da-bpi-tomato-2024"
+    assert spec["retrieved_citations"][0]["page_number"] == 4
 
 
 def test_borderline_pinned_crop_enforced_against_verifier_disagreement(mock_artifact):

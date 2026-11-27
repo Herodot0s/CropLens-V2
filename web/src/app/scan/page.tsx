@@ -65,11 +65,31 @@ export default function ScanPage(props: any = {}) {
 
   const [autoTriggerCamera, setAutoTriggerCamera] = useState(false);
   const mountedRef = useRef(true);
+  const scanRequestIdRef = useRef(0);
+  const advisoryRequestIdRef = useRef(0);
+  const advisoryAbortControllerRef = useRef<AbortController | null>(null);
+
+  const cancelPendingAdvisory = useCallback(() => {
+    advisoryRequestIdRef.current += 1;
+    if (advisoryAbortControllerRef.current) {
+      advisoryAbortControllerRef.current.abort();
+      advisoryAbortControllerRef.current = null;
+    }
+    if (mountedRef.current) {
+      setIsAdvisoryLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      scanRequestIdRef.current += 1;
+      advisoryRequestIdRef.current += 1;
+      if (advisoryAbortControllerRef.current) {
+        advisoryAbortControllerRef.current.abort();
+        advisoryAbortControllerRef.current = null;
+      }
     };
   }, []);
 
@@ -237,6 +257,8 @@ export default function ScanPage(props: any = {}) {
       }
     }
     if (!activeFile || !effectiveCrop) return;
+    cancelPendingAdvisory();
+    const scanRequestToken = ++scanRequestIdRef.current;
     setLoading(true); setLongWait(false); setErrorMsg(null); setBackendErrorCode(null);
     const timer = setTimeout(() => setLongWait(true), 6000);
     if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -305,26 +327,54 @@ export default function ScanPage(props: any = {}) {
         throw new Error(errData.error || `Server responded with status ${response.status}`);
       }
       const data: DiagnosisResultData = await response.json();
+      if (!mountedRef.current || scanRequestIdRef.current !== scanRequestToken) {
+        return;
+      }
       setBackendHealthStatus("online");
       setResult(data);
       if (data.is_ood) setIsOodDialogOpen(true);
 
       if (data.advisory_source === "pending" && data.scan_id) {
+        const advToken = ++advisoryRequestIdRef.current;
+        const controller = new AbortController();
+        advisoryAbortControllerRef.current = controller;
         setIsAdvisoryLoading(true);
         (async () => {
           try {
             const { data: { session: advSession } } = await supabase.auth.getSession();
+            if (
+              !mountedRef.current ||
+              advisoryRequestIdRef.current !== advToken ||
+              controller.signal.aborted
+            ) {
+              return;
+            }
             const advHeaders: Record<string, string> = advSession?.access_token
               ? { Authorization: `Bearer ${advSession.access_token}` }
               : {};
             const advRes = await fetch(`/api/scan/${data.scan_id}/advisory`, {
               method: "POST",
               headers: advHeaders,
+              signal: controller.signal,
             });
+            if (
+              !mountedRef.current ||
+              advisoryRequestIdRef.current !== advToken ||
+              controller.signal.aborted
+            ) {
+              return;
+            }
             if (advRes.ok) {
               const advData = await advRes.json();
+              if (
+                !mountedRef.current ||
+                advisoryRequestIdRef.current !== advToken ||
+                controller.signal.aborted
+              ) {
+                return;
+              }
               setResult((prev) => {
-                if (!prev) return prev;
+                if (!prev || prev.scan_id !== data.scan_id) return prev;
                 return {
                   ...prev,
                   advisory_source: advData.advisory_source,
@@ -335,13 +385,32 @@ export default function ScanPage(props: any = {}) {
                 };
               });
             } else {
-              setResult((prev) => (prev ? { ...prev, advisory_source: "standard" } : prev));
+              setResult((prev) =>
+                prev && prev.scan_id === data.scan_id
+                  ? { ...prev, advisory_source: "standard" }
+                  : prev
+              );
             }
-          } catch (advErr) {
+          } catch (advErr: any) {
+            if (advErr?.name === "AbortError" || controller.signal.aborted) {
+              return;
+            }
+            if (!mountedRef.current || advisoryRequestIdRef.current !== advToken) {
+              return;
+            }
             console.warn("Async advisory fetch error:", advErr);
-            setResult((prev) => (prev ? { ...prev, advisory_source: "standard" } : prev));
+            setResult((prev) =>
+              prev && prev.scan_id === data.scan_id
+                ? { ...prev, advisory_source: "standard" }
+                : prev
+            );
           } finally {
-            setIsAdvisoryLoading(false);
+            if (advisoryAbortControllerRef.current === controller) {
+              advisoryAbortControllerRef.current = null;
+            }
+            if (mountedRef.current && advisoryRequestIdRef.current === advToken) {
+              setIsAdvisoryLoading(false);
+            }
           }
         })();
       }
@@ -372,11 +441,15 @@ export default function ScanPage(props: any = {}) {
         setErrorMsg(err.message || "Failed to analyze leaf. Check your connection and retry.");
       }
     } finally {
-      setLoading(false); setLongWait(false);
+      if (mountedRef.current && scanRequestIdRef.current === scanRequestToken) {
+        setLoading(false); setLongWait(false);
+      }
     }
   };
 
   const handleLoadDemoFallback = () => {
+    scanRequestIdRef.current += 1;
+    cancelPendingAdvisory();
     setAutoTriggerCamera(false);
     const voucher = FIELD_DEMO_SAMPLES[0];
     if (!voucher) return;
@@ -421,6 +494,8 @@ export default function ScanPage(props: any = {}) {
   };
 
   const resetScan = () => {
+    scanRequestIdRef.current += 1;
+    cancelPendingAdvisory();
     setSelectedCrop(null);
     setAutoTriggerCamera(false);
     setImageFile(null); setImagePreview(null); setResult(null); setErrorMsg(null);
@@ -518,6 +593,8 @@ export default function ScanPage(props: any = {}) {
                 onLoadDemoFallback={handleLoadDemoFallback}
                 onLoadDemoSpecimen={handleLoadDemoFallback}
                 onImageCaptured={(file, preview) => {
+                  scanRequestIdRef.current += 1;
+                  cancelPendingAdvisory();
                   setAutoTriggerCamera(false);
                   setImageFile(file);
                   setImagePreview(preview);

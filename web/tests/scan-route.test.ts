@@ -610,6 +610,77 @@ describe("POST /api/scan route", () => {
     }
   });
 
+  it("persists advisorySource='pending' and specimenAdvisory=JsonNull for signed-in borderline cloud_verified scan without blocking on file_search", async () => {
+    vi.mocked(getAuthenticatedUser).mockResolvedValue({
+      id: "user-borderline-1",
+      email: "farmer@croplens.ai",
+    } as any);
+
+    const mockBorderlineDiagnosis = {
+      crop: "Tomato",
+      condition: "Septoria Leaf Spot",
+      vernacular_name: "Septoria Leaf Spot sa Kamatis",
+      confidence: 0.92,
+      is_ood: false,
+      crop_mismatch: false,
+      detected_crop: null,
+      top_diagnoses: [
+        { crop: "Tomato", condition: "Septoria Leaf Spot", confidence: 0.92 },
+      ],
+      remediation: { cultural: "Prune lower leaves", organic: "Copper soap", chemical: "Follow label" },
+      verifier_used: true,
+      verification_status: "cloud_verified",
+      diagnostic_rationale: "Borderline visual verification confirmed Septoria Leaf Spot.",
+      advisory_source: "pending",
+      specimen_advisory: null,
+      standard_advisory: {
+        crop: "Tomato",
+        condition: "Septoria Leaf Spot",
+      },
+      verifier_dissent: null,
+      validator_removed_count: 0,
+    };
+
+    const mockFetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(mockBorderlineDiagnosis), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+    vi.stubGlobal("fetch", mockFetch);
+
+    vi.mocked(prisma.diagnosticScan.create).mockResolvedValue({
+      id: "scan-borderline-uuid-1",
+    } as any);
+
+    const request = createScanRequest({
+      crop: "Tomato",
+      authHeader: "Bearer test-jwt-token",
+    });
+    const response = await POST(request);
+    expect(response.status).toBe(200);
+
+    const data = await response.json();
+    expect(data.scan_id).toBe("scan-borderline-uuid-1");
+    expect(data.verifier_used).toBe(true);
+    expect(data.verification_status).toBe("cloud_verified");
+    expect(data.advisory_source).toBe("pending");
+    expect(data.specimen_advisory).toBeNull();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+
+    expect(prisma.diagnosticScan.create).toHaveBeenCalledTimes(1);
+    const createArgs = vi.mocked(prisma.diagnosticScan.create).mock.calls[0][0];
+    expect(createArgs.data).toMatchObject({
+      userId: "user-borderline-1",
+      predictedCrop: "Tomato",
+      predictedCondition: "Septoria Leaf Spot",
+      verifierUsed: true,
+      verificationStatus: "cloud_verified",
+      advisorySource: "pending",
+      specimenAdvisory: Prisma.JsonNull,
+    });
+  });
+
   it("normalizes Cloudflare 524 gateway timeout into 504 BACKEND_TIMEOUT", async () => {
     vi.mocked(getAuthenticatedUser).mockResolvedValue(null);
     vi.stubGlobal(

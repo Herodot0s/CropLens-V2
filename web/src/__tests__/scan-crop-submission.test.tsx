@@ -979,3 +979,489 @@ describe("CropSelectorCard styling isolation and SegmentGroup indicator regressi
     });
   });
 });
+
+describe("ScanPage async advisory handoff, abort/race guard, and fail-open", () => {
+  const originalFetch = globalThis.fetch;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  it("triggers async POST /api/scan/[id]/advisory for borderline pending scans and aborts stale requests on resetScan", async () => {
+    const { body } = installMinimalDom();
+    const container = (globalThis as any).document.createElement("div");
+    body.appendChild(container);
+
+    const { supabase } = await import("@/lib/supabase");
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({
+      data: { session: { access_token: "test-token", user: { id: "user-1" } } },
+    } as any);
+
+    let capturedAdvisorySignal: AbortSignal | null | undefined;
+    let resolveAdvisory: ((res: Response) => void) | null = null;
+    const advisoryCalls: string[] = [];
+
+    globalThis.fetch = vi.fn((url: any, init?: RequestInit) => {
+      const urlStr = String(url);
+      if (urlStr === "/api/health") {
+        return Promise.resolve(
+          new Response(JSON.stringify({ ok: true, status: "online", model_ready: true }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        );
+      }
+      if (urlStr === "/api/scan") {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              scan_id: "scan-borderline-1",
+              crop: "Tomato",
+              condition: "Septoria Leaf Spot",
+              vernacular_name: "Septoria Leaf Spot sa Kamatis",
+              confidence: 0.91,
+              is_ood: false,
+              crop_mismatch: false,
+              detected_crop: null,
+              remediation: { cultural: "Prune", organic: "Neem", chemical: "Follow label" },
+              verifier_used: true,
+              verification_status: "cloud_verified",
+              advisory_source: "pending",
+              specimen_advisory: null,
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          )
+        );
+      }
+      if (urlStr === "/api/scan/scan-borderline-1/advisory") {
+        advisoryCalls.push(urlStr);
+        capturedAdvisorySignal = init?.signal;
+        return new Promise<Response>((resolve) => {
+          resolveAdvisory = resolve;
+        });
+      }
+      throw new Error(`Unexpected fetch: ${urlStr}`);
+    }) as any;
+
+    const { default: ScanPage } = await import("@/app/scan/page");
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider initialLanguage="en">
+          <ScanPage initialIsAuthenticated={true} />
+        </LanguageProvider>
+      );
+    });
+
+    const tomatoBtn = container.querySelectorAll(
+      (n: any) => n.attributes?.["data-value"] === "tomato"
+    )[0];
+    await act(async () => {
+      tomatoBtn.click();
+    });
+
+    const fileInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.attributes?.type === "file"
+    )[0];
+    await act(async () => {
+      fileInput.files = [new File(["leaf"], "leaf.jpg", { type: "image/jpeg" })];
+      fileInput.dispatchEvent({ type: "change", target: fileInput, bubbles: true });
+    });
+
+    const diagnoseBtn = container.querySelectorAll(
+      (n: any) => n.nodeName === "BUTTON" && n.textContent.includes("Diagnose Leaf")
+    )[0];
+    await act(async () => {
+      diagnoseBtn.click();
+      await new Promise((r) => setTimeout(r, 30));
+    });
+
+    expect(advisoryCalls).toEqual(["/api/scan/scan-borderline-1/advisory"]);
+    expect(capturedAdvisorySignal).toBeDefined();
+    expect(capturedAdvisorySignal?.aborted).toBe(false);
+
+    // Loading skeleton is active while pending
+    const skeleton = container.querySelectorAll(
+      (n: any) => n.attributes?.["data-testid"] === "advisory-loading-skeleton"
+    )[0];
+    expect(skeleton).toBeDefined();
+
+    // Click "Scan Another Leaf" (resetScan) before advisory resolves -> aborts in-flight advisory
+    const resetBtn = container.querySelectorAll(
+      (n: any) => n.attributes?.["data-testid"] === "scan-another-leaf-btn"
+    )[0];
+    expect(resetBtn).toBeDefined();
+    await act(async () => {
+      resetBtn.click();
+    });
+
+    expect(capturedAdvisorySignal?.aborted).toBe(true);
+
+    // Late-resolving response must be ignored cleanly
+    await act(async () => {
+      resolveAdvisory?.(
+        new Response(
+          JSON.stringify({
+            scan_id: "scan-borderline-1",
+            advisory_source: "specimen",
+            specimen_advisory: { foliar_severity_pct: 20 },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+      await new Promise((r) => setTimeout(r, 20));
+    });
+
+    // Remains on intake view, never hijacked back into results
+    const intakeHeading = container.querySelectorAll(
+      (n: any) => n.nodeName === "BUTTON" && n.textContent.includes("Open Camera Viewfinder")
+    )[0];
+    expect(intakeHeading).toBeDefined();
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("fails open to standard advisory when async /api/scan/[id]/advisory errors or times out", async () => {
+    const { body } = installMinimalDom();
+    const container = (globalThis as any).document.createElement("div");
+    body.appendChild(container);
+
+    const { supabase } = await import("@/lib/supabase");
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({
+      data: { session: { access_token: "test-token", user: { id: "user-1" } } },
+    } as any);
+
+    globalThis.fetch = vi.fn((url: any) => {
+      const urlStr = String(url);
+      if (urlStr === "/api/health") {
+        return Promise.resolve(
+          new Response(JSON.stringify({ ok: true, status: "online", model_ready: true }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        );
+      }
+      if (urlStr === "/api/scan") {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              scan_id: "scan-timeout-1",
+              crop: "Tomato",
+              condition: "Bacterial Spot",
+              vernacular_name: "Bacterial Spot sa Kamatis",
+              confidence: 0.89,
+              is_ood: false,
+              crop_mismatch: false,
+              detected_crop: null,
+              remediation: { cultural: "Prune", organic: "Neem", chemical: "Follow label" },
+              verifier_used: true,
+              verification_status: "cloud_verified",
+              advisory_source: "pending",
+              specimen_advisory: null,
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          )
+        );
+      }
+      if (urlStr === "/api/scan/scan-timeout-1/advisory") {
+        const timeoutErr = new Error("The operation was aborted due to timeout");
+        timeoutErr.name = "TimeoutError";
+        return Promise.reject(timeoutErr);
+      }
+      throw new Error(`Unexpected fetch: ${urlStr}`);
+    }) as any;
+
+    const { default: ScanPage } = await import("@/app/scan/page");
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider initialLanguage="en">
+          <ScanPage initialIsAuthenticated={true} />
+        </LanguageProvider>
+      );
+    });
+
+    const tomatoBtn = container.querySelectorAll(
+      (n: any) => n.attributes?.["data-value"] === "tomato"
+    )[0];
+    await act(async () => {
+      tomatoBtn.click();
+    });
+
+    const fileInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.attributes?.type === "file"
+    )[0];
+    await act(async () => {
+      fileInput.files = [new File(["leaf"], "leaf.jpg", { type: "image/jpeg" })];
+      fileInput.dispatchEvent({ type: "change", target: fileInput, bubbles: true });
+    });
+
+    const diagnoseBtn = container.querySelectorAll(
+      (n: any) => n.nodeName === "BUTTON" && n.textContent.includes("Diagnose Leaf")
+    )[0];
+    await act(async () => {
+      diagnoseBtn.click();
+      await new Promise((r) => setTimeout(r, 40));
+    });
+
+    // Loading skeleton is gone and standard advisory sections rendered
+    const skeletons = container.querySelectorAll(
+      (n: any) => n.attributes?.["data-testid"] === "advisory-loading-skeleton"
+    );
+    expect(skeletons).toHaveLength(0);
+    expect(container.textContent).toContain("Standard advisory");
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+
+  it("ignores stale advisory response when a rapid re-scan is triggered via handleCropChange", async () => {
+    const { body } = installMinimalDom();
+    const container = (globalThis as any).document.createElement("div");
+    body.appendChild(container);
+
+    const { supabase } = await import("@/lib/supabase");
+    vi.mocked(supabase.auth.getSession).mockResolvedValue({
+      data: { session: { access_token: "test-token", user: { id: "user-1" } } },
+    } as any);
+
+    let scanAttempt = 0;
+    let signal1: AbortSignal | null | undefined;
+    let resolveAdv1: ((res: Response) => void) | null = null;
+    const advUrls: string[] = [];
+
+    globalThis.fetch = vi.fn((url: any, init?: RequestInit) => {
+      const urlStr = String(url);
+      if (urlStr === "/api/health") {
+        return Promise.resolve(
+          new Response(JSON.stringify({ ok: true, status: "online", model_ready: true }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          })
+        );
+      }
+      if (urlStr === "/api/scan") {
+        scanAttempt++;
+        if (scanAttempt === 1) {
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                scan_id: "scan-1",
+                crop: "Eggplant",
+                condition: "Crop Mismatch",
+                vernacular_name: "Hindi Tugma",
+                confidence: 0.9,
+                is_ood: true,
+                crop_mismatch: true,
+                detected_crop: "Tomato",
+                remediation: { cultural: "Retake", organic: "Retake", chemical: "Retake" },
+                verifier_used: true,
+                verification_status: "crop_mismatch",
+                advisory_source: "none",
+              }),
+              { status: 200, headers: { "Content-Type": "application/json" } }
+            )
+          );
+        }
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              scan_id: scanAttempt === 2 ? "scan-2" : "scan-3",
+              crop: "Tomato",
+              condition: "Bacterial Spot",
+              vernacular_name: "Bacterial Spot sa Kamatis",
+              confidence: 0.91,
+              is_ood: false,
+              crop_mismatch: false,
+              detected_crop: null,
+              remediation: { cultural: "Prune", organic: "Neem", chemical: "Follow label" },
+              verifier_used: true,
+              verification_status: "cloud_verified",
+              advisory_source: "pending",
+              specimen_advisory: null,
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          )
+        );
+      }
+      advUrls.push(urlStr);
+      if (urlStr === "/api/scan/scan-2/advisory") {
+        signal1 = init?.signal;
+        return new Promise<Response>((resolve) => {
+          resolveAdv1 = resolve;
+        });
+      }
+      if (urlStr === "/api/scan/scan-3/advisory") {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              scan_id: "scan-3",
+              advisory_source: "specimen",
+              specimen_advisory: {
+                foliar_severity_pct: 33,
+                disease_stage: "mid",
+                prioritised_tier: "organic",
+                en: {
+                  clinical_description: "Scan 3 fresh advisory",
+                  symptom_profile: {
+                    spot_diameter: "2mm",
+                    chlorotic_halo: "Present",
+                    concentric_rings: "Absent",
+                    sporulation: "None",
+                    leaf_texture: "Firm",
+                  },
+                  lesion_distribution: "Mid-blade",
+                  remediation: { cultural: ["Prune"], organic: ["Neem"], chemical: ["Follow label"] },
+                },
+                fil: {
+                  clinical_description: "Scan 3 Taglish advisory",
+                  symptom_profile: {
+                    spot_diameter: "2mm",
+                    chlorotic_halo: "Meron",
+                    concentric_rings: "Wala",
+                    sporulation: "Wala",
+                    leaf_texture: "Matigas",
+                  },
+                  lesion_distribution: "Gitna ng dahon",
+                  remediation: { cultural: ["Putulin"], organic: ["Neem"], chemical: ["Sundin ang label"] },
+                },
+              },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          )
+        );
+      }
+      throw new Error(`Unexpected fetch: ${urlStr}`);
+    }) as any;
+
+    const { default: ScanPage } = await import("@/app/scan/page");
+    const root = createRoot(container);
+
+    await act(async () => {
+      root.render(
+        <LanguageProvider initialLanguage="en">
+          <ScanPage initialIsAuthenticated={true} />
+        </LanguageProvider>
+      );
+    });
+
+    const eggplantBtn = container.querySelectorAll(
+      (n: any) => n.attributes?.["data-value"] === "eggplant"
+    )[0];
+    await act(async () => {
+      eggplantBtn.click();
+    });
+
+    const fileInput = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.attributes?.type === "file"
+    )[0];
+    await act(async () => {
+      fileInput.files = [new File(["leaf"], "leaf.jpg", { type: "image/jpeg" })];
+      fileInput.dispatchEvent({ type: "change", target: fileInput, bubbles: true });
+    });
+
+    const diagnoseBtn = container.querySelectorAll(
+      (n: any) => n.nodeName === "BUTTON" && n.textContent.includes("Diagnose Leaf")
+    )[0];
+    await act(async () => {
+      diagnoseBtn.click();
+      await new Promise((r) => setTimeout(r, 30));
+    });
+
+    // Switch to Tomato -> triggers scan-2 (pending advisory)
+    const switchBtn1 = container.querySelectorAll(
+      (n: any) => n.nodeName === "BUTTON" && n.textContent.includes("Switch to Tomato & Diagnose")
+    )[0];
+    await act(async () => {
+      switchBtn1.click();
+      await new Promise((r) => setTimeout(r, 30));
+    });
+    expect(advUrls).toEqual(["/api/scan/scan-2/advisory"]);
+    expect(signal1?.aborted).toBe(false);
+
+    // Reset, stage a new leaf photo, and run scan-3 immediately via handleCropChange while scan-2 advisory was in flight
+    const resetBtn = container.querySelectorAll(
+      (n: any) => n.attributes?.["data-testid"] === "scan-another-leaf-btn"
+    )[0];
+    await act(async () => {
+      resetBtn.click();
+    });
+    expect(signal1?.aborted).toBe(true);
+
+    const fileInput2 = container.querySelectorAll(
+      (n: any) => n.nodeName === "INPUT" && n.attributes?.type === "file"
+    )[0];
+    await act(async () => {
+      fileInput2.files = [new File(["leaf-2"], "leaf2.jpg", { type: "image/jpeg" })];
+      fileInput2.dispatchEvent({ type: "change", target: fileInput2, bubbles: true });
+    });
+
+    const tomatoBtn2 = container.querySelectorAll(
+      (n: any) => n.attributes?.["data-value"] === "tomato"
+    )[0];
+    await act(async () => {
+      tomatoBtn2.click();
+      await new Promise((r) => setTimeout(r, 40));
+    });
+
+    // Resolve stale scan-2 advisory AFTER scan-3 completed
+    await act(async () => {
+      resolveAdv1?.(
+        new Response(
+          JSON.stringify({
+            scan_id: "scan-2",
+            advisory_source: "specimen",
+            specimen_advisory: {
+              foliar_severity_pct: 99,
+              disease_stage: "late",
+              prioritised_tier: "chemical",
+              en: {
+                clinical_description: "STALE SCAN 2 SHOULD NEVER RENDER",
+                symptom_profile: {
+                  spot_diameter: "9mm",
+                  chlorotic_halo: "None",
+                  concentric_rings: "None",
+                  sporulation: "None",
+                  leaf_texture: "Dry",
+                },
+                lesion_distribution: "All",
+                remediation: { cultural: ["Stale"], organic: ["Stale"], chemical: ["Stale"] },
+              },
+              fil: {
+                clinical_description: "STALE",
+                symptom_profile: {
+                  spot_diameter: "9mm",
+                  chlorotic_halo: "Wala",
+                  concentric_rings: "Wala",
+                  sporulation: "Wala",
+                  leaf_texture: "Tuyo",
+                },
+                lesion_distribution: "Lahat",
+                remediation: { cultural: ["Stale"], organic: ["Stale"], chemical: ["Stale"] },
+              },
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+      await new Promise((r) => setTimeout(r, 20));
+    });
+
+    expect(advUrls).toEqual(["/api/scan/scan-2/advisory", "/api/scan/scan-3/advisory"]);
+    expect(container.textContent).toContain("Scan 3 fresh advisory");
+    expect(container.textContent).not.toContain("STALE SCAN 2 SHOULD NEVER RENDER");
+
+    await act(async () => {
+      root.unmount();
+    });
+  });
+});

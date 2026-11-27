@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { POST } from "@/app/api/scan/[id]/advisory/route";
+import { POST, maxDuration } from "@/app/api/scan/[id]/advisory/route";
 
 import { getAuthenticatedUser, supabase, getAdminClient } from "@/lib/supabase";
 import { prisma } from "@/lib/prisma";
@@ -191,6 +191,23 @@ describe("POST /api/scan/[id]/advisory route", () => {
             chemical: ["Sundin ang label ng produkto para sa tamang sukat."],
           },
         },
+        remediation_references: {
+          cultural: [["da-bpi-tomato-2024"]],
+          organic: [["da-bpi-tomato-2024"]],
+          chemical: [["fpa-registered-pesticides-2026"]],
+        },
+        retrieved_citations: [
+          {
+            ref_id: "da-bpi-tomato-2024",
+            excerpt: "Prune lower leaves and sanitize tools.",
+            page_number: 4,
+            title: "Tomato Production Guide",
+            publisher: "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+            year: 2024,
+            url: "https://buplant.da.gov.ph/images/1641530347-Tomato%20Production%20Guide.pdf",
+            kind: "government",
+          },
+        ],
       },
       standard_advisory: {
         crop: "Tomato",
@@ -200,11 +217,14 @@ describe("POST /api/scan/[id]/advisory route", () => {
       validator_removed_count: 0,
     };
 
+    const timeoutSpy = vi.spyOn(AbortSignal, "timeout");
     let capturedUrl: string | null = null;
     let capturedBody: FormData | null = null;
+    let capturedSignal: AbortSignal | null | undefined = null;
     global.fetch = vi.fn().mockImplementation(async (url, init) => {
       capturedUrl = url.toString();
       capturedBody = init?.body as FormData;
+      capturedSignal = init?.signal;
       return new Response(JSON.stringify(mockFastApiResponse), {
         status: 200,
         headers: { "Content-Type": "application/json" },
@@ -215,6 +235,11 @@ describe("POST /api/scan/[id]/advisory route", () => {
 
     const req = createAdvisoryRequest("scan-123");
     const res = await POST(req, { params: { id: "scan-123" } });
+
+    expect(maxDuration).toBe(60);
+    expect(timeoutSpy).toHaveBeenCalledWith(50000);
+    expect(capturedSignal).toBeDefined();
+    timeoutSpy.mockRestore();
 
     expect(res.status).toBe(200);
     const body = await res.json();

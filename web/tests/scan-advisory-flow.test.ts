@@ -124,6 +124,64 @@ describe("Scan Page API-Driven Advisory Contracts", () => {
     expect(specimenResult.specimen_advisory?.prioritised_tier).toBe("cultural");
   });
 
+  it("supports borderline cloud_verified scan starting as pending and resolving to specimen with remediation_references and retrieved_citations", () => {
+    const borderlinePending: DiagnosisResultData = {
+      crop: "Tomato",
+      condition: "Septoria Leaf Spot",
+      vernacular_name: "Septoria Leaf Spot sa Kamatis",
+      confidence: 0.91,
+      is_ood: false,
+      remediation: {
+        cultural: "Prune infected lower leaves",
+        organic: "Copper soap",
+        chemical: "Follow label",
+      },
+      scan_id: "scan-borderline-99",
+      verifier_used: true,
+      verification_status: "cloud_verified",
+      diagnostic_rationale: "Visual verification confirmed Septoria Leaf Spot.",
+      advisory_source: "pending",
+      standard_advisory: mockStandardAdvisory,
+      specimen_advisory: null,
+    };
+
+    expect(borderlinePending.verifier_used).toBe(true);
+    expect(borderlinePending.verification_status).toBe("cloud_verified");
+    expect(borderlinePending.advisory_source).toBe("pending");
+    expect(borderlinePending.specimen_advisory).toBeNull();
+
+    const resolvedSpecimen: DiagnosisResultData = {
+      ...borderlinePending,
+      advisory_source: "specimen",
+      specimen_advisory: {
+        ...mockSpecimenAdvisory,
+        remediation_references: {
+          cultural: [["da-bpi-tomato-2024"]],
+          organic: [["da-bpi-tomato-2024"]],
+          chemical: [["fpa-registered-pesticides-2026"]],
+        },
+        retrieved_citations: [
+          {
+            ref_id: "da-bpi-tomato-2024",
+            excerpt: "Prune lower leaves and improve spacing.",
+            page_number: 4,
+            title: "Tomato Production Guide",
+            publisher: "DA-BPI",
+            year: 2024,
+            url: "https://buplant.da.gov.ph/images/1641530347-Tomato%20Production%20Guide.pdf",
+            kind: "government",
+          },
+        ],
+      } as any,
+    };
+
+    expect(resolvedSpecimen.advisory_source).toBe("specimen");
+    expect((resolvedSpecimen.specimen_advisory as any)?.remediation_references?.cultural?.[0]).toEqual([
+      "da-bpi-tomato-2024",
+    ]);
+    expect((resolvedSpecimen.specimen_advisory as any)?.retrieved_citations).toHaveLength(1);
+  });
+
   it("supports in-memory language switching between en and fil without refetching", () => {
     const activeSpecimen = mockSpecimenAdvisory;
     expect(activeSpecimen.en.clinical_description).toContain("Early-stage");

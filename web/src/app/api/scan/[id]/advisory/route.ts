@@ -131,11 +131,12 @@ export async function POST(
 
     let advisoryRes: Response;
     try {
+      // 50-second upstream timeout inside Vercel Hobby's 60s maxDuration (ADR-0035, ADR-0033)
       advisoryRes = await fetch(`${getFastApiBaseUrl()}/api/advisory`, {
         method: "POST",
         headers: getFastApiHeaders(),
         body: formData,
-        signal: AbortSignal.timeout(30000),
+        signal: AbortSignal.timeout(50000),
       });
     } catch (fetchErr: any) {
       console.error("FastAPI advisory fetch error:", fetchErr);

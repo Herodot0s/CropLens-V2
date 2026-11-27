@@ -436,7 +436,7 @@ class FoliarDiagnosticEngine:
                     crop_context=effective_crop,
                     corpus_entries=corpus_entries,
                     allow_override=True,
-                    generate_advisory=generate_advisory,
+                    generate_advisory=False,
                 )
             else:
                 res = effective_verifier.verify(
@@ -552,52 +552,25 @@ class FoliarDiagnosticEngine:
                     if not (c["crop"].lower() == verified_crop.lower() and c["condition"].lower() == verified_condition.lower())
                 ]
 
-                if generate_advisory and getattr(res, "specimen_advisory", None) is not None:
-                    corpus_entry = found_entry or {}
-                    sanitised_advisory, removed_count = validate_specimen_advisory(
-                        res.specimen_advisory,
-                        corpus_entry,
-                        corpus=self.corpus,
-                    )
-                    return {
-                        "crop": verified_crop,
-                        "condition": verified_condition,
-                        "vernacular_name": matched_adv.get("vernacular_name", local_vernacular),
-                        "confidence": round(verified_confidence, 4),
-                        "is_ood": False,
-                        "crop_mismatch": False,
-                        "detected_crop": None,
-                        "remediation": matched_adv.get("remediation", local_remediation),
-                        "verifier_used": True,
-                        "verification_status": "cloud_verified",
-                        "diagnostic_rationale": rationale,
-                        "top_diagnoses": updated_top[:3],
-                        "advisory_source": "specimen",
-                        "standard_advisory": standard_adv,
-                        "specimen_advisory": sanitised_advisory,
-                        "verifier_dissent": verifier_dissent,
-                        "validator_removed_count": removed_count,
-                    }
-                else:
-                    return {
-                        "crop": verified_crop,
-                        "condition": verified_condition,
-                        "vernacular_name": matched_adv.get("vernacular_name", local_vernacular),
-                        "confidence": round(verified_confidence, 4),
-                        "is_ood": False,
-                        "crop_mismatch": False,
-                        "detected_crop": None,
-                        "remediation": matched_adv.get("remediation", local_remediation),
-                        "verifier_used": True,
-                        "verification_status": "cloud_verified",
-                        "diagnostic_rationale": rationale,
-                        "top_diagnoses": updated_top[:3],
-                        "advisory_source": "standard",
-                        "standard_advisory": standard_adv,
-                        "specimen_advisory": None,
-                        "verifier_dissent": verifier_dissent,
-                        "validator_removed_count": 0,
-                    }
+                return {
+                    "crop": verified_crop,
+                    "condition": verified_condition,
+                    "vernacular_name": matched_adv.get("vernacular_name", local_vernacular),
+                    "confidence": round(verified_confidence, 4),
+                    "is_ood": False,
+                    "crop_mismatch": False,
+                    "detected_crop": None,
+                    "remediation": matched_adv.get("remediation", local_remediation),
+                    "verifier_used": True,
+                    "verification_status": "cloud_verified",
+                    "diagnostic_rationale": rationale,
+                    "top_diagnoses": updated_top[:3],
+                    "advisory_source": "pending" if generate_advisory else "standard",
+                    "standard_advisory": standard_adv,
+                    "specimen_advisory": None,
+                    "verifier_dissent": verifier_dissent,
+                    "validator_removed_count": 0,
+                }
             else:
                 # Verifier returned fallback (timeout, error, schema_invalid)
                 rationale = getattr(res, "differential_rationale", None)
@@ -748,7 +721,10 @@ class FoliarDiagnosticEngine:
             corpus_entries = [self.corpus.get_grounding_payload(crop, condition)]
 
         effective_verifier = verifier if verifier is not None else self.verifier
-        if effective_verifier is None:
+        if effective_verifier is None or (
+            hasattr(effective_verifier, "file_search_store_name")
+            and getattr(effective_verifier, "file_search_store_name", None) is None
+        ):
             return {
                 "crop": crop,
                 "condition": condition,
@@ -795,6 +771,8 @@ class FoliarDiagnosticEngine:
                     specimen_adv,
                     corpus_entry,
                     corpus=self.corpus,
+                    retrieved_grounding=getattr(res, "retrieved_citations", None),
+                    require_grounding=bool(getattr(effective_verifier, "file_search_store_name", None)),
                 )
 
                 return {

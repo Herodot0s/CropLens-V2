@@ -529,9 +529,10 @@ def test_server_confident_with_generate_advisory_false():
 
 def test_server_borderline_with_generate_advisory_true_correction():
     """
-    Ticket 04: Borderline + generate_advisory=True:
-    Unified override-allowed call; verifier correction replaces diagnosis,
-    advisory_source is 'specimen', specimen_advisory and standard_advisory present.
+    ADR-0035 / Ticket 03: Borderline + generate_advisory=True:
+    Unified override-allowed call runs tool-free (generate_advisory=False);
+    verifier correction replaces diagnosis, advisory_source is 'pending',
+    specimen_advisory is None, and standard_advisory is present.
     """
     field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
     mock_verifier = MockVisionVerifier(
@@ -557,48 +558,57 @@ def test_server_borderline_with_generate_advisory_true_correction():
     assert response.status_code == 200
     data = response.json()
     assert mock_verifier.call_count == 1
+    assert mock_verifier.last_allow_override is True
+    assert mock_verifier.last_generate_advisory is False
     assert data["verifier_used"] is True
+    assert data["verification_status"] == "cloud_verified"
     assert data["crop"] == "Tomato"
     assert data["condition"] == "Septoria Leaf Spot"
-    assert data["advisory_source"] == "specimen"
-    assert data["specimen_advisory"] is not None
-    assert "foliar_severity_pct" in data["specimen_advisory"]
-    assert "en" in data["specimen_advisory"]
-    assert "fil" in data["specimen_advisory"]
+    assert data["advisory_source"] == "pending"
+    assert data["specimen_advisory"] is None
+    assert data["validator_removed_count"] == 0
     assert data["standard_advisory"] is not None
     assert data["standard_advisory"]["condition"] == "Septoria Leaf Spot"
     assert len(data["top_diagnoses"]) > 0
 
 
-def test_server_borderline_with_non_allowlisted_chemical_and_dose():
+def test_advisory_file_search_rag_serializes_remediation_references_and_retrieved_citations():
     """
-    Ticket 04: Verifier returning unlisted chemicals and dose rates has them sanitized,
-    and validator_removed_count is reported in the response.
+    ADR-0035 / Ticket 03: /api/advisory serializes specimen_advisory containing
+    per-directive remediation_references and retrieved_citations.
     """
     field_img_bytes = Path("tests/fixtures/internet_images/Tomato-bacterial-internet.jpg").read_bytes()
     mock_verifier = MockVisionVerifier(
-        mode="non_allowlisted_chemical_and_dose",
-        confidence=0.91,
+        mode="file_search_rag",
+        confidence=0.93,
     )
     app = create_app(
         artifact_path="croplens_dinov3_vitb16_512.pt",
         advisories_path="advisories.json",
         verifier=mock_verifier,
-        cascade_threshold=0.999,  # Force escalation
         device="cpu",
     )
     client = TestClient(app)
 
     response = client.post(
-        "/api/predict",
+        "/api/advisory",
         files={"file": ("leaf.jpg", field_img_bytes, "image/jpeg")},
-        data={"generate_advisory": "true"},
+        data={
+            "crop": "Tomato",
+            "condition": "Bacterial Spot",
+        },
     )
     assert response.status_code == 200
     data = response.json()
     assert data["advisory_source"] == "specimen"
-    assert data["specimen_advisory"] is not None
-    assert data["validator_removed_count"] > 0
+    spec = data["specimen_advisory"]
+    assert spec is not None
+    assert "remediation_references" in spec
+    assert spec["remediation_references"]["cultural"][0] == ["da-bpi-tomato-2024"]
+    assert "retrieved_citations" in spec
+    assert len(spec["retrieved_citations"]) == 1
+    assert spec["retrieved_citations"][0]["ref_id"] == "da-bpi-tomato-2024"
+    assert spec["retrieved_citations"][0]["page_number"] == 4
 
 
 def test_server_borderline_pinned_crop_enforced_against_disagreement():
