@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { BookOpen, ChevronDown, ExternalLink, ShieldCheck } from "lucide-react";
+import { BookOpen, ChevronDown, ExternalLink } from "lucide-react";
 import { useLanguage } from "@/components/language-provider";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -107,24 +107,120 @@ export function CitationChipList({
   );
 }
 
+interface SourceReferenceItemProps {
+  reference: AdvisoryReference;
+  testId: string;
+  isStatic: boolean;
+  tDiagnostic: (key: string, defaultValue: string) => string;
+}
+
+function SourceReferenceItem({
+  reference,
+  testId,
+  isStatic,
+  tDiagnostic,
+}: SourceReferenceItemProps) {
+  const kindLabel = getReferenceKindLabel(reference, tDiagnostic);
+  const trimmedExcerpt =
+    typeof reference.excerpt === "string" ? reference.excerpt.trim() : "";
+  const hasPageNumber =
+    typeof reference.pageNumber === "number" &&
+    Number.isFinite(reference.pageNumber) &&
+    reference.pageNumber > 0;
+  const pageLabel = hasPageNumber
+    ? tDiagnostic("sources.excerptPage", "p. {page}").replace(
+        "{page}",
+        String(reference.pageNumber)
+      )
+    : null;
+
+  return (
+    <li
+      data-testid={testId}
+      data-source-ref-id={reference.id}
+      className={cn(
+        "rounded-xs border border-hairline bg-canvas-soft/60 text-xs leading-relaxed transition-colors duration-300 data-[highlighted=true]:ring-2 data-[highlighted=true]:ring-focus data-[highlighted=true]:border-link data-[highlighted=true]:bg-accent-gold-soft/45",
+        isStatic
+          ? "p-2.5 space-y-1 print:border-black print:bg-transparent print:ring-0"
+          : "p-3 space-y-1"
+      )}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        {isSafeHttpsUrl(reference.url) ? (
+          <a
+            href={reference.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={cn(
+              "font-semibold text-link hover:underline inline-flex items-start gap-1.5 break-words",
+              isStatic && "print:text-black"
+            )}
+          >
+            <span>{reference.title}</span>
+            <ExternalLink
+              className={cn("h-3.5 w-3.5 shrink-0 mt-0.5", isStatic && "print:hidden")}
+              aria-hidden="true"
+            />
+          </a>
+        ) : (
+          <span className={cn("font-semibold text-ink", isStatic && "print:text-black")}>
+            {reference.title}
+          </span>
+        )}
+        <Badge
+          variant="outline"
+          className={cn(
+            "rounded-xs font-mono text-[11px] px-1.5 py-0.5 bg-canvas text-ink/80 border-hairline shadow-none shrink-0",
+            isStatic && "print:border-black print:bg-transparent print:text-black"
+          )}
+        >
+          {kindLabel}
+        </Badge>
+      </div>
+      <p
+        className={cn(
+          "text-ink/75 font-mono text-[11px]",
+          isStatic && "print:text-black"
+        )}
+      >
+        {reference.publisher} &bull; {reference.year}
+      </p>
+      {trimmedExcerpt.length > 0 && (
+        <blockquote
+          data-testid={`source-excerpt-${reference.id}`}
+          className="mt-1.5 rounded-xs border-l-2 border-brand-mark/60 bg-canvas px-2.5 py-1.5 text-[11px] leading-relaxed text-ink/85 print:border-l-2 print:border-black print:bg-transparent print:text-black"
+        >
+          <span className="italic">&ldquo;{trimmedExcerpt}&rdquo;</span>
+          {pageLabel && (
+            <span className="ml-1.5 font-mono text-[10px] font-semibold text-ink/70 not-italic tabular-nums print:text-black">
+              ({pageLabel})
+            </span>
+          )}
+        </blockquote>
+      )}
+    </li>
+  );
+}
+
 /**
- * Collapsible "Sources & Review" section presenting human-curated Advisory References,
- * review attribution status, and honest provenance framing (ADR-0030).
+ * Collapsible "Philippine Sources" section presenting grounded Philippine Advisory
+ * References, institutional attribution, and optional retrieved passage excerpts (ADR-0035).
  */
 export function AdvisorySourcesSection(props: AdvisorySourcesSectionProps) {
   const {
     advisory,
+    review: _legacyReview,
     variant = "collapsible",
     className,
   } = props;
   const references = props.references ?? advisory?.references ?? [];
-  const review = props.review !== undefined ? props.review : (advisory?.review ?? null);
   const provenance = props.provenance ?? advisory?.provenance ?? "standard";
   const { tDiagnostic, diagnosticLanguage } = useLanguage();
 
   const safeRefs = Array.isArray(references) ? references : [];
-  const reviewedBy = review?.reviewedBy?.trim() || null;
-  const reviewedAt = review?.reviewedAt?.trim() || null;
+  const hasLiveRetrieved = safeRefs.some((ref) => Boolean(ref?.isRetrieved));
+
+  const sectionTitle = tDiagnostic("sources.title", "Philippine Sources");
 
   const countLabel =
     safeRefs.length === 1
@@ -134,33 +230,22 @@ export function AdvisorySourcesSection(props: AdvisorySourcesSectionProps) {
           String(safeRefs.length)
         );
 
-  const reviewBadgeLabel = reviewedBy
-    ? tDiagnostic("sources.reviewedBadge", "Reviewed")
-    : tDiagnostic("sources.pendingReviewBadge", "Pending review");
-
-  const reviewStatusText = reviewedBy
-    ? reviewedAt
-      ? tDiagnostic(
-          "sources.reviewedByOn",
-          "Reviewed by {reviewedBy} on {reviewedAt}"
-        )
-          .replace("{reviewedBy}", reviewedBy)
-          .replace("{reviewedAt}", reviewedAt)
-      : tDiagnostic("sources.reviewedByOnly", "Reviewed by {reviewedBy}").replace(
-          "{reviewedBy}",
-          reviewedBy
-        )
-    : tDiagnostic(
-        "sources.pendingReview",
-        "Compiled by the CropLens team — pending agronomist review"
-      );
+  const attributionNote = tDiagnostic(
+    "sources.attribution",
+    "Grounded in official Philippine DA, FPA, DOST-PCAARRD, and state university publications."
+  );
 
   const provenanceText =
     provenance === "specimen"
-      ? tDiagnostic(
-          "sources.provenanceSpecimen",
-          "AI-generated from the curated corpus"
-        )
+      ? hasLiveRetrieved
+        ? tDiagnostic(
+            "sources.provenanceSpecimenLive",
+            "Grounded in live Philippine agricultural documents"
+          )
+        : tDiagnostic(
+            "sources.provenanceSpecimen",
+            "AI-generated from the curated corpus"
+          )
       : tDiagnostic("sources.provenanceStandard", "Curated reference");
 
   const listHeading =
@@ -172,7 +257,7 @@ export function AdvisorySourcesSection(props: AdvisorySourcesSectionProps) {
     return (
       <section
         data-testid="summary-sources-review"
-        aria-label={tDiagnostic("sources.title", "Sources & Review")}
+        aria-label={sectionTitle}
         lang={diagnosticLanguage}
         className={cn(
           "rounded-md border border-hairline bg-canvas p-4 sm:p-5 space-y-3.5 print:border-black print:bg-transparent",
@@ -182,7 +267,7 @@ export function AdvisorySourcesSection(props: AdvisorySourcesSectionProps) {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-2.5 print:border-black">
           <h3 className="text-xs sm:text-sm font-mono font-bold uppercase tracking-wider text-ink flex items-center gap-2 print:text-black">
             <BookOpen className="h-4 w-4 text-brand-mark print:text-black" aria-hidden="true" />
-            <span>{tDiagnostic("sources.title", "Sources & Review")}</span>
+            <span>{sectionTitle}</span>
           </h3>
           <div className="flex flex-wrap items-center gap-2">
             <Badge
@@ -191,12 +276,6 @@ export function AdvisorySourcesSection(props: AdvisorySourcesSectionProps) {
             >
               {countLabel}
             </Badge>
-            <Badge
-              variant={reviewedBy ? "success" : "secondary"}
-              className="rounded-xs font-mono text-xs px-2 py-0.5 print:border print:border-black print:bg-transparent print:text-black shadow-none"
-            >
-              {reviewBadgeLabel}
-            </Badge>
           </div>
         </div>
 
@@ -204,12 +283,11 @@ export function AdvisorySourcesSection(props: AdvisorySourcesSectionProps) {
           <p className="text-xs font-mono text-ink/80 print:text-black">
             {provenanceText}
           </p>
-          <p className="text-xs text-ink font-medium inline-flex items-start gap-1.5 print:text-black">
-            <ShieldCheck
-              className="h-3.5 w-3.5 text-brand-mark shrink-0 mt-0.5 print:text-black"
-              aria-hidden="true"
-            />
-            <span>{reviewStatusText}</span>
+          <p
+            data-testid="sources-attribution-note"
+            className="text-xs text-ink/85 leading-relaxed print:text-black"
+          >
+            {attributionNote}
           </p>
         </div>
 
@@ -226,44 +304,15 @@ export function AdvisorySourcesSection(props: AdvisorySourcesSectionProps) {
             </p>
           ) : (
             <ol className="space-y-2 list-decimal list-inside">
-              {safeRefs.map((ref) => {
-                const kindLabel = getReferenceKindLabel(ref, tDiagnostic);
-
-                return (
-                  <li
-                    key={ref.id}
-                    data-testid={`summary-source-item-${ref.id}`}
-                    className="rounded-xs border border-hairline bg-canvas-soft/60 p-2.5 text-xs leading-relaxed space-y-1 print:border-black print:bg-transparent"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      {isSafeHttpsUrl(ref.url) ? (
-                        <a
-                          href={ref.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-semibold text-link hover:underline inline-flex items-start gap-1.5 break-words print:text-black"
-                        >
-                          <span>{ref.title}</span>
-                          <ExternalLink className="h-3.5 w-3.5 shrink-0 mt-0.5 print:hidden" aria-hidden="true" />
-                        </a>
-                      ) : (
-                        <span className="font-semibold text-ink print:text-black">
-                          {ref.title}
-                        </span>
-                      )}
-                      <Badge
-                        variant="outline"
-                        className="rounded-xs font-mono text-[11px] px-1.5 py-0.5 bg-canvas text-ink/80 border-hairline print:border-black print:bg-transparent print:text-black shadow-none shrink-0"
-                      >
-                        {kindLabel}
-                      </Badge>
-                    </div>
-                    <p className="text-ink/75 font-mono text-[11px] print:text-black">
-                      {ref.publisher} &bull; {ref.year}
-                    </p>
-                  </li>
-                );
-              })}
+              {safeRefs.map((ref) => (
+                <SourceReferenceItem
+                  key={ref.id}
+                  reference={ref}
+                  testId={`summary-source-item-${ref.id}`}
+                  isStatic={true}
+                  tDiagnostic={tDiagnostic}
+                />
+              ))}
             </ol>
           )}
         </div>
@@ -283,7 +332,7 @@ export function AdvisorySourcesSection(props: AdvisorySourcesSectionProps) {
       <summary className="field-touch-target min-h-[48px] flex flex-wrap items-center justify-between gap-2 px-4 sm:px-5 py-3 bg-canvas-soft hover:bg-canvas-tint cursor-pointer list-none select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus">
         <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-ink">
           <BookOpen className="h-4 w-4 text-brand-mark shrink-0" aria-hidden="true" />
-          <span>{tDiagnostic("sources.title", "Sources & Review")}</span>
+          <span>{sectionTitle}</span>
         </span>
 
         <span className="inline-flex flex-wrap items-center gap-2">
@@ -293,13 +342,6 @@ export function AdvisorySourcesSection(props: AdvisorySourcesSectionProps) {
             className="rounded-xs font-mono text-xs px-2 py-0.5 bg-canvas text-ink border-hairline shadow-none tabular-nums"
           >
             {countLabel}
-          </Badge>
-          <Badge
-            variant={reviewedBy ? "success" : "secondary"}
-            data-testid="sources-review-badge"
-            className="rounded-xs font-mono text-xs px-2 py-0.5 shadow-none"
-          >
-            {reviewBadgeLabel}
           </Badge>
           <ChevronDown
             className="h-4 w-4 text-ink/70 transition-transform duration-200 group-open:rotate-180 shrink-0"
@@ -317,14 +359,10 @@ export function AdvisorySourcesSection(props: AdvisorySourcesSectionProps) {
             {provenanceText}
           </p>
           <p
-            data-testid="sources-review-status"
-            className="text-xs text-ink font-medium inline-flex items-start gap-1.5"
+            data-testid="sources-attribution-note"
+            className="text-xs text-ink/85 leading-relaxed"
           >
-            <ShieldCheck
-              className="h-3.5 w-3.5 text-brand-mark shrink-0 mt-0.5"
-              aria-hidden="true"
-            />
-            <span>{reviewStatusText}</span>
+            {attributionNote}
           </p>
         </div>
 
@@ -342,42 +380,15 @@ export function AdvisorySourcesSection(props: AdvisorySourcesSectionProps) {
             </p>
           ) : (
             <ol className="space-y-2.5 list-decimal list-inside">
-              {safeRefs.map((ref) => {
-                const kindLabel = getReferenceKindLabel(ref, tDiagnostic);
-
-                return (
-                  <li
-                    key={ref.id}
-                    data-testid={`source-item-${ref.id}`}
-                    className="rounded-xs border border-hairline bg-canvas-soft/60 p-3 text-xs leading-relaxed space-y-1"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      {isSafeHttpsUrl(ref.url) ? (
-                        <a
-                          href={ref.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-semibold text-link hover:underline inline-flex items-start gap-1.5 break-words"
-                        >
-                          <span>{ref.title}</span>
-                          <ExternalLink className="h-3.5 w-3.5 shrink-0 mt-0.5" aria-hidden="true" />
-                        </a>
-                      ) : (
-                        <span className="font-semibold text-ink">{ref.title}</span>
-                      )}
-                      <Badge
-                        variant="outline"
-                        className="rounded-xs font-mono text-[11px] px-1.5 py-0.5 bg-canvas text-ink/80 border-hairline shadow-none shrink-0"
-                      >
-                        {kindLabel}
-                      </Badge>
-                    </div>
-                    <p className="text-ink/75 font-mono text-[11px]">
-                      {ref.publisher} &bull; {ref.year}
-                    </p>
-                  </li>
-                );
-              })}
+              {safeRefs.map((ref) => (
+                <SourceReferenceItem
+                  key={ref.id}
+                  reference={ref}
+                  testId={`source-item-${ref.id}`}
+                  isStatic={false}
+                  tDiagnostic={tDiagnostic}
+                />
+              ))}
             </ol>
           )}
         </div>

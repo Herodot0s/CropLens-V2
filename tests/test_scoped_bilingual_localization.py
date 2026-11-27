@@ -927,7 +927,6 @@ class TestCrossLayerQcTaglishDenylist:
         r"\bpananim\b",
         r"\bkumonsulta\b",
         r"\bpinagbatayang\s+sanggunian\b",
-        r"\bsanggunian\b",
         r"\baking\s+profile\b",
         r"\bpelus\b",
         r"\bnaaangkop\b",
@@ -954,10 +953,19 @@ class TestCrossLayerQcTaglishDenylist:
     )
 
     @staticmethod
-    def _assert_clean_fil_text(source_label: str, text: str, allow_disclaimer_lunas: bool = False) -> None:
+    def _assert_clean_fil_text(
+        source_label: str,
+        text: str,
+        allow_disclaimer_lunas: bool = False,
+        allow_sources_title_sanggunian: bool = False,
+    ) -> None:
         for pattern in TestCrossLayerQcTaglishDenylist.BANNED_CROSS_LAYER_FIL_PATTERNS:
             assert not re.search(pattern, text, re.IGNORECASE), (
                 f"{source_label} matches banned QC Taglish pattern '{pattern}': {text!r}"
+            )
+        if re.search(r"\bsanggunian\b", text, re.IGNORECASE):
+            assert allow_sources_title_sanggunian and text.strip() == "Mga Sanggunian", (
+                f"{source_label} contains prohibited 'sanggunian' outside sources.title: {text!r}"
             )
         if re.search(r"\blunas\b", text, re.IGNORECASE):
             assert allow_disclaimer_lunas and "hindi garantisadong diagnosis o lunas" in text.lower(), (
@@ -1019,6 +1027,7 @@ class TestCrossLayerQcTaglishDenylist:
                     f"{src_label}[{key}]",
                     val,
                     allow_disclaimer_lunas=(key in {"ipm.disclaimer", "rx.notes"}),
+                    allow_sources_title_sanggunian=(key == "sources.title"),
                 )
 
     def test_cross_layer_advisories_and_generated_corpus_denylist(self, advisories_data: dict[str, Any]):

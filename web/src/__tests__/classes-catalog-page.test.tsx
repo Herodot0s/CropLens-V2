@@ -322,10 +322,16 @@ describe("Diagnostic Class Catalog (/classes) & Real Leaf Specimens", () => {
       expect(matrixSection).not.toContain('data-testid="citation-chip-list"');
       expect(matrixSection).not.toContain("citation-chip-");
 
-      // ADR-0031: Remediation bullets stay clean without inline citation bracket chips
+      // ADR-0035: Remediation bullets render compact [1] [2] footnote badges without verbose CitationChipList clutter
       const remediationSection = html.slice(remediationStart, allowlistStart);
       expect(remediationSection).not.toContain('data-testid="citation-chip-list"');
       expect(remediationSection).not.toContain("citation-chip-");
+      expect(remediationSection).toContain('data-testid="directive-citation-badge-');
+      expect(remediationSection).toContain(">[1]</button>");
+
+      const sourcesSection = html.slice(sourcesStart);
+      expect(sourcesSection).toContain("Philippine Sources");
+      expect(sourcesSection).not.toContain("Pending review");
 
       const allowlistSection = html.slice(allowlistStart, sourcesStart);
       expect(allowlistSection).toContain("Chlorothalonil");

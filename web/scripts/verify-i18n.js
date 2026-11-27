@@ -167,7 +167,6 @@ const BANNED_FIL_PATTERNS = [
   /\bkumpiyansa\b/i,
   /\bnag-iinit\b/i,
   /\bpinagbatayang\s+sanggunian\b/i,
-  /\bsanggunian\b/i,
   /\baking\s+profile\b/i,
   /\bmaalinsangan\b/i,
   /\bmahalumigmig\b/i,
@@ -198,6 +197,12 @@ function checkFilDictionaryEntry(sourceLabel, key, val) {
   for (const pattern of BANNED_FIL_PATTERNS) {
     if (pattern.test(val)) {
       console.error(`Banned term/pattern (${pattern}) in ${sourceLabel} key "${key}": ${JSON.stringify(val)}`);
+      process.exit(1);
+    }
+  }
+  if (/\bsanggunian\b/i.test(val)) {
+    if (key !== "sources.title" || val.trim() !== "Mga Sanggunian") {
+      console.error(`Prohibited "sanggunian" outside sources.title ("Mga Sanggunian") in ${sourceLabel} key "${key}": ${JSON.stringify(val)}`);
       process.exit(1);
     }
   }

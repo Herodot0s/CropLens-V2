@@ -153,10 +153,68 @@ export function PhasedRemediation({
   visibleTiers,
   chemicalWithheldReason,
   isHealthy,
-  directiveCitations: _directiveCitations,
+  directiveCitations,
   standardAdvisory,
 }: PhasedRemediationProps) {
   const { tDiagnostic, diagnosticLanguage } = useLanguage();
+  const highlightTimersRef = React.useRef<Map<Element, ReturnType<typeof setTimeout>>>(
+    new Map()
+  );
+
+  React.useEffect(() => {
+    const timers = highlightTimersRef.current;
+    return () => {
+      timers.forEach((timerId) => clearTimeout(timerId));
+      timers.clear();
+    };
+  }, []);
+
+  const handleJumpToSource = React.useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>, chipId: string) => {
+      if (typeof document === "undefined") return;
+      const container =
+        event.currentTarget.closest(
+          '[role="dialog"], [data-testid="prescription-dialog-content"], [data-testid="history-inspection-dialog"], [data-testid="class-detail-modal"]'
+        ) ?? document;
+
+      const escapedId =
+        typeof CSS !== "undefined" && typeof CSS.escape === "function"
+          ? CSS.escape(chipId)
+          : chipId.replace(/["\\]/g, "\\$&");
+
+      const target = container.querySelector(`[data-source-ref-id="${escapedId}"]`);
+      if (!target) return;
+
+      const details =
+        target.closest("details") ??
+        container.querySelector('[data-testid="advisory-sources-section"]');
+      if (details) {
+        if ("open" in details) {
+          (details as HTMLDetailsElement).open = true;
+        }
+        details.setAttribute?.("open", "");
+      }
+
+      if (typeof (target as HTMLElement).scrollIntoView === "function") {
+        (target as HTMLElement).scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+        });
+      }
+
+      const existingTimer = highlightTimersRef.current.get(target);
+      if (existingTimer !== undefined) {
+        clearTimeout(existingTimer);
+      }
+      target.setAttribute("data-highlighted", "true");
+      const timerId = setTimeout(() => {
+        target.removeAttribute("data-highlighted");
+        highlightTimersRef.current.delete(target);
+      }, 2000);
+      highlightTimersRef.current.set(target, timerId);
+    },
+    []
+  );
 
   // Derive defaults via the shared advisory resolver when legacy callers omit view-model props.
   const fallbackResolution = useMemo(() => {
@@ -166,7 +224,8 @@ export function PhasedRemediation({
     if (
       visibleTiers !== undefined &&
       chemicalWithheldReason !== undefined &&
-      isHealthy !== undefined
+      isHealthy !== undefined &&
+      !standardAdvisory
     ) {
       return null;
     }
@@ -191,6 +250,12 @@ export function PhasedRemediation({
     remediation,
     diagnosticLanguage,
   ]);
+
+  const resolvedDirectiveCitations =
+    directiveCitations ??
+    advisory?.directiveCitations ??
+    fallbackResolution?.directiveCitations ??
+    null;
 
   const resolvedVisibleTiers =
     visibleTiers !== undefined
@@ -410,22 +475,60 @@ export function PhasedRemediation({
 
                   {/* Read-Only Numbered IPM Directives */}
                   <ol className="space-y-2.5 list-none m-0 p-0">
-                    {phase.items.map((directive, idx) => (
-                      <li
-                        key={`${phase.id}-${idx}`}
-                        className="flex items-start gap-3 rounded-xs p-3.5 border border-hairline bg-canvas shadow-none w-full"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className="font-mono text-xs font-semibold text-ink/65 tabular-nums shrink-0 mt-0.5"
+                    {phase.items.map((directive, idx) => {
+                      const rawChips = resolvedDirectiveCitations?.[phase.id]?.[idx];
+                      const seenChipIds = new Set<string>();
+                      const lineChips = Array.isArray(rawChips)
+                        ? rawChips.filter((chip) => {
+                            if (!chip?.id || seenChipIds.has(chip.id)) return false;
+                            seenChipIds.add(chip.id);
+                            return true;
+                          })
+                        : [];
+
+                      return (
+                        <li
+                          key={`${phase.id}-${idx}`}
+                          className="flex items-start gap-3 rounded-xs p-3.5 border border-hairline bg-canvas shadow-none w-full"
                         >
-                          {idx + 1}.
-                        </span>
-                        <span className="text-xs sm:text-sm leading-relaxed text-ink font-medium flex-1 min-w-0">
-                          {directive}
-                        </span>
-                      </li>
-                    ))}
+                          <span
+                            aria-hidden="true"
+                            className="font-mono text-xs font-semibold text-ink/65 tabular-nums shrink-0 mt-0.5"
+                          >
+                            {idx + 1}.
+                          </span>
+                          <span className="text-xs sm:text-sm leading-relaxed text-ink font-medium flex-1 min-w-0">
+                            {directive}
+                            {lineChips.length > 0 && (
+                              <span className="inline-flex flex-wrap items-center gap-1 ml-1.5 align-baseline">
+                                {lineChips.map((chip) => {
+                                  const jumpAria = tDiagnostic(
+                                    "sources.jumpToSourceAria",
+                                    "Jump to source {index}: {title}"
+                                  )
+                                    .replace("{index}", String(chip.index))
+                                    .replace("{title}", chip.title);
+                                  return (
+                                    <button
+                                      key={chip.id}
+                                      type="button"
+                                      onClick={(e) => handleJumpToSource(e, chip.id)}
+                                      title={chip.tooltip}
+                                      aria-label={jumpAria}
+                                      data-testid={`directive-citation-badge-${chip.id}`}
+                                      data-citation-index={chip.index}
+                                      className="inline-flex items-center justify-center rounded-xs border border-hairline bg-canvas-soft px-1.5 py-0.5 font-mono text-[11px] font-semibold leading-none text-link hover:border-link hover:bg-canvas-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus transition-colors tabular-nums cursor-pointer print:border-none print:bg-transparent print:text-black print:p-0"
+                                    >
+                                      {`[${chip.index}]`}
+                                    </button>
+                                  );
+                                })}
+                              </span>
+                            )}
+                          </span>
+                        </li>
+                      );
+                    })}
                   </ol>
                 </div>
               </div>

@@ -145,6 +145,20 @@ def test_i18n_plain_language_en_and_scoped_fil_guide_and_history_keys(i18n_sourc
         assert en_dict[key] != fil_dict[key], f"Expected distinct fil translation for {key}"
 
 
+    for key in (
+        "sources.title",
+        "sources.attribution",
+        "sources.provenanceSpecimenLive",
+        "sources.excerptPage",
+        "sources.jumpToSourceAria",
+    ):
+        assert key in en_dict and len(en_dict[key].strip()) > 0, f"Missing en key {key}"
+        assert key in fil_dict and len(fil_dict[key].strip()) > 0, f"Missing fil key {key}"
+        assert en_dict[key] != fil_dict[key], f"Expected distinct fil translation for {key}"
+    assert en_dict["sources.title"] == "Philippine Sources"
+    assert fil_dict["sources.title"] == "Mga Sanggunian"
+
+
 def test_i18n_required_crop_species_keys(i18n_source):
     en_dict = parse_typescript_object(i18n_source, "en")
     required = [
@@ -341,7 +355,6 @@ def test_i18n_diagnostic_distinctness_and_qc_taglish_denylist(i18n_source):
         r"\bgamutan\b",
         r"\bpananim\b",
         r"\bpinagbatayang\s+sanggunian\b",
-        r"\bsanggunian\b",
         r"\baking\s+profile\b",
         r"\bpycnidia\b",
         r"\bchlorotic\s+halo\b",
@@ -358,6 +371,10 @@ def test_i18n_diagnostic_distinctness_and_qc_taglish_denylist(i18n_source):
             for pattern in banned_fil_patterns:
                 assert not re.search(pattern, val, re.IGNORECASE), (
                     f"{source_name} key '{key}' matches banned pattern '{pattern}': {val!r}"
+                )
+            if re.search(r"\bsanggunian\b", val, re.IGNORECASE):
+                assert key == "sources.title" and val.strip() == "Mga Sanggunian", (
+                    f"{source_name} key '{key}' uses prohibited 'sanggunian' outside sources.title: {val!r}"
                 )
             if re.search(r"\blunas\b", val, re.IGNORECASE):
                 assert key in {"ipm.disclaimer", "rx.notes"}, (

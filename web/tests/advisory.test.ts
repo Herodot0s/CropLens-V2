@@ -1358,7 +1358,7 @@ describe("resolveActiveAdvisory", () => {
       ]);
     });
 
-    it("deterministically inherits corpus tier union citations across Specimen Advisory directives regardless of directive count", () => {
+    it("returns empty directiveCitations for legacy persisted Specimen Advisory rows lacking remediation_references (ADR-0032)", () => {
       const res = resolveActiveAdvisory(
         {
           advisory_source: "specimen",
@@ -1406,28 +1406,171 @@ describe("resolveActiveAdvisory", () => {
         "en"
       );
 
-      // Cultural has 1 specimen directive -> gets full cultural tier union (3 refs)
-      expect(res.directiveCitations.cultural).toHaveLength(1);
-      expect(res.directiveCitations.cultural[0].map((c) => c.id)).toEqual([
-        "cornell-tomato-leaf-mold",
-        "da-bpi-tomato-2024",
-        "psu-leaf-mold-high-tunnels",
-      ]);
-
-      // Organic has 2 specimen directives -> both get organic tier union
-      expect(res.directiveCitations.organic).toHaveLength(2);
-      expect(res.directiveCitations.organic[0].map((c) => c.id)).toEqual(["da-bpi-tomato-2024"]);
-      expect(res.directiveCitations.organic[1].map((c) => c.id)).toEqual(["da-bpi-tomato-2024"]);
-
-      // Chemical has 0 specimen directives -> []
+      // Legacy Specimen Advisory lacks remediation_references -> zero misleading [1] badges
+      expect(res.directiveCitations.cultural).toEqual([[]]);
+      expect(res.directiveCitations.organic).toEqual([[], []]);
       expect(res.directiveCitations.chemical).toEqual([]);
+      expect(res.references).toEqual(curatedRefs);
 
-      // Symptom rows inherit corpus symptom_references + claim_references
+      // Symptom rows still inherit corpus symptom_references + claim_references
       const haloRow = res.symptomRows.find((r) => r.key === "chlorotic_halo")!;
       expect(haloRow.citations?.map((c) => c.id)).toEqual([
         "cornell-tomato-leaf-mold",
         "psu-leaf-mold-high-tunnels",
       ]);
+    });
+
+    it("merges retrieved_citations (excerpts, page numbers, and additional https PH refs) and resolves exact per-bullet directiveCitations on live Specimen Advisory", () => {
+      const res = resolveActiveAdvisory(
+        {
+          advisory_source: "specimen",
+          confidence: 0.91,
+          condition: "Leaf Mold",
+          standard_advisory: fullStandardAdvisory,
+          specimen_advisory: {
+            foliar_severity_pct: 24,
+            disease_stage: "early",
+            prioritised_tier: "cultural",
+            remediation_references: {
+              cultural: [["da-bpi-tomato-2024"], ["uplb-tomato-ipm-2025"]],
+              organic: [["da-bpi-tomato-2024", "spoofed-foreign-ref"]],
+              chemical: [["fpa-registered-pesticides-2026"]],
+            },
+            retrieved_citations: [
+              {
+                ref_id: "da-bpi-tomato-2024",
+                excerpt: "Prune lower senescing tomato leaves and maintain spacing for air circulation.",
+                page_number: 12,
+                title: "Tomato Production Guide",
+                publisher: "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+                year: 2024,
+                url: "https://buplant.da.gov.ph/tomato-guide.pdf",
+                kind: "government",
+              },
+              {
+                ref_id: "uplb-tomato-ipm-2025",
+                excerpt: "Sanitize pruning shears between beds using dilute bleach solution.",
+                page_number: 4,
+                title: "UPLB Tomato IPM Field Manual",
+                publisher: "University of the Philippines Los Baños (UPLB)",
+                year: 2025,
+                url: "https://ukdr.uplb.edu.ph/tomato-ipm-2025.pdf",
+                kind: "academic",
+              },
+              {
+                ref_id: "spoofed-foreign-ref",
+                excerpt: "Should be ignored because host is not .gov.ph or .edu.ph.",
+                page_number: 2,
+                title: "Spoofed Foreign Guide",
+                publisher: "Example Org",
+                year: 2025,
+                url: "https://gov.ph.evil.example.com/guide.pdf",
+                kind: "extension",
+              },
+              {
+                ref_id: "insecure-http-ph-ref",
+                excerpt: "Should be ignored because scheme is http://.",
+                page_number: 1,
+                title: "Insecure PH Link",
+                publisher: "DA",
+                year: 2025,
+                url: "http://da.gov.ph/insecure.pdf",
+                kind: "government",
+              },
+            ],
+            en: {
+              clinical_description: "Live specimen leaf mold observation.",
+              symptom_profile: {
+                spot_diameter: "10mm pale spots",
+                chlorotic_halo: "Yellow margin",
+                concentric_rings: "Absent",
+                sporulation: "Olive mold",
+                leaf_texture: "Soft velvet",
+              },
+              lesion_distribution: "Lower leaves",
+              remediation: {
+                cultural: [
+                  "Prune lower leaves for airflow.",
+                  "Sanitize pruning shears between plants.",
+                  "Monitor humidity daily.",
+                ],
+                organic: ["Apply copper soap spray in cool morning hours."],
+                chemical: [
+                  "Apply FPA-registered protectant fungicide if needed.",
+                  "Follow the product label or consult your municipal agriculturist.",
+                ],
+              },
+            },
+            fil: {
+              clinical_description: "Live specimen leaf mold fil.",
+              symptom_profile: {
+                spot_diameter: "10mm pale spots",
+                chlorotic_halo: "Dilaw na gilid",
+                concentric_rings: "Wala",
+                sporulation: "Olive mold",
+                leaf_texture: "Malambot",
+              },
+              lesion_distribution: "Ibabang dahon",
+              remediation: {
+                cultural: [
+                  "Alisin ang lumang dahon sa ibaba.",
+                  "Linisin ang gunting pagkatapos gumupit.",
+                  "Bantayan ang humidity araw-araw.",
+                ],
+                organic: ["Mag-spray ng copper soap sa umaga."],
+                chemical: [
+                  "Gumamit ng FPA-registered fungicide kung kailangan.",
+                  "Sundin ang label ng produkto o magtanong sa municipal agriculturist.",
+                ],
+              },
+            },
+          },
+        },
+        "en"
+      );
+
+      // Base 4 standard refs keep positions 1..4; da-bpi-tomato-2024 gets excerpt/pageNumber/isRetrieved;
+      // uplb-tomato-ipm-2025 is appended as #5; spoofed/http additional refs are rejected.
+      expect(res.references).toHaveLength(5);
+      expect(res.references[1]).toMatchObject({
+        id: "da-bpi-tomato-2024",
+        excerpt: "Prune lower senescing tomato leaves and maintain spacing for air circulation.",
+        pageNumber: 12,
+        isRetrieved: true,
+      });
+      expect(res.references[0].isRetrieved).toBeUndefined();
+      expect(res.references[4]).toEqual({
+        id: "uplb-tomato-ipm-2025",
+        title: "UPLB Tomato IPM Field Manual",
+        publisher: "University of the Philippines Los Baños (UPLB)",
+        year: 2025,
+        url: "https://ukdr.uplb.edu.ph/tomato-ipm-2025.pdf",
+        kind: "academic",
+        excerpt: "Sanitize pruning shears between beds using dilute bleach solution.",
+        pageNumber: 4,
+        isRetrieved: true,
+      });
+
+      // Exact per-bullet binding, never fabricating tier-union for unbound 3rd cultural or 2nd chemical bullet
+      expect(res.directiveCitations.cultural).toHaveLength(3);
+      expect(res.directiveCitations.cultural[0].map((c) => `${c.index}:${c.id}`)).toEqual([
+        "2:da-bpi-tomato-2024",
+      ]);
+      expect(res.directiveCitations.cultural[1].map((c) => `${c.index}:${c.id}`)).toEqual([
+        "5:uplb-tomato-ipm-2025",
+      ]);
+      expect(res.directiveCitations.cultural[2]).toEqual([]);
+
+      expect(res.directiveCitations.organic).toHaveLength(1);
+      expect(res.directiveCitations.organic[0].map((c) => `${c.index}:${c.id}`)).toEqual([
+        "2:da-bpi-tomato-2024",
+      ]);
+
+      expect(res.directiveCitations.chemical).toHaveLength(2);
+      expect(res.directiveCitations.chemical[0].map((c) => `${c.index}:${c.id}`)).toEqual([
+        "1:fpa-registered-pesticides-2026",
+      ]);
+      expect(res.directiveCitations.chemical[1]).toEqual([]);
     });
 
     it("falls back cleanly when per-line citation maps are omitted (legacy Standard Advisory & all-FPA references)", () => {

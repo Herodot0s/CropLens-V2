@@ -429,7 +429,21 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
       expect(html).toContain('data-reason="healthy"');
     });
 
-    it("includes print-visible Sources & Review block with references, pending/attributed review status, and provenance note in EN and FIL", () => {
+    it("includes print-visible Philippine Sources block with references, honest attribution, retrieved excerpts, and live provenance note in EN and FIL", () => {
+      const liveSpecimen = makeEarlyBlightSpecimenAdvisory();
+      liveSpecimen.remediation_references = {
+        cultural: [["fpa-registered-pesticides-2026"]],
+        organic: [["uc-ipm-tomato-early-blight"]],
+        chemical: [["fpa-registered-pesticides-2026"]],
+      };
+      liveSpecimen.retrieved_citations = [
+        {
+          ref_id: "fpa-registered-pesticides-2026",
+          excerpt: "Confirm active ingredient registration on the current FPA list.",
+          page_number: 3,
+        },
+      ];
+
       const specimenHtml = renderWithLang(
         <PrescriptionCardDialog
           open={true}
@@ -439,7 +453,7 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
           condition="Early Blight"
           confidence={0.91}
           advisorySource="specimen"
-          specimenAdvisory={makeEarlyBlightSpecimenAdvisory()}
+          specimenAdvisory={liveSpecimen}
           standardAdvisory={makeEarlyBlightStandardAdvisory(null, null)}
         />,
         "en"
@@ -447,10 +461,20 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
 
       expect(specimenHtml).toContain('data-testid="summary-sources-review"');
       expect(specimenHtml).not.toMatch(/class="[^"]*no-print[^"]*"[^>]*data-testid="summary-sources-review"/);
-      expect(specimenHtml).toContain("Sources & Review");
+      expect(specimenHtml).toContain("Philippine Sources");
+      expect(specimenHtml).not.toContain("Sources & Review");
+      expect(specimenHtml).not.toContain("Pending review");
+      expect(specimenHtml).not.toContain("pending agronomist review");
       expect(specimenHtml).toContain("Reference basis");
-      expect(specimenHtml).toContain("AI-generated from the curated corpus");
-      expect(specimenHtml).toContain("Compiled by the CropLens team — pending agronomist review");
+      expect(specimenHtml).toContain("Grounded in live Philippine agricultural documents");
+      expect(specimenHtml).toContain('data-testid="sources-attribution-note"');
+      expect(specimenHtml).toContain(
+        "Grounded in official Philippine DA, FPA, DOST-PCAARRD, and state university publications."
+      );
+      expect(specimenHtml).toContain('data-testid="source-excerpt-fpa-registered-pesticides-2026"');
+      expect(specimenHtml).toContain("Confirm active ingredient registration on the current FPA list.");
+      expect(specimenHtml).toContain("p. 3");
+      expect(specimenHtml).toContain('data-testid="directive-citation-badge-fpa-registered-pesticides-2026"');
       expect(specimenHtml).toContain("Tomato Early Blight — UC IPM Pest Management Guidelines");
       expect(specimenHtml).toContain("University of California Agriculture and Natural Resources");
       expect(specimenHtml).toContain("2024");
@@ -473,8 +497,11 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
 
       expect(reviewedStandardHtml).toContain("Curated references");
       expect(reviewedStandardHtml).toContain("Curated reference");
-      expect(reviewedStandardHtml).toContain("Reviewed by Dr. Elena Cruz on 2026-10-20");
+      expect(reviewedStandardHtml).not.toContain("Reviewed by Dr. Elena Cruz");
       expect(reviewedStandardHtml).not.toContain("pending agronomist review");
+      expect(reviewedStandardHtml).toContain(
+        "Grounded in official Philippine DA, FPA, DOST-PCAARRD, and state university publications."
+      );
 
       const filSpecimenHtml = renderWithLang(
         <PrescriptionCardDialog
@@ -485,16 +512,21 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
           condition="Early Blight"
           confidence={0.91}
           advisorySource="specimen"
-          specimenAdvisory={makeEarlyBlightSpecimenAdvisory()}
+          specimenAdvisory={liveSpecimen}
           standardAdvisory={makeEarlyBlightStandardAdvisory(null, null)}
         />,
         "fil"
       );
 
-      expect(filSpecimenHtml).toContain("Sources at Review");
+      expect(filSpecimenHtml).toContain("Mga Sanggunian");
+      expect(filSpecimenHtml).not.toContain("Sources at Review");
       expect(filSpecimenHtml).toContain("Mga Pinagbatayang Source");
-      expect(filSpecimenHtml).toContain("AI-generated mula sa curated corpus");
-      expect(filSpecimenHtml).toContain("Kinolekta ng CropLens team — naghihintay ng agronomist review");
+      expect(filSpecimenHtml).toContain("Base sa mga opisyal na dokumentong pang-agrikultura ng Pilipinas");
+      expect(filSpecimenHtml).toContain("pahina 3");
+      expect(filSpecimenHtml).toContain(
+        "Base sa mga opisyal na gabay ng DA, FPA, DOST-PCAARRD, at mga state university sa Pilipinas."
+      );
+      expect(filSpecimenHtml).not.toContain("agronomist review");
       expect(filSpecimenHtml).toContain("Tomato Early Blight — UC IPM Pest Management Guidelines");
     });
 
@@ -703,13 +735,19 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
       expect(html).toContain('data-testid="symptom-absent-traits"');
       expect(visibleText(html)).toContain("Not present: Concentric Rings, Sporulation");
 
-      // Suggested IPM Actions & Sources & Review inside modal
+      // Suggested IPM Actions & Philippine Sources inside modal
       expect(html).toContain("Suggested IPM Actions");
       expect(html).not.toContain("Phased IPM Remediation Protocol");
       expect(html).not.toContain('type="checkbox"');
       expect(html).toContain('data-testid="advisory-sources-section"');
+      expect(html).toContain("Philippine Sources");
+      expect(html).not.toContain("Pending review");
       expect(html).toContain("Tomato Early Blight — UC IPM Pest Management Guidelines");
-      expect(html).toContain("Compiled by the CropLens team — pending agronomist review");
+      expect(html).toContain(
+        "Grounded in official Philippine DA, FPA, DOST-PCAARRD, and state university publications."
+      );
+      // Legacy specimen without remediation_references omits per-bullet [1] badges
+      expect(html).not.toContain('data-testid="directive-citation-badge-');
 
       // Summary card trigger renamed from Print / Save PDF Prescription
       expect(html).toContain("Diagnostic Summary Card");
@@ -771,10 +809,12 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
 
       expect(filHtml).toContain("Posibleng Resulta");
       expect(filHtml).toContain("Pangunahing Diagnosis");
+      expect(filHtml).toContain("Mataas ang Confidence");
       expect(filHtml).toContain("Nakita sa dahon mo · AI estimate");
       expect(filHtml).toContain("~22% ng dahon (visual estimate)");
       expect(filHtml).toContain("Mga Pwedeng Gawin");
-      expect(filHtml).toContain("Sources at Review");
+      expect(filHtml).toContain("Mga Sanggunian");
+      expect(filHtml).not.toContain("Sources at Review");
     });
 
     it("passes crop to getScientificName and getVernacularTitle in PrescriptionCardDialog and HistoryPage for (crop, condition) disambiguation", () => {
@@ -836,6 +876,8 @@ describe("Ticket 07: Diagnostic Summary Card and History Consistency", () => {
 
       expect(html).toContain('data-testid="phased-remediation"');
       expect(html).toContain("Prune lower affected leaves.");
+      expect(html).toContain('data-testid="directive-citation-badge-uc-ipm-tomato-early-blight"');
+      expect(html).toContain(">[1]</button>");
       expect(html).not.toContain('data-testid="citation-chip-list"');
       expect(html).not.toContain('data-testid="citation-chip-uc-ipm-tomato-early-blight"');
       expect(html).not.toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');

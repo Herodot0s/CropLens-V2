@@ -284,5 +284,47 @@ describe("Ticket 06: Scan Results Layout Cleanup and Accurate Disclosures", () =
       expect(resultHtml).not.toContain("Inspection Complete");
       expect(resultHtml).not.toContain("Foliar Diagnostic Workstation");
     });
+
+    it("renders compact [1] badges, Philippine Sources, and retrieved excerpts on live Specimen Advisory while omitting badges on legacy Specimen rows", () => {
+      const sample = FIELD_DEMO_SAMPLES[0];
+      const baseRefId = sample.standard_advisory?.references?.[0]?.id ?? "da-bpi-tomato-2024";
+      const liveSpecimenResult = makeSignedInSpecimenResult();
+      liveSpecimenResult.specimen_advisory = {
+        ...liveSpecimenResult.specimen_advisory!,
+        remediation_references: {
+          cultural: [[baseRefId]],
+          organic: [[baseRefId]],
+          chemical: [[baseRefId]],
+        },
+        retrieved_citations: [
+          {
+            ref_id: baseRefId,
+            excerpt: "Inspect lower leaves early and remove heavily spotted foliage.",
+            page_number: 6,
+          },
+        ],
+      };
+
+      const liveHtml = renderScanPage({
+        initialResult: liveSpecimenResult,
+        initialIsAuthenticated: true,
+      });
+      expect(liveHtml).toContain("Philippine Sources");
+      expect(liveHtml).not.toContain("Pending review");
+      expect(liveHtml).toContain(`data-testid="directive-citation-badge-${baseRefId}"`);
+      expect(liveHtml).toContain(`data-source-ref-id="${baseRefId}"`);
+      expect(liveHtml).toContain(`data-testid="source-excerpt-${baseRefId}"`);
+      expect(liveHtml).toContain("Inspect lower leaves early and remove heavily spotted foliage.");
+      expect(liveHtml).toContain("p. 6");
+
+      // Legacy Specimen Advisory lacking remediation_references omits per-bullet [1] badges
+      const legacySpecimenResult = makeSignedInSpecimenResult();
+      const legacyHtml = renderScanPage({
+        initialResult: legacySpecimenResult,
+        initialIsAuthenticated: true,
+      });
+      expect(legacyHtml).toContain("Philippine Sources");
+      expect(legacyHtml).not.toContain('data-testid="directive-citation-badge-');
+    });
   });
 });

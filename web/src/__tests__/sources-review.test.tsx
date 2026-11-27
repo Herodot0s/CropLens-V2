@@ -53,7 +53,7 @@ describe("Ticket 02: AdvisorySourcesSection & Tomato Sources End-to-End SSR", ()
   const earlyBlightRefs = earlyBlightAdv.references ?? [];
 
   describe("1. AdvisorySourcesSection standalone contract", () => {
-    it("is collapsed by default and renders Standard Advisory references with pending review status", () => {
+    it("is collapsed by default and renders Standard Advisory references with honest Philippine attribution and no review badges", () => {
       const html = renderWithLanguage(
         <AdvisorySourcesSection
           references={earlyBlightRefs}
@@ -66,14 +66,22 @@ describe("Ticket 02: AdvisorySourcesSection & Tomato Sources End-to-End SSR", ()
       expect(html).toContain('data-testid="advisory-sources-section"');
       // Collapsed by default: <details ...> has no open attribute
       expect(html).toMatch(/<details\b(?![^>]*\bopen\b)[^>]*>/);
-      expect(html).toContain("Sources & Review");
+      expect(html).toContain("Philippine Sources");
+      expect(html).not.toContain("Sources & Review");
       expect(html).toContain(`${earlyBlightRefs.length} sources`);
-      expect(html).toContain("Pending review");
+      expect(html).not.toContain('data-testid="sources-review-badge"');
+      expect(html).not.toContain('data-testid="sources-review-status"');
+      expect(html).not.toContain("Pending review");
+      expect(html).not.toContain("pending agronomist review");
       expect(html).toContain("Curated reference");
       expect(html).toContain("Curated references");
-      expect(html).toContain("Compiled by the CropLens team — pending agronomist review");
+      expect(html).toContain('data-testid="sources-attribution-note"');
+      expect(html).toContain(
+        "Grounded in official Philippine DA, FPA, DOST-PCAARRD, and state university publications."
+      );
 
       for (const ref of earlyBlightRefs) {
+        expect(html).toContain(`data-source-ref-id="${ref.id}"`);
         expect(html).toContain(ref.title);
         expect(html).toContain(ref.publisher);
         expect(html).toContain(String(ref.year));
@@ -81,7 +89,7 @@ describe("Ticket 02: AdvisorySourcesSection & Tomato Sources End-to-End SSR", ()
       }
     });
 
-    it("labels Specimen Advisory references as 'Reference basis' with AI-generated provenance note", () => {
+    it("labels Specimen Advisory references as 'Reference basis' and switches to live document provenance + excerpts when isRetrieved is present", () => {
       const html = renderWithLanguage(
         <AdvisorySourcesSection
           references={earlyBlightRefs}
@@ -99,10 +107,35 @@ describe("Ticket 02: AdvisorySourcesSection & Tomato Sources End-to-End SSR", ()
       );
       expect(html).toContain("Government Agency");
       expect(html).toContain("PH Peer-Reviewed Journal");
-      expect(html).toContain("Compiled by the CropLens team — pending agronomist review");
+      expect(html).toContain(
+        "Grounded in official Philippine DA, FPA, DOST-PCAARRD, and state university publications."
+      );
+      expect(html).not.toContain("pending agronomist review");
+
+      const liveRefs = earlyBlightRefs.map((ref, idx) =>
+        idx === 0
+          ? {
+              ...ref,
+              isRetrieved: true,
+              excerpt: "Prune lower senescent leaves and improve spacing in humid weather.",
+              pageNumber: 14,
+            }
+          : ref
+      );
+      const liveHtml = renderWithLanguage(
+        <AdvisorySourcesSection references={liveRefs} provenance="specimen" />,
+        "en"
+      );
+      expect(liveHtml).toContain("Grounded in live Philippine agricultural documents");
+      expect(liveHtml).not.toContain("AI-generated from the curated corpus");
+      expect(liveHtml).toContain(`data-testid="source-excerpt-${earlyBlightRefs[0].id}"`);
+      expect(liveHtml).toContain(
+        "Prune lower senescent leaves and improve spacing in humid weather."
+      );
+      expect(liveHtml).toContain("p. 14");
     });
 
-    it("renders reviewer attribution when reviewedBy and reviewedAt are present", () => {
+    it("accepts legacy review prop as a no-op without rendering Reviewed badges or reviewer sign-off lines", () => {
       const html = renderWithLanguage(
         <AdvisorySourcesSection
           references={earlyBlightRefs}
@@ -112,27 +145,44 @@ describe("Ticket 02: AdvisorySourcesSection & Tomato Sources End-to-End SSR", ()
         "en"
       );
 
-      expect(html).toContain("Reviewed by Dr. Maria Santos on 2026-10-15");
-      expect(html).not.toContain("pending agronomist review");
+      expect(html).not.toContain("Reviewed by Dr. Maria Santos");
+      expect(html).not.toContain("Pending review");
+      expect(html).not.toContain('data-testid="sources-review-badge"');
+      expect(html).toContain(
+        "Grounded in official Philippine DA, FPA, DOST-PCAARRD, and state university publications."
+      );
     });
 
-    it("renders Filipino labels in FIL mode while preserving untranslated reference titles", () => {
+    it("renders Filipino 'Mga Sanggunian' labels, live provenance, and pahina {page} in FIL mode while preserving untranslated reference titles", () => {
+      const liveRefsFil = earlyBlightRefs.map((ref, idx) =>
+        idx === 0
+          ? {
+              ...ref,
+              isRetrieved: true,
+              excerpt: "Remove lower leaves cleanly to reduce splash dispersal.",
+              pageNumber: 7,
+            }
+          : ref
+      );
       const html = renderWithLanguage(
         <AdvisorySourcesSection
-          references={earlyBlightRefs}
+          references={liveRefsFil}
           review={{ reviewedBy: null, reviewedAt: null }}
           provenance="specimen"
         />,
         "fil"
       );
 
-      expect(html).toContain("Sources at Review");
+      expect(html).toContain("Mga Sanggunian");
+      expect(html).not.toContain("Sources at Review");
       expect(html).toContain("Mga Pinagbatayang Source");
-      expect(html).toContain("AI-generated mula sa curated corpus");
-      expect(html).toContain("Kinolekta ng CropLens team — naghihintay ng agronomist review");
-      expect(html).not.toContain("(Sources)");
-      expect(html).not.toContain("(Reference basis)");
-      expect(html).not.toMatch(/sanggunian/i);
+      expect(html).toContain("Base sa mga opisyal na dokumentong pang-agrikultura ng Pilipinas");
+      expect(html).toContain(
+        "Base sa mga opisyal na gabay ng DA, FPA, DOST-PCAARRD, at mga state university sa Pilipinas."
+      );
+      expect(html).toContain("pahina 7");
+      expect(html).not.toContain("Naghihintay ng review");
+      expect(html).not.toContain("agronomist review");
       // Reference titles stay in original language (ADR-0030) and source kind badges are localized
       expect(html).toContain("Tomato Production Guide");
       expect(html).toContain("List of Registered Agricultural Pesticides (as of September 30, 2026)");
@@ -140,13 +190,37 @@ describe("Ticket 02: AdvisorySourcesSection & Tomato Sources End-to-End SSR", ()
       expect(html).toContain("Journal sa Pilipinas");
     });
 
-    it("renders always-expanded summary-sources-review and summary-source-item-* when given advisory and variant='static'", () => {
+    it("renders always-expanded summary-sources-review, data-source-ref-id, and retrieved excerpts when variant='static'", () => {
       const resolved = resolveActiveAdvisory(
         {
-          advisory_source: "standard",
+          advisory_source: "specimen",
           confidence: 0.91,
           crop: "Tomato",
           condition: "Early Blight",
+          specimen_advisory: {
+            foliar_severity_pct: 18,
+            disease_stage: "early",
+            prioritised_tier: "cultural",
+            retrieved_citations: [
+              {
+                ref_id: earlyBlightRefs[0].id,
+                excerpt: "Apply mulch at base to prevent soil-borne spore splash.",
+                page_number: 5,
+              },
+            ],
+            en: {
+              clinical_description: "Early concentric spots.",
+              symptom_profile: earlyBlightAdv.en.symptom_profile,
+              lesion_distribution: "Lower leaves",
+              remediation: earlyBlightAdv.en.remediation,
+            },
+            fil: {
+              clinical_description: "Maagang spots.",
+              symptom_profile: earlyBlightAdv.fil.symptom_profile,
+              lesion_distribution: "Ibabang dahon",
+              remediation: earlyBlightAdv.fil.remediation,
+            },
+          },
           standard_advisory: earlyBlightAdv,
         },
         "en"
@@ -159,12 +233,18 @@ describe("Ticket 02: AdvisorySourcesSection & Tomato Sources End-to-End SSR", ()
 
       expect(html).toContain('data-testid="summary-sources-review"');
       expect(html).not.toContain('data-testid="advisory-sources-section"');
-      expect(html).toContain("Sources & Review");
-      expect(html).toContain("Curated reference");
-      expect(html).toContain("Compiled by the CropLens team — pending agronomist review");
+      expect(html).toContain("Philippine Sources");
+      expect(html).not.toContain("Sources & Review");
+      expect(html).not.toContain("Pending review");
+      expect(html).toContain("Grounded in live Philippine agricultural documents");
+      expect(html).toContain('data-testid="sources-attribution-note"');
+      expect(html).toContain(`data-testid="source-excerpt-${earlyBlightRefs[0].id}"`);
+      expect(html).toContain("Apply mulch at base to prevent soil-borne spore splash.");
+      expect(html).toContain("p. 5");
 
       for (const ref of earlyBlightRefs) {
         expect(html).toContain(`data-testid="summary-source-item-${ref.id}"`);
+        expect(html).toContain(`data-source-ref-id="${ref.id}"`);
         expect(html).toContain(ref.title);
       }
     });
@@ -309,7 +389,10 @@ describe("Ticket 02: AdvisorySourcesSection & Tomato Sources End-to-End SSR", ()
       );
       expect(html).toContain("Government Agency");
       expect(html).toContain("PH Peer-Reviewed Journal");
-      expect(html).toContain("Compiled by the CropLens team — pending agronomist review");
+      expect(html).toContain(
+        "Grounded in official Philippine DA, FPA, DOST-PCAARRD, and state university publications."
+      );
+      expect(html).not.toContain("pending agronomist review");
     });
 
     it("renders AdvisorySourcesSection for a guest Standard Advisory Tomato scan", () => {
@@ -352,8 +435,11 @@ describe("Ticket 02: AdvisorySourcesSection & Tomato Sources End-to-End SSR", ()
 
       expect(html).toContain('data-testid="class-detail-modal"');
       expect(html).toContain('data-testid="advisory-sources-section"');
-      expect(html).toContain("Sources & Review");
-      expect(html).toContain("Compiled by the CropLens team — pending agronomist review");
+      expect(html).toContain("Philippine Sources");
+      expect(html).not.toContain("Sources & Review");
+      expect(html).toContain(
+        "Grounded in official Philippine DA, FPA, DOST-PCAARRD, and state university publications."
+      );
 
       for (const ref of earlyBlightRefs) {
         expect(html).toContain(ref.title);

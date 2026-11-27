@@ -33,6 +33,20 @@ export interface AdvisoryReference {
   url: string;
   tier?: AdvisoryReferenceTier;
   kind: AdvisoryReferenceKind;
+  excerpt?: string | null;
+  pageNumber?: number | null;
+  isRetrieved?: boolean;
+}
+
+export interface RetrievedCitationPayload {
+  ref_id: string;
+  excerpt?: string | null;
+  page_number?: number | null;
+  title?: string | null;
+  publisher?: string | null;
+  year?: number | null;
+  url?: string | null;
+  kind?: AdvisoryReferenceKind | string | null;
 }
 
 export interface AdvisoryReviewMetadata {
@@ -180,6 +194,8 @@ export interface SpecimenAdvisoryPayload {
   prioritised_tier: "cultural" | "organic" | "chemical";
   en: SpecimenAdvisoryLanguageBlock;
   fil: SpecimenAdvisoryLanguageBlock;
+  remediation_references?: RemediationDirectiveReferences;
+  retrieved_citations?: RetrievedCitationPayload[];
 }
 
 export interface StandardAdvisory {
@@ -855,11 +871,143 @@ function resolveDefaultTierFallbackIds(
   return references[0]?.id ? [references[0].id] : [];
 }
 
+const VALID_REFERENCE_KINDS = new Set<AdvisoryReferenceKind>([
+  "government",
+  "academic",
+  "extension",
+  "journal",
+  "compendium",
+]);
+
+function isPhilippineInstitutionalUrl(url: string | null | undefined): boolean {
+  if (typeof url !== "string") return false;
+  const cleaned = url.trim();
+  if (!cleaned || /\s/.test(cleaned)) return false;
+
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol !== "https:") return false;
+    if (parsed.username || parsed.password) return false;
+    const host = parsed.hostname.trim().toLowerCase();
+    if (!host || host.startsWith(".") || host.includes("..")) return false;
+    return host.endsWith(".gov.ph") || host.endsWith(".edu.ph");
+  } catch {
+    return false;
+  }
+}
+
+function normalizeRetrievedKind(
+  rawKind: string | null | undefined,
+  url: string
+): AdvisoryReferenceKind {
+  if (typeof rawKind === "string") {
+    const lower = rawKind.trim().toLowerCase() as AdvisoryReferenceKind;
+    if (VALID_REFERENCE_KINDS.has(lower)) {
+      return lower;
+    }
+  }
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    if (host.endsWith(".edu.ph")) return "academic";
+  } catch {
+    // ignore
+  }
+  return "government";
+}
+
+function mergeRetrievedReferences(
+  standardRefs: readonly AdvisoryReference[],
+  retrievedCitations?: readonly RetrievedCitationPayload[] | null
+): AdvisoryReference[] {
+  if (!Array.isArray(retrievedCitations) || retrievedCitations.length === 0) {
+    return [...standardRefs];
+  }
+
+  const retrievedById = new Map<string, RetrievedCitationPayload>();
+  for (const item of retrievedCitations) {
+    if (!item || typeof item.ref_id !== "string") continue;
+    const id = item.ref_id.trim();
+    if (!id || retrievedById.has(id)) continue;
+    retrievedById.set(id, item);
+  }
+
+  if (retrievedById.size === 0) {
+    return [...standardRefs];
+  }
+
+  const seenIds = new Set<string>();
+  const merged: AdvisoryReference[] = standardRefs.map((ref) => {
+    const id = typeof ref.id === "string" ? ref.id.trim() : "";
+    if (id) seenIds.add(id);
+
+    const matched = id ? retrievedById.get(id) : undefined;
+    if (!matched) {
+      return ref;
+    }
+
+    const excerpt =
+      typeof matched.excerpt === "string" && matched.excerpt.trim().length > 0
+        ? matched.excerpt.trim()
+        : null;
+    const pageNumber =
+      typeof matched.page_number === "number" && Number.isFinite(matched.page_number)
+        ? matched.page_number
+        : null;
+
+    return {
+      ...ref,
+      ...(excerpt !== null ? { excerpt } : {}),
+      ...(pageNumber !== null ? { pageNumber } : {}),
+      isRetrieved: true,
+    };
+  });
+
+  retrievedById.forEach((ret, id) => {
+    if (seenIds.has(id)) return;
+    const rawUrl = typeof ret.url === "string" ? ret.url.trim() : "";
+    if (!isPhilippineInstitutionalUrl(rawUrl)) return;
+
+    seenIds.add(id);
+    const excerpt =
+      typeof ret.excerpt === "string" && ret.excerpt.trim().length > 0
+        ? ret.excerpt.trim()
+        : null;
+    const pageNumber =
+      typeof ret.page_number === "number" && Number.isFinite(ret.page_number)
+        ? ret.page_number
+        : null;
+
+    merged.push({
+      id,
+      title:
+        typeof ret.title === "string" && ret.title.trim().length > 0
+          ? ret.title.trim()
+          : id,
+      publisher:
+        typeof ret.publisher === "string" && ret.publisher.trim().length > 0
+          ? ret.publisher.trim()
+          : "Philippine Agricultural Source",
+      year:
+        typeof ret.year === "number" && Number.isFinite(ret.year)
+          ? ret.year
+          : new Date().getFullYear(),
+      url: rawUrl,
+      kind: normalizeRetrievedKind(ret.kind, rawUrl),
+      ...(excerpt !== null ? { excerpt } : {}),
+      ...(pageNumber !== null ? { pageNumber } : {}),
+      isRetrieved: true,
+    });
+  });
+
+  return merged;
+}
+
 function resolveDirectiveCitationsMap(
   directivesByTier: Record<RemediationTierKey, string[]>,
   references: readonly AdvisoryReference[],
   standardAdvisory: StandardAdvisoryPayload | null,
-  provenance: ProvenanceKind
+  provenance: ProvenanceKind,
+  specimenAdvisory: SpecimenAdvisoryPayload | null = null
 ): Record<RemediationTierKey, ResolvedCitationChip[][]> {
   const result: Record<RemediationTierKey, ResolvedCitationChip[][]> = {
     cultural: [],
@@ -871,6 +1019,21 @@ function resolveDirectiveCitationsMap(
     const directives = directivesByTier[tier];
     if (directives.length === 0) {
       result[tier] = [];
+      continue;
+    }
+
+    if (provenance === "specimen") {
+      const specimenPerDirective = specimenAdvisory?.remediation_references?.[tier];
+      if (!Array.isArray(specimenPerDirective)) {
+        result[tier] = directives.map(() => []);
+      } else {
+        result[tier] = directives.map((_, idx) => {
+          const lineRefIds = specimenPerDirective[idx];
+          return Array.isArray(lineRefIds) && lineRefIds.length > 0
+            ? resolveCitationChips(lineRefIds, references)
+            : [];
+        });
+      }
       continue;
     }
 
@@ -887,17 +1050,12 @@ function resolveDirectiveCitationsMap(
         ? dedupedUnionIds
         : resolveDefaultTierFallbackIds(tier, references);
 
-    if (provenance === "specimen") {
-      const tierChips = resolveCitationChips(tierUnionIds, references);
-      result[tier] = directives.map(() => [...tierChips]);
-    } else {
-      result[tier] = directives.map((_, idx) => {
-        const lineRefIds = Array.isArray(perDirectiveRaw) ? perDirectiveRaw[idx] : undefined;
-        const targetIds =
-          Array.isArray(lineRefIds) && lineRefIds.length > 0 ? lineRefIds : tierUnionIds;
-        return resolveCitationChips(targetIds, references);
-      });
-    }
+    result[tier] = directives.map((_, idx) => {
+      const lineRefIds = Array.isArray(perDirectiveRaw) ? perDirectiveRaw[idx] : undefined;
+      const targetIds =
+        Array.isArray(lineRefIds) && lineRefIds.length > 0 ? lineRefIds : tierUnionIds;
+      return resolveCitationChips(targetIds, references);
+    });
   }
 
   return result;
@@ -1271,9 +1429,12 @@ export function resolveActiveAdvisory(
     normalizedLang
   );
 
-  const references: AdvisoryReference[] = Array.isArray(standardAdvisory?.references)
+  const standardRefs: AdvisoryReference[] = Array.isArray(standardAdvisory?.references)
     ? standardAdvisory.references
     : [];
+  const references: AdvisoryReference[] = isSpecimen
+    ? mergeRetrievedReferences(standardRefs, specimenAdvisory?.retrieved_citations)
+    : standardRefs;
   const review: AdvisoryReviewMetadata = {
     reviewedBy: normalizeOptionalMetadataText(
       standardAdvisory?.reviewed_by ?? standardAdvisory?.reviewedBy
@@ -1291,7 +1452,8 @@ export function resolveActiveAdvisory(
     directivesByTier,
     references,
     standardAdvisory,
-    provenance
+    provenance,
+    specimenAdvisory
   );
   const clinicalCitations = resolveClinicalCitations(references, standardAdvisory);
 

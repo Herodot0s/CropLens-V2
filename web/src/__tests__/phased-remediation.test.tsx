@@ -1,13 +1,14 @@
-import React from "react";
+import React, { act } from "react";
 (globalThis as any).React = React;
 
+import { createRoot } from "react-dom/client";
 import ReactDOMServer from "react-dom/server";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { LanguageProvider } from "@/components/language-provider";
-import { CitationChipList } from "@/components/advisory-sources-section";
+import { AdvisorySourcesSection, CitationChipList } from "@/components/advisory-sources-section";
 import { PhasedRemediation, parseDirectives } from "@/components/phased-remediation";
 import { buildStandardAdvisory } from "@/lib/advisory-server";
-import type { ResolvedCitationChip } from "@/lib/advisory";
+import { resolveActiveAdvisory, type ResolvedCitationChip } from "@/lib/advisory";
 import { en, fil } from "@/lib/i18n";
 import ScanPage, { type DiagnosisResult } from "@/app/scan/page";
 import { FIELD_DEMO_SAMPLES } from "@/lib/demo-samples";
@@ -478,8 +479,12 @@ describe("Ticket 04: Honest Suggested IPM Actions (PhasedRemediation)", () => {
     });
   });
 
-  describe("6. Clean treatment bullets without inline citation brackets and semicolon capitalization in PhasedRemediation", () => {
-    it("omits inline <CitationChipList> brackets inside <ol><li> remediation bullets even when explicit directiveCitations are passed", () => {
+  describe("6. Compact clickable [1] [2] per-bullet citation badges and jump-highlight in PhasedRemediation", () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("renders compact [1] [2] footnote <button> badges inline without verbose CitationChipList clutter when directiveCitations are passed", () => {
       const explicitCitations: Partial<Record<"cultural" | "organic" | "chemical", ResolvedCitationChip[][]>> = {
         cultural: [
           [
@@ -539,12 +544,43 @@ describe("Ticket 04: Honest Suggested IPM Actions (PhasedRemediation)", () => {
       expect(html).not.toContain("[1 · DA-BPI 2024]");
       expect(html).not.toContain("[3 · NC State Extension 2025]");
       expect(html).not.toContain('type="checkbox"');
+
+      // Compact [1] and [3] footnote <button> badges rendered with accessibility metadata
+      expect(html).toContain('data-testid="directive-citation-badge-da-bpi-tomato-2024"');
+      expect(html).toContain('data-citation-index="1"');
+      expect(html).toContain('aria-label="Jump to source 1: Tomato Production Guide"');
+      expect(html).toContain(
+        'title="Tomato Production Guide — Department of Agriculture - Bureau of Plant Industry (DA-BPI) (2024)"'
+      );
+      expect(html).toContain(">[1]</button>");
+
+      expect(html).toContain('data-testid="directive-citation-badge-ncsu-tomato-early-blight"');
+      expect(html).toContain('data-citation-index="3"');
+      expect(html).toContain(">[3]</button>");
+
+      // Clean print classes
+      expect(html).toContain("print:border-none print:bg-transparent print:text-black print:p-0");
+
+      // Localized FIL aria-label
+      const filHtml = renderRemediation(
+        {
+          condition: "Early Blight",
+          crop: "Tomato",
+          advisoryRemediation: diseasedAdvisoryFil,
+          visibleTiers: ["cultural", "organic", "chemical"],
+          chemicalWithheldReason: null,
+          isHealthy: false,
+          directiveCitations: explicitCitations,
+        },
+        "fil"
+      );
+      expect(filHtml).toContain('aria-label="Pumunta sa source 1: Tomato Production Guide"');
     });
 
-    it("omits inline citation brackets from PhasedRemediation bullets when standardAdvisory with remediation_references is supplied", () => {
+    it("resolves and renders compact [1] [2] badges from standardAdvisory and omits them on legacy Specimen Advisory without remediation_references", () => {
       const earlyBlightAdv = buildStandardAdvisory("Tomato", "Early Blight");
 
-      const html = renderRemediation(
+      const stdHtml = renderRemediation(
         {
           condition: "Early Blight",
           crop: "Tomato",
@@ -557,14 +593,322 @@ describe("Ticket 04: Honest Suggested IPM Actions (PhasedRemediation)", () => {
         "en"
       );
 
-      expect(html).toContain('data-testid="phased-remediation"');
-      expect(html).toContain("<ol");
-      expect(html).not.toContain('data-testid="citation-chip-list"');
-      expect(html).not.toContain('data-testid="citation-chip-fpa-registered-pesticides-2026"');
-      expect(html).not.toContain("[1 · FPA 2026]");
-      expect(html).not.toContain("[2 · DA-BPI 2024]");
-      expect(html).not.toContain("[3 · NC State Extension 2025]");
-      expect(html).not.toContain("[4 · Penn State 2025]");
+      expect(stdHtml).toContain('data-testid="phased-remediation"');
+      expect(stdHtml).toContain("<ol");
+      expect(stdHtml).not.toContain('data-testid="citation-chip-list"');
+      expect(stdHtml).not.toContain("[1 · FPA 2026]");
+      expect(stdHtml).toContain('data-testid="directive-citation-badge-');
+      expect(stdHtml).toContain(">[1]</button>");
+
+      // Legacy Specimen Advisory lacking remediation_references renders zero directive citation badges
+      const legacyResolved = resolveActiveAdvisory(
+        {
+          advisory_source: "specimen",
+          confidence: 0.9,
+          crop: "Tomato",
+          condition: "Early Blight",
+          standard_advisory: earlyBlightAdv,
+          specimen_advisory: {
+            foliar_severity_pct: 20,
+            disease_stage: "early",
+            prioritised_tier: "cultural",
+            en: {
+              clinical_description: "Legacy specimen observation.",
+              symptom_profile: earlyBlightAdv.en.symptom_profile,
+              lesion_distribution: "Lower leaves",
+              remediation: earlyBlightAdv.en.remediation,
+            },
+            fil: {
+              clinical_description: "Legacy specimen fil.",
+              symptom_profile: earlyBlightAdv.fil.symptom_profile,
+              lesion_distribution: "Ibabang dahon",
+              remediation: earlyBlightAdv.fil.remediation,
+            },
+          },
+        },
+        "en"
+      );
+      const legacyHtml = renderRemediation({ advisory: legacyResolved }, "en");
+      expect(legacyHtml).not.toContain('data-testid="directive-citation-badge-');
+    });
+
+    it("on click/tap expands collapsed AdvisorySourcesSection inside the same container, scrolls target into view, and temporarily sets data-highlighted='true'", async () => {
+      vi.useFakeTimers();
+
+      class MiniNode {
+        childNodes: MiniNode[] = [];
+        parentNode: MiniNode | null = null;
+        nodeType: number;
+        nodeName: string;
+        textContentValue = "";
+        attributes: Record<string, string> = {};
+        listeners: Record<string, Array<(ev: any) => void>> = {};
+        style: Record<string, any> = { setProperty: () => {}, removeProperty: () => {} };
+        open = false;
+        scrollIntoView = vi.fn();
+
+        constructor(nodeType: number, nodeName: string) {
+          this.nodeType = nodeType;
+          this.nodeName = nodeName;
+        }
+        get tagName() {
+          return this.nodeName;
+        }
+        get firstChild(): MiniNode | null {
+          return this.childNodes[0] || null;
+        }
+        get nextSibling(): MiniNode | null {
+          if (!this.parentNode) return null;
+          const idx = this.parentNode.childNodes.indexOf(this);
+          return idx >= 0 ? this.parentNode.childNodes[idx + 1] || null : null;
+        }
+        get ownerDocument() {
+          return (globalThis as any).document;
+        }
+        set textContent(v: string) {
+          this.textContentValue = v ?? "";
+          if (this.nodeType === 1) {
+            this.childNodes = [];
+            if (this.textContentValue) {
+              const tn = new MiniNode(3, "#text");
+              tn.textContentValue = this.textContentValue;
+              tn.parentNode = this;
+              this.childNodes.push(tn);
+            }
+          }
+        }
+        get textContent(): string {
+          return this.nodeType === 3
+            ? this.textContentValue
+            : this.childNodes.map((c) => c.textContent).join("");
+        }
+        appendChild(child: MiniNode) {
+          if (child.parentNode) child.parentNode.removeChild(child);
+          child.parentNode = this;
+          this.childNodes.push(child);
+          return child;
+        }
+        insertBefore(child: MiniNode, ref: MiniNode | null) {
+          if (!ref) return this.appendChild(child);
+          if (child.parentNode) child.parentNode.removeChild(child);
+          const idx = this.childNodes.indexOf(ref);
+          child.parentNode = this;
+          if (idx === -1) this.childNodes.push(child);
+          else this.childNodes.splice(idx, 0, child);
+          return child;
+        }
+        removeChild(child: MiniNode) {
+          const idx = this.childNodes.indexOf(child);
+          if (idx >= 0) this.childNodes.splice(idx, 1);
+          child.parentNode = null;
+          return child;
+        }
+        setAttribute(k: string, v: string) {
+          this.attributes[k] = String(v);
+        }
+        removeAttribute(k: string) {
+          delete this.attributes[k];
+        }
+        getAttribute(k: string) {
+          return this.attributes[k] ?? null;
+        }
+        addEventListener(type: string, fn: any) {
+          this.listeners[type] = this.listeners[type] || [];
+          this.listeners[type].push(fn);
+        }
+        removeEventListener(type: string, fn: any) {
+          this.listeners[type] = (this.listeners[type] || []).filter((f) => f !== fn);
+        }
+        matchesSelector(sel: string): boolean {
+          return sel.split(",").some((part) => {
+            const s = part.trim();
+            if (s === "details") return this.nodeName === "DETAILS";
+            const attrMatch = s.match(/^\[([^=\]]+)(?:="([^"]*)")?\]$/);
+            if (attrMatch) {
+              const val = this.attributes[attrMatch[1]];
+              return attrMatch[2] !== undefined ? val === attrMatch[2] : val !== undefined;
+            }
+            return false;
+          });
+        }
+        closest(sel: string): MiniNode | null {
+          let cur: MiniNode | null = this;
+          while (cur) {
+            if (cur.nodeType === 1 && cur.matchesSelector(sel)) return cur;
+            cur = cur.parentNode;
+          }
+          return null;
+        }
+        querySelector(sel: string): MiniNode | null {
+          for (const c of this.childNodes) {
+            if (c.nodeType === 1 && c.matchesSelector(sel)) return c;
+            const nested = c.querySelector(sel);
+            if (nested) return nested;
+          }
+          return null;
+        }
+        querySelectorAll(pred: (n: MiniNode) => boolean): MiniNode[] {
+          const out: MiniNode[] = [];
+          for (const c of this.childNodes) {
+            if (pred(c)) out.push(c);
+            out.push(...c.querySelectorAll(pred));
+          }
+          return out;
+        }
+        dispatchEvent(ev: any) {
+          const eventObj = ev || { type: "click" };
+          eventObj.target = eventObj.target || this;
+          eventObj.currentTarget = this;
+          eventObj.preventDefault = eventObj.preventDefault || (() => {});
+          eventObj.stopPropagation = eventObj.stopPropagation || (() => {});
+          for (const fn of this.listeners[eventObj.type] || []) fn(eventObj);
+          if (this.parentNode && eventObj.bubbles !== false) {
+            this.parentNode.dispatchEvent(eventObj);
+          }
+          return true;
+        }
+        click() {
+          this.dispatchEvent({ type: "click", bubbles: true });
+        }
+      }
+
+      const prevGlobals = {
+        window: (globalThis as any).window,
+        document: (globalThis as any).document,
+        localStorage: (globalThis as any).localStorage,
+        Node: (globalThis as any).Node,
+        Element: (globalThis as any).Element,
+        HTMLElement: (globalThis as any).HTMLElement,
+        SVGElement: (globalThis as any).SVGElement,
+        HTMLIFrameElement: (globalThis as any).HTMLIFrameElement,
+        IS_REACT_ACT_ENVIRONMENT: (globalThis as any).IS_REACT_ACT_ENVIRONMENT,
+      };
+
+      const body = new MiniNode(1, "BODY");
+      const docEl = new MiniNode(1, "HTML");
+      docEl.appendChild(body);
+      const doc: any = {
+        nodeType: 9,
+        documentElement: docEl,
+        body,
+        activeElement: body,
+        defaultView: null,
+        createElement: (tag: string) => new MiniNode(1, tag.toUpperCase()),
+        createElementNS: (_ns: string, tag: string) => new MiniNode(1, tag.toUpperCase()),
+        createTextNode: (txt: string) => {
+          const n = new MiniNode(3, "#text");
+          n.textContentValue = txt;
+          return n;
+        },
+        createComment: (txt: string) => new MiniNode(8, "#comment"),
+        querySelector: (sel: string) => body.querySelector(sel),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      };
+      const win: any = {
+        document: doc,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        getComputedStyle: () => ({}),
+        Node: MiniNode,
+        Element: MiniNode,
+        HTMLElement: MiniNode,
+        SVGElement: MiniNode,
+        HTMLIFrameElement: class {},
+        localStorage: {
+          getItem: () => null,
+          setItem: () => {},
+          removeItem: () => {},
+        },
+      };
+      doc.defaultView = win;
+
+      (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+      (globalThis as any).window = win;
+      (globalThis as any).document = doc;
+      (globalThis as any).localStorage = win.localStorage;
+      (globalThis as any).Node = MiniNode;
+      (globalThis as any).Element = MiniNode;
+      (globalThis as any).HTMLElement = MiniNode;
+      (globalThis as any).SVGElement = MiniNode;
+      (globalThis as any).HTMLIFrameElement = win.HTMLIFrameElement;
+
+      try {
+        const adv = buildStandardAdvisory("Tomato", "Early Blight");
+        const resolved = resolveActiveAdvisory(
+          {
+            advisory_source: "standard",
+            crop: "Tomato",
+            condition: "Early Blight",
+            confidence: 0.92,
+            standard_advisory: adv,
+          },
+          "en"
+        );
+
+        const container = doc.createElement("div");
+        body.appendChild(container);
+        const root = createRoot(container as any);
+        await act(async () => {
+          root.render(
+            <LanguageProvider initialLanguage="en">
+              <div id="outer-page">
+                <AdvisorySourcesSection advisory={resolved} />
+              </div>
+              <div role="dialog">
+                <PhasedRemediation advisory={resolved} />
+                <AdvisorySourcesSection advisory={resolved} />
+              </div>
+            </LanguageProvider>
+          );
+        });
+
+        const dialogEl = body.querySelector('[role="dialog"]')!;
+        const outerEl = body.querySelector('[id="outer-page"]')!;
+        const badgeBtn = dialogEl.querySelectorAll(
+          (n) =>
+            n.tagName === "BUTTON" &&
+            (n.getAttribute("data-testid") ?? "").startsWith("directive-citation-badge-")
+        )[0];
+        expect(badgeBtn).toBeDefined();
+        const refId = badgeBtn.getAttribute("data-testid")!.replace("directive-citation-badge-", "");
+
+        const dialogDetails = dialogEl.querySelector('[data-testid="advisory-sources-section"]')!;
+        const outerDetails = outerEl.querySelector('[data-testid="advisory-sources-section"]')!;
+        const dialogTargetLi = dialogEl.querySelector(`[data-source-ref-id="${refId}"]`)!;
+        const outerTargetLi = outerEl.querySelector(`[data-source-ref-id="${refId}"]`)!;
+
+        expect(dialogDetails.open).toBe(false);
+        expect(outerDetails.open).toBe(false);
+        expect(dialogTargetLi.getAttribute("data-highlighted")).toBeNull();
+
+        await act(async () => {
+          badgeBtn.click();
+        });
+
+        // Expands, scrolls, and highlights ONLY inside the enclosing dialog container
+        expect(dialogDetails.open).toBe(true);
+        expect(outerDetails.open).toBe(false);
+        expect(dialogTargetLi.scrollIntoView).toHaveBeenCalledWith({
+          behavior: "smooth",
+          block: "center",
+        });
+        expect(outerTargetLi.scrollIntoView).not.toHaveBeenCalled();
+        expect(dialogTargetLi.getAttribute("data-highlighted")).toBe("true");
+        expect(outerTargetLi.getAttribute("data-highlighted")).toBeNull();
+
+        // Clears data-highlighted after ~2s
+        act(() => {
+          vi.advanceTimersByTime(2100);
+        });
+        expect(dialogTargetLi.getAttribute("data-highlighted")).toBeNull();
+
+        await act(async () => {
+          root.unmount();
+        });
+      } finally {
+        Object.assign(globalThis, prevGlobals);
+      }
     });
 
     it("capitalizes lowercase directives after semicolons when rendering PhasedRemediation", () => {

@@ -146,6 +146,7 @@ export function HistoryInspectionDialog({
         />
         <DialogPositioner className="fixed inset-0 z-[60] pt-4 pb-4 px-2 sm:p-6 flex items-end sm:items-center justify-center overflow-hidden pointer-events-auto">
           <DialogContent
+            data-testid="history-inspection-dialog"
             className="relative z-[60] max-w-5xl w-full max-h-[88dvh] sm:max-h-[92vh] flex flex-col overflow-hidden rounded-t-xl sm:rounded-md bg-canvas border-t sm:border border-hairline shadow-none p-0"
             lang={diagnosticLanguage}
           >
