@@ -9,7 +9,11 @@ import os
 import pytest
 import verifier  # noqa: F401 - triggers load_dotenv() before sanitizing test env
 
-_ENV_KEYS_TO_ISOLATE = ("FASTAPI_API_KEY", "GEMINI_API_KEY")
+_ENV_KEYS_TO_ISOLATE = (
+    "FASTAPI_API_KEY",
+    "GEMINI_API_KEY",
+    "GEMINI_FILE_SEARCH_STORE_ID",
+)
 
 # Clear local .env keys at collection time
 for _k in _ENV_KEYS_TO_ISOLATE:
@@ -24,6 +28,14 @@ def _isolate_session_env_keys():
     for k, v in saved.items():
         if v is not None:
             os.environ[k] = v
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _isolate_module_env_keys():
+    """Removes .env-injected API keys before module-scoped fixtures (e.g. FastAPI TestClient)."""
+    for k in _ENV_KEYS_TO_ISOLATE:
+        os.environ.pop(k, None)
+    yield
 
 
 @pytest.fixture(autouse=True)

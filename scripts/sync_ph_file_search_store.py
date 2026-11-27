@@ -676,13 +676,6 @@ def sync_store(
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    try:
-        from dotenv import load_dotenv
-
-        load_dotenv()
-    except ImportError:
-        pass
-
     parser = argparse.ArgumentParser(
         description="Sync official Philippine agricultural sources into a Gemini File Search Store."
     )
@@ -693,7 +686,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     parser.add_argument(
         "--store-name",
-        default=os.environ.get("GEMINI_FILE_SEARCH_STORE_ID") or DEFAULT_STORE_NAME,
+        default=None,
         help="File Search Store display name or full resource name (fileSearchStores/...).",
     )
     parser.add_argument(
@@ -721,11 +714,25 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
+    if not args.dry_run:
+        try:
+            from dotenv import load_dotenv
+
+            load_dotenv()
+        except ImportError:
+            pass
+
+    resolved_store_name = (
+        args.store_name
+        or os.environ.get("GEMINI_FILE_SEARCH_STORE_ID")
+        or DEFAULT_STORE_NAME
+    )
+
     sync_store(
         advisories_path=args.advisories_path,
         local_dir=args.local_dir,
         cache_dir=args.cache_dir,
-        store_name=args.store_name,
+        store_name=resolved_store_name,
         dry_run=args.dry_run,
         force_reupload=args.force_reupload,
     )

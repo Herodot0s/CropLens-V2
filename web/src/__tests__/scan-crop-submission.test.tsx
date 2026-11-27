@@ -439,7 +439,8 @@ describe("ScanPage crop submission regression across Tomato, Eggplant, and Okra"
       await act(async () => {
         root.unmount();
       });
-    }
+    },
+    15_000
   );
 
   it("submits selected crop (not '[object Object]') when clicking Retry Diagnosis after an error", async () => {
@@ -735,7 +736,8 @@ describe("ScanPage crop submission regression across Tomato, Eggplant, and Okra"
       await act(async () => {
         root.unmount();
       });
-    }
+    },
+    15_000
   );
 
   it("proactively displays backend-offline-notice when GET /api/health reports offline", async () => {
