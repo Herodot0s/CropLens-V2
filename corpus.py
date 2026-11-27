@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import re
 from typing import Any, Dict, FrozenSet, List, Optional, Tuple, Union
+from urllib.parse import urlparse
 
 # ============================================================================
 # Canonical Crop Aliases, Etiology Taxonomy, and Healthy Condition Helpers
@@ -76,6 +77,47 @@ def is_healthy_condition(condition: Optional[str]) -> bool:
 def to_class_slug(crop: str, condition: str) -> str:
     """Builds canonical URL slug from (crop, condition), e.g. 'eggplant-cercospora-leaf-spot'."""
     return re.sub(r"[^a-z0-9]+", "-", f"{crop}-{condition}".lower()).strip("-")
+
+
+_PH_ALLOWED_SUFFIXES: Tuple[str, ...] = (".gov.ph", ".edu.ph")
+
+
+def is_philippine_institutional_url(url: Optional[str]) -> bool:
+    """
+    Returns True iff url uses https:// and has a valid hostname ending in .gov.ph or .edu.ph
+    with no userinfo, whitespace, or substring/spoofed-host bypasses.
+    """
+    if not url or not isinstance(url, str):
+        return False
+    cleaned = url.strip()
+    if not cleaned or any(ch.isspace() for ch in cleaned):
+        return False
+
+    try:
+        parsed = urlparse(cleaned)
+    except ValueError:
+        return False
+
+    if parsed.scheme.lower() != "https":
+        return False
+    if parsed.username is not None or parsed.password is not None:
+        return False
+
+    host = (parsed.hostname or "").strip().lower()
+    if not host or host.startswith(".") or ".." in host:
+        return False
+    if not any(host.endswith(suffix) for suffix in _PH_ALLOWED_SUFFIXES):
+        return False
+
+    # Require a non-empty institutional subdomain label before .gov.ph / .edu.ph
+    prefix = host[:-7]
+    if not prefix or prefix.endswith("."):
+        return False
+
+    return all(
+        label and all(ch.isalnum() or ch == "-" for ch in label)
+        for label in host.split(".")
+    )
 
 
 def normalize_crop_name(crop: Optional[str], strict: bool = False) -> Optional[str]:
@@ -286,6 +328,18 @@ class AdvisoryCorpus:
                 if str(entry.get("crop", "")).strip()
             }
         )
+
+    def get_all_references_by_id(self) -> Dict[str, Dict[str, Any]]:
+        """Returns all unique Philippine Advisory Reference dicts keyed by id."""
+        refs_by_id: Dict[str, Dict[str, Any]] = {}
+        for _, entry in self.iter_class_entries():
+            for ref in entry.get("references", []):
+                if not isinstance(ref, dict):
+                    continue
+                ref_id = str(ref.get("id", "")).strip()
+                if ref_id and ref_id not in refs_by_id:
+                    refs_by_id[ref_id] = dict(ref)
+        return refs_by_id
 
     def get_class_taxonomy(self, class_id: Union[str, int]) -> Optional[Dict[str, Any]]:
         """

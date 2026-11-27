@@ -47,7 +47,7 @@ logger = logging.getLogger(__name__)
 
 
 # ============================================================================
-# Pydantic Schemas for Structured Output Enforcement (ADR-0026)
+# Pydantic Schemas for Structured Output Enforcement (ADR-0026, ADR-0035)
 # ============================================================================
 
 class SymptomProfileSchema(BaseModel):
@@ -56,6 +56,18 @@ class SymptomProfileSchema(BaseModel):
     concentric_rings: str
     sporulation: str
     leaf_texture: str
+
+
+class BilingualRemediationDirectiveSchema(BaseModel):
+    en: str
+    fil: str
+    source_ref_ids: List[str] = Field(default_factory=list)
+
+
+class PairedRemediationProtocolSchema(BaseModel):
+    cultural: List[BilingualRemediationDirectiveSchema]
+    organic: List[BilingualRemediationDirectiveSchema]
+    chemical: List[BilingualRemediationDirectiveSchema]
 
 
 class RemediationProtocolSchema(BaseModel):
@@ -68,7 +80,7 @@ class LocalizedAdvisoryBlockSchema(BaseModel):
     clinical_description: str
     symptom_profile: SymptomProfileSchema
     lesion_distribution: str
-    remediation: RemediationProtocolSchema
+    remediation: Optional[RemediationProtocolSchema] = None
 
 
 class SpecimenAdvisorySchema(BaseModel):
@@ -77,6 +89,7 @@ class SpecimenAdvisorySchema(BaseModel):
     prioritised_tier: Literal["cultural", "organic", "chemical"]
     en: LocalizedAdvisoryBlockSchema
     fil: LocalizedAdvisoryBlockSchema
+    remediation_directives: Optional[PairedRemediationProtocolSchema] = None
 
 
 class UnifiedAssessmentSchema(BaseModel):
@@ -91,7 +104,7 @@ class UnifiedAssessmentSchema(BaseModel):
 @dataclass
 class CloudVerificationResult:
     """
-    Structured outcome of a cloud multimodal vision verification (ADR-0019, ADR-0026).
+    Structured outcome of a cloud multimodal vision verification (ADR-0019, ADR-0026, ADR-0035).
 
     Attributes:
         verified_crop: Canonical crop name (e.g. Tomato, Okra, Eggplant).
@@ -104,6 +117,7 @@ class CloudVerificationResult:
         specimen_advisory: Leaf-specific bilingual specimen advisory payload if generated.
         verifier_dissent: Gemini dissent record when override is disallowed.
         is_ood: Whether the cloud verifier determined the image to be Out-of-Distribution.
+        retrieved_citations: Grounding chunks retrieved from Gemini File Search if active.
     """
     verified_crop: str
     verified_condition: str
@@ -115,6 +129,7 @@ class CloudVerificationResult:
     specimen_advisory: Optional[Dict[str, Any]] = None
     verifier_dissent: Optional[Dict[str, Any]] = None
     is_ood: bool = False
+    retrieved_citations: Optional[List[Dict[str, Any]]] = None
 
     def to_dict(self) -> Dict[str, Any]:
         """Serializes verification result to a standard dictionary."""
@@ -129,6 +144,7 @@ class CloudVerificationResult:
             "specimen_advisory": self.specimen_advisory,
             "verifier_dissent": self.verifier_dissent,
             "is_ood": self.is_ood,
+            "retrieved_citations": self.retrieved_citations,
         }
 
     def __getitem__(self, item: str) -> Any:
@@ -175,19 +191,19 @@ class CloudVisionVerifier(Protocol):
 
 class GeminiVisionVerifier:
     """
-    Google Gemini Flash-Lite multimodal vision verifier adapter (ADR-0019).
+    Google Gemini Flash-Lite multimodal vision verifier adapter (ADR-0019, ADR-0035).
 
     Features:
-    - Sourced from GEMINI_API_KEY environment variable.
-    - Configured with timeout budgets: DEFAULT_BORDERLINE_TIMEOUT = 10.0s for borderline verification and DEFAULT_ADVISORY_TIMEOUT = 15.0s for advisory generation.
+    - Sourced from GEMINI_API_KEY and optional GEMINI_FILE_SEARCH_STORE_ID environment variables.
+    - Configured with timeout budgets: DEFAULT_BORDERLINE_TIMEOUT = 10.0s for borderline verification and DEFAULT_ADVISORY_TIMEOUT = 45.0s for advisory generation with live File Search RAG.
     - Multimodal differential prompt seeded with local candidate priors.
-    - Structured JSON output parsing with markdown fence stripping & repair.
+    - Structured JSON output parsing with optional markdown fence stripping when response.parsed is absent.
     - Fail-open fallback to local model prediction on timeouts, quota limits, or network errors.
     - Strict credential isolation (API keys are never logged or stored in diagnostic payloads).
     """
 
     DEFAULT_BORDERLINE_TIMEOUT: float = 10.0
-    DEFAULT_ADVISORY_TIMEOUT: float = 15.0
+    DEFAULT_ADVISORY_TIMEOUT: float = 45.0
     DEFAULT_TIMEOUT: float = DEFAULT_BORDERLINE_TIMEOUT
     DEFAULT_MODEL: str = "gemini-3.5-flash-lite"
     DEFAULT_FALLBACK_MODELS: Tuple[str, ...] = (
@@ -206,6 +222,7 @@ class GeminiVisionVerifier:
         fail_open: bool = True,
         client: Optional[Any] = None,
         fallback_models: Optional[Sequence[str]] = None,
+        file_search_store_name: Optional[str] = None,
     ):
         # Resolve borderline timeout
         if borderline_timeout is not None:
@@ -241,6 +258,10 @@ class GeminiVisionVerifier:
             if fallback_models is not None
             else self.DEFAULT_FALLBACK_MODELS
         )
+        if file_search_store_name is not None:
+            self.file_search_store_name: Optional[str] = file_search_store_name.strip() or None
+        else:
+            self.file_search_store_name = (os.environ.get("GEMINI_FILE_SEARCH_STORE_ID") or "").strip() or None
         self.api_key = api_key or os.environ.get("GEMINI_API_KEY")
 
         if client is not None:
@@ -495,8 +516,47 @@ class GeminiVisionVerifier:
                 "    - IPM Directive example: \"Bigyan ng sapat na espasyo ang mga tanim para maganda ang airflow; i-check ang ilalim ng dahon at tanggalin ang mga infected na bahagi.\"",
                 "- CHEMICAL SAFETY: Recommend ONLY active ingredients explicitly listed in the Chemical Active Ingredient Allowlist. NEVER generate numeric doses, rates, or mixing quantities. Always instruct the farmer to follow the product label or consult their municipal agriculturist.",
                 "- STRICT CORPUS IPM GROUNDING: Base every item in en.remediation and fil.remediation (cultural, organic, and chemical) STRICTLY on the Permitted IPM Remediation facts provided above for the verified crop/condition. You may select, order, and tailor emphasis to the leaf's observed severity and disease stage, but MUST NOT invent new treatments, unverified home remedies, numeric thresholds or intervals, or practices absent from the corpus. If a tier has no permitted corpus actions (or the leaf is healthy with no chemical control), do not invent actions for it.",
-                "- NO GENERATED CITATIONS (ADR-0030): NEVER include URLs, publication titles, or inline bibliographic citations in the advisory text; curated Advisory References are attached automatically by the application.",
             ])
+            if self.file_search_store_name:
+                known_ref_ids: List[str] = []
+                try:
+                    from corpus import AdvisoryCorpus, normalize_crop_name
+
+                    corpus = AdvisoryCorpus()
+                    seen_ids: set[str] = set()
+                    target_crops: set[str] = set()
+                    if crop_context:
+                        norm_crop = normalize_crop_name(crop_context)
+                        if norm_crop:
+                            target_crops.add(norm_crop.lower())
+                    for c in candidates or []:
+                        c_crop = normalize_crop_name(str(c.get("crop", "")))
+                        if c_crop:
+                            target_crops.add(c_crop.lower())
+                    for _, raw_entry in corpus.iter_class_entries():
+                        entry_crop = str(raw_entry.get("crop", "")).strip().lower()
+                        if target_crops and entry_crop not in target_crops:
+                            continue
+                        for ref in raw_entry.get("references", []):
+                            rid = str(ref.get("id", "")).strip() if isinstance(ref, dict) else ""
+                            if rid and rid not in seen_ids:
+                                seen_ids.add(rid)
+                                known_ref_ids.append(rid)
+                except Exception:
+                    known_ref_ids = []
+
+                ref_hint = ", ".join(known_ref_ids) if known_ref_ids else "(use ref_id from retrieved chunk custom_metadata)"
+                lines.extend([
+                    "- LIVE FILE SEARCH RAG FOR IPM REMEDIATION (ADR-0035):",
+                    "  * Consult the Philippine Agricultural Document Store using the file_search tool to ground Suggested IPM Actions.",
+                    "  * Populate specimen_advisory.remediation_directives with paired bilingual objects { en, fil, source_ref_ids } under 'cultural', 'organic', and 'chemical' grounded strictly in the retrieved Philippine documents (keeping EN and FIL directives 1:1 aligned).",
+                    f"  * Include valid ref_id strings from the retrieved file_search chunks in each directive's source_ref_ids array (ID format reference for this crop: {ref_hint}).",
+                    "  * NEVER emit raw URLs (https://...) or inline bibliographic/bracket citations inside directive text, clinical_description, or symptom_profile; keep clinical_description and symptom_profile completely uncited.",
+                ])
+            else:
+                lines.append(
+                    "- NO GENERATED CITATIONS (ADR-0030): NEVER include URLs, publication titles, or inline bibliographic citations in the advisory text; curated Advisory References are attached automatically by the application."
+                )
         else:
             lines.extend([
                 "",
@@ -532,6 +592,173 @@ class GeminiVisionVerifier:
         Retires legacy regex fence-stripping and json_repair heuristics (ADR-0026).
         """
         return UnifiedAssessmentSchema.model_validate_json(text)
+
+    @staticmethod
+    def _strip_json_fences(raw_text: str) -> str:
+        """Strips optional outer markdown ```json ... ``` code fences when response.parsed is absent."""
+        stripped = raw_text.strip()
+        if stripped.startswith("```"):
+            match = re.match(r"^```(?:json)?\s*\r?\n(.*?)\r?\n```\s*$", stripped, flags=re.DOTALL | re.IGNORECASE)
+            if match:
+                return match.group(1).strip()
+        return stripped
+
+    @staticmethod
+    def _is_mock_value(val: Any) -> bool:
+        return val is not None and (
+            hasattr(val, "_mock_return_value") or type(val).__name__.endswith("Mock")
+        )
+
+    @classmethod
+    def _extract_grounding_citations(
+        cls,
+        response: Any,
+        corpus: Optional[Any] = None,
+    ) -> List[Dict[str, Any]]:
+        """
+        Extracts retrieved Philippine document chunks from Gemini response.candidates[0].grounding_metadata.grounding_chunks
+        and resolves ref_id from custom_metadata['ref_id'] or canonical corpus URL/title lookup.
+        """
+        candidates = getattr(response, "candidates", None)
+        if not isinstance(candidates, (list, tuple)) or not candidates:
+            return []
+
+        first_candidate = candidates[0]
+        grounding_metadata = (
+            first_candidate.get("grounding_metadata")
+            if isinstance(first_candidate, dict)
+            else getattr(first_candidate, "grounding_metadata", None)
+        )
+        if grounding_metadata is None or cls._is_mock_value(grounding_metadata):
+            return []
+
+        grounding_chunks = (
+            grounding_metadata.get("grounding_chunks")
+            if isinstance(grounding_metadata, dict)
+            else getattr(grounding_metadata, "grounding_chunks", None)
+        )
+        if not isinstance(grounding_chunks, (list, tuple)) or not grounding_chunks:
+            return []
+
+        corpus_refs: Dict[str, Dict[str, Any]] = {}
+        try:
+            if corpus is None:
+                from corpus import AdvisoryCorpus
+
+                corpus = AdvisoryCorpus()
+            corpus_refs = corpus.get_all_references_by_id()
+        except Exception:
+            corpus_refs = {}
+
+        url_to_ref_id: Dict[str, str] = {}
+        title_to_ref_id: Dict[str, str] = {}
+        id_lower_to_ref_id: Dict[str, str] = {}
+        for cid, cref in corpus_refs.items():
+            id_lower_to_ref_id[cid.strip().lower()] = cid
+            c_url = str(cref.get("url", "")).strip().rstrip("/").lower()
+            if c_url:
+                url_to_ref_id[c_url] = cid
+            c_title = str(cref.get("title", "")).strip().lower()
+            if c_title:
+                title_to_ref_id[c_title] = cid
+
+        def _read_attr(obj: Any, name: str) -> Any:
+            val = obj.get(name) if isinstance(obj, dict) else getattr(obj, name, None)
+            if cls._is_mock_value(val):
+                return None
+            return val
+
+        citations: List[Dict[str, Any]] = []
+        for chunk in grounding_chunks:
+            ctx = _read_attr(chunk, "retrieved_context")
+            if ctx is None:
+                continue
+
+            text_val = _read_attr(ctx, "text")
+            page_val = _read_attr(ctx, "page_number")
+            title_val = _read_attr(ctx, "title")
+            uri_val = _read_attr(ctx, "uri")
+            raw_meta = _read_attr(ctx, "custom_metadata")
+
+            meta_dict: Dict[str, Any] = {}
+            if isinstance(raw_meta, dict):
+                for mk, mv in raw_meta.items():
+                    if not cls._is_mock_value(mv):
+                        meta_dict[str(mk)] = mv
+            elif isinstance(raw_meta, (list, tuple)):
+                for item in raw_meta:
+                    if item is None or cls._is_mock_value(item):
+                        continue
+                    key = _read_attr(item, "key")
+                    if not key:
+                        continue
+                    sv = _read_attr(item, "string_value")
+                    nv = _read_attr(item, "numeric_value")
+                    slv = _read_attr(item, "string_list_value")
+                    if sv is not None:
+                        meta_dict[str(key)] = str(sv)
+                    elif nv is not None and not isinstance(nv, bool):
+                        num = float(nv)
+                        meta_dict[str(key)] = int(num) if num.is_integer() else num
+                    elif slv is not None:
+                        vals = _read_attr(slv, "values")
+                        meta_dict[str(key)] = list(vals) if isinstance(vals, (list, tuple)) else []
+
+            ref_id_raw = meta_dict.get("ref_id")
+            ref_id: Optional[str] = str(ref_id_raw).strip() if ref_id_raw else None
+
+            meta_url = meta_dict.get("url")
+            candidate_url = str(meta_url).strip() if meta_url else (str(uri_val).strip() if uri_val else None)
+
+            if not ref_id and candidate_url:
+                ref_id = url_to_ref_id.get(candidate_url.rstrip("/").lower())
+            if not ref_id and title_val:
+                title_key = str(title_val).strip().lower()
+                ref_id = id_lower_to_ref_id.get(title_key) or title_to_ref_id.get(title_key)
+
+            publisher_val = meta_dict.get("publisher")
+            year_val = meta_dict.get("year")
+            kind_val = meta_dict.get("kind")
+
+            if ref_id and ref_id in corpus_refs:
+                cref = corpus_refs[ref_id]
+                if not candidate_url:
+                    candidate_url = cref.get("url")
+                if not title_val:
+                    title_val = cref.get("title")
+                if not publisher_val:
+                    publisher_val = cref.get("publisher")
+                if year_val is None:
+                    year_val = cref.get("year")
+                if not kind_val:
+                    kind_val = cref.get("kind")
+
+            norm_page: Optional[int] = None
+            if isinstance(page_val, (int, float)) and not isinstance(page_val, bool):
+                norm_page = int(page_val)
+
+            norm_year: Optional[int] = None
+            if isinstance(year_val, (int, float)) and not isinstance(year_val, bool):
+                norm_year = int(year_val)
+
+            excerpt_text = str(text_val).strip() if text_val else ""
+            citations.append(
+                {
+                    "ref_id": ref_id,
+                    "excerpt": excerpt_text,
+                    "text": excerpt_text,
+                    "page_number": norm_page,
+                    "title": str(title_val).strip() if title_val else None,
+                    "uri": str(uri_val).strip() if uri_val else None,
+                    "url": str(candidate_url).strip() if candidate_url else None,
+                    "publisher": str(publisher_val).strip() if publisher_val else None,
+                    "year": norm_year,
+                    "kind": str(kind_val).strip() if kind_val else None,
+                    "custom_metadata": meta_dict,
+                }
+            )
+
+        return citations
 
     def _create_fallback_result(
         self,
@@ -582,7 +809,8 @@ class GeminiVisionVerifier:
     ) -> CloudVerificationResult:
         """
         Unified assessment evaluating foliar pathology and generating bilingual specimen advisory.
-        Uses 10.0s timeout budget (DEFAULT_BORDERLINE_TIMEOUT) when allow_override=True, 15.0s (DEFAULT_ADVISORY_TIMEOUT) when allow_override=False.
+        Uses 45.0s timeout budget (DEFAULT_ADVISORY_TIMEOUT) when generate_advisory=True or allow_override=False,
+        and 10.0s (DEFAULT_BORDERLINE_TIMEOUT) when allow_override=True and generate_advisory=False.
         Enforces structured output schema and fails open to standard advisory on any failure.
         """
         client = self._get_client()
@@ -595,7 +823,11 @@ class GeminiVisionVerifier:
                 )
             raise ValueError("GEMINI_API_KEY is not configured or google-genai is unavailable.")
 
-        selected_timeout = self.borderline_timeout if allow_override else self.advisory_timeout
+        selected_timeout = (
+            self.advisory_timeout
+            if (generate_advisory or not allow_override)
+            else self.borderline_timeout
+        )
         prompt = self._format_unified_prompt(
             candidates=candidates,
             crop_context=crop_context,
@@ -609,12 +841,31 @@ class GeminiVisionVerifier:
             if GENAI_AVAILABLE and types is not None:
                 part = types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
                 contents = [part, prompt]
-                config = types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    response_schema=UnifiedAssessmentSchema,
-                    temperature=0.1,
-                    http_options=types.HttpOptions(timeout=int(selected_timeout * 1000)),
-                )
+                tools_cfg: Optional[List[Any]] = None
+                if generate_advisory and self.file_search_store_name:
+                    file_search_kwargs: Dict[str, Any] = {
+                        "file_search_store_names": [self.file_search_store_name]
+                    }
+                    if crop_context:
+                        try:
+                            from corpus import CROP_ALIASES, normalize_crop_name
+
+                            norm_crop = normalize_crop_name(crop_context)
+                            if norm_crop and norm_crop in set(CROP_ALIASES.values()):
+                                file_search_kwargs["metadata_filter"] = f'crops="{norm_crop}"'
+                        except Exception:
+                            pass
+                    tools_cfg = [types.Tool(file_search=types.FileSearch(**file_search_kwargs))]
+
+                config_kwargs: Dict[str, Any] = {
+                    "response_mime_type": "application/json",
+                    "response_schema": UnifiedAssessmentSchema,
+                    "temperature": 0.1,
+                    "http_options": types.HttpOptions(timeout=int(selected_timeout * 1000)),
+                }
+                if tools_cfg is not None:
+                    config_kwargs["tools"] = tools_cfg
+                config = types.GenerateContentConfig(**config_kwargs)
             else:
                 contents = [image_bytes, prompt]
                 config = None
@@ -653,10 +904,10 @@ class GeminiVisionVerifier:
             if last_exc is not None:
                 raise last_exc
 
-            # Parse strictly via UnifiedAssessmentSchema
+            # Parse strictly via UnifiedAssessmentSchema (stripping optional ```json fences when parsed is absent)
             assessment: UnifiedAssessmentSchema
             parsed_attr = getattr(response, "parsed", None)
-            is_mock = hasattr(parsed_attr, "_mock_return_value") or type(parsed_attr).__name__.endswith("Mock")
+            is_mock = self._is_mock_value(parsed_attr)
             if parsed_attr is not None and not is_mock:
                 if isinstance(parsed_attr, UnifiedAssessmentSchema):
                     assessment = parsed_attr
@@ -665,13 +916,17 @@ class GeminiVisionVerifier:
             else:
                 raw_text = getattr(response, "text", None)
                 if isinstance(raw_text, str):
-                    assessment = UnifiedAssessmentSchema.model_validate_json(raw_text)
+                    assessment = UnifiedAssessmentSchema.model_validate_json(
+                        self._strip_json_fences(raw_text)
+                    )
                 elif isinstance(raw_text, dict):
                     assessment = UnifiedAssessmentSchema.model_validate(raw_text)
                 elif isinstance(response, dict):
                     assessment = UnifiedAssessmentSchema.model_validate(response)
                 elif isinstance(response, str):
-                    assessment = UnifiedAssessmentSchema.model_validate_json(response)
+                    assessment = UnifiedAssessmentSchema.model_validate_json(
+                        self._strip_json_fences(response)
+                    )
                 else:
                     raise ValueError(f"Empty or unsupported response received from Gemini API: {type(response)}")
 
@@ -680,6 +935,13 @@ class GeminiVisionVerifier:
                 if assessment.specimen_advisory is None:
                     raise ValueError("Missing specimen_advisory in Gemini structured response")
                 specimen_adv_dict = assessment.specimen_advisory.model_dump()
+
+            extracted_citations = self._extract_grounding_citations(response)
+            retrieved_citations: Optional[List[Dict[str, Any]]]
+            if extracted_citations or (generate_advisory and self.file_search_store_name):
+                retrieved_citations = extracted_citations
+            else:
+                retrieved_citations = None
 
             top_cand = candidates[0] if candidates else {}
             top_crop = top_cand.get("crop", crop_context or "Unknown")
@@ -724,6 +986,7 @@ class GeminiVisionVerifier:
                 specimen_advisory=specimen_adv_dict,
                 verifier_dissent=dissent,
                 is_ood=is_ood,
+                retrieved_citations=retrieved_citations,
                 raw_response=assessment.model_dump(),
             )
 
@@ -771,6 +1034,8 @@ def _generate_mock_specimen_advisory(
     crop: str,
     condition: str,
     unlisted_chemical_and_dose: bool = False,
+    include_paired_directives: bool = False,
+    source_ref_ids: Optional[List[str]] = None,
 ) -> Dict[str, Any]:
     """Generates a valid specimen advisory payload matching SpecimenAdvisorySchema."""
     if unlisted_chemical_and_dose:
@@ -780,7 +1045,12 @@ def _generate_mock_specimen_advisory(
         chem_en = ["Apply copper hydroxide following the product label or consult your municipal agriculturist for dosage."]
         chem_fil = ["Mag-spray ng copper hydroxide ayon sa label ng produkto o magtanong sa municipal agriculturist para sa tamang sukat."]
 
-    return {
+    cult_en = ["Prune and destroy infected leaves.", "Improve air circulation."]
+    cult_fil = ["Tanggalin at sunugin o ibaon ang mga infected na dahon.", "Bigyan ng sapat na spacing para gumanda ang airflow."]
+    org_en = ["Apply neem oil extract preventively."]
+    org_fil = ["Mag-spray ng neem oil extract bilang pang-iwas."]
+
+    payload: Dict[str, Any] = {
         "foliar_severity_pct": 25.0,
         "disease_stage": "early",
         "prioritised_tier": "cultural",
@@ -795,8 +1065,8 @@ def _generate_mock_specimen_advisory(
             },
             "lesion_distribution": "Concentrated along lower leaf margins",
             "remediation": {
-                "cultural": ["Prune and destroy infected leaves.", "Improve air circulation."],
-                "organic": ["Apply neem oil extract preventively."],
+                "cultural": cult_en,
+                "organic": org_en,
                 "chemical": chem_en,
             },
         },
@@ -811,19 +1081,39 @@ def _generate_mock_specimen_advisory(
             },
             "lesion_distribution": "Nasa ibabang gilid ng dahon",
             "remediation": {
-                "cultural": ["Tanggalin at sunugin o ibaon ang mga infected na dahon.", "Bigyan ng sapat na spacing para gumanda ang airflow."],
-                "organic": ["Mag-spray ng neem oil extract bilang pang-iwas."],
+                "cultural": cult_fil,
+                "organic": org_fil,
                 "chemical": chem_fil,
             },
         },
     }
+
+    if include_paired_directives:
+        refs = list(source_ref_ids) if source_ref_ids is not None else ["da-bpi-tomato-2024"]
+        payload["remediation_directives"] = {
+            "cultural": [
+                {"en": en_txt, "fil": fil_txt, "source_ref_ids": list(refs)}
+                for en_txt, fil_txt in zip(cult_en, cult_fil)
+            ],
+            "organic": [
+                {"en": en_txt, "fil": fil_txt, "source_ref_ids": list(refs)}
+                for en_txt, fil_txt in zip(org_en, org_fil)
+            ],
+            "chemical": [
+                {"en": en_txt, "fil": fil_txt, "source_ref_ids": list(refs)}
+                for en_txt, fil_txt in zip(chem_en, chem_fil)
+            ],
+        }
+
+    return payload
 
 
 class MockVisionVerifier:
     """
     Offline mock vision verifier for deterministic testing of cascade pipelines (ADR-0019, ADR-0026).
     Supports simulated agreement, differential correction, dissent, valid specimen advisories,
-    non-allowlisted chemicals with doses, schema-invalid outputs, timeouts, and rate limits.
+    non-allowlisted chemicals with doses, schema-invalid outputs, timeouts, rate limits,
+    and optional paired RAG remediation_directives + retrieved_citations.
     """
 
     def __init__(
@@ -837,6 +1127,8 @@ class MockVisionVerifier:
         raise_exceptions: bool = False,
         is_ood: bool = False,
         verified_crop: Optional[str] = None,
+        include_paired_directives: bool = False,
+        retrieved_citations: Optional[List[Dict[str, Any]]] = None,
     ):
         self.mode = mode.lower()
         self.simulated_delay = float(simulated_delay)
@@ -847,6 +1139,8 @@ class MockVisionVerifier:
         self.raise_exceptions = raise_exceptions
         self.is_ood = is_ood
         self.verified_crop = verified_crop
+        self.include_paired_directives = bool(include_paired_directives)
+        self.retrieved_citations = list(retrieved_citations) if retrieved_citations is not None else None
 
         # Call tracking for assertions
         self.call_count: int = 0
@@ -981,16 +1275,46 @@ class MockVisionVerifier:
             "valid specimen advisory",
             "non_allowlisted_chemical_and_dose",
             "unlisted_chemical",
+            "file_search_rag",
+            "grounded",
         ):
             agreed_crop = self.verified_crop or top_crop
             rationale = (
                 self.differential_rationale
                 or f"Mock cloud verifier confirmed {agreed_crop} {top_cond} based on clear symptom alignment."
             )
+            use_paired = self.include_paired_directives or self.mode in ("file_search_rag", "grounded")
+            mock_citations: Optional[List[Dict[str, Any]]] = None
+            if generate_advisory and (use_paired or self.retrieved_citations is not None):
+                mock_citations = (
+                    list(self.retrieved_citations)
+                    if self.retrieved_citations is not None
+                    else [
+                        {
+                            "ref_id": "da-bpi-tomato-2024",
+                            "excerpt": "Prune infected lower leaves and improve spacing.",
+                            "text": "Prune infected lower leaves and improve spacing.",
+                            "page_number": 4,
+                            "title": "Tomato Production Guide",
+                            "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+                            "year": 2024,
+                            "url": "https://buplant.da.gov.ph/images/1641530347-Tomato%20Production%20Guide.pdf",
+                            "kind": "government",
+                        }
+                    ]
+                )
+            source_ref_ids = [c["ref_id"] for c in (mock_citations or []) if c.get("ref_id")]
+
             advisory = None
             if generate_advisory:
                 unlisted = self.mode in ("non_allowlisted_chemical_and_dose", "unlisted_chemical")
-                advisory = _generate_mock_specimen_advisory(agreed_crop, top_cond, unlisted_chemical_and_dose=unlisted)
+                advisory = _generate_mock_specimen_advisory(
+                    agreed_crop,
+                    top_cond,
+                    unlisted_chemical_and_dose=unlisted,
+                    include_paired_directives=use_paired,
+                    source_ref_ids=source_ref_ids or None,
+                )
 
             return CloudVerificationResult(
                 verified_crop=agreed_crop,
@@ -1001,6 +1325,7 @@ class MockVisionVerifier:
                 fallback_to_standard=False,
                 specimen_advisory=advisory,
                 verifier_dissent=None,
+                retrieved_citations=mock_citations,
                 raw_response={
                     "verified_crop": agreed_crop,
                     "verified_condition": top_cond,
@@ -1047,9 +1372,38 @@ class MockVisionVerifier:
                 final_cond = corr_cond
                 dissent = None
 
+            use_paired = self.include_paired_directives
+            mock_citations = (
+                list(self.retrieved_citations)
+                if (generate_advisory and self.retrieved_citations is not None)
+                else (
+                    [
+                        {
+                            "ref_id": "da-bpi-tomato-2024",
+                            "excerpt": "Prune infected lower leaves and improve spacing.",
+                            "text": "Prune infected lower leaves and improve spacing.",
+                            "page_number": 4,
+                            "title": "Tomato Production Guide",
+                            "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+                            "year": 2024,
+                            "url": "https://buplant.da.gov.ph/images/1641530347-Tomato%20Production%20Guide.pdf",
+                            "kind": "government",
+                        }
+                    ]
+                    if (generate_advisory and use_paired)
+                    else None
+                )
+            )
+            source_ref_ids = [c["ref_id"] for c in (mock_citations or []) if c.get("ref_id")]
+
             advisory = None
             if generate_advisory:
-                advisory = _generate_mock_specimen_advisory(final_crop, final_cond)
+                advisory = _generate_mock_specimen_advisory(
+                    final_crop,
+                    final_cond,
+                    include_paired_directives=use_paired,
+                    source_ref_ids=source_ref_ids or None,
+                )
 
             return CloudVerificationResult(
                 verified_crop=final_crop,
@@ -1060,6 +1414,7 @@ class MockVisionVerifier:
                 fallback_to_standard=False,
                 specimen_advisory=advisory,
                 verifier_dissent=dissent,
+                retrieved_citations=mock_citations,
                 raw_response={
                     "verified_crop": corr_crop,
                     "verified_condition": corr_cond,

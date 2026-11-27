@@ -68,11 +68,18 @@ def test_default_model_and_env_override(monkeypatch):
 
 
 def test_timeout_budgets_and_env_overrides(monkeypatch):
-    """Verifies borderline (10.0s) and advisory (15.0s) timeout defaults and overrides."""
+    """Verifies borderline (10.0s) and advisory (45.0s) timeout defaults and overrides."""
+    monkeypatch.delenv("GEMINI_BORDERLINE_TIMEOUT_S", raising=False)
+    monkeypatch.delenv("VERIFIER_TIMEOUT_BORDERLINE", raising=False)
+    monkeypatch.delenv("GEMINI_ADVISORY_TIMEOUT_S", raising=False)
+    monkeypatch.delenv("VERIFIER_TIMEOUT_ADVISORY", raising=False)
+
     # Defaults
+    assert GeminiVisionVerifier.DEFAULT_BORDERLINE_TIMEOUT == 10.0
+    assert GeminiVisionVerifier.DEFAULT_ADVISORY_TIMEOUT == 45.0
     verifier = GeminiVisionVerifier(client=MagicMock())
     assert verifier.borderline_timeout == 10.0
-    assert verifier.advisory_timeout == 15.0
+    assert verifier.advisory_timeout == 45.0
     assert verifier.timeout == 10.0
 
     # Constructor args
@@ -517,7 +524,52 @@ def test_gemini_schema_json_parsing_rejects_markdown_and_commentary():
 
 
 def test_gemini_assess_borderline_path_sdk_call(sample_jpeg_bytes, sample_candidates):
-    """Tests GeminiVisionVerifier.assess() on borderline path (allow_override=True, 8s budget)."""
+    """Tests GeminiVisionVerifier.assess() on borderline path (allow_override=True, generate_advisory=False -> 10.0s, no tools) and generate_advisory=True -> 45.0s."""
+    mock_response = MagicMock()
+    mock_response.text = json.dumps({
+        "verified_crop": "Tomato",
+        "verified_condition": "Septoria Leaf Spot",
+        "confidence": 0.95,
+        "differential_rationale": "Clear pycnidia and dark borders confirm Septoria.",
+        "specimen_advisory": None,
+    })
+
+    mock_client = MagicMock()
+    mock_client.models.generate_content.return_value = mock_response
+
+    verifier = GeminiVisionVerifier(
+        api_key="test-dummy-key",
+        client=mock_client,
+        file_search_store_name="fileSearchStores/ph-test-store",
+    )
+    result = verifier.assess(
+        sample_jpeg_bytes,
+        sample_candidates,
+        crop_context="Tomato",
+        allow_override=True,
+        generate_advisory=False,
+    )
+
+    # 1. Verify SDK call arguments for borderline path (10.0s, no tools)
+    assert mock_client.models.generate_content.called
+    _, call_kwargs = mock_client.models.generate_content.call_args
+    assert call_kwargs["model"] == "gemini-3.5-flash-lite"
+    config = call_kwargs["config"]
+    assert config.response_mime_type == "application/json"
+    assert config.response_schema is UnifiedAssessmentSchema
+    assert config.http_options.timeout == 10000  # 10.0s borderline timeout
+    assert not getattr(config, "tools", None)
+
+    # 2. Verify returned outcome
+    assert result.verification_status == "cloud_verified"
+    assert result.fallback_to_standard is False
+    assert result.verified_crop == "Tomato"
+    assert result.verified_condition == "Septoria Leaf Spot"  # Overridden!
+    assert result.confidence == 0.95
+    assert result.verifier_dissent is None
+    assert result.specimen_advisory is None
+
+    # 3. Verify allow_override=True with generate_advisory=True uses 45.0s advisory timeout
     valid_advisory = {
         "foliar_severity_pct": 30.0,
         "disease_stage": "mid",
@@ -555,53 +607,31 @@ def test_gemini_assess_borderline_path_sdk_call(sample_jpeg_bytes, sample_candid
             },
         },
     }
-
-    mock_response = MagicMock()
-    mock_response.text = json.dumps({
+    mock_response_adv = MagicMock()
+    mock_response_adv.text = json.dumps({
         "verified_crop": "Tomato",
         "verified_condition": "Septoria Leaf Spot",
         "confidence": 0.95,
         "differential_rationale": "Clear pycnidia and dark borders confirm Septoria.",
         "specimen_advisory": valid_advisory,
     })
+    mock_client.models.generate_content.return_value = mock_response_adv
 
-    mock_client = MagicMock()
-    mock_client.models.generate_content.return_value = mock_response
-
-    verifier = GeminiVisionVerifier(
-        api_key="test-dummy-key",
-        client=mock_client,
-    )
-    result = verifier.assess(
+    result_adv = verifier.assess(
         sample_jpeg_bytes,
         sample_candidates,
         crop_context="Tomato",
         allow_override=True,
         generate_advisory=True,
     )
-
-    # 1. Verify SDK call arguments
-    assert mock_client.models.generate_content.called
-    _, call_kwargs = mock_client.models.generate_content.call_args
-    assert call_kwargs["model"] == "gemini-3.5-flash-lite"
-    config = call_kwargs["config"]
-    assert config.response_mime_type == "application/json"
-    assert config.response_schema is UnifiedAssessmentSchema
-    assert config.http_options.timeout == 10000  # 10.0s borderline timeout
-
-    # 2. Verify returned outcome
-    assert result.verification_status == "cloud_verified"
-    assert result.fallback_to_standard is False
-    assert result.verified_crop == "Tomato"
-    assert result.verified_condition == "Septoria Leaf Spot"  # Overridden!
-    assert result.confidence == 0.95
-    assert result.verifier_dissent is None
-    assert result.specimen_advisory is not None
-    assert result.specimen_advisory["disease_stage"] == "mid"
+    _, adv_kwargs = mock_client.models.generate_content.call_args
+    assert adv_kwargs["config"].http_options.timeout == 45000  # 45.0s advisory timeout
+    assert result_adv.specimen_advisory is not None
+    assert result_adv.specimen_advisory["disease_stage"] == "mid"
 
 
 def test_gemini_assess_advisory_path_timeout_and_dissent(sample_jpeg_bytes, sample_candidates):
-    """Tests GeminiVisionVerifier.assess() on advisory path (allow_override=False, 15s budget, dissent)."""
+    """Tests GeminiVisionVerifier.assess() on advisory path (allow_override=False, 45s budget, dissent)."""
     valid_advisory = {
         "foliar_severity_pct": 20.0,
         "disease_stage": "early",
@@ -664,9 +694,9 @@ def test_gemini_assess_advisory_path_timeout_and_dissent(sample_jpeg_bytes, samp
         generate_advisory=True,
     )
 
-    # 1. Verify SDK call timeout is 15.0s (15000ms)
+    # 1. Verify SDK call timeout is 45.0s (45000ms)
     _, call_kwargs = mock_client.models.generate_content.call_args
-    assert call_kwargs["config"].http_options.timeout == 15000
+    assert call_kwargs["config"].http_options.timeout == 45000
 
     # 2. Rank-1 candidate diagnosis is STRICTLY PRESERVED
     assert result.verified_crop == "Tomato"
@@ -1269,3 +1299,311 @@ def test_live_gemini_vision_verifier(sample_jpeg_bytes, sample_candidates):
     assert result.verified_condition
     assert result.differential_rationale
     assert 0.0 <= result.confidence <= 1.0
+
+
+# ============================================================================
+# 5. Live File Search RAG, Paired Directives & Grounding Citations (Ticket 02)
+# ============================================================================
+
+def test_file_search_store_name_config_and_env(monkeypatch):
+    """Verifies file_search_store_name constructor arg and GEMINI_FILE_SEARCH_STORE_ID env var."""
+    monkeypatch.delenv("GEMINI_FILE_SEARCH_STORE_ID", raising=False)
+    v_none = GeminiVisionVerifier(client=MagicMock())
+    assert v_none.file_search_store_name is None
+
+    monkeypatch.setenv("GEMINI_FILE_SEARCH_STORE_ID", "  fileSearchStores/ph-env-store  ")
+    v_env = GeminiVisionVerifier(client=MagicMock())
+    assert v_env.file_search_store_name == "fileSearchStores/ph-env-store"
+
+    v_arg = GeminiVisionVerifier(
+        client=MagicMock(),
+        file_search_store_name="fileSearchStores/ph-arg-store",
+    )
+    assert v_arg.file_search_store_name == "fileSearchStores/ph-arg-store"
+
+    # Explicit empty string overrides env var to None
+    v_disabled = GeminiVisionVerifier(client=MagicMock(), file_search_store_name="   ")
+    assert v_disabled.file_search_store_name is None
+
+
+def test_paired_remediation_directive_schemas_and_result_citations():
+    """Verifies BilingualRemediationDirectiveSchema, PairedRemediationProtocolSchema, and retrieved_citations."""
+    from verifier import (
+        BilingualRemediationDirectiveSchema,
+        PairedRemediationProtocolSchema,
+    )
+
+    paired_adv = {
+        "foliar_severity_pct": 22.0,
+        "disease_stage": "early",
+        "prioritised_tier": "cultural",
+        "en": {
+            "clinical_description": "Small angular water-soaked spots on tomato.",
+            "symptom_profile": {
+                "spot_diameter": "1-3 mm",
+                "chlorotic_halo": "Present",
+                "concentric_rings": "Absent",
+                "sporulation": "None",
+                "leaf_texture": "Slightly brittle",
+            },
+            "lesion_distribution": "Lower leaves",
+            "remediation": None,
+        },
+        "fil": {
+            "clinical_description": "Maliliit na parang basang spots sa kamatis.",
+            "symptom_profile": {
+                "spot_diameter": "1-3 mm",
+                "chlorotic_halo": "Meron",
+                "concentric_rings": "Wala",
+                "sporulation": "Wala",
+                "leaf_texture": "Medyo malutong",
+            },
+            "lesion_distribution": "Ibabang dahon",
+            "remediation": None,
+        },
+        "remediation_directives": {
+            "cultural": [
+                {
+                    "en": "Prune infected lower leaves.",
+                    "fil": "Tanggalin ang mga may sakit na dahon sa ibaba.",
+                    "source_ref_ids": ["da-bpi-tomato-2024"],
+                }
+            ],
+            "organic": [
+                {
+                    "en": "Apply neem oil extract.",
+                    "fil": "Mag-spray ng neem oil extract.",
+                    "source_ref_ids": ["da-ati4b-kamatis-2024"],
+                }
+            ],
+            "chemical": [
+                {
+                    "en": "Apply copper hydroxide following the product label.",
+                    "fil": "Mag-spray ng copper hydroxide ayon sa label ng produkto.",
+                    "source_ref_ids": ["fpa-registered-pesticides-2026"],
+                }
+            ],
+        },
+    }
+    schema = SpecimenAdvisorySchema.model_validate(paired_adv)
+    assert schema.en.remediation is None
+    assert isinstance(schema.remediation_directives, PairedRemediationProtocolSchema)
+    assert isinstance(schema.remediation_directives.cultural[0], BilingualRemediationDirectiveSchema)
+    assert schema.remediation_directives.cultural[0].source_ref_ids == ["da-bpi-tomato-2024"]
+
+    res = CloudVerificationResult(
+        verified_crop="Tomato",
+        verified_condition="Bacterial Spot",
+        confidence=0.91,
+        retrieved_citations=[{"ref_id": "da-bpi-tomato-2024", "excerpt": "Prune lower foliage.", "page_number": 4}],
+    )
+    assert res.to_dict()["retrieved_citations"][0]["ref_id"] == "da-bpi-tomato-2024"
+
+
+def test_gemini_assess_attaches_file_search_and_extracts_grounding_citations(sample_jpeg_bytes, sample_candidates):
+    """
+    Verifies GeminiVisionVerifier.assess() with file_search_store_name:
+    - Attaches FileSearch tool with crop-aware metadata_filter on generate_advisory=True
+    - Does NOT set thinking_budget=0
+    - Resiliently strips ```json fences when response.parsed is None
+    - Extracts grounding_chunks into retrieved_citations resolving ref_id via custom_metadata or corpus lookup
+    """
+    from google.genai import types
+
+    paired_payload = {
+        "verified_crop": "Tomato",
+        "verified_condition": "Bacterial Spot",
+        "confidence": 0.93,
+        "differential_rationale": "Small water-soaked lesions.",
+        "is_ood": False,
+        "specimen_advisory": {
+            "foliar_severity_pct": 18.0,
+            "disease_stage": "early",
+            "prioritised_tier": "cultural",
+            "en": {
+                "clinical_description": "Angular lesions.",
+                "symptom_profile": {
+                    "spot_diameter": "2 mm",
+                    "chlorotic_halo": "Present",
+                    "concentric_rings": "Absent",
+                    "sporulation": "None",
+                    "leaf_texture": "Normal",
+                },
+                "lesion_distribution": "Margins",
+            },
+            "fil": {
+                "clinical_description": "Maliliit na spots.",
+                "symptom_profile": {
+                    "spot_diameter": "2 mm",
+                    "chlorotic_halo": "Meron",
+                    "concentric_rings": "Wala",
+                    "sporulation": "Wala",
+                    "leaf_texture": "Normal",
+                },
+                "lesion_distribution": "Gilid",
+            },
+            "remediation_directives": {
+                "cultural": [
+                    {
+                        "en": "Prune affected lower leaves and sanitize shears.",
+                        "fil": "Tanggalin ang mga may sakit na dahon at linisin ang gunting.",
+                        "source_ref_ids": ["da-bpi-tomato-2024"],
+                    }
+                ],
+                "organic": [
+                    {
+                        "en": "Spray neem oil early morning.",
+                        "fil": "Mag-spray ng neem oil sa umaga.",
+                        "source_ref_ids": ["da-ati4b-kamatis-2024"],
+                    }
+                ],
+                "chemical": [
+                    {
+                        "en": "Apply copper hydroxide following the product label.",
+                        "fil": "Mag-spray ng copper hydroxide ayon sa label ng produkto.",
+                        "source_ref_ids": ["fpa-registered-pesticides-2026"],
+                    }
+                ],
+            },
+        },
+    }
+
+    chunk1 = types.GroundingChunk(
+        retrieved_context=types.GroundingChunkRetrievedContext(
+            text="Prune infected lower tomato leaves and disinfect pruning tools.",
+            page_number=7,
+            title="Tomato Production Guide",
+            uri="https://buplant.da.gov.ph/images/1641530347-Tomato%20Production%20Guide.pdf",
+            custom_metadata=[
+                types.GroundingChunkCustomMetadata(key="ref_id", string_value="da-bpi-tomato-2024"),
+                types.GroundingChunkCustomMetadata(key="url", string_value="https://buplant.da.gov.ph/images/1641530347-Tomato%20Production%20Guide.pdf"),
+                types.GroundingChunkCustomMetadata(key="publisher", string_value="Department of Agriculture - Bureau of Plant Industry (DA-BPI)"),
+                types.GroundingChunkCustomMetadata(key="year", numeric_value=2024),
+                types.GroundingChunkCustomMetadata(key="kind", string_value="government"),
+            ],
+        )
+    )
+    # Chunk without ref_id in custom_metadata -> must resolve from canonical corpus URL
+    chunk2 = types.GroundingChunk(
+        retrieved_context=types.GroundingChunkRetrievedContext(
+            text="Neem oil spray applied early morning helps manage foliar vectors.",
+            page_number=12,
+            title="Gabay sa Produksyon ng Kamatis",
+            uri="https://ati2.da.gov.ph/ati-4b/content/sites/default/files/2024-06/Gabay%20sa%20Produksyon%20ng%20Kamatis.pdf",
+            custom_metadata=[],
+        )
+    )
+    # Chunk without ref_id or uri -> must resolve from canonical corpus title
+    chunk3 = types.GroundingChunk(
+        retrieved_context=types.GroundingChunkRetrievedContext(
+            text="Consult FPA registered pesticides list for copper bactericides.",
+            page_number=2,
+            title="List of Registered Agricultural Pesticides (as of September 30, 2026)",
+            custom_metadata=[],
+        )
+    )
+
+    mock_response = MagicMock()
+    mock_response.parsed = None
+    mock_response.text = f"```json\n{json.dumps(paired_payload)}\n```"
+    mock_response.candidates = [
+        MagicMock(
+            grounding_metadata=types.GroundingMetadata(
+                grounding_chunks=[chunk1, chunk2, chunk3],
+            )
+        )
+    ]
+
+    mock_client = MagicMock()
+    mock_client.models.generate_content.return_value = mock_response
+
+    verifier = GeminiVisionVerifier(
+        api_key="test-key",
+        client=mock_client,
+        file_search_store_name="fileSearchStores/ph-ag-store-01",
+    )
+    res = verifier.assess(
+        sample_jpeg_bytes,
+        sample_candidates,
+        crop_context="kamatis",
+        allow_override=False,
+        generate_advisory=True,
+    )
+
+    _, call_kwargs = mock_client.models.generate_content.call_args
+    cfg = call_kwargs["config"]
+    assert cfg.http_options.timeout == 45000
+    # Full reasoning preserved (never thinking_budget=0)
+    thinking_cfg = getattr(cfg, "thinking_config", None)
+    assert thinking_cfg is None or getattr(thinking_cfg, "thinking_budget", None) != 0
+    # FileSearch tool attached with normalized crop metadata_filter
+    assert cfg.tools and len(cfg.tools) == 1
+    assert cfg.tools[0].file_search.file_search_store_names == ["fileSearchStores/ph-ag-store-01"]
+    assert cfg.tools[0].file_search.metadata_filter == 'crops="Tomato"'
+
+    assert res.verification_status == "cloud_verified"
+    assert res.specimen_advisory is not None
+    assert "remediation_directives" in res.specimen_advisory
+    assert res.retrieved_citations is not None
+    assert len(res.retrieved_citations) == 3
+    assert res.retrieved_citations[0]["ref_id"] == "da-bpi-tomato-2024"
+    assert res.retrieved_citations[0]["page_number"] == 7
+    assert res.retrieved_citations[0]["year"] == 2024
+    assert "Prune infected lower tomato leaves" in res.retrieved_citations[0]["excerpt"]
+    assert res.retrieved_citations[1]["ref_id"] == "da-ati4b-kamatis-2024"
+    assert res.retrieved_citations[1]["page_number"] == 12
+    assert res.retrieved_citations[2]["ref_id"] == "fpa-registered-pesticides-2026"
+    assert res.retrieved_citations[2]["page_number"] == 2
+
+
+def test_gemini_prompt_with_file_search_rag_instructions(sample_candidates):
+    """Verifies _format_unified_prompt includes File Search RAG instructions and known ref_ids when configured."""
+    from corpus import AdvisoryCorpus
+
+    corpus = AdvisoryCorpus("advisories.json")
+    entry = corpus.get_grounding_payload("Tomato", "Bacterial Spot")
+    verifier = GeminiVisionVerifier(
+        api_key="test-key",
+        client=MagicMock(),
+        file_search_store_name="fileSearchStores/ph-store",
+    )
+    prompt = verifier._format_unified_prompt(
+        candidates=sample_candidates,
+        crop_context="Tomato",
+        corpus_entries=[entry],
+        allow_override=False,
+        generate_advisory=True,
+    )
+
+    assert "file_search" in prompt
+    assert "Philippine Agricultural Document Store" in prompt
+    assert "remediation_directives" in prompt
+    assert "source_ref_ids" in prompt
+    assert "fpa-registered-pesticides-2026" in prompt
+    assert "clinical_description" in prompt
+    assert "symptom_profile" in prompt
+
+
+def test_mock_verifier_paired_directives_and_retrieved_citations(sample_jpeg_bytes, sample_candidates):
+    """Verifies MockVisionVerifier and _generate_mock_specimen_advisory support paired directives and mock citations."""
+    adv = _generate_mock_specimen_advisory(
+        "Tomato",
+        "Bacterial Spot",
+        include_paired_directives=True,
+        source_ref_ids=["da-bpi-tomato-2024"],
+    )
+    validated = SpecimenAdvisorySchema.model_validate(adv)
+    assert validated.remediation_directives is not None
+    assert validated.remediation_directives.cultural[0].source_ref_ids == ["da-bpi-tomato-2024"]
+
+    verifier = MockVisionVerifier(mode="specimen", include_paired_directives=True)
+    res = verifier.assess(
+        sample_jpeg_bytes,
+        sample_candidates,
+        crop_context="Tomato",
+        generate_advisory=True,
+    )
+    assert res.specimen_advisory is not None
+    assert "remediation_directives" in res.specimen_advisory
+    assert res.retrieved_citations is not None and len(res.retrieved_citations) >= 1
+

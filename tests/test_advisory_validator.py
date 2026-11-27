@@ -600,3 +600,294 @@ def test_validator_with_incomplete_or_empty_blocks():
     sanitised, removed_count = validate_specimen_advisory(incomplete_advisory, empty_entry)
     assert sanitised["foliar_severity_pct"] == 50.0
     assert removed_count == 0
+
+
+# ============================================================================
+# 4-Layer Zero-Hallucination Citation Guardrail Tests (Ticket 02 / ADR-0035)
+# ============================================================================
+
+def _sample_paired_advisory():
+    return {
+        "foliar_severity_pct": 20.0,
+        "disease_stage": "early",
+        "prioritised_tier": "cultural",
+        "en": {
+            "clinical_description": "Small angular water-soaked spots on tomato.",
+            "symptom_profile": {
+                "spot_diameter": "1-3 mm",
+                "chlorotic_halo": "Present",
+                "concentric_rings": "Absent",
+                "sporulation": "None",
+                "leaf_texture": "Normal",
+            },
+            "lesion_distribution": "Lower leaves",
+            "remediation": None,
+        },
+        "fil": {
+            "clinical_description": "Maliliit na parang basang spots sa kamatis.",
+            "symptom_profile": {
+                "spot_diameter": "1-3 mm",
+                "chlorotic_halo": "Meron",
+                "concentric_rings": "Wala",
+                "sporulation": "Wala",
+                "leaf_texture": "Normal",
+            },
+            "lesion_distribution": "Ibabang dahon",
+            "remediation": None,
+        },
+        "remediation_directives": {
+            "cultural": [
+                {
+                    "en": "Prune infected lower leaves and improve spacing.",
+                    "fil": "Tanggalin ang mga may sakit na dahon at ayusin ang spacing.",
+                    "source_ref_ids": ["da-bpi-tomato-2024"],
+                },
+                {
+                    "en": "Sanitize pruning tools after handling diseased plants.",
+                    "fil": "Linisin ang mga tools pagkatapos hawakan ang may sakit na tanim.",
+                    "source_ref_ids": ["da-bpi-tomato-2024", "da-ati4b-kamatis-2024"],
+                },
+            ],
+            "organic": [
+                {
+                    "en": "Spray neem oil extract early morning.",
+                    "fil": "Mag-spray ng neem oil extract sa umaga.",
+                    "source_ref_ids": ["da-ati4b-kamatis-2024"],
+                },
+            ],
+            "chemical": [
+                {
+                    "en": "Apply copper hydroxide at 5ml/L when spots spread.",
+                    "fil": "Mag-spray ng copper hydroxide (5ml/L) kapag kumakalat na ang spots.",
+                    "source_ref_ids": ["fpa-registered-pesticides-2026"],
+                },
+            ],
+        },
+    }
+
+
+def _sample_retrieved_grounding():
+    return [
+        {
+            "ref_id": "da-bpi-tomato-2024",
+            "excerpt": "Prune lower infected leaves and sanitize pruning shears between plants.",
+            "page_number": 7,
+            "title": "Tomato Production Guide",
+            "publisher": "Department of Agriculture - Bureau of Plant Industry (DA-BPI)",
+            "year": 2024,
+            "url": "https://buplant.da.gov.ph/images/1641530347-Tomato%20Production%20Guide.pdf",
+            "kind": "government",
+        },
+        {
+            "ref_id": "da-ati4b-kamatis-2024",
+            "excerpt": "Apply botanical neem extract early morning to reduce foliar vector pressure.",
+            "page_number": 12,
+            "title": "Gabay sa Produksyon ng Kamatis",
+            "publisher": "Department of Agriculture - Agricultural Training Institute MIMAROPA (DA-ATI 4B)",
+            "year": 2024,
+            "url": "https://ati2.da.gov.ph/ati-4b/content/sites/default/files/2024-06/Gabay%20sa%20Produksyon%20ng%20Kamatis.pdf",
+            "kind": "extension",
+        },
+        {
+            "ref_id": "fpa-registered-pesticides-2026",
+            "excerpt": "Copper hydroxide is registered by FPA for bacterial spot management in tomato.",
+            "page_number": 3,
+            "title": "List of Registered Agricultural Pesticides (as of September 30, 2026)",
+            "publisher": "Fertilizer and Pesticide Authority (FPA)",
+            "year": 2026,
+            "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+            "kind": "government",
+        },
+    ]
+
+
+def test_paired_directives_hydration_alignment_and_dose_stripping(corpus):
+    """Verifies paired directives hydrate aligned en/fil remediation, remediation_references, and deduplicated retrieved_citations."""
+    entry = corpus.find_entry("Tomato", "Bacterial Spot")
+    assert entry is not None
+
+    raw = _sample_paired_advisory()
+    raw_copy = copy.deepcopy(raw)
+    grounding = _sample_retrieved_grounding()
+
+    validator = AdvisoryValidator(corpus=corpus)
+    sanitised, removed_count = validator.validate(
+        raw,
+        entry,
+        retrieved_grounding=grounding,
+        require_grounding=True,
+    )
+
+    assert raw == raw_copy  # input immutability
+    assert "remediation_directives" not in sanitised
+
+    # Dose stripped from chemical tier + dosage guidance appended
+    assert removed_count >= 2  # 5ml/L in EN and FIL
+    chem_en = sanitised["en"]["remediation"]["chemical"]
+    chem_fil = sanitised["fil"]["remediation"]["chemical"]
+    assert len(chem_en) == 1 and len(chem_fil) == 1
+    assert "5ml/L" not in chem_en[0] and "5ml/L" not in chem_fil[0]
+    assert "copper hydroxide" in chem_en[0].lower()
+    assert "product label" in chem_en[0].lower() or "municipal agriculturist" in chem_en[0].lower()
+    assert "label ng produkto" in chem_fil[0].lower() or "municipal agriculturist" in chem_fil[0].lower()
+
+    # 1:1 index alignment across EN, FIL, and remediation_references
+    rem_refs = sanitised["remediation_references"]
+    for tier in ("cultural", "organic", "chemical"):
+        assert len(sanitised["en"]["remediation"][tier]) == len(sanitised["fil"]["remediation"][tier])
+        assert len(rem_refs[tier]) == len(sanitised["en"]["remediation"][tier])
+
+    assert rem_refs["cultural"] == [
+        ["da-bpi-tomato-2024"],
+        ["da-bpi-tomato-2024", "da-ati4b-kamatis-2024"],
+    ]
+    assert rem_refs["organic"] == [["da-ati4b-kamatis-2024"]]
+    assert rem_refs["chemical"] == [["fpa-registered-pesticides-2026"]]
+
+    # Deduplicated retrieved_citations with excerpts & page numbers
+    citations = sanitised["retrieved_citations"]
+    assert [c["ref_id"] for c in citations] == [
+        "da-bpi-tomato-2024",
+        "da-ati4b-kamatis-2024",
+        "fpa-registered-pesticides-2026",
+    ]
+    assert citations[0]["page_number"] == 7
+    assert "Prune lower infected leaves" in citations[0]["excerpt"]
+    assert citations[2]["publisher"] == "Fertilizer and Pesticide Authority (FPA)"
+
+
+def test_layer1_strips_unretrieved_ref_ids_and_leaked_urls(corpus):
+    """Layer 1: strips source_ref_ids absent from retrieved_grounding and strips raw https:// URLs from text."""
+    entry = corpus.find_entry("Tomato", "Bacterial Spot")
+    raw = _sample_paired_advisory()
+    raw["remediation_directives"]["cultural"][0]["en"] = (
+        "Prune infected lower leaves per https://buplant.da.gov.ph/fake.pdf."
+    )
+    raw["remediation_directives"]["cultural"][0]["source_ref_ids"] = [
+        "da-bpi-tomato-2024",
+        "da-ati-tomato-car-2022",  # Valid in corpus, but NOT retrieved in grounding_chunks!
+    ]
+    # Organic only cites an unretrieved ref_id -> emptied -> falls back to corpus organic tier
+    raw["remediation_directives"]["organic"][0]["source_ref_ids"] = ["da-ati-tomato-car-2022"]
+
+    grounding = _sample_retrieved_grounding()
+    sanitised, removed_count = validate_specimen_advisory(
+        raw,
+        entry,
+        corpus=corpus,
+        retrieved_grounding=grounding,
+        require_grounding=True,
+    )
+
+    # Raw URL stripped + 2 unretrieved ref_ids stripped + 1 emptied organic directive dropped + 2 doses
+    assert removed_count >= 4
+    assert "https://" not in sanitised["en"]["remediation"]["cultural"][0]
+    assert sanitised["remediation_references"]["cultural"][0] == ["da-bpi-tomato-2024"]
+
+    # Organic fell back to curated corpus organic tier + curated remediation_references
+    std_adv = corpus.build_standard_advisory("Tomato", "Bacterial Spot")
+    assert sanitised["en"]["remediation"]["organic"] == std_adv["en"]["remediation"]["organic"]
+    assert sanitised["fil"]["remediation"]["organic"] == std_adv["fil"]["remediation"]["organic"]
+    assert sanitised["remediation_references"]["organic"] == std_adv["remediation_references"]["organic"]
+
+
+def test_layer2_rejects_foreign_or_http_sources(corpus):
+    """Layer 2: rejects non-.gov.ph/.edu.ph or http:// sources even if returned in grounding_chunks."""
+    entry = corpus.find_entry("Tomato", "Bacterial Spot")
+    raw = _sample_paired_advisory()
+    raw["remediation_directives"]["organic"] = [
+        {
+            "en": "Use foreign extension neem guide.",
+            "fil": "Gamitin ang gabay sa neem.",
+            "source_ref_ids": ["ucanr-foreign-2025"],
+        }
+    ]
+    # Also test a spoofed corpus ref_id whose chunk metadata has a non-PH URL
+    raw["remediation_directives"]["cultural"] = [
+        {
+            "en": "Prune infected leaves.",
+            "fil": "Tanggalin ang infected na dahon.",
+            "source_ref_ids": ["da-bpi-tomato-2024"],
+        }
+    ]
+
+    grounding = [
+        {
+            "ref_id": "da-bpi-tomato-2024",
+            "excerpt": "Spoofed non-PH mirror.",
+            "page_number": 1,
+            "url": "https://da.gov.ph.evil.com/spoof.pdf",
+        },
+        {
+            "ref_id": "ucanr-foreign-2025",
+            "excerpt": "Foreign US extension guidance.",
+            "page_number": 2,
+            "url": "https://ipm.ucanr.edu/tomato.pdf",
+        },
+        {
+            "ref_id": "fpa-registered-pesticides-2026",
+            "excerpt": "Copper hydroxide is registered by FPA.",
+            "page_number": 3,
+            "url": "https://fpa.da.gov.ph/resources/reports/registered-products/",
+        },
+    ]
+
+    sanitised, removed_count = validate_specimen_advisory(
+        raw,
+        entry,
+        corpus=corpus,
+        retrieved_grounding=grounding,
+        require_grounding=True,
+    )
+
+    assert removed_count >= 2
+    std_adv = corpus.build_standard_advisory("Tomato", "Bacterial Spot")
+    # Cultural and organic fell back to curated corpus because their citations failed Layer 2
+    assert sanitised["en"]["remediation"]["cultural"] == std_adv["en"]["remediation"]["cultural"]
+    assert sanitised["en"]["remediation"]["organic"] == std_adv["en"]["remediation"]["organic"]
+    # Chemical kept its verified PH source
+    assert sanitised["remediation_references"]["chemical"] == [["fpa-registered-pesticides-2026"]]
+    assert [c["ref_id"] for c in sanitised["retrieved_citations"]] == ["fpa-registered-pesticides-2026"]
+
+
+def test_layer3_and_layer4_chemical_allowlist_and_whole_advisory_fail_open(corpus):
+    """Layers 3 & 4: rejects unlisted chemicals in paired mode and fails open cleanly when grounding is empty."""
+    entry = copy.deepcopy(corpus.find_entry("Tomato", "Bacterial Spot"))
+    raw = _sample_paired_advisory()
+    raw["remediation_directives"]["chemical"] = [
+        {
+            "en": "Spray paraquat immediately.",
+            "fil": "Mag-spray ng paraquat agad.",
+            "source_ref_ids": ["fpa-registered-pesticides-2026"],
+        }
+    ]
+    grounding = _sample_retrieved_grounding()
+
+    sanitised, removed_count = validate_specimen_advisory(
+        raw,
+        entry,
+        corpus=corpus,
+        retrieved_grounding=grounding,
+        require_grounding=True,
+    )
+    assert removed_count >= 1
+    std_adv = corpus.build_standard_advisory("Tomato", "Bacterial Spot")
+    assert sanitised["en"]["remediation"]["chemical"] == std_adv["en"]["remediation"]["chemical"]
+    assert sanitised["remediation_references"]["chemical"] == std_adv["remediation_references"]["chemical"]
+    # Uncited fpa chunk excluded from retrieved_citations since chemical fell back to curated corpus
+    assert "fpa-registered-pesticides-2026" not in [c["ref_id"] for c in sanitised["retrieved_citations"]]
+
+    # Whole-advisory fail-open when require_grounding=True and retrieved_grounding is empty
+    sanitised_empty, removed_empty = validate_specimen_advisory(
+        _sample_paired_advisory(),
+        entry,
+        corpus=corpus,
+        retrieved_grounding=[],
+        require_grounding=True,
+    )
+    assert removed_empty > 0
+    assert sanitised_empty["en"]["remediation"] == std_adv["en"]["remediation"]
+    assert sanitised_empty["fil"]["remediation"] == std_adv["fil"]["remediation"]
+    assert sanitised_empty["remediation_references"] == std_adv["remediation_references"]
+    assert sanitised_empty["retrieved_citations"] == []
+

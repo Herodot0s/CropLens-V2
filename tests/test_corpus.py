@@ -807,5 +807,55 @@ def test_corpus_qc_taglish_fallbacks():
     assert "general na" not in unknown_grounding["clinical_description_fil"].lower()
 
 
+def test_is_philippine_institutional_url_strict_domain_lock():
+    from corpus import is_philippine_institutional_url
+
+    # Valid https *.gov.ph and *.edu.ph URLs
+    assert is_philippine_institutional_url("https://fpa.da.gov.ph/resources/reports/registered-products/") is True
+    assert is_philippine_institutional_url("https://ati2.da.gov.ph/ati-7/guide.pdf") is True
+    assert is_philippine_institutional_url("https://ovcre.uplb.edu.ph/research") is True
+    assert is_philippine_institutional_url("  https://www.pcaarrd.dost.gov.ph/article  ") is True
+
+    # Invalid schemes, missing hosts, foreign domains, and spoofed substring hosts
+    invalid_urls = [
+        "",
+        "   ",
+        None,
+        "http://fpa.da.gov.ph/resources/",
+        "ftp://fpa.da.gov.ph/file.pdf",
+        "https://ipm.ucanr.edu/tomato",
+        "https://extension.umn.edu/vegetables",
+        "https://evilgov.ph/fake.pdf",
+        "https://eviledu.ph/fake.pdf",
+        "https://da.gov.ph.evil.com/fake.pdf",
+        "https://uplb.edu.ph.attacker.org/doc",
+        "https://evil.com/da.gov.ph/guide.pdf",
+        "https://evil.com/?next=https://da.gov.ph",
+        "https://da.gov.ph@evil.com/guide.pdf",
+        "https://evil.com@da.gov.ph/guide.pdf",
+        "https://.gov.ph/guide.pdf",
+        "https://gov.ph/guide.pdf",
+        "https://da.gov.ph\nevil.com",
+    ]
+    for bad in invalid_urls:
+        assert is_philippine_institutional_url(bad) is False, f"Expected False for {bad!r}"
+
+
+def test_corpus_get_all_references_by_id():
+    from corpus import is_philippine_institutional_url
+
+    corpus = AdvisoryCorpus("advisories.json")
+    refs_by_id = corpus.get_all_references_by_id()
+
+    assert isinstance(refs_by_id, dict)
+    assert len(refs_by_id) == 30
+    assert "fpa-registered-pesticides-2026" in refs_by_id
+    assert "da-bpi-tomato-2024" in refs_by_id
+    for ref_id, ref in refs_by_id.items():
+        assert ref["id"] == ref_id
+        assert is_philippine_institutional_url(ref["url"]) is True
+
+
+
 
 
