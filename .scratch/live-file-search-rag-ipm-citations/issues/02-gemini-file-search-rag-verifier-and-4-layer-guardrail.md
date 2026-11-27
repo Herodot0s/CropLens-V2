@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Enable Gemini File Search RAG and 4-Layer Zero-Hallucination Citation Guardrail -->
-<!-- DSH-STATUS: open -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: live-file-search-rag-ipm-citations/spec.md -->
@@ -24,11 +24,15 @@
 
 **Blocked by:** [01-ph-document-store-sync-and-corpus-metadata.md](01-ph-document-store-sync-and-corpus-metadata.md)
 
-**Status:** open
+**Status:** done
 
-- [ ] `GeminiVisionVerifier` attaches `types.FileSearch` on `generate_advisory=True` when `GEMINI_FILE_SEARCH_STORE_ID` is configured, uses `DEFAULT_ADVISORY_TIMEOUT = 45.0s`, and retains full reasoning
-- [ ] `SpecimenAdvisorySchema` emits paired bilingual IPM directives `{ en, fil, source_ref_ids }` scoped strictly to `Remediation Protocol`
-- [ ] `verifier.py` extracts API-returned `grounding_metadata.grounding_chunks` (`text` excerpt, `page_number`, `custom_metadata`) without trusting freehand model URLs
-- [ ] `advisory_validator.py` enforces all 4 guardrail layers (API `grounding_chunks` cross-check, Philippine domain lock, FPA allowlist + dose stripping, and curated corpus fail-open)
-- [ ] Hydrated `specimen_advisory` includes aligned `en.remediation`, `fil.remediation`, `remediation_references`, and `retrieved_citations` excerpts/page numbers
-- [ ] Pytest contract suites (`tests/test_verifier.py`, `tests/test_advisory_validator.py`, `tests/test_corpus.py`) verify all pass and failure modes
+- [x] `GeminiVisionVerifier` attaches `types.FileSearch` on `generate_advisory=True` when `GEMINI_FILE_SEARCH_STORE_ID` is configured, uses `DEFAULT_ADVISORY_TIMEOUT = 45.0s`, and retains full reasoning
+- [x] `SpecimenAdvisorySchema` emits paired bilingual IPM directives `{ en, fil, source_ref_ids }` scoped strictly to `Remediation Protocol`
+- [x] `verifier.py` extracts API-returned `grounding_metadata.grounding_chunks` (`text` excerpt, `page_number`, `custom_metadata`) without trusting freehand model URLs
+- [x] `advisory_validator.py` enforces all 4 guardrail layers (API `grounding_chunks` cross-check, Philippine domain lock, FPA allowlist + dose stripping, and curated corpus fail-open)
+- [x] Hydrated `specimen_advisory` includes aligned `en.remediation`, `fil.remediation`, `remediation_references`, and `retrieved_citations` excerpts/page numbers
+- [x] Pytest contract suites (`tests/test_verifier.py`, `tests/test_advisory_validator.py`, `tests/test_corpus.py`) verify all pass and failure modes
+
+## Comments
+
+- Implemented on `feature/live-file-search-rag-ipm-citations` (`461d6c5c`, Phase 1 AIP-160 `crops:"<Crop>"` `file_search` + Phase 2 `UnifiedAssessmentSchema` synthesis in `b8ac5967`, deduplicated in `513c78c4`). Verified across `test_verifier.py`, `test_advisory_validator.py`, and `test_corpus.py`.

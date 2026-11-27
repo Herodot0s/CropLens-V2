@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Decouple Borderline Advisory Generation into 50s Async BFF Pipeline -->
-<!-- DSH-STATUS: open -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: live-file-search-rag-ipm-citations/spec.md -->
@@ -18,10 +18,14 @@
 
 **Blocked by:** [02-gemini-file-search-rag-verifier-and-4-layer-guardrail.md](02-gemini-file-search-rag-verifier-and-4-layer-guardrail.md)
 
-**Status:** open
+**Status:** done
 
-- [ ] `diagnostic_engine.py` and `server.py` run borderline visual verification tool-free (`generate_advisory=False`) and emit `advisory_source = "pending"` for deferred async advisory generation
-- [ ] `web/src/app/api/scan/route.ts` persists `advisorySource = "pending"` for signed-in non-OOD scans (including borderline cloud-verified scans) without blocking on `file_search`
-- [ ] `web/src/app/api/scan/[id]/advisory/route.ts` enforces `AbortSignal.timeout(50000)` within `maxDuration = 60` and persists `specimenAdvisory` containing `remediation_references` and `retrieved_citations`
-- [ ] `/scan` client async advisory polling/trigger handles borderline scans seamlessly and fails open to `Standard Advisory` on error/timeout
-- [ ] Python (`tests/test_server.py`, `tests/test_engine.py`) and Vitest (`scan-crop-submission`, advisory route tests) pass cleanly
+- [x] `diagnostic_engine.py` and `server.py` run borderline visual verification tool-free (`generate_advisory=False`) and emit `advisory_source = "pending"` for deferred async advisory generation
+- [x] `web/src/app/api/scan/route.ts` persists `advisorySource = "pending"` for signed-in non-OOD scans (including borderline cloud-verified scans) without blocking on `file_search`
+- [x] `web/src/app/api/scan/[id]/advisory/route.ts` enforces `AbortSignal.timeout(50000)` within `maxDuration = 60` and persists `specimenAdvisory` containing `remediation_references` and `retrieved_citations`
+- [x] `/scan` client async advisory polling/trigger handles borderline scans seamlessly and fails open to `Standard Advisory` on error/timeout
+- [x] Python (`tests/test_server.py`, `tests/test_engine.py`) and Vitest (`scan-crop-submission`, advisory route tests) pass cleanly
+
+## Comments
+
+- Implemented on `feature/live-file-search-rag-ipm-citations` (`2a7c63f3`, abort-guard cleanup in `513c78c4`). `tests/test_diagnostic_engine.py`, `tests/test_server.py`, `web/tests/advisory-route.test.ts`, `web/tests/scan-route.test.ts`, `web/tests/scan-advisory-flow.test.ts`, and `web/src/__tests__/scan-crop-submission.test.tsx` all pass.

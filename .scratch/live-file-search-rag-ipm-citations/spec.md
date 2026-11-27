@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Live File Search RAG and Grounded Per-Directive Philippine IPM Citations -->
-<!-- DSH-STATUS: ready-for-agent -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-IDEMPOTENCY-KEY: spec-live-file-search-rag-ipm-citations-20261127 -->
 <!-- DSH-CREATED: 2026-11-27T13:25:00.000Z -->

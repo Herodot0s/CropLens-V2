@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Render Per-Bullet IPM Citations, Excerpts, and Philippine Sources UI -->
-<!-- DSH-STATUS: open -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: live-file-search-rag-ipm-citations/spec.md -->
@@ -26,10 +26,14 @@
 
 **Blocked by:** [02-gemini-file-search-rag-verifier-and-4-layer-guardrail.md](02-gemini-file-search-rag-verifier-and-4-layer-guardrail.md), [03-async-decoupled-advisory-pipeline-and-50s-bff-timeout.md](03-async-decoupled-advisory-pipeline-and-50s-bff-timeout.md)
 
-**Status:** open
+**Status:** done
 
-- [ ] `advisory.ts` resolves per-bullet `directiveCitations` and retrieved excerpts/page numbers on new `Specimen Advisories` and `Standard Advisories`, while omitting per-bullet badges on legacy un-bound `Specimen Advisories`
-- [ ] `PhasedRemediation` renders compact clickable `[1]` `[2]` footnote badges across `/scan`, `/history`, `Diagnostic Summary Card`, and `/classes` that expand, scroll to, and highlight the matching source in `"Philippine Sources"`
-- [ ] `AdvisorySourcesSection` is renamed to `"Philippine Sources"` / `"Mga Sanggunian"`, removes `"Pending review"` / `"Reviewed"` UI badges and review-status copy, shows honest Philippine institutional attribution, and renders retrieved passage excerpts + page numbers cleanly
-- [ ] `en.json`, `fil.json`, and `i18n.ts` pass `npm.cmd --prefix web run i18n:verify` in natural QC Taglish with zero `/admin` `Admin Review` regressions
-- [ ] Vitest tests (`phased-remediation.test.tsx`, `sources-review.test.tsx`, `diagnostic-summary-card.test.tsx`, `scan-results-layout.test.tsx`, `classes-catalog.test.tsx`, `history-*.test.tsx`) updated and passing
+- [x] `advisory.ts` resolves per-bullet `directiveCitations` and retrieved excerpts/page numbers on new `Specimen Advisories` and `Standard Advisories`, while omitting per-bullet badges on legacy un-bound `Specimen Advisories`
+- [x] `PhasedRemediation` renders compact clickable `[1]` `[2]` footnote badges across `/scan`, `/history`, `Diagnostic Summary Card`, and `/classes` that expand, scroll to, and highlight the matching source in `"Philippine Sources"`
+- [x] `AdvisorySourcesSection` is renamed to `"Philippine Sources"` / `"Mga Sanggunian"`, removes `"Pending review"` / `"Reviewed"` UI badges and review-status copy, shows honest Philippine institutional attribution, and renders retrieved passage excerpts + page numbers cleanly
+- [x] `en.json`, `fil.json`, and `i18n.ts` pass `npm.cmd --prefix web run i18n:verify` in natural QC Taglish with zero `/admin` `Admin Review` regressions
+- [x] Vitest tests (`phased-remediation.test.tsx`, `sources-review.test.tsx`, `diagnostic-summary-card.test.tsx`, `scan-results-layout.test.tsx`, `classes-catalog.test.tsx`, `history-*.test.tsx`) updated and passing
+
+## Comments
+
+- Implemented on `feature/live-file-search-rag-ipm-citations` (`256a4bfb`, `DESIGN.md` 12px/48px/flat-plate polish and `#source-item-<id>` anchors in `513c78c4`). Verified across all 26 Vitest files (`415/415`), `i18n:verify` (`570 EN / 298 FIL`), `tsc --noEmit`, and `next build` (`17/17` static pages).

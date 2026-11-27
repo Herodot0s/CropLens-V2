@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Build Philippine Agricultural Document Store Sync Script and Metadata Registry -->
-<!-- DSH-STATUS: open -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: live-file-search-rag-ipm-citations/spec.md -->
@@ -19,11 +19,15 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** open
+**Status:** done
 
-- [ ] `scripts/sync_ph_file_search_store.py` extracts all unique Philippine sources from `advisories.json` with their associated crop tags (`Eggplant`, `Okra`, `Tomato`)
-- [ ] Automated downloader fetches direct `*.gov.ph` / `*.edu.ph` PDFs and extracts clean readable text from HTML articles while cleanly skipping generic print compendium homepages (`DA-BAR/UPLB 2015`, `PhilRice 1999`)
-- [ ] `data/ph_sources/` drop-in folder supports FPA Registered Pesticides files and optional local official Philippine PDFs mapped to `ref_id` metadata
-- [ ] Every uploaded File Search Store file carries `custom_metadata` (`ref_id`, `url`, `publisher`, `year`, `kind`, `crops`) and polls indexing completion cleanly
-- [ ] Dry-run mode, idempotent re-sync behavior, and `.gitignore` coverage prevent duplicate uploads or committing large binary PDFs
-- [ ] Unit tests with mocked HTTP and `google.genai` File Search clients pass cleanly
+- [x] `scripts/sync_ph_file_search_store.py` extracts all unique Philippine sources from `advisories.json` with their associated crop tags (`Eggplant`, `Okra`, `Tomato`)
+- [x] Automated downloader fetches direct `*.gov.ph` / `*.edu.ph` PDFs and extracts clean readable text from HTML articles while cleanly skipping generic print compendium homepages (`DA-BAR/UPLB 2015`, `PhilRice 1999`)
+- [x] `data/ph_sources/` drop-in folder supports FPA Registered Pesticides files and optional local official Philippine PDFs mapped to `ref_id` metadata
+- [x] Every uploaded File Search Store file carries `custom_metadata` (`ref_id`, `url`, `publisher`, `year`, `kind`, `crops`) and polls indexing completion cleanly
+- [x] Dry-run mode, idempotent re-sync behavior, and `.gitignore` coverage prevent duplicate uploads or committing large binary PDFs
+- [x] Unit tests with mocked HTTP and `google.genai` File Search clients pass cleanly
+
+## Comments
+
+- Implemented on `feature/live-file-search-rag-ipm-citations` (`e463ace7`, refactored in `513c78c4`). Live sync populated `fileSearchStores/croplensphipmsources-1kic9z8wjmr2` with 28 `STATE_ACTIVE` documents (27 direct `.gov.ph`/`.edu.ph` PDFs/articles + FPA Registered Pesticides `.xlsx` registry); 15/15 unit tests pass in `tests/test_sync_ph_file_search_store.py`.
