@@ -50,3 +50,8 @@ impeccable.exe
 *.tar
 *.bkp
 .$*
+
+# Philippine Agricultural Document Store downloads & local drop-in staging (ADR-0035)
+.cache/
+data/ph_sources/*
+!data/ph_sources/README.md
