@@ -7,6 +7,7 @@ import {
   CANONICAL_CROP_CONDITIONS,
   CanonicalCrop,
   formatLatencyDisplay,
+  formatRejectionReasonLabel,
   getResolutionStageMeta,
   getScanFarmerDisplay,
 } from "@/lib/admin-domain";
@@ -75,6 +76,7 @@ export interface AdminScanRecord {
   }> | null;
   verifierUsed: boolean;
   verificationStatus: string;
+  rejectionReason?: string | null;
   diagnosticRationale?: string | null;
   advisorySource?: string | null;
   specimenAdvisory?: any;
@@ -391,6 +393,20 @@ export function ScanDetailDrawer({
                       <dt className="text-ink/70 font-sans">Detected Species</dt>
                       <dd className="font-mono font-semibold text-amber-800">
                         {activeScan.detectedCrop}
+                      </dd>
+                    </div>
+                  )}
+                  {activeScan.rejectionReason && (
+                    <div
+                      data-testid="drawer-rejection-reason"
+                      className="flex justify-between gap-2"
+                    >
+                      <dt className="text-ink/70 font-sans">Rejection Reason</dt>
+                      <dd className="font-mono font-semibold text-error text-right">
+                        {formatRejectionReasonLabel(activeScan.rejectionReason)}{" "}
+                        <span className="text-ink/60 font-normal">
+                          ({activeScan.rejectionReason})
+                        </span>
                       </dd>
                     </div>
                   )}

@@ -20,7 +20,7 @@ import {
 } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { resolveActiveAdvisory } from "@/lib/advisory";
-import type { Language } from "@/lib/i18n";
+import { formatCropMismatchExplanation, type Language } from "@/lib/i18n";
 import { cn, formatDate, formatPercent } from "@/lib/utils";
 import {
   ChevronLeft,
@@ -28,6 +28,7 @@ import {
   FileCheck2,
   Leaf,
   Maximize2,
+  ShieldAlert,
   ShieldCheck,
   X,
   ZoomIn,
@@ -38,6 +39,7 @@ import {
   getConfidenceIndicatorClass,
   getCropTheme,
   getSteppedHistoryScan,
+  resolveHistoryGuardrailMeta,
   shouldShowVernacularSubtitle,
   withSanitizedCrop,
   type ScanRecord,
@@ -117,6 +119,15 @@ export function HistoryInspectionDialog({
 
   const modalSanitizedScan = withSanitizedCrop(scan);
   const modalAdv = resolveActiveAdvisory(modalSanitizedScan, diagnosticLanguage);
+  const { isIntegrityRejected, isCropMismatch, integrityCopy } =
+    resolveHistoryGuardrailMeta(scan, diagnosticLanguage);
+  const modalConditionTitle = isIntegrityRejected
+    ? integrityCopy?.title ??
+      tDiag("integrity.statusLabel", "Specimen Integrity Rejected")
+    : isCropMismatch
+    ? tDiag("mismatch.title", "Crop Mismatch Detected")
+    : modalAdv.conditionTitle;
+  const trimmedRationale = scan.diagnosticRationale?.trim() || "";
   const cropTheme = getCropTheme(modalSanitizedScan.predictedCrop);
   const etiologyTheme =
     ETIOLOGY_THEME[modalAdv.etiologyCategory] ?? ETIOLOGY_THEME.Healthy;
@@ -126,12 +137,15 @@ export function HistoryInspectionDialog({
     modalAdv.isHealthy,
     scan.isOod
   );
-  const showModalVernacular = shouldShowVernacularSubtitle(
-    modalAdv.vernacularName,
-    modalAdv.conditionTitle,
-    diagnosticLanguage,
-    Boolean(modalAdv.displayTitle)
-  );
+  const showModalVernacular =
+    !isIntegrityRejected &&
+    !isCropMismatch &&
+    shouldShowVernacularSubtitle(
+      modalAdv.vernacularName,
+      modalConditionTitle,
+      diagnosticLanguage,
+      Boolean(modalAdv.displayTitle)
+    );
   const canStepScans = filteredScans.length > 1;
 
   return (
@@ -178,30 +192,51 @@ export function HistoryInspectionDialog({
                   <span>{modalAdv.cropDisplay}</span>
                 </Badge>
 
-                {modalAdv.isSpecimen ? (
-                  <Badge
-                    variant="outline"
-                    className="bg-canvas text-ink border border-hairline rounded-xs font-mono text-xs px-2.5 py-0.5 shadow-none max-w-full"
-                  >
-                    {tDiag("rx.specimenAdvisory", "Specimen Advisory")}
-                  </Badge>
-                ) : (
-                  <Badge
-                    variant="secondary"
-                    data-testid="standard-advisory-badge"
-                    className="bg-canvas-tint text-ink/80 border border-hairline rounded-xs font-mono text-xs px-2.5 py-0.5 shadow-none max-w-full"
-                  >
-                    {tDiag("rx.standardAdvisory", "Standard advisory")}
-                  </Badge>
+                {!scan.isOod && (
+                  modalAdv.isSpecimen ? (
+                    <Badge
+                      variant="outline"
+                      className="bg-canvas text-ink border border-hairline rounded-xs font-mono text-xs px-2.5 py-0.5 shadow-none max-w-full"
+                    >
+                      {tDiag("rx.specimenAdvisory", "Specimen Advisory")}
+                    </Badge>
+                  ) : (
+                    <Badge
+                      variant="secondary"
+                      data-testid="standard-advisory-badge"
+                      className="bg-canvas-tint text-ink/80 border border-hairline rounded-xs font-mono text-xs px-2.5 py-0.5 shadow-none max-w-full"
+                    >
+                      {tDiag("rx.standardAdvisory", "Standard advisory")}
+                    </Badge>
+                  )
                 )}
 
                 {scan.isOod && (
-                  <Badge
-                    variant="destructive"
-                    className="bg-canvas text-error border border-error/40 rounded-xs font-mono text-xs shadow-none max-w-full"
-                  >
-                    {tDiag("history.oodBadge", "Out-of-Distribution")}
-                  </Badge>
+                  isIntegrityRejected ? (
+                    <Badge
+                      data-testid="history-dossier-integrity-badge"
+                      variant="destructive"
+                      className="bg-canvas text-error border border-error/40 rounded-xs font-mono text-xs shadow-none max-w-full"
+                    >
+                      {integrityCopy?.badge ??
+                        tDiag("integrity.statusLabel", "Specimen Integrity Rejected")}
+                    </Badge>
+                  ) : isCropMismatch ? (
+                    <Badge
+                      data-testid="history-dossier-mismatch-badge"
+                      variant="outline"
+                      className="bg-canvas text-amber-800 border border-amber-600/40 rounded-xs font-mono text-xs shadow-none max-w-full"
+                    >
+                      {tDiag("mismatch.title", "Crop Mismatch Detected")}
+                    </Badge>
+                  ) : (
+                    <Badge
+                      variant="destructive"
+                      className="bg-canvas text-error border border-error/40 rounded-xs font-mono text-xs shadow-none max-w-full"
+                    >
+                      {tDiag("history.oodBadge", "Out-of-Distribution")}
+                    </Badge>
+                  )
                 )}
 
                 <span className="font-mono text-xs text-ink/70">
@@ -228,23 +263,38 @@ export function HistoryInspectionDialog({
                 <div className="lg:col-span-7 lg:col-start-6 lg:row-start-1 space-y-4 min-w-0">
                   <div className="space-y-2">
                     <p className="text-xs font-mono font-semibold text-ink/75">
-                      {tDiag("rx.mostLikelyCondition", "Most Likely Condition")}{" "}
-                      &bull; {tDiag("rx.primaryDiagnosis", "Primary Diagnosis")}
+                      {isIntegrityRejected
+                        ? integrityCopy?.subtitle ??
+                          tDiag(
+                            "integrity.subtitle",
+                            "Photo failed specimen integrity screening before disease diagnosis."
+                          )
+                        : isCropMismatch
+                        ? tDiag(
+                            "mismatch.subtitle",
+                            "The photographed leaf does not match the target crop selected in Step 1."
+                          )
+                        : (
+                          <>
+                            {tDiag("rx.mostLikelyCondition", "Most Likely Condition")}{" "}
+                            &bull; {tDiag("rx.primaryDiagnosis", "Primary Diagnosis")}
+                          </>
+                        )}
                     </p>
 
                     <DialogTitle className="font-serif text-2xl sm:text-3xl lg:text-[34px] font-normal text-ink leading-[1.18]">
-                      {modalAdv.conditionTitle}
+                      {modalConditionTitle}
                     </DialogTitle>
 
-                    {(showModalVernacular || modalAdv.scientificName) && (
+                    {(showModalVernacular || (!scan.isOod && modalAdv.scientificName)) && (
                       <DialogDescription className="font-sans text-xs sm:text-sm text-ink/75 space-y-1 mt-0">
                         {showModalVernacular && (
                           <span>{modalAdv.vernacularName}</span>
                         )}
-                        {showModalVernacular && modalAdv.scientificName && (
+                        {showModalVernacular && !scan.isOod && modalAdv.scientificName && (
                           <span className="text-hairline mx-1.5">•</span>
                         )}
-                        {modalAdv.scientificName && (
+                        {!scan.isOod && modalAdv.scientificName && (
                           <span className="font-serif italic text-ink/80">
                             {modalAdv.scientificName}
                           </span>
@@ -253,67 +303,161 @@ export function HistoryInspectionDialog({
                     )}
                   </div>
 
-                  {/* Specimen Leaf Assessment or Standard Provenance */}
-                  {modalAdv.isSpecimen ? (
-                    <div className="space-y-2 pt-1">
-                      <p className="text-xs font-mono text-ink/75 font-semibold">
-                        {modalAdv.provenanceLabel}
-                      </p>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                        <div className="min-w-0 rounded-xs border border-hairline bg-canvas-soft p-2.5 space-y-0.5">
-                          <span className="text-xs font-mono font-semibold text-ink/70 block">
-                            {tDiag("rx.foliarSeverityLabel", "Foliar Severity")}
-                          </span>
-                          <span className="font-mono font-bold text-sm text-ink tabular-nums">
-                            {modalAdv.foliarSeverityDisplay ?? "N/A"}
-                          </span>
-                        </div>
-                        <div className="min-w-0 rounded-xs border border-hairline bg-canvas-soft p-2.5 space-y-0.5">
-                          <span className="text-xs font-mono font-semibold text-ink/70 block">
-                            {tDiag("rx.diseaseStageLabel", "Disease Stage")}
-                          </span>
-                          <span className="font-mono font-bold text-sm text-ink capitalize">
-                            {modalAdv.diseaseStageDisplay || "N/A"}
-                          </span>
-                        </div>
-                        {modalAdv.lesionDistribution && (
-                          <div className="col-span-2 sm:col-span-1 min-w-0 rounded-xs border border-hairline bg-canvas-soft p-2.5 space-y-0.5">
-                            <span className="text-xs font-mono font-semibold text-ink/70 block">
+                  {/* Rejection Explanation & Diagnostic Rationale (for OOD / Integrity / Mismatch) */}
+                  {scan.isOod ? (
+                    <div
+                      data-testid="history-rejection-rationale"
+                      className={cn(
+                        "overflow-hidden rounded-xs border bg-canvas-soft shadow-none",
+                        isCropMismatch ? "border-amber-600/40" : "border-error/40"
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "h-[2px] w-full",
+                          isCropMismatch ? "bg-amber-600" : "bg-error"
+                        )}
+                        aria-hidden="true"
+                      />
+                      <div className="p-3.5 sm:p-4 space-y-2.5">
+                        {integrityCopy ? (
+                          <>
+                            <p className="font-sans text-xs sm:text-sm font-semibold text-ink leading-relaxed flex items-start gap-2">
+                              <ShieldAlert
+                                className="h-4 w-4 text-error shrink-0 mt-0.5"
+                                aria-hidden="true"
+                              />
+                              <span>{integrityCopy.reason}</span>
+                            </p>
+                            <p className="font-sans text-xs sm:text-sm text-ink/85 leading-relaxed">
+                              {integrityCopy.advice}
+                            </p>
+                          </>
+                        ) : isIntegrityRejected ? (
+                          <p className="font-sans text-xs sm:text-sm font-semibold text-ink leading-relaxed">
+                            {tDiag(
+                              "integrity.subtitle",
+                              "Photo failed specimen integrity screening before disease diagnosis."
+                            )}
+                          </p>
+                        ) : isCropMismatch ? (
+                          <>
+                            <p className="font-sans text-xs sm:text-sm font-semibold text-ink leading-relaxed">
+                              {scan.detectedCrop
+                                ? formatCropMismatchExplanation(
+                                    scan.cropContext || modalSanitizedScan.predictedCrop,
+                                    scan.detectedCrop,
+                                    diagnosticLanguage
+                                  )
+                                : tDiag(
+                                    "mismatch.subtitle",
+                                    "The photographed leaf does not match the target crop selected in Step 1."
+                                  )}
+                            </p>
+                            <p className="font-sans text-xs sm:text-sm text-ink/85 leading-relaxed">
                               {tDiag(
-                                "rx.lesionDistributionHeading",
-                                "Lesion Distribution"
+                                "mismatch.advice",
+                                "To prevent misdiagnosis, switch to the detected crop or retake a photo of the intended plant."
+                              )}
+                            </p>
+                          </>
+                        ) : (
+                          <>
+                            <p className="font-sans text-xs sm:text-sm font-semibold text-ink leading-relaxed">
+                              {tDiag(
+                                "ood.reason",
+                                "The capture may be blurry, off-target, showing non-foliar organs (fruit/stems), or heavily occluded."
+                              )}
+                            </p>
+                            <p className="font-sans text-xs sm:text-sm text-ink/85 leading-relaxed">
+                              {tDiag(
+                                "ood.summaryAdvice",
+                                "To prevent misdiagnosis and inappropriate chemical intervention, please consult the recapture quality checklist and photograph a clear single leaf blade in outdoor daylight."
+                              )}
+                            </p>
+                          </>
+                        )}
+
+                        {trimmedRationale && (
+                          <div className="pt-2 border-t border-hairline/70 space-y-1">
+                            <span className="font-mono text-xs font-semibold text-ink/75 block">
+                              {tDiag(
+                                "history.verifierRationale",
+                                "Cloud Verifier Rationale"
                               )}
                             </span>
-                            <span className="font-sans text-xs text-ink break-words">
-                              {modalAdv.lesionDistribution}
-                            </span>
+                            <p className="font-sans text-xs sm:text-sm text-ink/80 leading-relaxed italic">
+                              {trimmedRationale}
+                            </p>
                           </div>
                         )}
                       </div>
                     </div>
                   ) : (
-                    <p className="text-xs font-mono text-ink/75 font-semibold pt-1">
-                      {modalAdv.provenanceLabel}
-                    </p>
-                  )}
-
-                  {modalAdv.clinicalDescription && (
-                    <div
-                      className={cn(
-                        "overflow-hidden rounded-xs border bg-canvas-soft shadow-none",
-                        scan.isOod ? "border-error/40" : etiologyTheme.borderClass
-                      )}
-                    >
-                      <div
-                        className={cn("h-[2px] w-full", topBarClass)}
-                        aria-hidden="true"
-                      />
-                      <div className="p-3.5 sm:p-4">
-                        <p className="font-sans text-xs sm:text-sm text-ink/85 leading-relaxed max-w-[68ch]">
-                          {modalAdv.clinicalDescription}
+                    <>
+                      {/* Specimen Leaf Assessment or Standard Provenance */}
+                      {modalAdv.isSpecimen ? (
+                        <div className="space-y-2 pt-1">
+                          <p className="text-xs font-mono text-ink/75 font-semibold">
+                            {modalAdv.provenanceLabel}
+                          </p>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                            <div className="min-w-0 rounded-xs border border-hairline bg-canvas-soft p-2.5 space-y-0.5">
+                              <span className="text-xs font-mono font-semibold text-ink/70 block">
+                                {tDiag("rx.foliarSeverityLabel", "Foliar Severity")}
+                              </span>
+                              <span className="font-mono font-bold text-sm text-ink tabular-nums">
+                                {modalAdv.foliarSeverityDisplay ?? "N/A"}
+                              </span>
+                            </div>
+                            <div className="min-w-0 rounded-xs border border-hairline bg-canvas-soft p-2.5 space-y-0.5">
+                              <span className="text-xs font-mono font-semibold text-ink/70 block">
+                                {tDiag("rx.diseaseStageLabel", "Disease Stage")}
+                              </span>
+                              <span className="font-mono font-bold text-sm text-ink capitalize">
+                                {modalAdv.diseaseStageDisplay || "N/A"}
+                              </span>
+                            </div>
+                            {modalAdv.lesionDistribution && (
+                              <div className="col-span-2 sm:col-span-1 min-w-0 rounded-xs border border-hairline bg-canvas-soft p-2.5 space-y-0.5">
+                                <span className="text-xs font-mono font-semibold text-ink/70 block">
+                                  {tDiag(
+                                    "rx.lesionDistributionHeading",
+                                    "Lesion Distribution"
+                                  )}
+                                </span>
+                                <span className="font-sans text-xs text-ink break-words">
+                                  {modalAdv.lesionDistribution}
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-xs font-mono text-ink/75 font-semibold pt-1">
+                          {modalAdv.provenanceLabel}
                         </p>
-                      </div>
-                    </div>
+                      )}
+
+                      {modalAdv.clinicalDescription && (
+                        <div
+                          className={cn(
+                            "overflow-hidden rounded-xs border bg-canvas-soft shadow-none",
+                            etiologyTheme.borderClass
+                          )}
+                        >
+                          <div
+                            className={cn("h-[2px] w-full", topBarClass)}
+                            aria-hidden="true"
+                          />
+                          <div className="p-3.5 sm:p-4">
+                            <p className="font-sans text-xs sm:text-sm text-ink/85 leading-relaxed max-w-[68ch]">
+                              {modalAdv.clinicalDescription}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+                    </>
                   )}
                 </div>
 
@@ -357,7 +501,7 @@ export function HistoryInspectionDialog({
                         <div className="absolute inset-0 overflow-auto flex items-center justify-center p-2">
                           <img
                             src={scan.imageUrl}
-                            alt={`${modalAdv.cropDisplay} — ${modalAdv.conditionTitle}`}
+                            alt={`${modalAdv.cropDisplay} — ${modalConditionTitle}`}
                             onClick={onToggleZoom}
                             className={cn(
                               "h-full w-full object-contain transition-transform duration-300",
@@ -430,39 +574,47 @@ export function HistoryInspectionDialog({
                 </div>
               </div>
 
-              {/* Botanical Physical Symptom Profile */}
-              <SymptomContrastMatrix advisory={modalAdv} />
+              {!scan.isOod && (
+                <>
+                  {/* Botanical Physical Symptom Profile */}
+                  <SymptomContrastMatrix advisory={modalAdv} />
 
-              {/* Suggested IPM Actions */}
-              <div className="space-y-3">
-                <h4 className="font-serif text-lg font-normal text-ink flex items-center gap-2">
-                  <Leaf className="h-4 w-4 text-ink" aria-hidden="true" />
-                  <span>
-                    {tDiag(
-                      "history.phasedIpmSummary",
-                      "Suggested IPM Actions"
-                    )}
-                  </span>
-                </h4>
+                  {/* Suggested IPM Actions */}
+                  <div className="space-y-3">
+                    <h4 className="font-serif text-lg font-normal text-ink flex items-center gap-2">
+                      <Leaf className="h-4 w-4 text-ink" aria-hidden="true" />
+                      <span>
+                        {tDiag(
+                          "history.phasedIpmSummary",
+                          "Suggested IPM Actions"
+                        )}
+                      </span>
+                    </h4>
 
-                <PhasedRemediation advisory={modalAdv} />
-              </div>
+                    <PhasedRemediation advisory={modalAdv} />
+                  </div>
 
-              {/* Sources & Review */}
-              <AdvisorySourcesSection advisory={modalAdv} />
+                  {/* Sources & Review */}
+                  <AdvisorySourcesSection advisory={modalAdv} />
+                </>
+              )}
             </div>
 
             {/* Pinned Bottom Action Footer */}
             <div className="shrink-0 border-t border-hairline bg-canvas-soft px-4 sm:px-7 lg:px-8 py-3 sm:py-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onOpenPrescription}
-                className="history-btn-step field-touch-target min-h-[48px] px-4 rounded-xs border border-ink bg-canvas text-ink hover:bg-canvas-tint font-sans text-xs font-semibold gap-2 shadow-none"
-              >
-                <FileCheck2 className="h-4 w-4" aria-hidden="true" />
-                <span>{tDiag("rx.title", "Diagnostic Summary Card")}</span>
-              </Button>
+              {!scan.isOod ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onOpenPrescription}
+                  className="history-btn-step field-touch-target min-h-[48px] px-4 rounded-xs border border-ink bg-canvas text-ink hover:bg-canvas-tint font-sans text-xs font-semibold gap-2 shadow-none"
+                >
+                  <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+                  <span>{tDiag("rx.title", "Diagnostic Summary Card")}</span>
+                </Button>
+              ) : (
+                <div aria-hidden="true" />
+              )}
 
               <div className="flex items-center justify-between sm:justify-end gap-2">
                 {canStepScans && (

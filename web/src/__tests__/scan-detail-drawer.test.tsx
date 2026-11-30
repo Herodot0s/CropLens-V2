@@ -565,6 +565,7 @@ describe("ScanDetailDrawer unified taxonomy crop normalization", () => {
                   verifierDissent: 0,
                   cropMismatch: 0,
                   oodRejected: 0,
+                  integrityRejected: 0,
                 },
                 reviewSummary: {
                   totalReviewed: 0,

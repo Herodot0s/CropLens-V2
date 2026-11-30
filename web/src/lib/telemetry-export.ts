@@ -17,6 +17,7 @@ export interface TelemetryExportRow {
   review_verdict?: string | null;
   corrected_crop?: string | null;
   corrected_condition?: string | null;
+  rejection_reason?: string | null;
 }
 
 export interface ReviewedManifestExportRow {
@@ -61,7 +62,8 @@ export function formatTelemetryCsv(rows: TelemetryExportRow[]): string {
       r.latency_ms !== undefined ||
       r.review_verdict !== undefined ||
       r.corrected_crop !== undefined ||
-      r.corrected_condition !== undefined
+      r.corrected_condition !== undefined ||
+      r.rejection_reason !== undefined
   );
 
   const headers = [
@@ -73,7 +75,13 @@ export function formatTelemetryCsv(rows: TelemetryExportRow[]): string {
     "verifier_mode",
     "is_ood",
     ...(hasExtendedFields
-      ? ["latency_ms", "review_verdict", "corrected_crop", "corrected_condition"]
+      ? [
+          "latency_ms",
+          "review_verdict",
+          "corrected_crop",
+          "corrected_condition",
+          "rejection_reason",
+        ]
       : []),
   ];
 
@@ -102,7 +110,8 @@ export function formatTelemetryCsv(rows: TelemetryExportRow[]): string {
         escapeRfc4180(row.latency_ms ?? ""),
         escapeRfc4180(row.review_verdict ?? ""),
         escapeRfc4180(row.corrected_crop ?? ""),
-        escapeRfc4180(row.corrected_condition ?? "")
+        escapeRfc4180(row.corrected_condition ?? ""),
+        escapeRfc4180(row.rejection_reason ?? "")
       );
     }
 

@@ -126,20 +126,35 @@ export async function GET(request: Request) {
             "Out of Distribution",
             OOD_RECAPTURE_METADATA.condition,
             "Crop Mismatch",
+            "Specimen Integrity Rejected",
           ],
         },
       });
     } else if (outcome === "escalated") {
-      andFilters.push({ verifierUsed: true });
+      andFilters.push({
+        verifierUsed: true,
+        rejectionReason: null,
+        NOT: { verificationStatus: "integrity_rejected" },
+      });
     } else if (outcome === "crop_mismatch") {
       andFilters.push({
         OR: [{ cropMismatch: true }, { verificationStatus: "crop_mismatch" }],
+      });
+    } else if (outcome === "integrity_rejected") {
+      andFilters.push({
+        OR: [
+          { verificationStatus: "integrity_rejected" },
+          { rejectionReason: { not: null } },
+        ],
       });
     } else if (outcome === "ood") {
       andFilters.push({
         isOod: true,
         cropMismatch: false,
-        NOT: { verificationStatus: "crop_mismatch" },
+        rejectionReason: null,
+        NOT: {
+          verificationStatus: { in: ["crop_mismatch", "integrity_rejected"] },
+        },
       });
     }
 
@@ -165,6 +180,7 @@ export async function GET(request: Request) {
           ...(isUuidQuery ? [{ id: { equals: q } }] : []),
           { predictedCondition: { contains: q, mode: "insensitive" } },
           { predictedCrop: { contains: q, mode: "insensitive" } },
+          { rejectionReason: { contains: q, mode: "insensitive" } },
           { user: { is: { email: { contains: q, mode: "insensitive" } } } },
           { user: { is: { fullName: { contains: q, mode: "insensitive" } } } },
         ],

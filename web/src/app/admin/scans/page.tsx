@@ -11,6 +11,7 @@ import {
   formatLatencyDisplay,
   getResolutionStageMeta,
   getScanFarmerDisplay,
+  getVerifierModeValue,
   sanitizeCropLabel,
 } from "@/lib/admin-domain";
 import {
@@ -46,13 +47,6 @@ interface PaginationState {
 
 const FILTER_SELECT_CLASS =
   "w-full min-w-[140px] min-h-[48px] px-3 pr-8 rounded-xs border border-field-border bg-canvas text-sm text-ink focus:outline-none focus:ring-2 focus:ring-ink/20";
-
-function getVerifierModeValue(scan: AdminScanRecord): string {
-  if (scan.verificationStatus === "cloud_overridden") return "cloud_overridden";
-  if (scan.verificationStatus === "crop_mismatch") return "crop_mismatch";
-  if (scan.verifierUsed) return "cloud_verified";
-  return "local_dinov3";
-}
 
 function ReviewVerdictBadge({ review }: { review?: AdminScanReviewRecord | null }) {
   if (!review) {
@@ -223,6 +217,7 @@ export default function AdminScansPage() {
           review_verdict: scan.review?.verdict ?? "",
           corrected_crop: scan.review?.correctedCrop ?? "",
           corrected_condition: scan.review?.correctedCondition ?? "",
+          rejection_reason: scan.rejectionReason ?? "",
         }));
         triggerCsvDownload(formatTelemetryCsv(csvRows), getTelemetryFilename(new Date()));
         toaster.create({
@@ -372,6 +367,7 @@ export default function AdminScansPage() {
             <option value="healthy">Healthy Leaf</option>
             <option value="escalated">Cloud Verifier Escalated</option>
             <option value="crop_mismatch">Crop Mismatch Guardrail</option>
+            <option value="integrity_rejected">Integrity Rejected</option>
             <option value="ood">Unrecognized Leaf (OOD)</option>
           </select>
 

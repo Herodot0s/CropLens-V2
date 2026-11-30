@@ -14,6 +14,7 @@ import {
   formatLatencyDisplay,
   getResolutionStageMeta,
   getScanFarmerDisplay,
+  getVerifierModeValue,
   OutbreakSignal,
   sanitizeCropLabel,
 } from "@/lib/admin-domain";
@@ -73,6 +74,7 @@ interface TelemetryPayload {
     verifierDissent: number;
     cropMismatch: number;
     oodRejected: number;
+    integrityRejected?: number;
   };
   reviewSummary: {
     totalReviewed: number;
@@ -84,13 +86,6 @@ interface TelemetryPayload {
   cropDistribution: Array<{ crop: string; count: number }>;
   conditionFrequency: Array<{ condition: string; crop: string; count: number }>;
   recentScans: AdminScanRecord[];
-}
-
-function getVerifierModeValue(scan: AdminScanRecord): string {
-  if (scan.verificationStatus === "cloud_overridden") return "cloud_overridden";
-  if (scan.verificationStatus === "crop_mismatch") return "crop_mismatch";
-  if (scan.verifierUsed) return "cloud_verified";
-  return "local_dinov3";
 }
 
 function ReviewVerdictBadge({ review }: { review?: AdminScanReviewRecord | null }) {
@@ -212,6 +207,7 @@ export default function AdminOverviewPage() {
         review_verdict: scan.review?.verdict ?? "",
         corrected_crop: scan.review?.correctedCrop ?? "",
         corrected_condition: scan.review?.correctedCondition ?? "",
+        rejection_reason: scan.rejectionReason ?? "",
       }));
 
       const csvContent = formatTelemetryCsv(rows);
@@ -564,6 +560,15 @@ export default function AdminOverviewPage() {
                       {telemetry.cascadeBreakdown.oodRejected}
                     </span>
                   </li>
+                  <li className="flex items-center justify-between">
+                    <span className="text-ink/80">Integrity Rejected</span>
+                    <span
+                      data-testid="overview-integrity-rejected-count"
+                      className="font-mono font-semibold text-ink tabular-nums"
+                    >
+                      {telemetry.cascadeBreakdown.integrityRejected ?? 0}
+                    </span>
+                  </li>
                 </ul>
               </div>
 
@@ -842,7 +847,11 @@ export default function AdminOverviewPage() {
                               {formatPercent(scan.confidence)}
                             </td>
                             <td className="py-2.5 px-3">
-                              <Badge variant={stage.tone} className="font-mono text-xs">
+                              <Badge
+                                variant={stage.tone}
+                                data-verification-status={scan.verificationStatus}
+                                className="font-mono text-xs"
+                              >
                                 {stage.label}
                               </Badge>
                             </td>
@@ -851,7 +860,11 @@ export default function AdminOverviewPage() {
                                 variant={scan.isOod ? "destructive" : "outline"}
                                 className="font-mono text-xs"
                               >
-                                {scan.isOod ? "Unrecognized" : "In-Distribution"}
+                                {stage.key === "integrity_rejected"
+                                  ? "Integrity Rejected"
+                                  : scan.isOod
+                                  ? "Unrecognized"
+                                  : "In-Distribution"}
                               </Badge>
                             </td>
                             <td className="py-2.5 px-3">

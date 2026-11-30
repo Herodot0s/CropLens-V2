@@ -43,6 +43,7 @@ interface SurveillanceTelemetry {
     verifierDissent: number;
     cropMismatch: number;
     oodRejected: number;
+    integrityRejected?: number;
   };
   cropDistribution: Array<{ crop: string; count: number }>;
   conditionFrequency: Array<{ condition: string; crop: string; count: number }>;
@@ -351,6 +352,15 @@ export default function AdminSurveillancePage() {
                   <dt className="text-xs text-ink/70">Unrecognized (OOD)</dt>
                   <dd className="font-mono text-2xl font-bold text-ink mt-1 tabular-nums">
                     {telemetry.cascadeBreakdown.oodRejected}
+                  </dd>
+                </div>
+                <div className="rounded-xs border border-hairline bg-canvas-soft p-3.5">
+                  <dt className="text-xs text-ink/70">Integrity Rejected</dt>
+                  <dd
+                    data-testid="surveillance-integrity-rejected-count"
+                    className="font-mono text-2xl font-bold text-ink mt-1 tabular-nums"
+                  >
+                    {telemetry.cascadeBreakdown.integrityRejected ?? 0}
                   </dd>
                 </div>
               </dl>
