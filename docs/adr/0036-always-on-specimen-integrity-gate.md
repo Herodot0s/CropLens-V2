@@ -1,0 +1,23 @@
+---
+status: accepted
+---
+
+# Always-On Multimodal Specimen Integrity Gate and Typed Rejection Guardrails
+
+Under ADR-0019 and ADR-0027, scans that cleared local DINOv3 confidence ($\ge 0.75$), top-2 margin ($\ge 0.15$), and cosine similarity ($\ge 0.50$) thresholds bypassed `gemini-3.5-flash-lite` completely, and the verifier prompt instructed Gemini to set `is_ood = false` whenever genuine Tomato, Eggplant, or Okra foliage appeared anywhere in the frame. As a result, multi-crop collages (such as Okra + Tomato stitched side-by-side) and marker-drawn or digitally annotated leaf photos passed validation. We decided to run a lightweight multimodal **Specimen Integrity Gate** in `gemini-3.5-flash-lite` on every scan clearing DINOv3's `< 0.25` hard OOD floor, paired with **Specimen Integrity Rejection**, five typed `rejection_reason` codes (`composite_or_collage`, `multi_species_frame`, `digitally_edited_or_annotated`, `indirect_or_synthetic_media`, `insufficient_leaf_quality`), and five explicit Philippine urban-farm allow-list boundaries (allowing normal single-leaf cropping, non-overlapping corner phone camera watermarks or date stamps, Tomato compound leaves and blurred same-species background foliage, natural farm backgrounds, and giving ambiguous natural organic deposits such as powdery mildew, sooty mold, dried mud, or spray residue the benefit of the doubt, while rejecting screenshots with UI chrome or letterboxing as indirect media).
+
+Execution follows a two-track contract while preserving local DINOv3 classification authority on valid high-confidence scans: confident local scans (`peak_cosine >= 0.50`, `confidence >= 0.75`, `top2_margin >= 0.15`, and no local cross-crop conflict) run a compact integrity check under the `10.0s` timeout budget and failover chain without corpus injection—passing scans retain `verification_status = "local_resolved"`, `verifier_used = false`, and additive `integrity_checked = true`; wrong-species scans trigger `Crop Mismatch Rejection` (`crop_mismatch = true`); non-leaf captures trigger `Out-of-Distribution Rejection`; and integrity failures reject with `is_ood = true`, `verifier_used = true`, `verification_status = "integrity_rejected"`, and `rejection_reason`. Borderline scans evaluate integrity, OOD, crop mismatch, and differential diagnosis in a single merged call. During cloud timeouts or API errors, the pipeline preserves the split availability policy: failing closed to OOD when `peak_cosine < 0.50` and failing open to local DINOv3 (`local_timeout_fallback`, `integrity_checked = false`) when `peak_cosine >= 0.50`.
+
+## Considered Options
+
+- **Cascade-only escalation with local pixel/seam heuristics**: rejected because deterministic edge, seam, and ink-saturation detectors are brittle against clean collages and prone to false positives on real farm shadows, grids, or bright chlorotic lesions.
+- **Strict fail-closed on all cloud outages**: rejected for field resilience at QCU urban farms so farmers with genuine high-confidence leaves are not blocked during Gemini quota spikes, while flagging `local_timeout_fallback` in telemetry for Admin audit.
+- **Unified `verifier_used = true` / `cloud_verified` on confident passing scans**: rejected because it inflates `/admin` Cloud Verifier Escalations to ~100% and obscures true borderline diagnostic escalations.
+- **Reusing generic `Out-of-Distribution Rejection` without typed reasons or DB persistence**: rejected because farmers need specific bilingual explanations to fix collages, edits, or screenshots on recapture, and Admins need structured telemetry to audit tampering and capture-quality trends.
+
+## Consequences
+
+- Amends ADR-0019 (adds one compact Gemini Flash-Lite integrity call on confident scans including guests, reducing 100% confident-scan cloud call avoidance in favor of always-on adversarial and integrity gating) and ADR-0027 (expands the online verifier guardrail to specimen integrity and extends the `/scan` Google Gemini processing disclosure banner to both guests and signed-in Urban Farmers).
+- Preserves ADR-0032 schema governance via an additive Prisma migration (nullable `rejection_reason` column with a 5-value `CHECK` constraint, `'integrity_rejected'` added to the `verification_status` `CHECK` constraint, and `enforce_diagnostic_scan_immutability()` updated to lock `rejection_reason` against direct client mutation).
+- Preserves Outbreak Signal exclusion by keeping `is_ood = true` on all `Specimen Integrity Rejection` outcomes.
+- Updates `GLOSSARY.md` (`Specimen Integrity Rejection`, `Cloud Diagnostic Verifier`, and `Confidence-Gated Cascade`).

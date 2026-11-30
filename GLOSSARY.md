@@ -52,6 +52,10 @@ _Avoid_: Background removal, object detection, leaf segmentation
 A diagnostic gate that withholds disease classification and prompts the user when an input image does not contain recognizable target crop foliage after local and verifier inspection.
 _Avoid_: Fallback error, low confidence, invalid image
 
+**Specimen Integrity Rejection**:
+A diagnostic guardrail that withholds disease classification and prompts recapture when the Cloud Diagnostic Verifier detects a composite, multi-species, digitally altered, indirect or synthetic, or optically unusable leaf image.
+_Avoid_: Fake photo error, bad image, spam block, generic OOD error
+
 **Remediation Protocol**:
 A structured agronomic advisory suggesting tiered cultural, organic, and chemical countermeasures for a diagnosed foliar condition on a specific scanned leaf, grounded in verified Philippine institutional sources with per-directive citations; it recommends actions without guaranteeing a cure and its execution is not tracked.
 _Avoid_: Cure, prescription, treatment plan, AI advice, task checklist
@@ -101,11 +105,11 @@ An optical, geometric, or multi-scale perspective of an input leaf image evaluat
 _Avoid_: Augmented view, test-time flip, jitter sample
 
 **Cloud Diagnostic Verifier**:
-A multimodal vision-language model consulted during online scan evaluation, holding authority to confirm, correct, or reject the local diagnosis when the Confidence-Gated Cascade deems a scan borderline or background-shifted; otherwise its dissent is recorded without overriding.
-_Avoid_: Second opinion model, AI checker, cloud fallback LLM
+A multimodal vision-language model consulted during online scan evaluation to enforce specimen integrity and species agreement on every scan clearing the local hard out-of-distribution floor, while holding authority to confirm, correct, or reject the local foliar condition only when the Confidence-Gated Cascade deems a scan borderline or background-shifted; otherwise its dissent is recorded without overriding.
+_Avoid_: Second opinion model, AI checker, cloud fallback LLM, image validator
 
 **Confidence-Gated Cascade**:
-An execution policy that evaluates calibrated local confidence, top-2 probability margin, and borderline similarity to decide whether the Cloud Diagnostic Verifier may override the local diagnosis, keeping genuinely high-confidence local diagnoses authoritative.
+An execution policy where the Cloud Diagnostic Verifier enforces specimen integrity on every scan clearing the local hard out-of-distribution floor, while calibrated local confidence, top-2 probability margin, borderline similarity, and cross-crop conflict govern whether the verifier may override a valid leaf's local disease diagnosis.
 _Avoid_: Hybrid router, fallback logic, dual model switch
 
 **Hierarchical Crop Gating**:
