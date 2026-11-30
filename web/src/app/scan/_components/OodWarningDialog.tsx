@@ -22,7 +22,11 @@ import {
   Portal,
 } from "@/components/ui/dialog";
 import { useLanguage } from "@/components/language-provider";
-import { formatCropMismatchExplanation, formatSwitchAndDiagnoseButton } from "@/lib/i18n";
+import {
+  formatCropMismatchExplanation,
+  formatSwitchAndDiagnoseButton,
+  getSpecimenIntegrityCopy,
+} from "@/lib/i18n";
 
 const FOOTER_ACTION_LAYOUT =
   "w-full sm:flex-1 sm:w-auto h-auto py-2.5 px-4 whitespace-normal text-center leading-snug";
@@ -47,6 +51,15 @@ export function OodRecaptureChecklist({ className }: OodRecaptureChecklistProps)
             {t(
               "ood.checkSingleLeaf",
               "Single leaf blade centered within the elliptical reticle"
+            )}
+          </span>
+        </li>
+        <li className="flex items-start gap-2">
+          <CheckCircle2 className="h-4 w-4 text-link shrink-0 mt-0.5" />
+          <span>
+            {t(
+              "ood.checkUnedited",
+              "Original, unedited single-leaf photo (no collages, drawn markers, or screenshots)"
             )}
           </span>
         </li>
@@ -174,6 +187,8 @@ export interface OodAlertCardProps {
   selectedCrop?: string | null;
   detectedCrop?: string | null;
   onSwitchAndDiagnose?: () => void;
+  rejectionReason?: string | null;
+  diagnosticRationale?: string | null;
 }
 
 export function OodAlertCard({
@@ -184,8 +199,10 @@ export function OodAlertCard({
   selectedCrop,
   detectedCrop,
   onSwitchAndDiagnose,
+  rejectionReason,
+  diagnosticRationale,
 }: OodAlertCardProps) {
-  const { t: tShell, tDiagnostic } = useLanguage();
+  const { t: tShell, tDiagnostic, diagnosticLanguage } = useLanguage();
   const t = tDiagnostic ?? tShell;
 
   if (isMismatch) {
@@ -197,6 +214,64 @@ export function OodAlertCard({
         onRetake={onRetake}
         confidence={confidence}
       />
+    );
+  }
+
+  const integrityCopy = getSpecimenIntegrityCopy(rejectionReason, diagnosticLanguage);
+  if (integrityCopy) {
+    const trimmedRationale = diagnosticRationale?.trim();
+    return (
+      <Card
+        data-testid="integrity-rejection-alert"
+        data-rejection-reason={integrityCopy.reasonCode}
+        className="border border-field-border bg-canvas-warm text-ink rounded-md shadow-none"
+      >
+        <CardHeader className="p-6">
+          <div className="flex items-center gap-2 text-ink">
+            <ShieldAlert className="h-6 w-6 text-error shrink-0" />
+            <CardTitle className="text-lg font-bold font-sans">
+              {integrityCopy.title}
+            </CardTitle>
+          </div>
+          <CardDescription className="text-xs text-ink/80 pt-1">
+            {integrityCopy.subtitle}{" "}
+            &bull;{" "}
+            <span className="font-semibold text-ink">
+              {integrityCopy.badge}
+            </span>
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="p-6 pt-0 space-y-2">
+          <p className="text-xs text-ink font-semibold leading-relaxed">
+            {integrityCopy.reason}
+          </p>
+          <p className="text-xs text-ink/90 leading-relaxed">
+            {integrityCopy.advice}
+          </p>
+          {trimmedRationale && (
+            <p className="text-xs text-ink/70 italic leading-relaxed">
+              {trimmedRationale}
+            </p>
+          )}
+        </CardContent>
+        <CardFooter className="p-6 pt-0 flex flex-col sm:flex-row gap-2">
+          <Button
+            onClick={onOpenChecklist}
+            variant="outline"
+            className={`${FOOTER_ACTION_LAYOUT} gap-1.5 field-touch-target min-h-[48px] rounded-xs border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none`}
+          >
+            <Info className="h-4 w-4 shrink-0" />
+            <span>{t("ood.inspectChecklist", "Inspect Recapture Checklist")}</span>
+          </Button>
+          <Button
+            onClick={onRetake}
+            className={`${FOOTER_ACTION_LAYOUT} gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white rounded-xs field-touch-target min-h-[48px] shadow-none`}
+          >
+            <RefreshCw className="h-4 w-4 shrink-0" />
+            <span>{t("ood.recapture", "Retake Photo")}</span>
+          </Button>
+        </CardFooter>
+      </Card>
     );
   }
 
@@ -259,6 +334,8 @@ export interface OodWarningDialogProps {
   selectedCrop?: string | null;
   detectedCrop?: string | null;
   onSwitchAndDiagnose?: () => void;
+  rejectionReason?: string | null;
+  diagnosticRationale?: string | null;
 }
 
 function formatConfidenceSubtitle(
@@ -287,6 +364,8 @@ export function OodWarningDialog({
   selectedCrop,
   detectedCrop,
   onSwitchAndDiagnose,
+  rejectionReason,
+  diagnosticRationale,
 }: OodWarningDialogProps) {
   const { t: tShell, tDiagnostic, diagnosticLanguage } = useLanguage();
   const t = tDiagnostic ?? tShell;
@@ -297,6 +376,10 @@ export function OodWarningDialog({
   const switchLabel = isMismatch && detectedCrop
     ? formatSwitchAndDiagnoseButton(detectedCrop, diagnosticLanguage)
     : "";
+  const integrityCopy = !isMismatch
+    ? getSpecimenIntegrityCopy(rejectionReason, diagnosticLanguage)
+    : null;
+  const trimmedRationale = diagnosticRationale?.trim();
 
   return (
     <DialogRoot
@@ -307,7 +390,14 @@ export function OodWarningDialog({
         <DialogBackdrop />
         <DialogPositioner>
           <DialogContent
-            data-testid={isMismatch ? "crop-mismatch-dialog" : "ood-warning-dialog"}
+            data-testid={
+              isMismatch
+                ? "crop-mismatch-dialog"
+                : integrityCopy
+                ? "integrity-warning-dialog"
+                : "ood-warning-dialog"
+            }
+            data-rejection-reason={integrityCopy ? integrityCopy.reasonCode : undefined}
             className="border border-hairline bg-canvas p-6 shadow-none max-w-lg w-full rounded-md text-ink"
           >
             {isMismatch ? (
@@ -372,6 +462,57 @@ export function OodWarningDialog({
                   >
                     <RefreshCw className="h-4 w-4 shrink-0" />
                     <span>{t("mismatch.retake", "Retake Photo")}</span>
+                  </Button>
+                </div>
+              </>
+            ) : integrityCopy ? (
+              <>
+                <div className="flex items-center gap-3 text-error mb-2">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xs bg-canvas-soft border border-hairline shrink-0">
+                    <ShieldAlert className="h-6 w-6 text-error" />
+                  </span>
+                  <div>
+                    <DialogTitle className="text-base sm:text-lg font-bold text-ink font-sans">
+                      {integrityCopy.title}
+                    </DialogTitle>
+                    <p className="text-xs text-ink/70 font-mono">
+                      {integrityCopy.statusLabel}
+                    </p>
+                  </div>
+                </div>
+
+                <DialogDescription className="text-xs text-ink font-semibold leading-relaxed mb-2">
+                  {integrityCopy.reason}
+                </DialogDescription>
+                <p className="text-xs text-ink/85 leading-relaxed mb-3">
+                  {integrityCopy.advice}
+                </p>
+                {trimmedRationale && (
+                  <p className="text-xs text-ink/70 italic leading-relaxed mb-3">
+                    {trimmedRationale}
+                  </p>
+                )}
+
+                {/* Structured Recapture Checklist */}
+                <OodRecaptureChecklist className="mb-6" />
+
+                {/* Dialog Footer Actions */}
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => onOpenChange(false)}
+                    className={`${FOOTER_ACTION_LAYOUT} field-touch-target min-h-[48px] rounded-xs border border-hairline bg-canvas text-ink hover:bg-canvas-soft shadow-none`}
+                  >
+                    {t("ood.closeDialog", "Dismiss & Review")}
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={onRetake}
+                    className={`${FOOTER_ACTION_LAYOUT} gap-2 bg-[#2a2e2a] hover:bg-[#3e443e] text-white field-touch-target min-h-[48px] font-bold rounded-xs shadow-none`}
+                  >
+                    <RefreshCw className="h-4 w-4 shrink-0" />
+                    <span>{t("ood.recapture", "Retake Photo")}</span>
                   </Button>
                 </div>
               </>

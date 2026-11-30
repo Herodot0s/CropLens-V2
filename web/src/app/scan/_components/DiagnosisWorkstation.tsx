@@ -12,6 +12,7 @@ import {
   AdvisoryRecord,
   resolveActiveAdvisory,
 } from "@/lib/advisory";
+import type { RejectionReason } from "@/lib/specimen-integrity";
 import { CropMismatchAlertCard } from "./OodWarningDialog";
 
 export interface RemediationTier {
@@ -43,6 +44,8 @@ export interface DiagnosisResultData extends AdvisoryRecord {
   topDiagnoses?: DiagnosticCandidate[];
   verifier_used?: boolean;
   verification_status?: string;
+  rejection_reason?: RejectionReason | string | null;
+  integrity_checked?: boolean;
   diagnostic_rationale?: string;
   image_url?: string;
   scan_id?: string | null;
