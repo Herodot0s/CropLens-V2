@@ -23,6 +23,7 @@ import { resolveActiveAdvisory } from "@/lib/advisory";
 import { formatCropMismatchExplanation, type Language } from "@/lib/i18n";
 import { cn, formatDate, formatPercent } from "@/lib/utils";
 import {
+  AlertTriangle,
   ChevronLeft,
   ChevronRight,
   FileCheck2,
@@ -121,6 +122,7 @@ export function HistoryInspectionDialog({
   const modalAdv = resolveActiveAdvisory(modalSanitizedScan, diagnosticLanguage);
   const { isIntegrityRejected, isCropMismatch, integrityCopy } =
     resolveHistoryGuardrailMeta(scan, diagnosticLanguage);
+  const isRejected = isIntegrityRejected || isCropMismatch || scan.isOod;
   const modalConditionTitle = isIntegrityRejected
     ? integrityCopy?.title ??
       tDiag("integrity.statusLabel", "Specimen Integrity Rejected")
@@ -131,11 +133,15 @@ export function HistoryInspectionDialog({
   const cropTheme = getCropTheme(modalSanitizedScan.predictedCrop);
   const etiologyTheme =
     ETIOLOGY_THEME[modalAdv.etiologyCategory] ?? ETIOLOGY_THEME.Healthy;
-  const topBarClass = scan.isOod ? "bg-error" : etiologyTheme.accentBarClass;
+  const topBarClass = isCropMismatch
+    ? "bg-accent-gold"
+    : isRejected
+    ? "bg-error"
+    : etiologyTheme.accentBarClass;
   const meterClass = getConfidenceIndicatorClass(
     modalAdv.confidenceBand,
     modalAdv.isHealthy,
-    scan.isOod
+    isRejected
   );
   const showModalVernacular =
     !isIntegrityRejected &&
@@ -192,7 +198,7 @@ export function HistoryInspectionDialog({
                   <span>{modalAdv.cropDisplay}</span>
                 </Badge>
 
-                {!scan.isOod && (
+                {!isRejected && (
                   modalAdv.isSpecimen ? (
                     <Badge
                       variant="outline"
@@ -211,30 +217,36 @@ export function HistoryInspectionDialog({
                   )
                 )}
 
-                {scan.isOod && (
+                {isRejected && (
                   isIntegrityRejected ? (
                     <Badge
                       data-testid="history-dossier-integrity-badge"
                       variant="destructive"
-                      className="bg-canvas text-error border border-error/40 rounded-xs font-mono text-xs shadow-none max-w-full"
+                      className="bg-canvas text-error border border-error/40 rounded-xs font-mono text-xs shadow-none max-w-full inline-flex items-center gap-1"
                     >
-                      {integrityCopy?.badge ??
-                        tDiag("integrity.statusLabel", "Specimen Integrity Rejected")}
+                      <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        {integrityCopy?.badge ??
+                          tDiag("integrity.statusLabel", "Specimen Integrity Rejected")}
+                      </span>
                     </Badge>
                   ) : isCropMismatch ? (
                     <Badge
                       data-testid="history-dossier-mismatch-badge"
                       variant="outline"
-                      className="bg-canvas text-amber-800 border border-amber-600/40 rounded-xs font-mono text-xs shadow-none max-w-full"
+                      className="border-accent-gold/50 bg-accent-gold/10 text-ink rounded-xs font-mono text-xs shadow-none max-w-full inline-flex items-center gap-1"
                     >
-                      {tDiag("mismatch.title", "Crop Mismatch Detected")}
+                      <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{tDiag("mismatch.title", "Crop Mismatch Detected")}</span>
                     </Badge>
                   ) : (
                     <Badge
+                      data-testid="history-dossier-ood-badge"
                       variant="destructive"
-                      className="bg-canvas text-error border border-error/40 rounded-xs font-mono text-xs shadow-none max-w-full"
+                      className="bg-canvas text-error border border-error/40 rounded-xs font-mono text-xs shadow-none max-w-full inline-flex items-center gap-1"
                     >
-                      {tDiag("history.oodBadge", "Out-of-Distribution")}
+                      <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{tDiag("history.oodBadge", "Out-of-Distribution")}</span>
                     </Badge>
                   )
                 )}
@@ -286,15 +298,15 @@ export function HistoryInspectionDialog({
                       {modalConditionTitle}
                     </DialogTitle>
 
-                    {(showModalVernacular || (!scan.isOod && modalAdv.scientificName)) && (
+                    {(showModalVernacular || (!isRejected && modalAdv.scientificName)) && (
                       <DialogDescription className="font-sans text-xs sm:text-sm text-ink/75 space-y-1 mt-0">
                         {showModalVernacular && (
                           <span>{modalAdv.vernacularName}</span>
                         )}
-                        {showModalVernacular && !scan.isOod && modalAdv.scientificName && (
+                        {showModalVernacular && !isRejected && modalAdv.scientificName && (
                           <span className="text-hairline mx-1.5">•</span>
                         )}
-                        {!scan.isOod && modalAdv.scientificName && (
+                        {!isRejected && modalAdv.scientificName && (
                           <span className="font-serif italic text-ink/80">
                             {modalAdv.scientificName}
                           </span>
@@ -304,18 +316,18 @@ export function HistoryInspectionDialog({
                   </div>
 
                   {/* Rejection Explanation & Diagnostic Rationale (for OOD / Integrity / Mismatch) */}
-                  {scan.isOod ? (
+                  {isRejected ? (
                     <div
                       data-testid="history-rejection-rationale"
                       className={cn(
                         "overflow-hidden rounded-xs border bg-canvas-soft shadow-none",
-                        isCropMismatch ? "border-amber-600/40" : "border-error/40"
+                        isCropMismatch ? "border-accent-gold/50" : "border-error/40"
                       )}
                     >
                       <div
                         className={cn(
-                          "h-[2px] w-full",
-                          isCropMismatch ? "bg-amber-600" : "bg-error"
+                          "h-[3px] w-full",
+                          isCropMismatch ? "bg-accent-gold" : "bg-error"
                         )}
                         aria-hidden="true"
                       />
@@ -334,25 +346,37 @@ export function HistoryInspectionDialog({
                             </p>
                           </>
                         ) : isIntegrityRejected ? (
-                          <p className="font-sans text-xs sm:text-sm font-semibold text-ink leading-relaxed">
-                            {tDiag(
-                              "integrity.subtitle",
-                              "Photo failed specimen integrity screening before disease diagnosis."
-                            )}
+                          <p className="font-sans text-xs sm:text-sm font-semibold text-ink leading-relaxed flex items-start gap-2">
+                            <ShieldAlert
+                              className="h-4 w-4 text-error shrink-0 mt-0.5"
+                              aria-hidden="true"
+                            />
+                            <span>
+                              {tDiag(
+                                "integrity.subtitle",
+                                "Photo failed specimen integrity screening before disease diagnosis."
+                              )}
+                            </span>
                           </p>
                         ) : isCropMismatch ? (
                           <>
-                            <p className="font-sans text-xs sm:text-sm font-semibold text-ink leading-relaxed">
-                              {scan.detectedCrop
-                                ? formatCropMismatchExplanation(
-                                    scan.cropContext || modalSanitizedScan.predictedCrop,
-                                    scan.detectedCrop,
-                                    diagnosticLanguage
-                                  )
-                                : tDiag(
-                                    "mismatch.subtitle",
-                                    "The photographed leaf does not match the target crop selected in Step 1."
-                                  )}
+                            <p className="font-sans text-xs sm:text-sm font-semibold text-ink leading-relaxed flex items-start gap-2">
+                              <AlertTriangle
+                                className="h-4 w-4 text-ink shrink-0 mt-0.5"
+                                aria-hidden="true"
+                              />
+                              <span>
+                                {scan.detectedCrop
+                                  ? formatCropMismatchExplanation(
+                                      scan.cropContext || modalSanitizedScan.predictedCrop,
+                                      scan.detectedCrop,
+                                      diagnosticLanguage
+                                    )
+                                  : tDiag(
+                                      "mismatch.subtitle",
+                                      "The photographed leaf does not match the target crop selected in Step 1."
+                                    )}
+                              </span>
                             </p>
                             <p className="font-sans text-xs sm:text-sm text-ink/85 leading-relaxed">
                               {tDiag(
@@ -363,11 +387,17 @@ export function HistoryInspectionDialog({
                           </>
                         ) : (
                           <>
-                            <p className="font-sans text-xs sm:text-sm font-semibold text-ink leading-relaxed">
-                              {tDiag(
-                                "ood.reason",
-                                "The capture may be blurry, off-target, showing non-foliar organs (fruit/stems), or heavily occluded."
-                              )}
+                            <p className="font-sans text-xs sm:text-sm font-semibold text-ink leading-relaxed flex items-start gap-2">
+                              <ShieldAlert
+                                className="h-4 w-4 text-error shrink-0 mt-0.5"
+                                aria-hidden="true"
+                              />
+                              <span>
+                                {tDiag(
+                                  "ood.reason",
+                                  "The capture may be blurry, off-target, showing non-foliar organs (fruit/stems), or heavily occluded."
+                                )}
+                              </span>
                             </p>
                             <p className="font-sans text-xs sm:text-sm text-ink/85 leading-relaxed">
                               {tDiag(
@@ -574,7 +604,7 @@ export function HistoryInspectionDialog({
                 </div>
               </div>
 
-              {!scan.isOod && (
+              {!isRejected && (
                 <>
                   {/* Botanical Physical Symptom Profile */}
                   <SymptomContrastMatrix advisory={modalAdv} />
@@ -602,7 +632,7 @@ export function HistoryInspectionDialog({
 
             {/* Pinned Bottom Action Footer */}
             <div className="shrink-0 border-t border-hairline bg-canvas-soft px-4 sm:px-7 lg:px-8 py-3 sm:py-3.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-              {!scan.isOod ? (
+              {!isRejected ? (
                 <Button
                   type="button"
                   variant="outline"

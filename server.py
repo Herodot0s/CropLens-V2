@@ -17,7 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from corpus import normalize_crop_name
 from diagnostic_engine import FoliarDiagnosticEngine, resolve_inference_device
-from verifier import CloudVisionVerifier, GeminiVisionVerifier
+from verifier import CloudVisionVerifier, GeminiVisionVerifier, RejectionReason
 
 
 class RemediationPlan(BaseModel):
@@ -45,7 +45,7 @@ class DiagnosticResponse(BaseModel):
     remediation: RemediationPlan
     verifier_used: bool = False
     verification_status: str = "local_resolved"
-    rejection_reason: Optional[str] = None
+    rejection_reason: Optional[RejectionReason] = None
     integrity_checked: bool = False
     diagnostic_rationale: Optional[str] = None
     top_diagnoses: List[DiagnosticCandidate] = Field(default_factory=list)

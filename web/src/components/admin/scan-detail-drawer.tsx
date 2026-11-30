@@ -14,6 +14,7 @@ import {
 
 export { getScanFarmerDisplay } from "@/lib/admin-domain";
 import { normalizeCropName } from "@/lib/taxonomy";
+import { type RejectionReason } from "@/lib/specimen-integrity";
 import { resolveActiveAdvisory } from "@/lib/advisory";
 import {
   DialogRoot,
@@ -76,7 +77,7 @@ export interface AdminScanRecord {
   }> | null;
   verifierUsed: boolean;
   verificationStatus: string;
-  rejectionReason?: string | null;
+  rejectionReason?: RejectionReason | null;
   diagnosticRationale?: string | null;
   advisorySource?: string | null;
   specimenAdvisory?: any;

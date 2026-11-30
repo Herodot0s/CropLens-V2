@@ -42,3 +42,27 @@ export function normalizeRejectionReason(value: unknown): RejectionReason | null
 
   return isRejectionReason(cleaned) ? cleaned : null;
 }
+
+export interface IntegrityRejectedScanLike {
+  verificationStatus?: string | null;
+  rejectionReason?: string | null;
+  rejection_reason?: string | null;
+}
+
+/**
+ * Returns `true` when a scan record represents a Specimen Integrity Rejection
+ * via either `verificationStatus === "integrity_rejected"` or a canonical `rejectionReason`.
+ */
+export function isIntegrityRejectedScan(
+  scan: IntegrityRejectedScanLike | null | undefined
+): boolean {
+  if (!scan) {
+    return false;
+  }
+  const status = (scan.verificationStatus || "").trim().toLowerCase();
+  if (status === "integrity_rejected") {
+    return true;
+  }
+  const rawReason = scan.rejectionReason ?? scan.rejection_reason ?? null;
+  return normalizeRejectionReason(rawReason) !== null;
+}

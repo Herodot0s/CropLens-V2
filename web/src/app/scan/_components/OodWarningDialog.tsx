@@ -26,10 +26,127 @@ import {
   formatCropMismatchExplanation,
   formatSwitchAndDiagnoseButton,
   getSpecimenIntegrityCopy,
+  type SpecimenIntegrityCopy,
 } from "@/lib/i18n";
 
 const FOOTER_ACTION_LAYOUT =
   "w-full sm:flex-1 sm:w-auto h-auto py-2.5 px-4 whitespace-normal text-center leading-snug";
+
+interface SpecimenIntegrityNoticeProps {
+  integrityCopy: SpecimenIntegrityCopy;
+  diagnosticRationale?: string | null;
+  variant: "card" | "dialog";
+}
+
+function SpecimenIntegrityDetails({
+  integrityCopy,
+  diagnosticRationale,
+  asDialogDescription = false,
+}: {
+  integrityCopy: SpecimenIntegrityCopy;
+  diagnosticRationale?: string | null;
+  asDialogDescription?: boolean;
+}) {
+  const trimmedRationale = diagnosticRationale?.trim();
+  const ReasonTag = asDialogDescription ? DialogDescription : "p";
+
+  return (
+    <div className="space-y-2">
+      <ReasonTag className="text-xs text-ink font-semibold leading-relaxed">
+        {integrityCopy.reason}
+      </ReasonTag>
+      <p
+        className={
+          asDialogDescription
+            ? "text-xs text-ink/85 leading-relaxed"
+            : "text-xs text-ink/90 leading-relaxed"
+        }
+      >
+        {integrityCopy.advice}
+      </p>
+      {trimmedRationale && (
+        <p className="text-xs text-ink/70 italic leading-relaxed">
+          {trimmedRationale}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function SpecimenIntegrityNotice({
+  integrityCopy,
+  diagnosticRationale,
+  variant,
+}: SpecimenIntegrityNoticeProps) {
+  const isCard = variant === "card";
+  const TitleTag = isCard ? CardTitle : DialogTitle;
+
+  const headerContent = (
+    <>
+      <div className="flex items-center gap-2.5 text-ink">
+        <span
+          className={
+            isCard
+              ? "inline-flex items-center justify-center shrink-0"
+              : "flex h-10 w-10 items-center justify-center rounded-xs bg-canvas-soft border border-hairline shrink-0"
+          }
+        >
+          <ShieldAlert className="h-6 w-6 text-error shrink-0" />
+        </span>
+        <div>
+          <TitleTag
+            className={
+              isCard
+                ? "text-lg font-bold font-sans"
+                : "text-base sm:text-lg font-bold text-ink font-sans"
+            }
+          >
+            {integrityCopy.title}
+          </TitleTag>
+          {!isCard && (
+            <p className="text-xs text-ink/70 font-mono">
+              {integrityCopy.statusLabel}
+            </p>
+          )}
+        </div>
+      </div>
+      {isCard && (
+        <CardDescription className="text-xs text-ink/80 pt-1">
+          {integrityCopy.subtitle}{" "}
+          &bull;{" "}
+          <span className="font-semibold text-ink">
+            {integrityCopy.badge}
+          </span>
+        </CardDescription>
+      )}
+    </>
+  );
+
+  if (isCard) {
+    return (
+      <>
+        <CardHeader className="p-6">{headerContent}</CardHeader>
+        <CardContent className="p-6 pt-0">
+          <SpecimenIntegrityDetails
+            integrityCopy={integrityCopy}
+            diagnosticRationale={diagnosticRationale}
+          />
+        </CardContent>
+      </>
+    );
+  }
+
+  return (
+    <div className="space-y-3 mb-3">
+      {headerContent}
+      <SpecimenIntegrityDetails
+        integrityCopy={integrityCopy}
+        diagnosticRationale={diagnosticRationale}
+        asDialogDescription
+      />
+    </div>
+  );
+}
 
 export interface OodRecaptureChecklistProps {
   className?: string;
@@ -219,41 +336,17 @@ export function OodAlertCard({
 
   const integrityCopy = getSpecimenIntegrityCopy(rejectionReason, diagnosticLanguage);
   if (integrityCopy) {
-    const trimmedRationale = diagnosticRationale?.trim();
     return (
       <Card
         data-testid="integrity-rejection-alert"
         data-rejection-reason={integrityCopy.reasonCode}
         className="border border-field-border bg-canvas-warm text-ink rounded-md shadow-none"
       >
-        <CardHeader className="p-6">
-          <div className="flex items-center gap-2 text-ink">
-            <ShieldAlert className="h-6 w-6 text-error shrink-0" />
-            <CardTitle className="text-lg font-bold font-sans">
-              {integrityCopy.title}
-            </CardTitle>
-          </div>
-          <CardDescription className="text-xs text-ink/80 pt-1">
-            {integrityCopy.subtitle}{" "}
-            &bull;{" "}
-            <span className="font-semibold text-ink">
-              {integrityCopy.badge}
-            </span>
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="p-6 pt-0 space-y-2">
-          <p className="text-xs text-ink font-semibold leading-relaxed">
-            {integrityCopy.reason}
-          </p>
-          <p className="text-xs text-ink/90 leading-relaxed">
-            {integrityCopy.advice}
-          </p>
-          {trimmedRationale && (
-            <p className="text-xs text-ink/70 italic leading-relaxed">
-              {trimmedRationale}
-            </p>
-          )}
-        </CardContent>
+        <SpecimenIntegrityNotice
+          integrityCopy={integrityCopy}
+          diagnosticRationale={diagnosticRationale}
+          variant="card"
+        />
         <CardFooter className="p-6 pt-0 flex flex-col sm:flex-row gap-2">
           <Button
             onClick={onOpenChecklist}
@@ -379,7 +472,6 @@ export function OodWarningDialog({
   const integrityCopy = !isMismatch
     ? getSpecimenIntegrityCopy(rejectionReason, diagnosticLanguage)
     : null;
-  const trimmedRationale = diagnosticRationale?.trim();
 
   return (
     <DialogRoot
@@ -467,31 +559,11 @@ export function OodWarningDialog({
               </>
             ) : integrityCopy ? (
               <>
-                <div className="flex items-center gap-3 text-error mb-2">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xs bg-canvas-soft border border-hairline shrink-0">
-                    <ShieldAlert className="h-6 w-6 text-error" />
-                  </span>
-                  <div>
-                    <DialogTitle className="text-base sm:text-lg font-bold text-ink font-sans">
-                      {integrityCopy.title}
-                    </DialogTitle>
-                    <p className="text-xs text-ink/70 font-mono">
-                      {integrityCopy.statusLabel}
-                    </p>
-                  </div>
-                </div>
-
-                <DialogDescription className="text-xs text-ink font-semibold leading-relaxed mb-2">
-                  {integrityCopy.reason}
-                </DialogDescription>
-                <p className="text-xs text-ink/85 leading-relaxed mb-3">
-                  {integrityCopy.advice}
-                </p>
-                {trimmedRationale && (
-                  <p className="text-xs text-ink/70 italic leading-relaxed mb-3">
-                    {trimmedRationale}
-                  </p>
-                )}
+                <SpecimenIntegrityNotice
+                  integrityCopy={integrityCopy}
+                  diagnosticRationale={diagnosticRationale}
+                  variant="dialog"
+                />
 
                 {/* Structured Recapture Checklist */}
                 <OodRecaptureChecklist className="mb-6" />

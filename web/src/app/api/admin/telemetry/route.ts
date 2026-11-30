@@ -205,13 +205,7 @@ export async function GET(request: Request) {
     ]);
     const avgLatencyMs = latency.p50Ms;
 
-    const cloudVerifiedCount =
-      agg?.cloudVerifiedCount !== undefined && agg?.cloudVerifiedCount !== null
-        ? Number(agg.cloudVerifiedCount)
-        : Math.max(
-            0,
-            verifierEscalations - cloudOverriddenCount - cropMismatchCount
-          );
+    const cloudVerifiedCount = Number(agg?.cloudVerifiedCount ?? 0);
     const localResolvedCount = Math.max(
       0,
       totalScans -

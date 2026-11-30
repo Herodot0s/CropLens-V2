@@ -7,7 +7,11 @@ import type {
   EtiologyCategory,
 } from "@/lib/advisory";
 import { getSpecimenIntegrityCopy, type Language, type SpecimenIntegrityCopy } from "@/lib/i18n";
-import { normalizeRejectionReason } from "@/lib/specimen-integrity";
+import {
+  isIntegrityRejectedScan,
+  normalizeRejectionReason,
+  type RejectionReason,
+} from "@/lib/specimen-integrity";
 import { normalizeCropName } from "@/lib/taxonomy";
 
 export interface DiagnosticCandidate {
@@ -35,8 +39,8 @@ export interface ScanRecord extends AdvisoryRecord {
   remediation: RemediationDirectives;
   verifierUsed: boolean;
   verificationStatus: string;
-  rejectionReason?: string | null;
-  rejection_reason?: string | null;
+  rejectionReason?: RejectionReason | null;
+  rejection_reason?: RejectionReason | null;
   diagnosticRationale?: string;
   createdAt: string;
 }
@@ -59,8 +63,7 @@ export function resolveHistoryGuardrailMeta(
   const normalizedReason = normalizeRejectionReason(rawReason);
   const integrityCopy = getSpecimenIntegrityCopy(normalizedReason, diagnosticLanguage);
   const status = (scan.verificationStatus || "").toLowerCase();
-  const isIntegrityRejected =
-    status === "integrity_rejected" || Boolean(normalizedReason);
+  const isIntegrityRejected = isIntegrityRejectedScan(scan);
   const isCropMismatch =
     !isIntegrityRejected &&
     (Boolean(scan.cropMismatch) || status === "crop_mismatch");
