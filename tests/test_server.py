@@ -141,7 +141,8 @@ def test_standby_mode_when_artifact_missing():
 
 def test_server_instant_bypass_high_confidence():
     """
-    Test server bypasses cloud verifier when local confidence >= cascade_threshold.
+    Test server runs compact integrity gate while bypassing full differential assessment
+    when local confidence >= cascade_threshold (ADR-0019, amended by ADR-0036).
     Under calibrated logit_scale=20.0, uses cascade_threshold=0.45 on field photo (~0.56 conf).
     """
     mock_verifier = MockVisionVerifier()
@@ -172,7 +173,10 @@ def test_server_instant_bypass_high_confidence():
     assert "fil" in data["standard_advisory"]
     assert data["verifier_used"] is False
     assert data["verification_status"] == "local_resolved"
+    assert data["integrity_checked"] is True
+    assert data["rejection_reason"] is None
     assert data["diagnostic_rationale"] is None
+    assert mock_verifier.integrity_call_count == 1
     assert mock_verifier.call_count == 0
 
 

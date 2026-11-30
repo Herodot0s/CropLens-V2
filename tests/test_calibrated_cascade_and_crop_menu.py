@@ -84,12 +84,25 @@ def test_moderately_uncertain_cosines_trigger_verifier_while_separated_stays_loc
     separated_cosines[:, 15] = 0.40
     engine.model = MagicMock(return_value=(separated_cosines * 16.0, separated_cosines))
 
+    mock_verifier.integrity_call_count = 0
     res_separated = engine.diagnose(test_img, crop_context="Tomato")
-    # Softmax confidence is > 0.99 (>= 0.75) and margin > 0.99 (>= 0.15)
+    # Softmax confidence is > 0.99 (>= 0.75) and margin > 0.99 (>= 0.15):
+    # Compact integrity gate runs (integrity_call_count == 1) while full assess() is bypassed (call_count == 0)
     assert res_separated["confidence"] >= 0.75
     assert res_separated["verifier_used"] is False
     assert res_separated["verification_status"] == "local_resolved"
+    assert res_separated["integrity_checked"] is True
+    assert res_separated["rejection_reason"] is None
+    assert mock_verifier.integrity_call_count == 1
     assert mock_verifier.call_count == 0
+
+    # local_only=True skips even the integrity gate
+    mock_verifier.integrity_call_count = 0
+    res_local_only = engine.diagnose(test_img, crop_context="Tomato", local_only=True)
+    assert res_local_only["verifier_used"] is False
+    assert res_local_only["verification_status"] == "local_resolved"
+    assert res_local_only["integrity_checked"] is False
+    assert mock_verifier.integrity_call_count == 0
 
 
 # ============================================================================

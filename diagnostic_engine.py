@@ -13,7 +13,7 @@ import torch
 import torch.nn.functional as F
 import torchvision.transforms.functional as TF
 
-from verifier import CloudVisionVerifier
+from verifier import CloudVisionVerifier, normalize_rejection_reason
 from corpus import AdvisoryCorpus, normalize_crop_name as corpus_normalize_crop_name
 from advisory_validator import validate_specimen_advisory
 from export import load_inference_artifact
@@ -170,6 +170,177 @@ class FoliarDiagnosticEngine:
 
         return tensors
 
+    def _build_ood_result(
+        self,
+        *,
+        confidence: float,
+        crop: Optional[str] = None,
+        condition: Optional[str] = None,
+        vernacular_name: Optional[str] = None,
+        verifier_used: bool = False,
+        verification_status: str = "local_resolved",
+        integrity_checked: bool = False,
+        rejection_reason: Optional[str] = None,
+        diagnostic_rationale: Optional[str] = None,
+        crop_mismatch: bool = False,
+        detected_crop: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        return {
+            "crop": crop if crop is not None else self.ood_advisory["crop"],
+            "condition": condition if condition is not None else self.ood_advisory["condition"],
+            "vernacular_name": (
+                vernacular_name
+                if vernacular_name is not None
+                else self.ood_advisory["vernacular_name"]
+            ),
+            "confidence": round(max(0.0, float(confidence)), 4),
+            "is_ood": True,
+            "crop_mismatch": crop_mismatch,
+            "detected_crop": detected_crop,
+            "remediation": self.ood_advisory["remediation"],
+            "verifier_used": verifier_used,
+            "verification_status": verification_status,
+            "rejection_reason": rejection_reason,
+            "integrity_checked": integrity_checked,
+            "diagnostic_rationale": diagnostic_rationale,
+            "top_diagnoses": [],
+            "advisory_source": "none",
+            "standard_advisory": None,
+            "specimen_advisory": None,
+            "verifier_dissent": None,
+            "validator_removed_count": 0,
+        }
+
+    def _build_integrity_rejected_result(
+        self,
+        *,
+        confidence: float,
+        rationale: Optional[str],
+        rejection_reason: Optional[str],
+    ) -> Dict[str, Any]:
+        norm_reason = normalize_rejection_reason(
+            rejection_reason,
+            default="insufficient_leaf_quality",
+        )
+        return self._build_ood_result(
+            confidence=confidence,
+            crop="Out of Distribution",
+            condition="Specimen Integrity Rejected",
+            vernacular_name="Hindi Tinanggap ang Larawan",
+            verifier_used=True,
+            verification_status="integrity_rejected",
+            integrity_checked=True,
+            rejection_reason=norm_reason,
+            diagnostic_rationale=rationale,
+        )
+
+    def _build_local_result(
+        self,
+        *,
+        crop: str,
+        condition: str,
+        vernacular_name: str,
+        confidence: float,
+        remediation: Dict[str, Any],
+        top_diagnoses: List[Dict[str, Any]],
+        verification_status: str,
+        integrity_checked: bool,
+        diagnostic_rationale: Optional[str] = None,
+        generate_advisory: bool = False,
+    ) -> Dict[str, Any]:
+        return {
+            "crop": crop,
+            "condition": condition,
+            "vernacular_name": vernacular_name,
+            "confidence": round(float(confidence), 4),
+            "is_ood": False,
+            "crop_mismatch": False,
+            "detected_crop": None,
+            "remediation": remediation,
+            "verifier_used": False,
+            "verification_status": verification_status,
+            "rejection_reason": None,
+            "integrity_checked": integrity_checked,
+            "diagnostic_rationale": diagnostic_rationale,
+            "top_diagnoses": top_diagnoses,
+            "advisory_source": "pending" if generate_advisory else "standard",
+            "standard_advisory": self.corpus.build_standard_advisory(crop, condition),
+            "specimen_advisory": None,
+            "verifier_dissent": None,
+            "validator_removed_count": 0,
+        }
+
+    def _resolve_cloud_guardrail_rejection(
+        self,
+        res: Any,
+        *,
+        local_crop: str,
+        target_crop: Optional[str],
+        confidence: float,
+        peak_cosine: float,
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Evaluates cloud verification output for specimen integrity rejection,
+        non-leaf OOD, or taxonomic crop mismatch. Returns None when valid.
+        """
+        verification_status = getattr(res, "verification_status", "cloud_verified")
+        fallback_to_standard = bool(getattr(res, "fallback_to_standard", False))
+        verifier_is_ood = bool(getattr(res, "is_ood", False))
+        res_rejection_reason = normalize_rejection_reason(getattr(res, "rejection_reason", None))
+        rationale = getattr(res, "differential_rationale", None)
+
+        if verification_status == "integrity_rejected" or res_rejection_reason is not None:
+            return self._build_integrity_rejected_result(
+                confidence=float(getattr(res, "confidence", confidence)),
+                rationale=rationale,
+                rejection_reason=res_rejection_reason,
+            )
+
+        if verification_status != "cloud_verified" or fallback_to_standard:
+            return None
+
+        if verifier_is_ood:
+            return self._build_ood_result(
+                confidence=float(getattr(res, "confidence", max(0.0, peak_cosine))),
+                crop="Out of Distribution",
+                condition="Unrecognized / Non-Leaf Image",
+                vernacular_name=self.ood_advisory.get(
+                    "vernacular_name", "Hindi Ma-recognize ang Dahon"
+                ),
+                verifier_used=True,
+                verification_status="cloud_verified",
+                integrity_checked=True,
+                diagnostic_rationale=rationale,
+            )
+
+        verified_crop = getattr(res, "verified_crop", None) or local_crop
+        norm_verified_crop = (
+            self.normalize_crop_name(verified_crop) or str(verified_crop).strip().capitalize()
+        )
+        if (
+            target_crop is not None
+            and norm_verified_crop.lower() != target_crop.lower()
+            and norm_verified_crop in self.known_crops
+        ):
+            mismatch_rationale = rationale or (
+                f"Taxonomic Crop Mismatch: Selected crop was '{target_crop}', "
+                f"but visual foliar morphology exhibits '{norm_verified_crop}' leaf characteristics."
+            )
+            return self._build_ood_result(
+                confidence=float(getattr(res, "confidence", confidence)),
+                crop=target_crop,
+                condition="Crop Mismatch",
+                vernacular_name="Hindi Tugma ang Tanim",
+                verifier_used=True,
+                verification_status="crop_mismatch",
+                integrity_checked=True,
+                diagnostic_rationale=mismatch_rationale,
+                crop_mismatch=True,
+                detected_crop=norm_verified_crop,
+            )
+
+        return None
+
     def diagnose(
         self,
         image_input: Union[Image.Image, str, Path, bytes],
@@ -178,11 +349,12 @@ class FoliarDiagnosticEngine:
         cascade_threshold: Optional[float] = None,
         margin_threshold: Optional[float] = None,
         generate_advisory: bool = False,
+        local_only: bool = False,
     ) -> Dict[str, Any]:
         """
         Executes end-to-end diagnostic workflow on an input image.
-        Implements Confidence-Gated Cascade Cloud Vision Verification (ADR-0019, ADR-0026).
-        Returns non-breaking extended dictionary payload.
+        Implements two-track Confidence-Gated Cascade with always-on Specimen
+        Integrity Gate (ADR-0019, ADR-0026, ADR-0027, ADR-0036).
         """
         if isinstance(image_input, bytes):
             img_bytes = image_input
@@ -219,55 +391,29 @@ class FoliarDiagnosticEngine:
         avg_cosine = cosines.mean(dim=0)  # shape (24,)
         peak_cosine = float(avg_cosine.max().item())
 
-        effective_verifier = verifier if verifier is not None else self.verifier
+        effective_verifier = None if local_only else (verifier if verifier is not None else self.verifier)
 
-        # 4. Out-of-Distribution Guardrail (ADR-0010, ADR-0027)
+        # 4. Out-of-Distribution Guardrail (ADR-0010, ADR-0027, ADR-0036)
         # Tier 1: Hard OOD Floor (< 0.25) -> Immediate local rejection, verifier NEVER called
         if peak_cosine < self.hard_ood_threshold:
-            return {
-                "crop": self.ood_advisory["crop"],
-                "condition": self.ood_advisory["condition"],
-                "vernacular_name": self.ood_advisory["vernacular_name"],
-                "confidence": round(max(0.0, peak_cosine), 4),
-                "is_ood": True,
-                "crop_mismatch": False,
-                "detected_crop": None,
-                "remediation": self.ood_advisory["remediation"],
-                "verifier_used": False,
-                "verification_status": "local_resolved",
-                "diagnostic_rationale": None,
-                "top_diagnoses": [],
-                "advisory_source": "none",
-                "standard_advisory": None,
-                "specimen_advisory": None,
-                "verifier_dissent": None,
-                "validator_removed_count": 0,
-            }
+            return self._build_ood_result(
+                confidence=peak_cosine,
+                verifier_used=False,
+                verification_status="local_resolved",
+                integrity_checked=False,
+            )
 
         # Check if candidate falls in borderline OOD band [hard_ood_threshold, ood_threshold)
         is_borderline_ood = peak_cosine < self.ood_threshold
 
         # Borderline candidate with no verifier configured -> immediate OOD rejection
         if is_borderline_ood and effective_verifier is None:
-            return {
-                "crop": self.ood_advisory["crop"],
-                "condition": self.ood_advisory["condition"],
-                "vernacular_name": self.ood_advisory["vernacular_name"],
-                "confidence": round(max(0.0, peak_cosine), 4),
-                "is_ood": True,
-                "crop_mismatch": False,
-                "detected_crop": None,
-                "remediation": self.ood_advisory["remediation"],
-                "verifier_used": False,
-                "verification_status": "local_resolved",
-                "diagnostic_rationale": None,
-                "top_diagnoses": [],
-                "advisory_source": "none",
-                "standard_advisory": None,
-                "specimen_advisory": None,
-                "verifier_dissent": None,
-                "validator_removed_count": 0,
-            }
+            return self._build_ood_result(
+                confidence=peak_cosine,
+                verifier_used=False,
+                verification_status="local_resolved",
+                integrity_checked=False,
+            )
 
         # 5. Local unmasked taxonomic check (ADR-0027, Ticket 05)
         scaled_logits = avg_cosine * self.logit_scale
@@ -355,7 +501,6 @@ class FoliarDiagnosticEngine:
         p2 = float(probabilities[crop_indices[1]].item()) if len(crop_indices) > 1 else 0.0
         top2_margin = p1 - p2
 
-        effective_verifier = verifier if verifier is not None else self.verifier
         effective_threshold = self.cascade_threshold if cascade_threshold is None else float(cascade_threshold)
         effective_margin_threshold = self.margin_threshold if margin_threshold is None else float(margin_threshold)
 
@@ -367,53 +512,97 @@ class FoliarDiagnosticEngine:
             or (top2_margin < effective_margin_threshold)
         )
 
-        # 6. Confidence-Gated Cascade Decision (ADR-0019, ADR-0026)
-        # Confident resolution: verifier is bypassed
+        # 6. Confidence-Gated Cascade Track 1: Confident Local Scan (ADR-0036)
         if not is_borderline:
-            return {
-                "crop": local_crop,
-                "condition": local_condition,
-                "vernacular_name": local_vernacular,
-                "confidence": round(confidence, 4),
-                "is_ood": False,
-                "crop_mismatch": False,
-                "detected_crop": None,
-                "remediation": local_remediation,
-                "verifier_used": False,
-                "verification_status": "local_resolved",
-                "diagnostic_rationale": None,
-                "top_diagnoses": top_diagnoses,
-                "advisory_source": "pending" if generate_advisory else "standard",
-                "standard_advisory": self.corpus.build_standard_advisory(local_crop, local_condition),
-                "specimen_advisory": None,
-                "verifier_dissent": None,
-                "validator_removed_count": 0,
-            }
+            if effective_verifier is None or not hasattr(effective_verifier, "check_integrity"):
+                return self._build_local_result(
+                    crop=local_crop,
+                    condition=local_condition,
+                    vernacular_name=local_vernacular,
+                    confidence=confidence,
+                    remediation=local_remediation,
+                    top_diagnoses=top_diagnoses,
+                    verification_status="local_resolved",
+                    integrity_checked=False,
+                    generate_advisory=generate_advisory,
+                )
+
+            try:
+                res = effective_verifier.check_integrity(
+                    img_bytes,
+                    crop_context=effective_crop,
+                )
+                rejected = self._resolve_cloud_guardrail_rejection(
+                    res,
+                    local_crop=local_crop,
+                    target_crop=target_crop,
+                    confidence=confidence,
+                    peak_cosine=peak_cosine,
+                )
+                if rejected is not None:
+                    return rejected
+
+                verification_status = getattr(res, "verification_status", "cloud_verified")
+                fallback_to_standard = bool(getattr(res, "fallback_to_standard", False))
+                rationale = getattr(res, "differential_rationale", None)
+
+                if verification_status == "cloud_verified" and not fallback_to_standard:
+                    # Integrity passed & species agreed -> retain local DINOv3 diagnosis
+                    return self._build_local_result(
+                        crop=local_crop,
+                        condition=local_condition,
+                        vernacular_name=local_vernacular,
+                        confidence=confidence,
+                        remediation=local_remediation,
+                        top_diagnoses=top_diagnoses,
+                        verification_status="local_resolved",
+                        integrity_checked=True,
+                        diagnostic_rationale=None,
+                        generate_advisory=generate_advisory,
+                    )
+
+                # Fail open on confident scan timeout/error/schema_invalid (peak_cosine >= 0.50)
+                return self._build_local_result(
+                    crop=local_crop,
+                    condition=local_condition,
+                    vernacular_name=local_vernacular,
+                    confidence=confidence,
+                    remediation=local_remediation,
+                    top_diagnoses=top_diagnoses,
+                    verification_status=verification_status or "local_timeout_fallback",
+                    integrity_checked=False,
+                    diagnostic_rationale=rationale,
+                    generate_advisory=False,
+                )
+            except Exception as exc:
+                return self._build_local_result(
+                    crop=local_crop,
+                    condition=local_condition,
+                    vernacular_name=local_vernacular,
+                    confidence=confidence,
+                    remediation=local_remediation,
+                    top_diagnoses=top_diagnoses,
+                    verification_status="local_timeout_fallback",
+                    integrity_checked=False,
+                    diagnostic_rationale=f"Fail-open fallback: {exc}",
+                    generate_advisory=False,
+                )
 
         # Case C: Borderline but no verifier available -> resolve locally via Hierarchical Crop Gating
         if effective_verifier is None:
-            return {
-                "crop": local_crop,
-                "condition": local_condition,
-                "vernacular_name": local_vernacular,
-                "confidence": round(confidence, 4),
-                "is_ood": False,
-                "crop_mismatch": False,
-                "detected_crop": None,
-                "remediation": local_remediation,
-                "verifier_used": False,
-                "verification_status": "local_resolved",
-                "diagnostic_rationale": None,
-                "top_diagnoses": top_diagnoses,
-                "advisory_source": "standard",
-                "standard_advisory": self.corpus.build_standard_advisory(local_crop, local_condition),
-                "specimen_advisory": None,
-                "verifier_dissent": None,
-                "validator_removed_count": 0,
-            }
+            return self._build_local_result(
+                crop=local_crop,
+                condition=local_condition,
+                vernacular_name=local_vernacular,
+                confidence=confidence,
+                remediation=local_remediation,
+                top_diagnoses=top_diagnoses,
+                verification_status="local_resolved",
+                integrity_checked=False,
+                generate_advisory=False,
+            )
 
-        # 7. Escalation: Borderline and verifier is provided
-        # Pass in-crop masked Top-3 candidates and target crop grounding to avoid cross-crop prior bias
+        # 7. Confidence-Gated Cascade Track 2: Borderline Merged Assessment + Integrity Gate
         candidates = [
             {
                 "crop": d["crop"],
@@ -445,69 +634,27 @@ class FoliarDiagnosticEngine:
                     crop_context=effective_crop,
                 )
 
+            rejected = self._resolve_cloud_guardrail_rejection(
+                res,
+                local_crop=local_crop,
+                target_crop=target_crop,
+                confidence=confidence,
+                peak_cosine=peak_cosine,
+            )
+            if rejected is not None:
+                return rejected
+
             verification_status = getattr(res, "verification_status", "cloud_verified")
-            fallback_to_standard = getattr(res, "fallback_to_standard", False)
-            verifier_is_ood = bool(getattr(res, "is_ood", False))
+            fallback_to_standard = bool(getattr(res, "fallback_to_standard", False))
+            rationale = getattr(res, "differential_rationale", None)
 
             if verification_status == "cloud_verified" and not fallback_to_standard:
-                if verifier_is_ood:
-                    rationale = getattr(res, "differential_rationale", None)
-                    return {
-                        "crop": "Out of Distribution",
-                        "condition": "Unrecognized / Non-Leaf Image",
-                        "vernacular_name": self.ood_advisory.get("vernacular_name", "Hindi Ma-recognize ang Dahon"),
-                        "confidence": float(getattr(res, "confidence", round(max(0.0, peak_cosine), 4))),
-                        "is_ood": True,
-                        "crop_mismatch": False,
-                        "detected_crop": None,
-                        "remediation": self.ood_advisory["remediation"],
-                        "verifier_used": True,
-                        "verification_status": "cloud_verified",
-                        "diagnostic_rationale": rationale,
-                        "top_diagnoses": [],
-                        "advisory_source": "none",
-                        "standard_advisory": None,
-                        "specimen_advisory": None,
-                        "verifier_dissent": None,
-                        "validator_removed_count": 0,
-                    }
-
                 verified_crop = getattr(res, "verified_crop", local_crop)
                 verified_condition = getattr(res, "verified_condition", local_condition)
                 verified_confidence = float(getattr(res, "confidence", confidence))
-                rationale = getattr(res, "differential_rationale", None)
                 verifier_dissent = getattr(res, "verifier_dissent", None)
-                norm_verified_crop = self.normalize_crop_name(verified_crop) or verified_crop.strip().capitalize()
 
-                # Taxonomic Crop Mismatch Rejection (ADR-0027, Ticket 05)
-                # When target_crop is selected, but verifier identifies another supported crop
-                if target_crop is not None and norm_verified_crop.lower() != target_crop.lower() and norm_verified_crop in self.known_crops:
-                    mismatch_rationale = rationale or (
-                        f"Taxonomic Crop Mismatch: Selected crop was '{target_crop}', "
-                        f"but visual foliar morphology exhibits '{norm_verified_crop}' leaf characteristics."
-                    )
-                    return {
-                        "crop": target_crop,
-                        "condition": "Crop Mismatch",
-                        "vernacular_name": "Hindi Tugma ang Tanim",
-                        "confidence": round(verified_confidence, 4),
-                        "is_ood": True,
-                        "crop_mismatch": True,
-                        "detected_crop": norm_verified_crop,
-                        "remediation": self.ood_advisory["remediation"],
-                        "verifier_used": True,
-                        "verification_status": "crop_mismatch",
-                        "diagnostic_rationale": mismatch_rationale,
-                        "top_diagnoses": [],
-                        "advisory_source": "none",
-                        "standard_advisory": None,
-                        "specimen_advisory": None,
-                        "verifier_dissent": None,
-                        "validator_removed_count": 0,
-                    }
-
-                # Hierarchical Crop Gating:
-                # If target_crop is confirmed by verifier (or matches), enforce in-crop taxonomy
+                # Hierarchical Crop Gating
                 if target_crop is not None:
                     verified_crop = target_crop
                     target_crop_clean = target_crop.strip().lower()
@@ -563,6 +710,8 @@ class FoliarDiagnosticEngine:
                     "remediation": matched_adv.get("remediation", local_remediation),
                     "verifier_used": True,
                     "verification_status": "cloud_verified",
+                    "rejection_reason": None,
+                    "integrity_checked": True,
                     "diagnostic_rationale": rationale,
                     "top_diagnoses": updated_top[:3],
                     "advisory_source": "pending" if generate_advisory else "standard",
@@ -573,87 +722,47 @@ class FoliarDiagnosticEngine:
                 }
             else:
                 # Verifier returned fallback (timeout, error, schema_invalid)
-                rationale = getattr(res, "differential_rationale", None)
                 if is_borderline_ood:
-                    return {
-                        "crop": self.ood_advisory["crop"],
-                        "condition": self.ood_advisory["condition"],
-                        "vernacular_name": self.ood_advisory["vernacular_name"],
-                        "confidence": round(max(0.0, peak_cosine), 4),
-                        "is_ood": True,
-                        "crop_mismatch": False,
-                        "detected_crop": None,
-                        "remediation": self.ood_advisory["remediation"],
-                        "verifier_used": False,
-                        "verification_status": verification_status,
-                        "diagnostic_rationale": rationale,
-                        "top_diagnoses": [],
-                        "advisory_source": "none",
-                        "standard_advisory": None,
-                        "specimen_advisory": None,
-                        "verifier_dissent": None,
-                        "validator_removed_count": 0,
-                    }
-                return {
-                    "crop": local_crop,
-                    "condition": local_condition,
-                    "vernacular_name": local_vernacular,
-                    "confidence": round(confidence, 4),
-                    "is_ood": False,
-                    "crop_mismatch": False,
-                    "detected_crop": None,
-                    "remediation": local_remediation,
-                    "verifier_used": False,
-                    "verification_status": verification_status,
-                    "diagnostic_rationale": rationale,
-                    "top_diagnoses": top_diagnoses,
-                    "advisory_source": "standard",
-                    "standard_advisory": self.corpus.build_standard_advisory(local_crop, local_condition),
-                    "specimen_advisory": None,
-                    "verifier_dissent": None,
-                    "validator_removed_count": 0,
-                }
+                    return self._build_ood_result(
+                        confidence=peak_cosine,
+                        verifier_used=False,
+                        verification_status=verification_status,
+                        integrity_checked=False,
+                        diagnostic_rationale=rationale,
+                    )
+                return self._build_local_result(
+                    crop=local_crop,
+                    condition=local_condition,
+                    vernacular_name=local_vernacular,
+                    confidence=confidence,
+                    remediation=local_remediation,
+                    top_diagnoses=top_diagnoses,
+                    verification_status=verification_status,
+                    integrity_checked=False,
+                    diagnostic_rationale=rationale,
+                    generate_advisory=False,
+                )
         except Exception as exc:
             if is_borderline_ood:
-                return {
-                    "crop": self.ood_advisory["crop"],
-                    "condition": self.ood_advisory["condition"],
-                    "vernacular_name": self.ood_advisory["vernacular_name"],
-                    "confidence": round(max(0.0, peak_cosine), 4),
-                    "is_ood": True,
-                    "crop_mismatch": False,
-                    "detected_crop": None,
-                    "remediation": self.ood_advisory["remediation"],
-                    "verifier_used": False,
-                    "verification_status": "local_timeout_fallback",
-                    "diagnostic_rationale": f"Fail-open fallback: {exc}",
-                    "top_diagnoses": [],
-                    "advisory_source": "none",
-                    "standard_advisory": None,
-                    "specimen_advisory": None,
-                    "verifier_dissent": None,
-                    "validator_removed_count": 0,
-                }
-            # Verifier raised exception; fail open to local prediction
-            return {
-                "crop": local_crop,
-                "condition": local_condition,
-                "vernacular_name": local_vernacular,
-                "confidence": round(confidence, 4),
-                "is_ood": False,
-                "crop_mismatch": False,
-                "detected_crop": None,
-                "remediation": local_remediation,
-                "verifier_used": False,
-                "verification_status": "local_timeout_fallback",
-                "diagnostic_rationale": f"Fail-open fallback: {exc}",
-                "top_diagnoses": top_diagnoses,
-                "advisory_source": "standard",
-                "standard_advisory": self.corpus.build_standard_advisory(local_crop, local_condition),
-                "specimen_advisory": None,
-                "verifier_dissent": None,
-                "validator_removed_count": 0,
-            }
+                return self._build_ood_result(
+                    confidence=peak_cosine,
+                    verifier_used=False,
+                    verification_status="local_timeout_fallback",
+                    integrity_checked=False,
+                    diagnostic_rationale=f"Fail-open fallback: {exc}",
+                )
+            return self._build_local_result(
+                crop=local_crop,
+                condition=local_condition,
+                vernacular_name=local_vernacular,
+                confidence=confidence,
+                remediation=local_remediation,
+                top_diagnoses=top_diagnoses,
+                verification_status="local_timeout_fallback",
+                integrity_checked=False,
+                diagnostic_rationale=f"Fail-open fallback: {exc}",
+                generate_advisory=False,
+            )
 
 
     def generate_advisory(
