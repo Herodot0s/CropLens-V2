@@ -13,8 +13,10 @@ import os
 import re
 import time
 from dataclasses import dataclass
-from typing import Any, Dict, List, Literal, Optional, Protocol, Sequence, Tuple, Union, runtime_checkable
+from typing import Any, Dict, List, Literal, Optional, Protocol, Sequence, Tuple, Type, TypeVar, Union, runtime_checkable
 from pydantic import BaseModel, Field
+
+SchemaT = TypeVar("SchemaT", bound=BaseModel)
 
 # Load environment variables from .env if python-dotenv is present
 try:
@@ -47,7 +49,47 @@ logger = logging.getLogger(__name__)
 
 
 # ============================================================================
-# Pydantic Schemas for Structured Output Enforcement (ADR-0026, ADR-0035)
+# Canonical Specimen Integrity Rejection Reasons (ADR-0036)
+# ============================================================================
+
+RejectionReason = Literal[
+    "composite_or_collage",
+    "multi_species_frame",
+    "digitally_edited_or_annotated",
+    "indirect_or_synthetic_media",
+    "insufficient_leaf_quality",
+]
+
+CANONICAL_REJECTION_REASONS: Tuple[str, ...] = (
+    "composite_or_collage",
+    "multi_species_frame",
+    "digitally_edited_or_annotated",
+    "indirect_or_synthetic_media",
+    "insufficient_leaf_quality",
+)
+
+
+def normalize_rejection_reason(
+    value: Optional[str],
+    default: Optional[str] = None,
+) -> Optional[str]:
+    """
+    Normalizes a specimen integrity rejection reason to one of the 5 canonical codes,
+    returning `default` when absent, blank/null, or unrecognized.
+    """
+    if value is None:
+        return default
+    cleaned = str(value).strip().lower().replace("-", "_").replace(" ", "_")
+    cleaned = re.sub(r"_+", "_", cleaned).strip("_")
+    if not cleaned or cleaned in ("none", "null"):
+        return default
+    if cleaned in CANONICAL_REJECTION_REASONS:
+        return cleaned
+    return default
+
+
+# ============================================================================
+# Pydantic Schemas for Structured Output Enforcement (ADR-0026, ADR-0035, ADR-0036)
 # ============================================================================
 
 class SymptomProfileSchema(BaseModel):
@@ -92,31 +134,42 @@ class SpecimenAdvisorySchema(BaseModel):
     remediation_directives: Optional[PairedRemediationProtocolSchema] = None
 
 
+class SpecimenIntegritySchema(BaseModel):
+    integrity_ok: bool
+    rejection_reason: Optional[RejectionReason] = None
+    is_ood: bool = False
+    detected_crop: Optional[str] = None
+    confidence: float
+    rationale: str
+
+
 class UnifiedAssessmentSchema(BaseModel):
     verified_crop: str
     verified_condition: str
     confidence: float
     differential_rationale: str
     is_ood: bool = False
+    rejection_reason: Optional[RejectionReason] = None
     specimen_advisory: Optional[SpecimenAdvisorySchema] = None
 
 
 @dataclass
 class CloudVerificationResult:
     """
-    Structured outcome of a cloud multimodal vision verification (ADR-0019, ADR-0026, ADR-0035).
+    Structured outcome of a cloud multimodal vision verification (ADR-0019, ADR-0026, ADR-0035, ADR-0036).
 
     Attributes:
         verified_crop: Canonical crop name (e.g. Tomato, Okra, Eggplant).
         verified_condition: Verified foliar condition or healthy foliage.
         confidence: Normalized confidence score between 0.0 and 1.0.
         differential_rationale: Morphological rationale detailing visual pathology evidence.
-        verification_status: Status code (e.g. 'cloud_verified', 'local_timeout_fallback').
+        verification_status: Status code (e.g. 'cloud_verified', 'integrity_rejected', 'local_timeout_fallback').
         raw_response: Raw dictionary response or diagnostics from the verifier.
         fallback_to_standard: Whether execution fell back to Standard Advisory.
         specimen_advisory: Leaf-specific bilingual specimen advisory payload if generated.
         verifier_dissent: Gemini dissent record when override is disallowed.
         is_ood: Whether the cloud verifier determined the image to be Out-of-Distribution.
+        rejection_reason: Canonical specimen integrity rejection code when rejected.
         retrieved_citations: Grounding chunks retrieved from Gemini File Search if active.
     """
     verified_crop: str
@@ -129,6 +182,7 @@ class CloudVerificationResult:
     specimen_advisory: Optional[Dict[str, Any]] = None
     verifier_dissent: Optional[Dict[str, Any]] = None
     is_ood: bool = False
+    rejection_reason: Optional[str] = None
     retrieved_citations: Optional[List[Dict[str, Any]]] = None
 
     def to_dict(self) -> Dict[str, Any]:
@@ -144,6 +198,7 @@ class CloudVerificationResult:
             "specimen_advisory": self.specimen_advisory,
             "verifier_dissent": self.verifier_dissent,
             "is_ood": self.is_ood,
+            "rejection_reason": self.rejection_reason,
             "retrieved_citations": self.retrieved_citations,
         }
 
@@ -161,8 +216,18 @@ CloudAssessmentResult = CloudVerificationResult
 @runtime_checkable
 class CloudVisionVerifier(Protocol):
     """
-    Protocol defining the injectable Cloud Vision Verifier contract (ADR-0019, ADR-0026).
+    Protocol defining the injectable Cloud Vision Verifier contract (ADR-0019, ADR-0026, ADR-0036).
     """
+    def check_integrity(
+        self,
+        image_bytes: bytes,
+        crop_context: Optional[str] = None,
+    ) -> CloudVerificationResult:
+        """
+        Lightweight multimodal specimen integrity and species-agreement gate.
+        """
+        ...
+
     def verify(
         self,
         image_bytes: bytes,
@@ -349,6 +414,62 @@ class GeminiVisionVerifier:
             return value.strip()
         return ""
 
+    @staticmethod
+    def _format_specimen_integrity_rules() -> str:
+        """
+        Shared specimen integrity rejection rules and Philippine urban-farm allow-list
+        boundaries used by both _format_integrity_prompt() and _format_unified_prompt() (ADR-0036).
+        """
+        lines = [
+            "Specimen Integrity Gate Rules (ADR-0036 — Evaluate BEFORE Leaf Pathology):",
+            "Reject the image (set rejection_reason to the single best matching canonical code and is_ood = true) ONLY if any of these 5 integrity failures is clearly present:",
+            "1. composite_or_collage: Stitched multi-image collages, split-screens, side-by-side grids, before/after panels, or picture-in-picture inlays — EVEN when all panels show the same crop species.",
+            "2. multi_species_frame: Two or more distinct crop species positioned as foreground co-subjects in the same frame (e.g., an Okra leaf and a Tomato leaf held or placed together).",
+            "3. digitally_edited_or_annotated: Drawn marker/pen strokes, digital circles, arrows, bounding boxes, stickers, emojis, text overlays drawn over or around the leaf, or artificial painted spots / synthetic color manipulation.",
+            "4. indirect_or_synthetic_media: Phone/device screenshots showing UI chrome, status bars, navigation bars, gallery controls, or black letterboxing; photos taken of a monitor, laptop, or phone screen; printed paper photos; illustrations, drawings, 3D renders, or AI-generated foliage.",
+            "5. insufficient_leaf_quality: Extreme motion blur or out-of-focus blur, unusable harsh glare or severe darkness/underexposure, or distant whole-plant / canopy shots lacking an inspectable foreground leaf.",
+            "",
+            "Philippine Urban-Farm Allow-List Boundaries (PERMITTED — do NOT reject for these):",
+            "- Normal single-leaf photo cropping or tight framing around a single leaf is ALLOWED.",
+            "- Non-overlapping corner phone camera watermarks or date/time stamps (e.g., Redmi, Realme, Tecno, Xiaomi corner brand/date stamps away from the leaf blade) are ALLOWED (never flag as digitally_edited_or_annotated).",
+            "- Naturally compound Tomato leaves (multiple leaflets attached along one stem/rachis) and blurred out-of-focus same-species background foliage behind the primary foreground leaf are ALLOWED (never flag as multi_species_frame or composite_or_collage).",
+            "- Natural Philippine urban-farm backgrounds (soil, garden beds, pots, plastic mulch, concrete, or hands holding a single leaf petiole) are ALLOWED.",
+            "- Give ambiguous natural organic leaf deposits the benefit of the doubt: powdery mildew, dark sooty mold, dried mud/soil splatters, and chalky foliar spray residue are ALLOWED (never flag natural field deposits as digitally_edited_or_annotated).",
+        ]
+        return "\n".join(lines)
+
+    def _format_integrity_prompt(self, crop_context: Optional[str] = None) -> str:
+        """
+        Formats a compact multimodal specimen integrity and species-agreement prompt
+        for locally confident scans (no corpus dump or advisory schema).
+        """
+        lines = [
+            "You are CropLens V2's multimodal Specimen Integrity & Species Verifier for Philippine urban vegetable crops (Okra, Tomato, Eggplant).",
+            "",
+            self._format_specimen_integrity_rules(),
+            "",
+            "Non-Leaf / Out-of-Distribution Check:",
+            "- If the image fails any Specimen Integrity Gate rule above: set integrity_ok = false, rejection_reason = <canonical code>, is_ood = true, and detected_crop = 'Out of Distribution'.",
+            "- Otherwise, if the image is a genuine unedited photo that does NOT depict recognizable vegetative leaf tissue of Tomato, Eggplant, or Okra (e.g., soil only, fruit only, hand, weed, or unsupported plant): set integrity_ok = true, rejection_reason = null, is_ood = true, and detected_crop = 'Out of Distribution'.",
+            "- Otherwise (valid single-crop vegetative leaf): set integrity_ok = true, rejection_reason = null, and is_ood = false.",
+            "",
+            "Botanical Species Check (for valid leaf specimens):",
+            "- Tomato (Solanum lycopersicum): Odd-pinnately compound leaf with multiple leaflets along a rachis, OR a leaflet with deeply serrate, jagged, or sharply toothed margins and an acute pointed tip.",
+            "- Eggplant (Solanum melongena): Single large, simple (undivided), broad-ovate leaf blade with smooth or shallowly wavy/sinuate margins (no sharp serrate teeth) and thick midrib.",
+            "- Okra (Abelmoschus esculentus): Palmately 5-7 cleft/lobed leaf blade with main veins radiating from the petiole junction.",
+            "- Set detected_crop to 'Tomato', 'Eggplant', or 'Okra' matching the visible leaf blade (or 'Out of Distribution' when rejected/non-leaf).",
+        ]
+        if crop_context:
+            lines.append(
+                f"- Client selected target crop: {crop_context}. Report the ACTUALLY visible species in detected_crop even if it disagrees with {crop_context}."
+            )
+        lines.extend([
+            "",
+            "Output Requirement:",
+            "Respond strictly with valid JSON adhering to SpecimenIntegritySchema with fields 'integrity_ok', 'rejection_reason', 'is_ood', 'detected_crop', 'confidence', and 'rationale'.",
+        ])
+        return "\n".join(lines)
+
     def _format_unified_prompt(
         self,
         candidates: List[Dict[str, Any]],
@@ -498,9 +619,12 @@ class GeminiVisionVerifier:
 
         lines.extend([
             "",
-            "Out-of-Distribution & Non-Leaf Detection (ADR-0027):",
-            "- Set is_ood = true (and specimen_advisory = null) whenever the image does not depict recognizable vegetative leaf tissue of Tomato, Eggplant, or Okra (e.g., non-leaf object, soil bed, pots, plastic mulch, fruit/stem alone, weed, hands, or unsupported crop). In such cases, set verified_crop = 'Out of Distribution' and verified_condition = 'Unrecognized / Non-Leaf Image'.",
-            "- Set is_ood = false whenever genuine vegetative leaf tissue of Tomato, Eggplant, or Okra is present, even when photographed against cluttered farm backgrounds or soil.",
+            self._format_specimen_integrity_rules(),
+            "",
+            "Integrity-First & Out-of-Distribution Gating (ADR-0027, ADR-0036):",
+            "- Evaluate Specimen Integrity Gate rules FIRST. If any integrity failure applies, you MUST set is_ood = true, rejection_reason to the matching canonical code ('composite_or_collage', 'multi_species_frame', 'digitally_edited_or_annotated', 'indirect_or_synthetic_media', or 'insufficient_leaf_quality'), verified_crop = 'Out of Distribution', verified_condition = 'Specimen Integrity Rejected', and specimen_advisory = null — EVEN IF genuine Tomato, Eggplant, or Okra foliage appears inside the collage, annotated frame, or screenshot.",
+            "- If specimen integrity passes (rejection_reason = null), set is_ood = true (with rejection_reason = null and specimen_advisory = null) whenever the image does not depict recognizable vegetative leaf tissue of Tomato, Eggplant, or Okra (e.g., non-leaf object, soil bed, pots, plastic mulch, fruit/stem alone, weed, hands, or unsupported crop). In such cases, set verified_crop = 'Out of Distribution' and verified_condition = 'Unrecognized / Non-Leaf Image'.",
+            "- Set is_ood = false (and rejection_reason = null) ONLY when the specimen passes all Specimen Integrity Gate rules AND depicts genuine vegetative leaf tissue of Tomato, Eggplant, or Okra (including against natural farm backgrounds, soil, or pots).",
         ])
 
         if generate_advisory:
@@ -588,7 +712,7 @@ class GeminiVisionVerifier:
         lines.extend([
             "",
             "Output Requirement:",
-            "Respond strictly with valid JSON adhering to UnifiedAssessmentSchema with fields 'verified_crop', 'verified_condition', 'confidence', 'differential_rationale', 'is_ood', and 'specimen_advisory'.",
+            "Respond strictly with valid JSON adhering to UnifiedAssessmentSchema with fields 'verified_crop', 'verified_condition', 'confidence', 'differential_rationale', 'is_ood', 'rejection_reason', and 'specimen_advisory'.",
         ])
 
         return "\n".join(lines)
@@ -970,6 +1094,164 @@ class GeminiVisionVerifier:
 
         return deduped
 
+    @classmethod
+    def _parse_structured_response(cls, response: Any, schema_cls: Type[SchemaT]) -> SchemaT:
+        """
+        Parses a Gemini response into the target Pydantic schema, supporting
+        response.parsed, optional ```json markdown-fenced response.text, dict, and str.
+        """
+        parsed_attr = getattr(response, "parsed", None)
+        if parsed_attr is not None and not cls._is_mock_value(parsed_attr):
+            if isinstance(parsed_attr, schema_cls):
+                return parsed_attr
+            return schema_cls.model_validate(parsed_attr)
+
+        raw_text = getattr(response, "text", None)
+        if isinstance(raw_text, str):
+            return schema_cls.model_validate_json(cls._strip_json_fences(raw_text))
+        if isinstance(raw_text, dict):
+            return schema_cls.model_validate(raw_text)
+        if isinstance(response, dict):
+            return schema_cls.model_validate(response)
+        if isinstance(response, str):
+            return schema_cls.model_validate_json(cls._strip_json_fences(response))
+        raise ValueError(f"Empty or unsupported response received from Gemini API: {type(response)}")
+
+    @staticmethod
+    def _normalize_confidence(raw_conf: Any) -> float:
+        """Normalizes confidence values (0..1 or 0..100 percentages) into [0.0, 1.0]."""
+        conf = round(float(raw_conf), 4)
+        if 1.0 < conf <= 100.0:
+            conf = round(conf / 100.0, 4)
+        return max(0.0, min(1.0, conf))
+
+    def _handle_verifier_exception(
+        self,
+        exc: Exception,
+        candidates: List[Dict[str, Any]],
+        crop_context: Optional[str] = None,
+    ) -> CloudVerificationResult:
+        """Re-raises when fail_open=False, otherwise returns a redacted fail-open fallback."""
+        if not self.fail_open:
+            raise exc
+        error_msg = self._redact_key(str(exc))
+        is_timeout = (
+            isinstance(exc, TimeoutError)
+            or "timeout" in error_msg.lower()
+            or "timed out" in error_msg.lower()
+            or "deadline" in error_msg.lower()
+        )
+        reason = "Cloud verifier timed out" if is_timeout else f"Cloud verifier error: {type(exc).__name__}"
+        return self._create_fallback_result(
+            candidates,
+            reason,
+            crop_context=crop_context,
+            raw_error=error_msg,
+        )
+
+    def check_integrity(
+        self,
+        image_bytes: bytes,
+        crop_context: Optional[str] = None,
+    ) -> CloudVerificationResult:
+        """
+        Lightweight multimodal specimen integrity and species-agreement gate for
+        locally confident scans (ADR-0036). Uses temperature=0.1, borderline_timeout
+        (10.0s), SpecimenIntegritySchema, and no corpus/advisory overhead.
+        """
+        client = self._get_client()
+        if client is None:
+            if self.fail_open:
+                return self._create_fallback_result(
+                    [],
+                    "Gemini API key not configured or client unavailable",
+                    crop_context=crop_context,
+                )
+            raise ValueError("GEMINI_API_KEY is not configured or google-genai is unavailable.")
+
+        selected_timeout = self.borderline_timeout
+        mime_type = self._detect_mime_type(image_bytes)
+
+        try:
+            candidate_models = [self.model_name] + [
+                m for m in self.fallback_models if m != self.model_name
+            ]
+            prompt = self._format_integrity_prompt(crop_context=crop_context)
+
+            if GENAI_AVAILABLE and types is not None:
+                part = types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
+                contents: Any = [part, prompt]
+                config: Any = types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=SpecimenIntegritySchema,
+                    temperature=0.1,
+                    http_options=types.HttpOptions(timeout=max(1, int(selected_timeout * 1000))),
+                )
+            else:
+                contents = [image_bytes, prompt]
+                config = None
+
+            response = self._invoke_with_failover(
+                client=client,
+                candidate_models=candidate_models,
+                contents=contents,
+                config=config,
+            )
+
+            integrity = self._parse_structured_response(response, SpecimenIntegritySchema)
+            conf = self._normalize_confidence(integrity.confidence)
+            norm_reason = normalize_rejection_reason(
+                integrity.rejection_reason,
+                default="insufficient_leaf_quality" if not integrity.integrity_ok else None,
+            )
+
+            if not integrity.integrity_ok or norm_reason is not None:
+                return CloudVerificationResult(
+                    verified_crop="Out of Distribution",
+                    verified_condition="Specimen Integrity Rejected",
+                    confidence=conf,
+                    differential_rationale=integrity.rationale,
+                    verification_status="integrity_rejected",
+                    fallback_to_standard=False,
+                    specimen_advisory=None,
+                    verifier_dissent=None,
+                    is_ood=True,
+                    rejection_reason=norm_reason or "insufficient_leaf_quality",
+                    raw_response=integrity.model_dump(),
+                )
+
+            if bool(integrity.is_ood):
+                return CloudVerificationResult(
+                    verified_crop="Out of Distribution",
+                    verified_condition="Unrecognized / Non-Leaf Image",
+                    confidence=conf,
+                    differential_rationale=integrity.rationale,
+                    verification_status="cloud_verified",
+                    fallback_to_standard=False,
+                    specimen_advisory=None,
+                    verifier_dissent=None,
+                    is_ood=True,
+                    rejection_reason=None,
+                    raw_response=integrity.model_dump(),
+                )
+
+            detected_crop = (integrity.detected_crop or crop_context or "Unknown").strip()
+            return CloudVerificationResult(
+                verified_crop=detected_crop,
+                verified_condition="Specimen Integrity Passed",
+                confidence=conf,
+                differential_rationale=integrity.rationale,
+                verification_status="cloud_verified",
+                fallback_to_standard=False,
+                specimen_advisory=None,
+                verifier_dissent=None,
+                is_ood=False,
+                rejection_reason=None,
+                raw_response=integrity.model_dump(),
+            )
+        except Exception as exc:
+            return self._handle_verifier_exception(exc, [], crop_context=crop_context)
+
     def assess(
         self,
         image_bytes: bytes,
@@ -1065,30 +1347,42 @@ class GeminiVisionVerifier:
             )
 
             # Parse strictly via UnifiedAssessmentSchema (stripping optional ```json fences when parsed is absent)
-            assessment: UnifiedAssessmentSchema
-            parsed_attr = getattr(response, "parsed", None)
-            is_mock = self._is_mock_value(parsed_attr)
-            if parsed_attr is not None and not is_mock:
-                if isinstance(parsed_attr, UnifiedAssessmentSchema):
-                    assessment = parsed_attr
-                else:
-                    assessment = UnifiedAssessmentSchema.model_validate(parsed_attr)
-            else:
-                raw_text = getattr(response, "text", None)
-                if isinstance(raw_text, str):
-                    assessment = UnifiedAssessmentSchema.model_validate_json(
-                        self._strip_json_fences(raw_text)
-                    )
-                elif isinstance(raw_text, dict):
-                    assessment = UnifiedAssessmentSchema.model_validate(raw_text)
-                elif isinstance(response, dict):
-                    assessment = UnifiedAssessmentSchema.model_validate(response)
-                elif isinstance(response, str):
-                    assessment = UnifiedAssessmentSchema.model_validate_json(
-                        self._strip_json_fences(response)
-                    )
-                else:
-                    raise ValueError(f"Empty or unsupported response received from Gemini API: {type(response)}")
+            assessment = self._parse_structured_response(response, UnifiedAssessmentSchema)
+            conf = self._normalize_confidence(assessment.confidence)
+            norm_reason = normalize_rejection_reason(getattr(assessment, "rejection_reason", None))
+            is_ood = bool(getattr(assessment, "is_ood", False))
+
+            if norm_reason is not None:
+                return CloudVerificationResult(
+                    verified_crop="Out of Distribution",
+                    verified_condition="Specimen Integrity Rejected",
+                    confidence=conf,
+                    differential_rationale=assessment.differential_rationale,
+                    verification_status="integrity_rejected",
+                    fallback_to_standard=False,
+                    specimen_advisory=None,
+                    verifier_dissent=None,
+                    is_ood=True,
+                    rejection_reason=norm_reason,
+                    retrieved_citations=None,
+                    raw_response=assessment.model_dump(),
+                )
+
+            if is_ood:
+                return CloudVerificationResult(
+                    verified_crop="Out of Distribution",
+                    verified_condition="Unrecognized / Non-Leaf Image",
+                    confidence=conf,
+                    differential_rationale=assessment.differential_rationale,
+                    verification_status="cloud_verified",
+                    fallback_to_standard=False,
+                    specimen_advisory=None,
+                    verifier_dissent=None,
+                    is_ood=True,
+                    rejection_reason=None,
+                    retrieved_citations=None,
+                    raw_response=assessment.model_dump(),
+                )
 
             specimen_adv_dict: Optional[Dict[str, Any]] = None
             if generate_advisory:
@@ -1129,13 +1423,6 @@ class GeminiVisionVerifier:
                 final_cond = assessment.verified_condition
                 dissent = None
 
-            conf = round(float(assessment.confidence), 4)
-            if conf > 1.0 and conf <= 100.0:
-                conf = round(conf / 100.0, 4)
-            conf = max(0.0, min(1.0, conf))
-
-            is_ood = bool(getattr(assessment, "is_ood", False))
-
             return CloudVerificationResult(
                 verified_crop=final_crop,
                 verified_condition=final_cond,
@@ -1145,30 +1432,14 @@ class GeminiVisionVerifier:
                 fallback_to_standard=False,
                 specimen_advisory=specimen_adv_dict,
                 verifier_dissent=dissent,
-                is_ood=is_ood,
+                is_ood=False,
+                rejection_reason=None,
                 retrieved_citations=retrieved_citations,
                 raw_response=assessment.model_dump(),
             )
 
         except Exception as exc:
-            if not self.fail_open:
-                raise
-
-            error_msg = self._redact_key(str(exc))
-            is_timeout = (
-                isinstance(exc, TimeoutError)
-                or "timeout" in error_msg.lower()
-                or "timed out" in error_msg.lower()
-                or "deadline" in error_msg.lower()
-            )
-            reason = "Cloud verifier timed out" if is_timeout else f"Cloud verifier error: {type(exc).__name__}"
-
-            return self._create_fallback_result(
-                candidates,
-                reason,
-                crop_context=crop_context,
-                raw_error=error_msg,
-            )
+            return self._handle_verifier_exception(exc, candidates, crop_context=crop_context)
 
     def verify(
         self,
@@ -1328,6 +1599,7 @@ class MockVisionVerifier:
         verified_crop: Optional[str] = None,
         include_paired_directives: bool = False,
         retrieved_citations: Optional[List[Dict[str, Any]]] = None,
+        rejection_reason: Optional[str] = None,
     ):
         self.mode = mode.lower()
         self.simulated_delay = float(simulated_delay)
@@ -1340,9 +1612,11 @@ class MockVisionVerifier:
         self.verified_crop = verified_crop
         self.include_paired_directives = bool(include_paired_directives)
         self.retrieved_citations = list(retrieved_citations) if retrieved_citations is not None else None
+        self.rejection_reason = normalize_rejection_reason(rejection_reason)
 
         # Call tracking for assertions
         self.call_count: int = 0
+        self.integrity_call_count: int = 0
         self.last_image_bytes: Optional[bytes] = None
         self.last_candidates: Optional[List[Dict[str, Any]]] = None
         self.last_crop_context: Optional[str] = None
@@ -1352,6 +1626,202 @@ class MockVisionVerifier:
 
     def __repr__(self) -> str:
         return f"MockVisionVerifier(mode='{self.mode}', simulated_delay={self.simulated_delay}s)"
+
+    def _resolve_non_diagnosis_mode(
+        self,
+        top_crop: str,
+        top_cond: str,
+        top_conf: float,
+    ) -> Optional[CloudVerificationResult]:
+        """Handles integrity_rejected, OOD, timeout, error, and schema_invalid modes uniformly."""
+        if self.mode in ("integrity_rejected",) + CANONICAL_REJECTION_REASONS:
+            reason = (
+                self.rejection_reason
+                or (self.mode if self.mode in CANONICAL_REJECTION_REASONS else "insufficient_leaf_quality")
+            )
+            rationale = (
+                self.differential_rationale
+                or f"Mock cloud verifier rejected specimen integrity ({reason})."
+            )
+            return CloudVerificationResult(
+                verified_crop="Out of Distribution",
+                verified_condition="Specimen Integrity Rejected",
+                confidence=self.confidence,
+                differential_rationale=rationale,
+                verification_status="integrity_rejected",
+                fallback_to_standard=False,
+                specimen_advisory=None,
+                verifier_dissent=None,
+                is_ood=True,
+                rejection_reason=reason,
+                raw_response={
+                    "verified_crop": "Out of Distribution",
+                    "verified_condition": "Specimen Integrity Rejected",
+                    "confidence": self.confidence,
+                    "differential_rationale": rationale,
+                    "is_ood": True,
+                    "rejection_reason": reason,
+                    "specimen_advisory": None,
+                },
+            )
+
+        if self.mode in ("ood", "out_of_distribution") or self.is_ood:
+            rationale = (
+                self.differential_rationale
+                or "Mock cloud verifier identified image as out-of-distribution (non-leaf / unsupported object)."
+            )
+            return CloudVerificationResult(
+                verified_crop="Out of Distribution",
+                verified_condition="Unrecognized / Non-Leaf Image",
+                confidence=self.confidence,
+                differential_rationale=rationale,
+                verification_status="cloud_verified",
+                fallback_to_standard=False,
+                specimen_advisory=None,
+                verifier_dissent=None,
+                is_ood=True,
+                rejection_reason=None,
+                raw_response={
+                    "verified_crop": "Out of Distribution",
+                    "verified_condition": "Unrecognized / Non-Leaf Image",
+                    "confidence": self.confidence,
+                    "differential_rationale": rationale,
+                    "is_ood": True,
+                    "specimen_advisory": None,
+                },
+            )
+
+        if self.mode == "timeout":
+            if self.raise_exceptions:
+                raise TimeoutError("Simulated cloud vision verification timed out after 3.0s")
+            return CloudVerificationResult(
+                verified_crop=top_crop,
+                verified_condition=top_cond,
+                confidence=top_conf,
+                differential_rationale="Fail-open fallback: Mock verifier simulated timeout.",
+                verification_status="local_timeout_fallback",
+                fallback_to_standard=True,
+                specimen_advisory=None,
+                verifier_dissent=None,
+                raw_response={"error": "timeout", "mode": "timeout"},
+            )
+
+        if self.mode in ("error", "rate_limit"):
+            if self.raise_exceptions:
+                msg = "HTTP 429 ResourceExhausted" if self.mode == "rate_limit" else "HTTP 500 InternalServerError"
+                raise RuntimeError(f"Simulated cloud verifier failure: {msg}")
+            return CloudVerificationResult(
+                verified_crop=top_crop,
+                verified_condition=top_cond,
+                confidence=top_conf,
+                differential_rationale=f"Fail-open fallback: Mock verifier simulated {self.mode}.",
+                verification_status="local_timeout_fallback",
+                fallback_to_standard=True,
+                specimen_advisory=None,
+                verifier_dissent=None,
+                raw_response={"error": self.mode, "simulated": True},
+            )
+
+        if self.mode in ("schema_invalid", "schema-invalid"):
+            if self.raise_exceptions:
+                raise ValueError("Simulated schema-invalid response from verifier")
+            return CloudVerificationResult(
+                verified_crop=top_crop,
+                verified_condition=top_cond,
+                confidence=top_conf,
+                differential_rationale="Fail-open fallback: Mock verifier simulated schema-invalid response.",
+                verification_status="local_timeout_fallback",
+                fallback_to_standard=True,
+                specimen_advisory=None,
+                verifier_dissent=None,
+                raw_response={"error": "schema_invalid", "simulated": True},
+            )
+
+        return None
+
+    def check_integrity(
+        self,
+        image_bytes: bytes,
+        crop_context: Optional[str] = None,
+    ) -> CloudVerificationResult:
+        """Simulates lightweight specimen integrity check without incrementing assess call_count."""
+        self.integrity_call_count += 1
+        self.last_image_bytes = image_bytes
+        self.last_crop_context = crop_context
+
+        if self.simulated_delay > 0:
+            time.sleep(self.simulated_delay)
+
+        fallback_crop = crop_context or "Tomato"
+        non_diag = self._resolve_non_diagnosis_mode(fallback_crop, "Unknown", 0.0)
+        if non_diag is not None:
+            return non_diag
+
+        if self.mode in (
+            "agreement",
+            "agree",
+            "specimen",
+            "valid_specimen",
+            "valid specimen advisory",
+            "non_allowlisted_chemical_and_dose",
+            "unlisted_chemical",
+            "file_search_rag",
+            "grounded",
+        ):
+            detected_crop = self.verified_crop or fallback_crop
+            rationale = (
+                self.differential_rationale
+                or f"Mock integrity gate passed for {detected_crop} specimen."
+            )
+            return CloudVerificationResult(
+                verified_crop=detected_crop,
+                verified_condition="Specimen Integrity Passed",
+                confidence=self.confidence,
+                differential_rationale=rationale,
+                verification_status="cloud_verified",
+                fallback_to_standard=False,
+                specimen_advisory=None,
+                verifier_dissent=None,
+                is_ood=False,
+                rejection_reason=None,
+                raw_response={
+                    "integrity_ok": True,
+                    "rejection_reason": None,
+                    "is_ood": False,
+                    "detected_crop": detected_crop,
+                    "confidence": self.confidence,
+                    "rationale": rationale,
+                },
+            )
+
+        if self.mode in ("correction", "disagreement", "disagree", "dissent"):
+            detected_crop = self.correction_crop or self.verified_crop or fallback_crop
+            rationale = (
+                self.differential_rationale
+                or f"Mock integrity gate detected {detected_crop} foliage."
+            )
+            return CloudVerificationResult(
+                verified_crop=detected_crop,
+                verified_condition="Specimen Integrity Passed",
+                confidence=self.confidence,
+                differential_rationale=rationale,
+                verification_status="cloud_verified",
+                fallback_to_standard=False,
+                specimen_advisory=None,
+                verifier_dissent=None,
+                is_ood=False,
+                rejection_reason=None,
+                raw_response={
+                    "integrity_ok": True,
+                    "rejection_reason": None,
+                    "is_ood": False,
+                    "detected_crop": detected_crop,
+                    "confidence": self.confidence,
+                    "rationale": rationale,
+                },
+            )
+
+        raise ValueError(f"Unknown MockVisionVerifier mode: '{self.mode}'")
 
     def verify(
         self,
@@ -1395,78 +1865,11 @@ class MockVisionVerifier:
         top_cond = top_cand.get("condition", "Unknown")
         top_conf = float(top_cand.get("confidence", 0.0))
 
-        if self.mode in ("ood", "out_of_distribution") or self.is_ood:
-            rationale = (
-                self.differential_rationale
-                or "Mock cloud verifier identified image as out-of-distribution (non-leaf / unsupported object)."
-            )
-            return CloudVerificationResult(
-                verified_crop="Out of Distribution",
-                verified_condition="Unrecognized / Non-Leaf Image",
-                confidence=self.confidence,
-                differential_rationale=rationale,
-                verification_status="cloud_verified",
-                fallback_to_standard=False,
-                specimen_advisory=None,
-                verifier_dissent=None,
-                is_ood=True,
-                raw_response={
-                    "verified_crop": "Out of Distribution",
-                    "verified_condition": "Unrecognized / Non-Leaf Image",
-                    "confidence": self.confidence,
-                    "differential_rationale": rationale,
-                    "is_ood": True,
-                    "specimen_advisory": None,
-                },
-            )
+        non_diag = self._resolve_non_diagnosis_mode(top_crop, top_cond, top_conf)
+        if non_diag is not None:
+            return non_diag
 
-        if self.mode == "timeout":
-            if self.raise_exceptions:
-                raise TimeoutError("Simulated cloud vision verification timed out after 3.0s")
-            return CloudVerificationResult(
-                verified_crop=top_crop,
-                verified_condition=top_cond,
-                confidence=top_conf,
-                differential_rationale="Fail-open fallback: Mock verifier simulated timeout.",
-                verification_status="local_timeout_fallback",
-                fallback_to_standard=True,
-                specimen_advisory=None,
-                verifier_dissent=None,
-                raw_response={"error": "timeout", "mode": "timeout"},
-            )
-
-        elif self.mode in ("error", "rate_limit"):
-            if self.raise_exceptions:
-                msg = "HTTP 429 ResourceExhausted" if self.mode == "rate_limit" else "HTTP 500 InternalServerError"
-                raise RuntimeError(f"Simulated cloud verifier failure: {msg}")
-            return CloudVerificationResult(
-                verified_crop=top_crop,
-                verified_condition=top_cond,
-                confidence=top_conf,
-                differential_rationale=f"Fail-open fallback: Mock verifier simulated {self.mode}.",
-                verification_status="local_timeout_fallback",
-                fallback_to_standard=True,
-                specimen_advisory=None,
-                verifier_dissent=None,
-                raw_response={"error": self.mode, "simulated": True},
-            )
-
-        elif self.mode in ("schema_invalid", "schema-invalid"):
-            if self.raise_exceptions:
-                raise ValueError("Simulated schema-invalid response from verifier")
-            return CloudVerificationResult(
-                verified_crop=top_crop,
-                verified_condition=top_cond,
-                confidence=top_conf,
-                differential_rationale="Fail-open fallback: Mock verifier simulated schema-invalid response.",
-                verification_status="local_timeout_fallback",
-                fallback_to_standard=True,
-                specimen_advisory=None,
-                verifier_dissent=None,
-                raw_response={"error": "schema_invalid", "simulated": True},
-            )
-
-        elif self.mode in (
+        if self.mode in (
             "agreement",
             "agree",
             "specimen",

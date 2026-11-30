@@ -45,6 +45,8 @@ class DiagnosticResponse(BaseModel):
     remediation: RemediationPlan
     verifier_used: bool = False
     verification_status: str = "local_resolved"
+    rejection_reason: Optional[str] = None
+    integrity_checked: bool = False
     diagnostic_rationale: Optional[str] = None
     top_diagnoses: List[DiagnosticCandidate] = Field(default_factory=list)
     advisory_source: str = "standard"

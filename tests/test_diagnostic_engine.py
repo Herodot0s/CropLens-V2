@@ -173,8 +173,10 @@ def test_in_distribution_diagnostic_payload(mock_artifact):
 
 def test_cascade_instant_bypass_high_confidence(mock_artifact):
     """
-    Test cascade bypass when local confidence >= 0.75 (ADR-0019).
-    Verifier must not be invoked; verifier_used=False, verification_status='local_resolved'.
+    Test two-track confident path when local confidence >= 0.75 (ADR-0019, amended by ADR-0036).
+    Compact integrity check runs (integrity_call_count=1, integrity_checked=True), while full
+    differential assessment is bypassed (call_count=0, verifier_used=False, verification_status='local_resolved').
+    local_only=True skips even the integrity check (integrity_call_count=0, integrity_checked=False).
     """
     mock_verifier = MockVisionVerifier()
     # High logit_scale drives top class confidence > 0.75 on mock artifact
@@ -192,9 +194,12 @@ def test_cascade_instant_bypass_high_confidence(mock_artifact):
     result = engine.diagnose(test_img)
 
     assert result["confidence"] >= 0.75
+    assert mock_verifier.integrity_call_count == 1
     assert mock_verifier.call_count == 0
     assert result["verifier_used"] is False
     assert result["verification_status"] == "local_resolved"
+    assert result["integrity_checked"] is True
+    assert result["rejection_reason"] is None
     assert result["diagnostic_rationale"] is None
     # Ticket 01 standard advisory contracts
     assert result["advisory_source"] == "standard"
@@ -206,6 +211,16 @@ def test_cascade_instant_bypass_high_confidence(mock_artifact):
     assert "en" in std_adv and "fil" in std_adv
     assert isinstance(std_adv["en"]["remediation"]["cultural"], list)
     assert result["is_ood"] is False
+
+    # local_only=True skips cloud integrity gate completely
+    mock_verifier.integrity_call_count = 0
+    local_res = engine.diagnose(test_img, local_only=True)
+    assert mock_verifier.integrity_call_count == 0
+    assert mock_verifier.call_count == 0
+    assert local_res["verifier_used"] is False
+    assert local_res["verification_status"] == "local_resolved"
+    assert local_res["integrity_checked"] is False
+    assert local_res["rejection_reason"] is None
 
     # Also test with real model and standard 0.75 threshold on real field image if available
     real_pt = Path("croplens_dinov3_vitb16_512.pt")
@@ -222,9 +237,12 @@ def test_cascade_instant_bypass_high_confidence(mock_artifact):
         )
         real_res = real_engine.diagnose(field_img)
         assert real_res["confidence"] >= 0.45
+        assert real_mock.integrity_call_count == 1
         assert real_mock.call_count == 0
         assert real_res["verifier_used"] is False
         assert real_res["verification_status"] == "local_resolved"
+        assert real_res["integrity_checked"] is True
+        assert real_res["rejection_reason"] is None
         assert real_res["diagnostic_rationale"] is None
 
 
