@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Prisma } from "@prisma/client";
 import {
   REJECTION_REASONS,
+  isIntegrityRejectedScan,
   isRejectionReason,
   normalizeRejectionReason,
 } from "@/lib/specimen-integrity";
@@ -90,6 +91,38 @@ describe("specimen-integrity domain helpers", () => {
     expect(normalizeRejectionReason(null)).toBeNull();
     expect(normalizeRejectionReason(undefined)).toBeNull();
     expect(normalizeRejectionReason({ reason: "composite_or_collage" })).toBeNull();
+  });
+
+  it("identifies integrity-rejected scans across verificationStatus, rejectionReason, and rejection_reason", () => {
+    expect(isIntegrityRejectedScan({ verificationStatus: "integrity_rejected" })).toBe(true);
+    expect(isIntegrityRejectedScan({ verificationStatus: " INTEGRITY_REJECTED " })).toBe(true);
+    expect(
+      isIntegrityRejectedScan({
+        verificationStatus: "cloud_verified",
+        rejectionReason: "composite_or_collage",
+      })
+    ).toBe(true);
+    expect(
+      isIntegrityRejectedScan({
+        verificationStatus: "cloud_verified",
+        rejection_reason: "indirect-or-synthetic-media",
+      })
+    ).toBe(true);
+
+    expect(
+      isIntegrityRejectedScan({
+        verificationStatus: "local_resolved",
+        rejectionReason: null,
+      })
+    ).toBe(false);
+    expect(
+      isIntegrityRejectedScan({
+        verificationStatus: "crop_mismatch",
+        rejectionReason: "bogus_reason",
+      })
+    ).toBe(false);
+    expect(isIntegrityRejectedScan(null)).toBe(false);
+    expect(isIntegrityRejectedScan(undefined)).toBe(false);
   });
 });
 
@@ -399,10 +432,12 @@ describe("Specimen Integrity BFF contracts", () => {
         totalAdmins: 1,
         suspendedUsers: 0,
         totalScans: 1,
-        verifierEscalations: 1,
+        verifierEscalations: 0,
         cropMismatchCount: 0,
-        oodRejectedCount: 1,
+        oodRejectedCount: 0,
+        integrityRejectedCount: 1,
         cloudOverriddenCount: 0,
+        cloudVerifiedCount: 0,
         verifierDissentCount: 0,
         confirmedReviews: 0,
         disputedReviews: 0,

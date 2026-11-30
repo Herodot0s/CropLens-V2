@@ -5,14 +5,16 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { resolveActiveAdvisory } from "@/lib/advisory";
-import type { Language } from "@/lib/i18n";
+import { formatCropMismatchExplanation, type Language } from "@/lib/i18n";
 import { cn, formatDate, formatPercent } from "@/lib/utils";
 import {
+  AlertTriangle,
   Archive,
   ChevronRight,
   ExternalLink,
   Leaf,
   Maximize2,
+  ShieldAlert,
 } from "lucide-react";
 import {
   ETIOLOGY_THEME,
@@ -50,24 +52,80 @@ export function HistoryRecordCard({
   const adv = resolveActiveAdvisory(sanitizedScan, diagnosticLanguage);
   const { isIntegrityRejected, isCropMismatch, integrityCopy } =
     resolveHistoryGuardrailMeta(scan, diagnosticLanguage);
+  const isRejected = isIntegrityRejected || isCropMismatch || scan.isOod;
+  const trimmedRationale = scan.diagnosticRationale?.trim() || "";
   const displayTitle = isIntegrityRejected
     ? integrityCopy?.title ??
       tDiag("integrity.statusLabel", "Specimen Integrity Rejected")
     : isCropMismatch
     ? tDiag("mismatch.title", "Crop Mismatch Detected")
     : adv.conditionTitle;
-  const integrityBadgeLabel = isIntegrityRejected
-    ? integrityCopy?.badge ??
-      tDiag("integrity.statusLabel", "Specimen Integrity Rejected")
+  const rejectionBadge = isIntegrityRejected
+    ? {
+        testId: "history-integrity-badge",
+        label:
+          integrityCopy?.badge ??
+          tDiag("integrity.statusLabel", "Specimen Integrity Rejected"),
+        variant: "destructive" as const,
+        className:
+          "bg-canvas text-error border border-error/40 rounded-xs font-mono text-xs shadow-none inline-flex items-center gap-1",
+        Icon: ShieldAlert,
+      }
+    : isCropMismatch
+    ? {
+        testId: "history-mismatch-badge",
+        label: tDiag("mismatch.title", "Crop Mismatch Detected"),
+        variant: "outline" as const,
+        className:
+          "border-accent-gold/50 bg-accent-gold/10 text-ink rounded-xs font-mono text-xs shadow-none inline-flex items-center gap-1",
+        Icon: AlertTriangle,
+      }
+    : scan.isOod
+    ? {
+        testId: "history-ood-badge",
+        label: tDiag("history.oodBadge", "Out-of-Distribution"),
+        variant: "destructive" as const,
+        className:
+          "bg-canvas text-error border border-error/40 rounded-xs font-mono text-xs shadow-none inline-flex items-center gap-1",
+        Icon: ShieldAlert,
+      }
     : null;
+  const rejectionSummary = !isRejected
+    ? ""
+    : trimmedRationale ||
+      (isIntegrityRejected
+        ? integrityCopy?.reason ??
+          tDiag(
+            "integrity.subtitle",
+            "Photo failed specimen integrity screening before disease diagnosis."
+          )
+        : isCropMismatch
+        ? scan.detectedCrop
+          ? formatCropMismatchExplanation(
+              scan.cropContext || sanitizedScan.predictedCrop,
+              scan.detectedCrop,
+              diagnosticLanguage
+            )
+          : tDiag(
+              "mismatch.subtitle",
+              "The photographed leaf does not match the target crop selected in Step 1."
+            )
+        : tDiag(
+            "ood.reason",
+            "The capture may be blurry, off-target, showing non-foliar organs (fruit/stems), or heavily occluded."
+          ));
   const cropTheme = getCropTheme(sanitizedScan.predictedCrop);
   const etiologyTheme =
     ETIOLOGY_THEME[adv.etiologyCategory] ?? ETIOLOGY_THEME.Healthy;
-  const topBarClass = scan.isOod ? "bg-error" : etiologyTheme.accentBarClass;
+  const topBarClass = isCropMismatch
+    ? "bg-accent-gold"
+    : isRejected
+    ? "bg-error"
+    : etiologyTheme.accentBarClass;
   const meterClass = getConfidenceIndicatorClass(
     adv.confidenceBand,
     adv.isHealthy,
-    scan.isOod
+    isRejected
   );
   const showVernacular =
     !isIntegrityRejected &&
@@ -141,12 +199,13 @@ export function HistoryRecordCard({
                 />
                 <span>{adv.cropDisplay}</span>
               </Badge>
-              {integrityBadgeLabel ? (
+              {rejectionBadge ? (
                 <Badge
-                  variant="destructive"
-                  className="bg-canvas text-error border border-error/40 rounded-xs font-mono text-xs px-1.5 py-0.5 shadow-none"
+                  variant={rejectionBadge.variant}
+                  className={cn(rejectionBadge.className, "px-1.5 py-0.5 max-w-full")}
                 >
-                  {integrityBadgeLabel}
+                  <rejectionBadge.Icon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{rejectionBadge.label}</span>
                 </Badge>
               ) : (
                 <Badge
@@ -157,6 +216,11 @@ export function HistoryRecordCard({
                 </Badge>
               )}
             </div>
+            {isRejected && rejectionSummary && (
+              <p className="font-sans text-xs text-ink/75 leading-snug line-clamp-2">
+                {rejectionSummary}
+              </p>
+            )}
             <p className="font-mono text-xs text-ink/70 truncate">
               {formatDate(scan.createdAt)}
             </p>
@@ -242,13 +306,14 @@ export function HistoryRecordCard({
             </div>
 
             <div className="min-w-0 space-y-1.5">
-              {integrityBadgeLabel && (
+              {rejectionBadge && (
                 <Badge
-                  data-testid="history-integrity-badge"
-                  variant="destructive"
-                  className="bg-canvas text-error border border-error/40 rounded-xs font-mono text-xs px-2 py-0.5 shadow-none w-fit max-w-full"
+                  data-testid={rejectionBadge.testId}
+                  variant={rejectionBadge.variant}
+                  className={cn(rejectionBadge.className, "px-2 py-0.5 w-fit max-w-full")}
                 >
-                  {integrityBadgeLabel}
+                  <rejectionBadge.Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{rejectionBadge.label}</span>
                 </Badge>
               )}
               <h3 className="font-serif text-[20px] font-normal text-ink leading-[1.24] truncate">
@@ -257,6 +322,14 @@ export function HistoryRecordCard({
               {showVernacular && (
                 <p className="font-sans text-xs text-ink/75 truncate">
                   {adv.vernacularName}
+                </p>
+              )}
+              {isRejected && rejectionSummary && (
+                <p
+                  data-testid="history-card-rejection-summary"
+                  className="font-sans text-xs text-ink/75 leading-relaxed line-clamp-2"
+                >
+                  {rejectionSummary}
                 </p>
               )}
             </div>

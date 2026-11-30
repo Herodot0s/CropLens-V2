@@ -13,7 +13,11 @@ import {
   normalizeCropName,
   type CanonicalCrop,
 } from "@/lib/taxonomy";
-import { normalizeRejectionReason, type RejectionReason } from "@/lib/specimen-integrity";
+import {
+  isIntegrityRejectedScan,
+  normalizeRejectionReason,
+  type RejectionReason,
+} from "@/lib/specimen-integrity";
 
 export type { CanonicalCrop };
 export {
@@ -237,8 +241,7 @@ export function computeOutbreakSignals(
       if (
         scan.isOod ||
         scan.cropMismatch ||
-        (scan.verificationStatus || "").toLowerCase() === "integrity_rejected" ||
-        Boolean(normalizeRejectionReason(scan.rejectionReason))
+        isIntegrityRejectedScan(scan)
       ) {
         continue;
       }
@@ -396,10 +399,7 @@ export function getVerifierModeValue(scan: {
   verifierUsed?: boolean;
 }): string {
   const status = (scan.verificationStatus || "").toLowerCase();
-  if (
-    status === "integrity_rejected" ||
-    Boolean(normalizeRejectionReason(scan.rejectionReason))
-  ) {
+  if (isIntegrityRejectedScan(scan)) {
     return "integrity_rejected";
   }
   if (status === "cloud_overridden") return "cloud_overridden";
@@ -456,10 +456,7 @@ export function getResolutionStageMeta(scan: {
 }): ResolutionStageMeta {
   const status = (scan.verificationStatus || "").toLowerCase();
 
-  if (
-    status === "integrity_rejected" ||
-    Boolean(normalizeRejectionReason(scan.rejectionReason))
-  ) {
+  if (isIntegrityRejectedScan(scan)) {
     return {
       key: "integrity_rejected",
       label: "Integrity Rejected",

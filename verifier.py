@@ -60,7 +60,7 @@ RejectionReason = Literal[
     "insufficient_leaf_quality",
 ]
 
-CANONICAL_REJECTION_REASONS: Tuple[str, ...] = (
+CANONICAL_REJECTION_REASONS: Tuple[RejectionReason, ...] = (
     "composite_or_collage",
     "multi_species_frame",
     "digitally_edited_or_annotated",
@@ -68,11 +68,15 @@ CANONICAL_REJECTION_REASONS: Tuple[str, ...] = (
     "insufficient_leaf_quality",
 )
 
+_CANONICAL_REJECTION_REASON_MAP: Dict[str, RejectionReason] = {
+    reason: reason for reason in CANONICAL_REJECTION_REASONS
+}
+
 
 def normalize_rejection_reason(
     value: Optional[str],
-    default: Optional[str] = None,
-) -> Optional[str]:
+    default: Optional[RejectionReason] = None,
+) -> Optional[RejectionReason]:
     """
     Normalizes a specimen integrity rejection reason to one of the 5 canonical codes,
     returning `default` when absent, blank/null, or unrecognized.
@@ -83,9 +87,7 @@ def normalize_rejection_reason(
     cleaned = re.sub(r"_+", "_", cleaned).strip("_")
     if not cleaned or cleaned in ("none", "null"):
         return default
-    if cleaned in CANONICAL_REJECTION_REASONS:
-        return cleaned
-    return default
+    return _CANONICAL_REJECTION_REASON_MAP.get(cleaned, default)
 
 
 # ============================================================================
@@ -182,7 +184,7 @@ class CloudVerificationResult:
     specimen_advisory: Optional[Dict[str, Any]] = None
     verifier_dissent: Optional[Dict[str, Any]] = None
     is_ood: bool = False
-    rejection_reason: Optional[str] = None
+    rejection_reason: Optional[RejectionReason] = None
     retrieved_citations: Optional[List[Dict[str, Any]]] = None
 
     def to_dict(self) -> Dict[str, Any]:
@@ -1757,7 +1759,7 @@ class MockVisionVerifier:
         if non_diag is not None:
             return non_diag
 
-        if self.mode in (
+        agreement_modes = (
             "agreement",
             "agree",
             "specimen",
@@ -1767,39 +1769,22 @@ class MockVisionVerifier:
             "unlisted_chemical",
             "file_search_rag",
             "grounded",
-        ):
-            detected_crop = self.verified_crop or fallback_crop
-            rationale = (
-                self.differential_rationale
-                or f"Mock integrity gate passed for {detected_crop} specimen."
-            )
-            return CloudVerificationResult(
-                verified_crop=detected_crop,
-                verified_condition="Specimen Integrity Passed",
-                confidence=self.confidence,
-                differential_rationale=rationale,
-                verification_status="cloud_verified",
-                fallback_to_standard=False,
-                specimen_advisory=None,
-                verifier_dissent=None,
-                is_ood=False,
-                rejection_reason=None,
-                raw_response={
-                    "integrity_ok": True,
-                    "rejection_reason": None,
-                    "is_ood": False,
-                    "detected_crop": detected_crop,
-                    "confidence": self.confidence,
-                    "rationale": rationale,
-                },
-            )
+        )
+        correction_modes = ("correction", "disagreement", "disagree", "dissent")
 
-        if self.mode in ("correction", "disagreement", "disagree", "dissent"):
-            detected_crop = self.correction_crop or self.verified_crop or fallback_crop
-            rationale = (
-                self.differential_rationale
-                or f"Mock integrity gate detected {detected_crop} foliage."
+        if self.mode in agreement_modes or self.mode in correction_modes:
+            is_correction = self.mode in correction_modes
+            detected_crop = (
+                (self.correction_crop or self.verified_crop or fallback_crop)
+                if is_correction
+                else (self.verified_crop or fallback_crop)
             )
+            default_rationale = (
+                f"Mock integrity gate detected {detected_crop} foliage."
+                if is_correction
+                else f"Mock integrity gate passed for {detected_crop} specimen."
+            )
+            rationale = self.differential_rationale or default_rationale
             return CloudVerificationResult(
                 verified_crop=detected_crop,
                 verified_condition="Specimen Integrity Passed",

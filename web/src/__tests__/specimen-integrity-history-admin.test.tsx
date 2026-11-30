@@ -226,6 +226,108 @@ describe("Ticket 04: /history Specimen Integrity & /admin Integrity Telemetry", 
       expect(filHtml).not.toContain("Solanum lycopersicum");
     });
 
+    it("surfaces rejection badges with Lucide icons and line-clamp-2 summary for integrity, crop_mismatch, and generic OOD cards on HistoryRecordCard", () => {
+      const integrityScan = makeHistoryScan({
+        id: "scan-card-int",
+        predictedCrop: "Out of Distribution",
+        predictedCondition: "Specimen Integrity Rejected",
+        isOod: true,
+        verificationStatus: "integrity_rejected",
+        rejectionReason: "composite_or_collage",
+        diagnosticRationale: "Two leaves stitched side by side.",
+        advisorySource: "none",
+        standardAdvisory: null,
+        remediation: {},
+      });
+
+      const intHtml = renderWithLang(
+        <HistoryRecordCard
+          scan={integrityScan}
+          diagnosticLanguage="en"
+          tDiag={(k, d) => d ?? k}
+          deletingId={null}
+          onInspect={() => {}}
+          onDelete={() => {}}
+        />,
+        "en"
+      );
+      expect(intHtml).toContain('data-testid="history-integrity-badge"');
+      expect(intHtml).toContain("<svg");
+      expect(intHtml).toContain("line-clamp-2");
+      expect(intHtml).toContain("Two leaves stitched side by side.");
+      expect(intHtml).not.toContain("On-Device DINOv3");
+      expect(intHtml).not.toContain("Cloud Verified");
+      expect(intHtml).not.toContain("Solanum lycopersicum");
+
+      const mismatchScan = makeHistoryScan({
+        id: "scan-card-mismatch",
+        cropContext: "Tomato",
+        predictedCrop: "Out of Distribution",
+        predictedCondition: "Crop Mismatch",
+        isOod: true,
+        cropMismatch: true,
+        detectedCrop: "Okra",
+        verificationStatus: "crop_mismatch",
+        rejectionReason: null,
+        advisorySource: "none",
+        standardAdvisory: null,
+        remediation: {},
+      });
+
+      const mismatchHtml = renderWithLang(
+        <HistoryRecordCard
+          scan={mismatchScan}
+          diagnosticLanguage="en"
+          tDiag={(k, d) => d ?? k}
+          deletingId={null}
+          onInspect={() => {}}
+          onDelete={() => {}}
+        />,
+        "en"
+      );
+      expect(mismatchHtml).toContain('data-testid="history-mismatch-badge"');
+      expect(mismatchHtml).toContain("Crop Mismatch Detected");
+      expect(mismatchHtml).toContain("border-accent-gold/50 bg-accent-gold/10 text-ink");
+      expect(mismatchHtml).toContain("line-clamp-2");
+      expect(mismatchHtml).toContain("Okra");
+      expect(mismatchHtml).not.toContain("amber-");
+      expect(mismatchHtml).not.toContain("On-Device DINOv3");
+      expect(mismatchHtml).not.toContain("Solanum lycopersicum");
+
+      const genericOodScan = makeHistoryScan({
+        id: "scan-card-ood",
+        predictedCrop: "Out of Distribution",
+        predictedCondition: "Unrecognized / Non-Leaf Image",
+        isOod: true,
+        cropMismatch: false,
+        verificationStatus: "cloud_verified",
+        rejectionReason: null,
+        diagnosticRationale: "Blurry soil background without target leaf.",
+        advisorySource: "none",
+        standardAdvisory: null,
+        remediation: {},
+      });
+
+      const oodHtml = renderWithLang(
+        <HistoryRecordCard
+          scan={genericOodScan}
+          diagnosticLanguage="en"
+          tDiag={(k, d) => d ?? k}
+          deletingId={null}
+          onInspect={() => {}}
+          onDelete={() => {}}
+        />,
+        "en"
+      );
+      expect(oodHtml).toContain('data-testid="history-ood-badge"');
+      expect(oodHtml).toContain("Out-of-Distribution");
+      expect(oodHtml).toContain("line-clamp-2");
+      expect(oodHtml).toContain("Blurry soil background without target leaf.");
+      expect(oodHtml).not.toContain("On-Device DINOv3");
+      expect(oodHtml).not.toContain("Cloud Verified");
+      expect(oodHtml).not.toContain("Solanum lycopersicum");
+    });
+
     it("suppresses Standard advisory / provenance, Symptom Profile, Suggested IPM Actions, Sources, and Diagnostic Summary Card on rejected dossiers while showing rationale in EN and FIL", () => {
       const rejectedScan = makeHistoryScan({
         id: "scan-int-dialog-1",
@@ -332,6 +434,94 @@ describe("Ticket 04: /history Specimen Integrity & /admin Integrity Telemetry", 
       expect(html).toContain("Diagnostic Summary Card");
       expect(html).toContain("DA-ATI Tomato Disease Guide");
       expect(html).not.toContain('data-testid="history-rejection-rationale"');
+    });
+
+    it("pairs HistoryInspectionDialog rejection badges with Lucide icons, uses DESIGN.md accent-gold tokens for mismatch, and renders a 3px rationale stripe", () => {
+      const integrityScan = makeHistoryScan({
+        id: "scan-dlg-int",
+        isOod: true,
+        verificationStatus: "integrity_rejected",
+        rejectionReason: "composite_or_collage",
+        diagnosticRationale: "Stitched split-screen photo.",
+      });
+      const intHtml = renderWithLang(
+        <HistoryInspectionDialog
+          scan={integrityScan}
+          open={true}
+          onOpenChange={() => {}}
+          filteredScans={[integrityScan]}
+          onSelectScan={() => {}}
+          diagnosticLanguage="en"
+          tDiag={(_k, d) => d ?? _k}
+          isZoomed={false}
+          onToggleZoom={() => {}}
+          onOpenPrescription={() => {}}
+        />,
+        "en"
+      );
+      expect(intHtml).toMatch(/data-testid="history-dossier-integrity-badge"[^>]*>[\s\S]*?<svg/);
+      expect(intHtml).toContain("h-[3px]");
+      expect(intHtml).not.toContain("amber-");
+
+      const mismatchScan = makeHistoryScan({
+        id: "scan-dlg-mismatch",
+        cropContext: "Tomato",
+        predictedCrop: "Out of Distribution",
+        predictedCondition: "Crop Mismatch",
+        isOod: true,
+        cropMismatch: true,
+        detectedCrop: "Eggplant",
+        verificationStatus: "crop_mismatch",
+        rejectionReason: null,
+      });
+      const mismatchHtml = renderWithLang(
+        <HistoryInspectionDialog
+          scan={mismatchScan}
+          open={true}
+          onOpenChange={() => {}}
+          filteredScans={[mismatchScan]}
+          onSelectScan={() => {}}
+          diagnosticLanguage="en"
+          tDiag={(_k, d) => d ?? _k}
+          isZoomed={false}
+          onToggleZoom={() => {}}
+          onOpenPrescription={() => {}}
+        />,
+        "en"
+      );
+      expect(mismatchHtml).toMatch(/data-testid="history-dossier-mismatch-badge"[^>]*>[\s\S]*?<svg/);
+      expect(mismatchHtml).toContain("border-accent-gold/50 bg-accent-gold/10 text-ink");
+      expect(mismatchHtml).toContain("bg-accent-gold");
+      expect(mismatchHtml).toContain("h-[3px]");
+      expect(mismatchHtml).not.toContain("amber-");
+
+      const oodScan = makeHistoryScan({
+        id: "scan-dlg-ood",
+        predictedCrop: "Out of Distribution",
+        predictedCondition: "Unrecognized / Non-Leaf Image",
+        isOod: true,
+        cropMismatch: false,
+        verificationStatus: "cloud_verified",
+        rejectionReason: null,
+      });
+      const oodHtml = renderWithLang(
+        <HistoryInspectionDialog
+          scan={oodScan}
+          open={true}
+          onOpenChange={() => {}}
+          filteredScans={[oodScan]}
+          onSelectScan={() => {}}
+          diagnosticLanguage="en"
+          tDiag={(_k, d) => d ?? _k}
+          isZoomed={false}
+          onToggleZoom={() => {}}
+          onOpenPrescription={() => {}}
+        />,
+        "en"
+      );
+      expect(oodHtml).toMatch(/data-testid="history-dossier-ood-badge"[^>]*>[\s\S]*?<svg/);
+      expect(oodHtml).toContain("Out-of-Distribution");
+      expect(oodHtml).toContain("h-[3px]");
     });
   });
 
