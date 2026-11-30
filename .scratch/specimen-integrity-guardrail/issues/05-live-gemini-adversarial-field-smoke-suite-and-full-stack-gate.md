@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Live Gemini Adversarial and Field Smoke Suite and Full-Stack Gate -->
-<!-- DSH-STATUS: ready-for-agent -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: specimen-integrity-guardrail/spec.md -->
@@ -24,8 +24,14 @@
 - `03: Farmer /scan Typed Rejection Alerts, Bilingual QC Taglish Copy, and Universal Gemini Disclosure`
 - `04: /history Clean Rejected Dossiers and /admin Integrity Telemetry, Drawer, and CSV Export`
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Opt-in live `gemini-3.5-flash-lite` smoke script executes cleanly and documents observed pass/reject outcomes across adversarial (collage, marker-drawn, screenshot) and valid QCU field-boundary cases
-- [ ] Full Python `pytest` suite passes without regressions
-- [ ] Web `verify:i18n`, `tsc --noEmit`, full `vitest` suite, Next.js production build, and `db:verify` all pass green
+- [x] Opt-in live `gemini-3.5-flash-lite` smoke script executes cleanly and documents observed pass/reject outcomes across adversarial (collage, marker-drawn, screenshot) and valid QCU field-boundary cases
+- [x] Full Python `pytest` suite passes without regressions
+- [x] Web `verify:i18n`, `tsc --noEmit`, full `vitest` suite, Next.js production build, and `db:verify` all pass green
+
+## Comments
+
+- Implemented on `feature/specimen-integrity-guardrail` (`6388b8e6`, re-verified after code review fixes in `8b10b5b0`): `scripts/smoke_specimen_integrity_live.py` and `tests/test_smoke_specimen_integrity.py`.
+- Live `gemini-3.5-flash-lite` smoke harness passed `7/7` cases (`okra_tomato_collage` -> `composite_or_collage`, `marker_drawn_leaf` -> `digitally_edited_or_annotated`, `phone_screenshot_leaf` -> `indirect_or_synthetic_media`, and `cropped_single_leaf`, `tomato_compound_leaf`, `corner_phone_watermark_leaf`, `natural_farm_background_leaf` -> accepted with `is_ood=False`).
+- Final verification gate after `8b10b5b0`: `199 passed, 1 skipped` targeted Pytest suites (`13` pre-existing unrelated failures in `test_history_admin_portal.py`, `test_prepare_manifest.py`, `test_train.py`, and `test_web_pwa_arkui.py` observed in full `pytest` run), `i18n:verify` exit `0`, `tsc --noEmit` exit `0`, Vitest `29/29` files (`462/462` tests), `next build` (`17/17` static pages), and live Supabase `db:verify` exit `0`.

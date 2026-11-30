@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Farmer /scan Typed Rejection Alerts, Bilingual QC Taglish Copy, and Universal Gemini Disclosure -->
-<!-- DSH-STATUS: ready-for-agent -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: specimen-integrity-guardrail/spec.md -->
@@ -21,10 +21,14 @@
 - `01: Always-On Multimodal Specimen Integrity Gate and FastAPI Contract`
 - `02: ADR-0032 Database Migration, Immutability Trigger, and BFF Scan Persistence`
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Tailored `EN` and everyday QC Taglish (`FIL`) titles, explanations, and recapture guidance render in both the `/scan` alert card and dialog for all 5 `rejection_reason` codes
-- [ ] Generic **Out-of-Distribution Rejection** copy continues rendering cleanly whenever `rejection_reason` is omitted or null
-- [ ] Recapture Quality Checklist explicitly instructs unedited single-leaf photos without collages, drawn markers, or screenshots in both `EN` and `FIL`
-- [ ] Google Gemini disclosure notice is visible on `/scan` for both guests (integrity & species check) and signed-in Urban Farmers (integrity, verification & Specimen Advisory)
-- [ ] Bilingual i18n verification (`verify:i18n`), TypeScript check, and `/scan` Vitest UI tests pass
+- [x] Tailored `EN` and everyday QC Taglish (`FIL`) titles, explanations, and recapture guidance render in both the `/scan` alert card and dialog for all 5 `rejection_reason` codes
+- [x] Generic **Out-of-Distribution Rejection** copy continues rendering cleanly whenever `rejection_reason` is omitted or null
+- [x] Recapture Quality Checklist explicitly instructs unedited single-leaf photos without collages, drawn markers, or screenshots in both `EN` and `FIL`
+- [x] Google Gemini disclosure notice is visible on `/scan` for both guests (integrity & species check) and signed-in Urban Farmers (integrity, verification & Specimen Advisory)
+- [x] Bilingual i18n verification (`verify:i18n`), TypeScript check, and `/scan` Vitest UI tests pass
+
+## Comments
+
+- Implemented on `feature/specimen-integrity-guardrail` (`c0480880`, shared `SpecimenIntegrityNotice` / `SpecimenIntegrityDetails` deduplicated in `8b10b5b0`): `web/src/lib/i18n.ts`, `web/src/locales/{en,fil}.json`, `web/scripts/verify-i18n.js`, `web/src/app/scan/page.tsx`, `web/src/app/scan/_components/OodWarningDialog.tsx`, `web/src/app/scan/_components/DiagnosisWorkstation.tsx`, and `web/src/__tests__/specimen-integrity-scan-ui.test.tsx`. `i18n:verify` (`596 EN / 322 FIL`), `tsc --noEmit`, and Vitest (`462/462`) pass green.

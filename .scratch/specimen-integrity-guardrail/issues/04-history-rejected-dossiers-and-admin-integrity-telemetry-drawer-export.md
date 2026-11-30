@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: /history Clean Rejected Dossiers and /admin Integrity Telemetry, Drawer, and CSV Export -->
-<!-- DSH-STATUS: ready-for-agent -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: specimen-integrity-guardrail/spec.md -->
@@ -20,10 +20,14 @@
 - `02: ADR-0032 Database Migration, Immutability Trigger, and BFF Scan Persistence`
 - `03: Farmer /scan Typed Rejection Alerts, Bilingual QC Taglish Copy, and Universal Gemini Disclosure`
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] `/history` cards and inspection dossiers display typed integrity rejection badges and rationale on rejected records while hiding empty Symptom Profile, Suggested IPM Actions, and Philippine Sources sections
-- [ ] Admin resolution stage metadata distinguishes `"Integrity Rejected"` from `"Unrecognized Leaf"`, `"Crop Mismatch"`, `"Cloud Verified"`, and `"Local DINOv3"`
-- [ ] `/api/admin/telemetry` counts `integrityRejected` cleanly in `cascadeBreakdown` without inflating `cloudVerified` or `verifierEscalations`, and **Outbreak Signals** continue excluding all rejected scans
-- [ ] Admin scan detail drawer displays `rejectionReason` when present, and CSV telemetry exports include the rejection reason field
-- [ ] `/history` and `/admin` Vitest tests pass cleanly
+- [x] `/history` cards and inspection dossiers display typed integrity rejection badges and rationale on rejected records while hiding empty Symptom Profile, Suggested IPM Actions, and Philippine Sources sections
+- [x] Admin resolution stage metadata distinguishes `"Integrity Rejected"` from `"Unrecognized Leaf"`, `"Crop Mismatch"`, `"Cloud Verified"`, and `"Local DINOv3"`
+- [x] `/api/admin/telemetry` counts `integrityRejected` cleanly in `cascadeBreakdown` without inflating `cloudVerified` or `verifierEscalations`, and **Outbreak Signals** continue excluding all rejected scans
+- [x] Admin scan detail drawer displays `rejectionReason` when present, and CSV telemetry exports include the rejection reason field
+- [x] `/history` and `/admin` Vitest tests pass cleanly
+
+## Comments
+
+- Implemented on `feature/specimen-integrity-guardrail` (`aac14bae`, card-level OOD/mismatch dual-cue icon badges & `line-clamp-2` rejection summary + `DESIGN.md` `accent-gold` / `3px` tokens added in `8b10b5b0`): `web/src/app/history/_components/*`, `web/src/lib/admin-domain.ts`, `web/src/lib/telemetry-export.ts`, `web/src/app/api/admin/{telemetry,scans}/route.ts`, `web/src/components/admin/scan-detail-drawer.tsx`, `web/src/app/admin/{page,scans/page,surveillance/page}.tsx`, and `web/src/__tests__/specimen-integrity-history-admin.test.tsx`. All `462/462` Vitest tests and `next build` pass green.

@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Always-On Multimodal Specimen Integrity Gate and FastAPI Contract -->
-<!-- DSH-STATUS: ready-for-agent -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: specimen-integrity-guardrail/spec.md -->
@@ -19,11 +19,15 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Scans with `peak_cosine < 0.25` reject locally without invoking the Cloud Diagnostic Verifier (`verifier_used = false`, `integrity_checked = false`)
-- [ ] Confident scans (`>= 0.50` cosine, `>= 0.75` confidence, `>= 0.15` margin, no local conflict) invoke the compact integrity gate when a verifier is configured and preserve `verification_status = "local_resolved"`, `verifier_used = false`, and `integrity_checked = true` when valid
-- [ ] All five `rejection_reason` values are rejected with `is_ood = true`, `verifier_used = true`, `verification_status = "integrity_rejected"`, `integrity_checked = true`, and `advisory_source = "none"` on both confident and borderline paths
-- [ ] Confident-scan species disagreements trigger `Crop Mismatch Rejection` (`crop_mismatch = true`, `detected_crop`, `verification_status = "crop_mismatch"`)
-- [ ] Cloud timeouts/errors fail closed on `peak_cosine < 0.50` and fail open to `local_timeout_fallback` (`integrity_checked = false`) on `peak_cosine >= 0.50`
-- [ ] Verifier prompts codify both the 5 rejection rules and the 5 Philippine field allow-list boundaries, and the FastAPI `/api/predict` contract tests pass in `pytest`
+- [x] Scans with `peak_cosine < 0.25` reject locally without invoking the Cloud Diagnostic Verifier (`verifier_used = false`, `integrity_checked = false`)
+- [x] Confident scans (`>= 0.50` cosine, `>= 0.75` confidence, `>= 0.15` margin, no local conflict) invoke the compact integrity gate when a verifier is configured and preserve `verification_status = "local_resolved"`, `verifier_used = false`, and `integrity_checked = true` when valid
+- [x] All five `rejection_reason` values are rejected with `is_ood = true`, `verifier_used = true`, `verification_status = "integrity_rejected"`, `integrity_checked = true`, and `advisory_source = "none"` on both confident and borderline paths
+- [x] Confident-scan species disagreements trigger `Crop Mismatch Rejection` (`crop_mismatch = true`, `detected_crop`, `verification_status = "crop_mismatch"`)
+- [x] Cloud timeouts/errors fail closed on `peak_cosine < 0.50` and fail open to `local_timeout_fallback` (`integrity_checked = false`) on `peak_cosine >= 0.50`
+- [x] Verifier prompts codify both the 5 rejection rules and the 5 Philippine field allow-list boundaries, and the FastAPI `/api/predict` contract tests pass in `pytest`
+
+## Comments
+
+- Implemented on `feature/specimen-integrity-guardrail` (`43698856`, tightened `RejectionReason` typing and `MockVisionVerifier.check_integrity` deduplication in `8b10b5b0`): `verifier.py`, `diagnostic_engine.py`, `server.py`, `tests/test_specimen_integrity_gate.py`. Targeted Pytest suites pass (`199 passed, 1 skipped`).

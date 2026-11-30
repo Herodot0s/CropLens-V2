@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: ADR-0032 Database Migration, Immutability Trigger, and BFF Scan Persistence -->
-<!-- DSH-STATUS: ready-for-agent -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-KIND: spec-ticket -->
 <!-- DSH-PARENT: specimen-integrity-guardrail/spec.md -->
@@ -20,10 +20,14 @@
 **Blocked by:**
 - `01: Always-On Multimodal Specimen Integrity Gate and FastAPI Contract`
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Prisma schema and non-destructive SQL migration add nullable `rejection_reason` with a 5-value `CHECK` constraint and allow `'integrity_rejected'` in `verification_status`
-- [ ] Supabase immutability trigger prevents client-side mutation of `rejection_reason` while allowing soft-archiving via `archived_by_user`
-- [ ] Live database migration and governance verification (`db:verify`) succeed cleanly
-- [ ] `/api/scan` persists `rejectionReason` and `'integrity_rejected'` for signed-in users and forwards `rejection_reason` and `integrity_checked` for both guests and signed-in users
-- [ ] `/api/scans` projects `rejectionReason` cleanly and Vitest BFF route tests pass
+- [x] Prisma schema and non-destructive SQL migration add nullable `rejection_reason` with a 5-value `CHECK` constraint and allow `'integrity_rejected'` in `verification_status`
+- [x] Supabase immutability trigger prevents client-side mutation of `rejection_reason` while allowing soft-archiving via `archived_by_user`
+- [x] Live database migration and governance verification (`db:verify`) succeed cleanly
+- [x] `/api/scan` persists `rejectionReason` and `'integrity_rejected'` for signed-in users and forwards `rejection_reason` and `integrity_checked` for both guests and signed-in users
+- [x] `/api/scans` projects `rejectionReason` cleanly and Vitest BFF route tests pass
+
+## Comments
+
+- Implemented on `feature/specimen-integrity-guardrail` (`b28b81b5`, shared `isIntegrityRejectedScan` extracted into `web/src/lib/specimen-integrity.ts` in `8b10b5b0`): `web/prisma/schema.prisma`, `web/prisma/migrations/20261130120000_add_specimen_integrity_rejection/migration.sql`, `web/supabase/schema.sql`, `web/scripts/verify-db.js`, `/api/scan`, `/api/scans`, `/api/admin/scans`, `/api/admin/telemetry`, and `web/src/__tests__/specimen-integrity-bff.test.ts`. Live Supabase `db:verify` passed green.

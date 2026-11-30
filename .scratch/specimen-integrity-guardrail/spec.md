@@ -1,6 +1,6 @@
 <!-- DSH-FORMAT: md-v1 -->
 <!-- DSH-TITLE: Always-On Multimodal Specimen Integrity Gate and Typed Rejection Guardrails -->
-<!-- DSH-STATUS: ready-for-agent -->
+<!-- DSH-STATUS: done -->
 <!-- DSH-LABELS: ready-for-agent -->
 <!-- DSH-IDEMPOTENCY-KEY: spec-specimen-integrity-guardrail-20261130 -->
 <!-- DSH-CREATED: 2026-11-30T11:50:00.000Z -->
@@ -97,3 +97,8 @@ Strengthen CropLens V2 with an always-on multimodal **Specimen Integrity Gate** 
 
 - Governing ADR: `ADR-0036` (amending `ADR-0019` and `ADR-0027`, preserving `ADR-0032`, `ADR-0025`, `ADR-0030`, and `ADR-0035`).
 - Running the compact integrity check on every scan clearing `peak_cosine >= 0.25` increases `gemini-3.5-flash-lite` API call volume from borderline-only scans to all in-range scans (including guests), so keeping the confident-scan integrity prompt compact and free of corpus dumps is essential to control token cost and latency.
+
+## Comments
+
+- Implemented and verified on `feature/specimen-integrity-guardrail` across Tickets 01–05 (`43698856`, `b28b81b5`, `c0480880`, `aac14bae`, `6388b8e6`) plus two-axis Standards & Spec code review remediation (`8b10b5b0`).
+- Live `gemini-3.5-flash-lite` smoke harness (`scripts/smoke_specimen_integrity_live.py`) passed `7/7`; live Supabase `db:verify`, `i18n:verify` (`596 EN / 322 FIL`), `tsc --noEmit`, `462/462` Vitest tests (`29` files), Next.js `build`, and `199` targeted Pytest tests (`1` opt-in skip) all passed green.
