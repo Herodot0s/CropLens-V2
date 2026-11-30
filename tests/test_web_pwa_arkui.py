@@ -2371,12 +2371,11 @@ class TestScanPageApiAdvisoryContract:
         assert 'data-testid="gemini-disclosure"' in scan_code, (
             'Expected data-testid="gemini-disclosure" on scan page'
         )
-        assert re.search(
-            r'\{isAuthenticated\s*&&\s*\([\s\S]*?data-testid="gemini-disclosure"',
-            scan_code,
-        ), "gemini-disclosure must be gated behind isAuthenticated per ADR-0030"
-        assert "Leaf photos are analysed by Google Gemini to generate your advisory." in scan_code, (
-            "Expected exact Gemini disclosure text on scan page"
+        assert 'data-disclosure-audience={isAuthenticated ? "authenticated" : "guest"}' in scan_code, (
+            "gemini-disclosure must render for both guests and signed-in users per ADR-0036"
+        )
+        assert "scan.geminiDisclosureGuest" in scan_code and "scan.geminiDisclosureSignedIn" in scan_code, (
+            "Expected audience-tailored Gemini disclosure keys on scan page"
         )
 
     def test_guest_signin_hint_rendered(self):

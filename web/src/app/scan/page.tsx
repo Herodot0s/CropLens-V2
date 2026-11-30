@@ -544,15 +544,24 @@ export default function ScanPage(props: any = {}) {
           <p className="text-sm sm:text-base text-ink/75 font-sans leading-relaxed max-w-2xl">
             {t("scan.subtitle", "Check tomato, eggplant, and okra leaves for diseases or pests and get practical 3-step IPM care.")}
           </p>
-          {isAuthenticated && (
-            <div
-              data-testid="gemini-disclosure"
-              className="flex items-center gap-2 p-2.5 rounded-xs border border-hairline bg-canvas text-xs text-ink/75 shadow-none"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-accent-gold shrink-0" />
-              <span>Leaf photos are analysed by Google Gemini to generate your advisory.</span>
-            </div>
-          )}
+          <div
+            data-testid="gemini-disclosure"
+            data-disclosure-audience={isAuthenticated ? "authenticated" : "guest"}
+            className="flex items-center gap-2 p-2.5 rounded-xs border border-hairline bg-canvas text-xs text-ink/75 shadow-none"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-accent-gold shrink-0" />
+            <span>
+              {isAuthenticated
+                ? t(
+                    "scan.geminiDisclosureSignedIn",
+                    "Leaf photos are checked by Google Gemini for image integrity, verification, and your Specimen Advisory."
+                  )
+                : t(
+                    "scan.geminiDisclosureGuest",
+                    "Leaf photos are checked by Google Gemini for image integrity and species verification."
+                  )}
+            </span>
+          </div>
         </header>
 
         {!result ? (
@@ -623,6 +632,8 @@ export default function ScanPage(props: any = {}) {
                 selectedCrop={result.crop || selectedCrop}
                 detectedCrop={result.detected_crop}
                 confidence={result.confidence}
+                rejectionReason={result.rejection_reason ?? null}
+                diagnosticRationale={result.diagnostic_rationale ?? null}
                 onSwitchAndDiagnose={() => handleSwitchAndDiagnose()}
                 onOpenChecklist={() => setIsOodDialogOpen(true)}
                 onRetake={resetScan}
@@ -727,6 +738,8 @@ export default function ScanPage(props: any = {}) {
               isMismatch={isMismatch}
               selectedCrop={result.crop || selectedCrop}
               detectedCrop={result.detected_crop}
+              rejectionReason={result.rejection_reason ?? null}
+              diagnosticRationale={result.diagnostic_rationale ?? null}
               onSwitchAndDiagnose={() => handleSwitchAndDiagnose()}
               onRetake={resetScan}
             />

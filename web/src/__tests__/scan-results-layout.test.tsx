@@ -141,31 +141,39 @@ describe("Ticket 06: Scan Results Layout Cleanup and Accurate Disclosures", () =
     });
   });
 
-  describe("Slice 2: Accurate guest vs signed-in disclosures", () => {
-    it("hides Gemini disclosure for guests on pre-scan and results views", () => {
+  describe("Slice 2: Universal Gemini disclosure (ADR-0036) and honest guest vs signed-in hints", () => {
+    it("shows integrity & species verification Gemini disclosure for guests on pre-scan and results views", () => {
       const preScanGuestHtml = renderScanPage({
         initialResult: null,
         initialIsAuthenticated: false,
       });
-      expect(preScanGuestHtml).not.toContain('data-testid="gemini-disclosure"');
-      expect(preScanGuestHtml).not.toContain("Leaf photos are analysed by Google Gemini");
+      expect(preScanGuestHtml).toContain('data-testid="gemini-disclosure"');
+      expect(preScanGuestHtml).toContain('data-disclosure-audience="guest"');
+      expect(preScanGuestHtml).toContain(
+        "Leaf photos are checked by Google Gemini for image integrity and species verification."
+      );
+      expect(preScanGuestHtml).not.toContain("Specimen Advisory");
 
       const resultGuestHtml = renderScanPage({
         initialResult: makeStandardGuestResult(),
         initialIsAuthenticated: false,
       });
-      expect(resultGuestHtml).not.toContain('data-testid="gemini-disclosure"');
-      expect(resultGuestHtml).not.toContain("Leaf photos are analysed by Google Gemini");
+      expect(resultGuestHtml).toContain('data-testid="gemini-disclosure"');
+      expect(resultGuestHtml).toContain('data-disclosure-audience="guest"');
+      expect(resultGuestHtml).toContain(
+        "Leaf photos are checked by Google Gemini for image integrity and species verification."
+      );
     });
 
-    it("shows Gemini disclosure for signed-in users on pre-scan and results views", () => {
+    it("shows integrity, verification & Specimen Advisory Gemini disclosure for signed-in users on pre-scan and results views", () => {
       const preScanAuthedHtml = renderScanPage({
         initialResult: null,
         initialIsAuthenticated: true,
       });
       expect(preScanAuthedHtml).toContain('data-testid="gemini-disclosure"');
+      expect(preScanAuthedHtml).toContain('data-disclosure-audience="authenticated"');
       expect(preScanAuthedHtml).toContain(
-        "Leaf photos are analysed by Google Gemini to generate your advisory."
+        "Leaf photos are checked by Google Gemini for image integrity, verification, and your Specimen Advisory."
       );
 
       const resultAuthedHtml = renderScanPage({
@@ -173,8 +181,9 @@ describe("Ticket 06: Scan Results Layout Cleanup and Accurate Disclosures", () =
         initialIsAuthenticated: true,
       });
       expect(resultAuthedHtml).toContain('data-testid="gemini-disclosure"');
+      expect(resultAuthedHtml).toContain('data-disclosure-audience="authenticated"');
       expect(resultAuthedHtml).toContain(
-        "Leaf photos are analysed by Google Gemini to generate your advisory."
+        "Leaf photos are checked by Google Gemini for image integrity, verification, and your Specimen Advisory."
       );
       expect(resultAuthedHtml).not.toContain('data-testid="guest-signin-hint"');
 

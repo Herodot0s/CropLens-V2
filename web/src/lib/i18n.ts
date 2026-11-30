@@ -14,6 +14,7 @@ import {
   isOodCondition,
   normalizeCropName,
 } from "./taxonomy";
+import { normalizeRejectionReason, type RejectionReason } from "./specimen-integrity";
 
 export type Language = "en" | "fil";
 
@@ -54,6 +55,8 @@ export const en = {
   "scan.subnavDifferential": "Differential Diagnosis",
   "scan.subnavRemediation": "IPM Remediation",
   "scan.subnavGuide": "Field Guide",
+  "scan.geminiDisclosureGuest": "Leaf photos are checked by Google Gemini for image integrity and species verification.",
+  "scan.geminiDisclosureSignedIn": "Leaf photos are checked by Google Gemini for image integrity, verification, and your Specimen Advisory.",
 
   // Photography guidelines
   "guidelines.title": "Photography Guidelines for Accurate Diagnosis",
@@ -80,6 +83,7 @@ export const en = {
   "ood.tips": "Center one leaf blade of Tomato, Eggplant, or Okra in clear natural lighting.",
   "ood.checklistTitle": "Recapture Quality Checklist",
   "ood.checkSingleLeaf": "Single leaf blade centered within the elliptical reticle",
+  "ood.checkUnedited": "Original, unedited single-leaf photo (no collages, drawn markers, or screenshots)",
   "ood.checkNoFruit": "Excludes fruits, blossoms, stems, and background soil",
   "ood.checkLighting": "Natural outdoor daylight without harsh glare or shadow",
   "ood.checkDistance": "Optimal camera distance (15–30 cm) with sharp lesion focus",
@@ -90,6 +94,31 @@ export const en = {
   "ood.confidenceTemplate": "Confidence: {pct\u007D%",
   "ood.nonLeafConfirmedTemplate": "Non-Leaf Confirmed: {pct\u007D%",
   "ood.lowConfidence": "Low Confidence",
+
+  // Specimen Integrity Rejection copy (ADR-0036)
+  "integrity.badge": "Specimen Integrity Check",
+  "integrity.subtitle": "Photo failed specimen integrity screening before disease diagnosis.",
+  "integrity.statusLabel": "Specimen Integrity Rejected",
+  "integrity.composite_or_collage.badge": "Collage / Split Image",
+  "integrity.composite_or_collage.title": "Collage or Combined Photo Detected",
+  "integrity.composite_or_collage.reason": "This upload combines multiple frames, split panels, or stitched photos instead of one single leaf capture.",
+  "integrity.composite_or_collage.advice": "Upload one original, uncombined photo showing a single Tomato, Eggplant, or Okra leaf.",
+  "integrity.multi_species_frame.badge": "Multiple Crop Species",
+  "integrity.multi_species_frame.title": "Multiple Crop Species in One Frame",
+  "integrity.multi_species_frame.reason": "More than one crop species appears in the foreground, so symptoms cannot be tied reliably to one plant.",
+  "integrity.multi_species_frame.advice": "Separate the leaves and take one photo per crop species (Tomato, Eggplant, or Okra).",
+  "integrity.digitally_edited_or_annotated.badge": "Edited / Annotated Photo",
+  "integrity.digitally_edited_or_annotated.title": "Edited or Marked-Up Photo Detected",
+  "integrity.digitally_edited_or_annotated.reason": "Drawn markers, circles, arrows, text overlays, or digital edits can hide or imitate real leaf lesions.",
+  "integrity.digitally_edited_or_annotated.advice": "Retake or upload the raw, unedited photo straight from your camera with no drawings or stickers.",
+  "integrity.indirect_or_synthetic_media.badge": "Screen / Printed / AI Media",
+  "integrity.indirect_or_synthetic_media.title": "Screenshot or Non-Camera Image Detected",
+  "integrity.indirect_or_synthetic_media.reason": "Screenshots, photos of a screen, printed pictures, and illustrated or AI-generated leaves distort true foliar color and texture.",
+  "integrity.indirect_or_synthetic_media.advice": "Take a fresh, direct photo of the real leaf outdoors instead of using a screenshot, screen photo, or print.",
+  "integrity.insufficient_leaf_quality.badge": "Low Leaf Capture Quality",
+  "integrity.insufficient_leaf_quality.title": "Leaf Photo Too Blurry or Unclear",
+  "integrity.insufficient_leaf_quality.reason": "Heavy blur, harsh glare, deep shadow, or distant whole-plant framing hides the leaf surface needed for diagnosis.",
+  "integrity.insufficient_leaf_quality.advice": "Hold the camera 15–30 cm from one leaf in bright outdoor daylight and wait for sharp focus before snapping.",
 
   // Crop Mismatch Alert copy
   "mismatch.title": "Crop Mismatch Detected",
@@ -674,6 +703,7 @@ export const fil: Partial<Record<keyof typeof en, string>> = {
   "ood.tips": "I-center ang iisang dahon ng Kamatis, Talong, o Okra sa maliwanag at natural na ilaw.",
   "ood.checklistTitle": "Checklist para sa Tamang Kuha",
   "ood.checkSingleLeaf": "Iisang dahon lang ang naka-center sa loob ng oval guide",
+  "ood.checkUnedited": "Original at hindi edited na photo ng iisang dahon (walang collage, guhit o marker, at screenshot)",
   "ood.checkNoFruit": "Walang kasamang bunga, bulaklak, tangkay, o lupa",
   "ood.checkLighting": "Natural na daylight sa labas nang walang matinding glare o anino",
   "ood.checkDistance": "Tamang distance ng camera (15–30 cm) at malinaw ang focus sa spots",
@@ -684,6 +714,30 @@ export const fil: Partial<Record<keyof typeof en, string>> = {
   "ood.confidenceTemplate": "Antas ng Confidence: {pct\u007D%",
   "ood.nonLeafConfirmedTemplate": "Kumpirmadong Hindi Dahon: {pct\u007D%",
   "ood.lowConfidence": "Mababa ang Confidence",
+  // Specimen Integrity Rejection copy (ADR-0036)
+  "integrity.badge": "Integrity Check ng Dahon",
+  "integrity.subtitle": "Hindi pumasa ang photo sa integrity check bago ang diagnosis.",
+  "integrity.statusLabel": "Na-reject ang Photo ng Dahon",
+  "integrity.composite_or_collage.badge": "Collage o Pinagdugtong na Photo",
+  "integrity.composite_or_collage.title": "May Nakitang Collage o Pinagsamang Photo",
+  "integrity.composite_or_collage.reason": "Pinagsama-sama o split-screen ang mga photo sa upload mo imbes na isang buong kuha lang ng dahon.",
+  "integrity.composite_or_collage.advice": "Mag-upload ng isang original at hindi pinagdugtong na photo ng iisang dahon ng Kamatis, Talong, o Okra.",
+  "integrity.multi_species_frame.badge": "Magkaibang Tanim sa Frame",
+  "integrity.multi_species_frame.title": "Higit sa Isang Uri ng Tanim sa Photo",
+  "integrity.multi_species_frame.reason": "May nakitang magkaibang tanim na magkasama sa harap ng camera kaya hindi sigurado kung aling dahon ang may sintomas.",
+  "integrity.multi_species_frame.advice": "Paghiwalayin muna ang mga dahon at kuhanan nang isa-isa bawat tanim (Kamatis, Talong, o Okra).",
+  "integrity.digitally_edited_or_annotated.badge": "Edited o May Guhit ang Photo",
+  "integrity.digitally_edited_or_annotated.title": "May Nakitang Edit o Guhit sa Photo",
+  "integrity.digitally_edited_or_annotated.reason": "May guhit ng marker, bilog, arrow, text, o digital edit sa dahon na pwedeng mapagkamalang sakit o makatakip sa sintomas.",
+  "integrity.digitally_edited_or_annotated.advice": "Kumuha ulit o i-upload ang raw at hindi edited na photo mula sa camera nang walang guhit, text, o sticker.",
+  "integrity.indirect_or_synthetic_media.badge": "Screenshot, Print, o AI Media",
+  "integrity.indirect_or_synthetic_media.title": "Screenshot o Hindi Direktang Kuha ang Photo",
+  "integrity.indirect_or_synthetic_media.reason": "Nagbabago ang totoong kulay at texture ng dahon kapag screenshot, kuha sa screen, naka-print na picture, o AI/drawing ang in-upload.",
+  "integrity.indirect_or_synthetic_media.advice": "Direktang kuhanan ng bagong photo ang totoong dahon sa labas imbes na screenshot, kuha sa monitor, o naka-print na larawan.",
+  "integrity.insufficient_leaf_quality.badge": "Malabo o Kulang ang Detalye",
+  "integrity.insufficient_leaf_quality.title": "Masyadong Malabo o Hindi Malinaw ang Dahon",
+  "integrity.insufficient_leaf_quality.reason": "Masyadong malabo, sobrang silaw o madilim, o sobrang layo ng kuha kaya hindi makita nang malinaw ang mga spots sa dahon.",
+  "integrity.insufficient_leaf_quality.advice": "Itapat ang camera nang 15–30 cm mula sa iisang dahon sa maliwanag na daylight at hintaying mag-focus bago mag-snap.",
   // Crop Mismatch Alert copy
   "mismatch.title": "Hindi Tugmang Crop ang Na-detect",
   "mismatch.subtitle": "Hindi match ang nakuhang dahon sa pinili mong tanim sa Step 1.",
@@ -1093,6 +1147,40 @@ export function formatCropMismatchExplanation(
       : "You selected {selectedCrop}, but this leaf appears to be {detectedCrop}."
   );
   return template.replace("{selectedCrop}", sel).replace("{detectedCrop}", det);
+}
+
+export interface SpecimenIntegrityCopy {
+  reasonCode: RejectionReason;
+  badge: string;
+  title: string;
+  subtitle: string;
+  statusLabel: string;
+  reason: string;
+  advice: string;
+}
+
+/**
+ * Retrieve localized Specimen Integrity Rejection copy for a canonical `rejection_reason`
+ * code, or `null` when absent/unrecognized so callers can fall back to generic OOD copy.
+ */
+export function getSpecimenIntegrityCopy(
+  rejectionReason: string | null | undefined,
+  lang: Language = "en"
+): SpecimenIntegrityCopy | null {
+  const reasonCode = normalizeRejectionReason(rejectionReason);
+  if (!reasonCode) {
+    return null;
+  }
+
+  return {
+    reasonCode,
+    badge: translate(`integrity.${reasonCode}.badge`, lang),
+    title: translate(`integrity.${reasonCode}.title`, lang),
+    subtitle: translate("integrity.subtitle", lang),
+    statusLabel: translate("integrity.statusLabel", lang),
+    reason: translate(`integrity.${reasonCode}.reason`, lang),
+    advice: translate(`integrity.${reasonCode}.advice`, lang),
+  };
 }
 
 /**
