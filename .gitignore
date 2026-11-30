@@ -55,3 +55,6 @@ impeccable.exe
 .cache/
 data/ph_sources/*
 !data/ph_sources/README.md
+
+# Temporary local document rendering & intermediate scratch artifacts
+/scratch/
