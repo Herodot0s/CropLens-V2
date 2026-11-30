@@ -9,6 +9,7 @@ import {
   getFastApiHeaders,
 } from "@/lib/fastapi";
 import { parseScanCropInput } from "@/lib/taxonomy";
+import { normalizeRejectionReason } from "@/lib/specimen-integrity";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -149,6 +150,8 @@ export async function POST(request: Request) {
 
     const inferenceLatencyMs = Math.max(1, Date.now() - inferStart);
     const diagnosis = await fastApiResponse.json();
+    const rejectionReason = normalizeRejectionReason(diagnosis.rejection_reason);
+    const integrityChecked = Boolean(diagnosis.integrity_checked);
     if (!diagnosis.is_ood && diagnosis.crop && diagnosis.condition) {
       diagnosis.standard_advisory = enrichStandardAdvisory(
         diagnosis.standard_advisory,
@@ -210,6 +213,7 @@ export async function POST(request: Request) {
             remediation: diagnosis.remediation || {},
             verifierUsed: diagnosis.verifier_used || false,
             verificationStatus: diagnosis.verification_status || "local_resolved",
+            rejectionReason,
             diagnosticRationale: diagnosis.diagnostic_rationale || null,
             advisorySource: diagnosis.advisory_source ?? "standard",
             specimenAdvisory: diagnosis.specimen_advisory ?? Prisma.JsonNull,
@@ -225,6 +229,8 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       ...diagnosis,
+      rejection_reason: rejectionReason,
+      integrity_checked: integrityChecked,
       scan_id: savedScanId,
       image_url: storedImageUrl,
     });
