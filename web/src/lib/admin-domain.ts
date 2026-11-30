@@ -13,6 +13,7 @@ import {
   normalizeCropName,
   type CanonicalCrop,
 } from "@/lib/taxonomy";
+import { normalizeRejectionReason, type RejectionReason } from "@/lib/specimen-integrity";
 
 export type { CanonicalCrop };
 export {
@@ -28,6 +29,9 @@ export function isNonDiagnosticCondition(condition: string | null | undefined): 
   return (
     normalized.includes("out of distribution") ||
     normalized.includes("crop mismatch") ||
+    normalized.includes("specimen integrity rejected") ||
+    normalized.includes("integrity rejected") ||
+    normalized.includes("unrecognized / non-leaf") ||
     normalized === "unknown"
   );
 }
@@ -160,6 +164,8 @@ export interface OutbreakScanInput {
   confidence: number;
   isOod?: boolean;
   cropMismatch?: boolean;
+  verificationStatus?: string | null;
+  rejectionReason?: string | null;
   createdAt: string | Date;
   review?: {
     verdict: string;
@@ -228,7 +234,12 @@ export function computeOutbreakSignals(
     const isAdminConfirmed = scan.review?.verdict === "confirmed";
 
     if (!isDisputedWithCorrection) {
-      if (scan.isOod || scan.cropMismatch) {
+      if (
+        scan.isOod ||
+        scan.cropMismatch ||
+        (scan.verificationStatus || "").toLowerCase() === "integrity_rejected" ||
+        Boolean(normalizeRejectionReason(scan.rejectionReason))
+      ) {
         continue;
       }
       if (!isAdminConfirmed && (scan.confidence ?? 0) < minConfidence) {
@@ -341,9 +352,60 @@ export function formatLatencyDisplay(ms: number | null | undefined): string {
 }
 
 export interface ResolutionStageMeta {
-  key: "crop_mismatch" | "ood_rejected" | "cloud_overridden" | "cloud_verified" | "local_resolved";
+  key:
+    | "integrity_rejected"
+    | "crop_mismatch"
+    | "ood_rejected"
+    | "cloud_overridden"
+    | "cloud_verified"
+    | "local_resolved";
   label: string;
   tone: "default" | "secondary" | "warning" | "destructive";
+}
+
+const REJECTION_REASON_LABELS: Record<RejectionReason, string> = {
+  composite_or_collage: "Collage / Composite Image",
+  multi_species_frame: "Multi-Species Frame",
+  digitally_edited_or_annotated: "Digitally Edited or Annotated",
+  indirect_or_synthetic_media: "Indirect / Synthetic Media",
+  insufficient_leaf_quality: "Insufficient Leaf Quality",
+};
+
+/**
+ * Formats a canonical `rejection_reason` code into a human-readable Admin Console label.
+ */
+export function formatRejectionReasonLabel(
+  reason: string | null | undefined
+): string {
+  const normalized = normalizeRejectionReason(reason);
+  if (normalized) {
+    return REJECTION_REASON_LABELS[normalized];
+  }
+  const trimmed = typeof reason === "string" ? reason.trim() : "";
+  return trimmed || "—";
+}
+
+/**
+ * Resolves the canonical `verifier_mode` export/telemetry tag for a scan,
+ * prioritizing `integrity_rejected` before `verifierUsed`.
+ */
+export function getVerifierModeValue(scan: {
+  verificationStatus?: string | null;
+  rejectionReason?: string | null;
+  cropMismatch?: boolean;
+  verifierUsed?: boolean;
+}): string {
+  const status = (scan.verificationStatus || "").toLowerCase();
+  if (
+    status === "integrity_rejected" ||
+    Boolean(normalizeRejectionReason(scan.rejectionReason))
+  ) {
+    return "integrity_rejected";
+  }
+  if (status === "cloud_overridden") return "cloud_overridden";
+  if (scan.cropMismatch || status === "crop_mismatch") return "crop_mismatch";
+  if (scan.verifierUsed) return "cloud_verified";
+  return "local_dinov3";
 }
 
 export interface ScanFarmerAttributionInput {
@@ -390,9 +452,20 @@ export function getResolutionStageMeta(scan: {
   cropMismatch?: boolean;
   verifierUsed?: boolean;
   verificationStatus?: string | null;
+  rejectionReason?: string | null;
 }): ResolutionStageMeta {
   const status = (scan.verificationStatus || "").toLowerCase();
 
+  if (
+    status === "integrity_rejected" ||
+    Boolean(normalizeRejectionReason(scan.rejectionReason))
+  ) {
+    return {
+      key: "integrity_rejected",
+      label: "Integrity Rejected",
+      tone: "destructive",
+    };
+  }
   if (scan.cropMismatch || status === "crop_mismatch") {
     return { key: "crop_mismatch", label: "Crop Mismatch", tone: "warning" };
   }

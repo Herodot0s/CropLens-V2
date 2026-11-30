@@ -18,7 +18,9 @@ interface TelemetryAggregateRow {
   verifierEscalations: number;
   cropMismatchCount: number;
   oodRejectedCount: number;
+  integrityRejectedCount?: number;
   cloudOverriddenCount: number;
+  cloudVerifiedCount?: number;
   verifierDissentCount: number;
   confirmedReviews: number;
   disputedReviews: number;
@@ -55,10 +57,12 @@ export async function GET(request: Request) {
             (SELECT COUNT(*)::int FROM public.profiles WHERE role = 'admin') AS "totalAdmins",
             (SELECT COUNT(*)::int FROM public.profiles WHERE status = 'suspended') AS "suspendedUsers",
             COUNT(*)::int AS "totalScans",
-            COUNT(*) FILTER (WHERE verifier_used = true)::int AS "verifierEscalations",
-            COUNT(*) FILTER (WHERE crop_mismatch = true OR verification_status = 'crop_mismatch')::int AS "cropMismatchCount",
-            COUNT(*) FILTER (WHERE is_ood = true AND crop_mismatch = false AND verification_status IS DISTINCT FROM 'crop_mismatch')::int AS "oodRejectedCount",
+            COUNT(*) FILTER (WHERE verifier_used = true AND verification_status IS DISTINCT FROM 'integrity_rejected' AND rejection_reason IS NULL)::int AS "verifierEscalations",
+            COUNT(*) FILTER (WHERE (crop_mismatch = true OR verification_status = 'crop_mismatch') AND verification_status IS DISTINCT FROM 'integrity_rejected' AND rejection_reason IS NULL)::int AS "cropMismatchCount",
+            COUNT(*) FILTER (WHERE is_ood = true AND crop_mismatch = false AND verification_status IS DISTINCT FROM 'crop_mismatch' AND verification_status IS DISTINCT FROM 'integrity_rejected' AND rejection_reason IS NULL)::int AS "oodRejectedCount",
+            COUNT(*) FILTER (WHERE verification_status = 'integrity_rejected' OR rejection_reason IS NOT NULL)::int AS "integrityRejectedCount",
             COUNT(*) FILTER (WHERE verification_status = 'cloud_overridden')::int AS "cloudOverriddenCount",
+            COUNT(*) FILTER (WHERE verifier_used = true AND is_ood = false AND crop_mismatch = false AND verification_status NOT IN ('cloud_overridden', 'crop_mismatch', 'integrity_rejected', 'ood_rejected') AND rejection_reason IS NULL)::int AS "cloudVerifiedCount",
             COUNT(*) FILTER (WHERE verifier_dissent IS NOT NULL AND verifier_dissent::text <> 'null')::int AS "verifierDissentCount",
             (SELECT COUNT(*)::int FROM public.admin_scan_reviews WHERE verdict = 'confirmed') AS "confirmedReviews",
             (SELECT COUNT(*)::int FROM public.admin_scan_reviews WHERE verdict = 'disputed') AS "disputedReviews",
@@ -81,6 +85,8 @@ export async function GET(request: Request) {
             confidence: true,
             isOod: true,
             cropMismatch: true,
+            verificationStatus: true,
+            rejectionReason: true,
             createdAt: true,
             inferenceLatencyMs: true,
             review: {
@@ -154,6 +160,7 @@ export async function GET(request: Request) {
     const verifierEscalations = Number(agg?.verifierEscalations ?? 0);
     const cropMismatchCount = Number(agg?.cropMismatchCount ?? 0);
     const oodRejectedCount = Number(agg?.oodRejectedCount ?? 0);
+    const integrityRejectedCount = Number(agg?.integrityRejectedCount ?? 0);
     const cloudOverriddenCount = Number(agg?.cloudOverriddenCount ?? 0);
 
     const verifierEscalationRate =
@@ -198,17 +205,21 @@ export async function GET(request: Request) {
     ]);
     const avgLatencyMs = latency.p50Ms;
 
-    const cloudVerifiedCount = Math.max(
-      0,
-      verifierEscalations - cloudOverriddenCount - cropMismatchCount
-    );
+    const cloudVerifiedCount =
+      agg?.cloudVerifiedCount !== undefined && agg?.cloudVerifiedCount !== null
+        ? Number(agg.cloudVerifiedCount)
+        : Math.max(
+            0,
+            verifierEscalations - cloudOverriddenCount - cropMismatchCount
+          );
     const localResolvedCount = Math.max(
       0,
       totalScans -
         cloudVerifiedCount -
         cloudOverriddenCount -
         oodRejectedCount -
-        cropMismatchCount
+        cropMismatchCount -
+        integrityRejectedCount
     );
     const verifierDissentCount =
       agg?.verifierDissentCount !== undefined && agg?.verifierDissentCount !== null
@@ -224,6 +235,7 @@ export async function GET(request: Request) {
       verifierDissent: verifierDissentCount,
       cropMismatch: cropMismatchCount,
       oodRejected: oodRejectedCount,
+      integrityRejected: integrityRejectedCount,
     };
 
     const confirmedCount = Number(agg?.confirmedReviews ?? 0);

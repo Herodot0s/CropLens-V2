@@ -6,6 +6,8 @@ import type {
   ConfidenceBand,
   EtiologyCategory,
 } from "@/lib/advisory";
+import { getSpecimenIntegrityCopy, type Language, type SpecimenIntegrityCopy } from "@/lib/i18n";
+import { normalizeRejectionReason } from "@/lib/specimen-integrity";
 import { normalizeCropName } from "@/lib/taxonomy";
 
 export interface DiagnosticCandidate {
@@ -27,12 +29,47 @@ export interface ScanRecord extends AdvisoryRecord {
   vernacularName?: string;
   confidence: number;
   isOod: boolean;
+  cropMismatch?: boolean;
+  detectedCrop?: string | null;
   topDiagnoses: DiagnosticCandidate[];
   remediation: RemediationDirectives;
   verifierUsed: boolean;
   verificationStatus: string;
+  rejectionReason?: string | null;
+  rejection_reason?: string | null;
   diagnosticRationale?: string;
   createdAt: string;
+}
+
+export interface HistoryGuardrailMeta {
+  isIntegrityRejected: boolean;
+  isCropMismatch: boolean;
+  integrityCopy: SpecimenIntegrityCopy | null;
+}
+
+/**
+ * Resolves typed Specimen Integrity Rejection and Crop Mismatch state for
+ * `/history` summary cards and inspection dossiers (ADR-0036).
+ */
+export function resolveHistoryGuardrailMeta(
+  scan: ScanRecord,
+  diagnosticLanguage: Language
+): HistoryGuardrailMeta {
+  const rawReason = scan.rejectionReason ?? scan.rejection_reason ?? null;
+  const normalizedReason = normalizeRejectionReason(rawReason);
+  const integrityCopy = getSpecimenIntegrityCopy(normalizedReason, diagnosticLanguage);
+  const status = (scan.verificationStatus || "").toLowerCase();
+  const isIntegrityRejected =
+    status === "integrity_rejected" || Boolean(normalizedReason);
+  const isCropMismatch =
+    !isIntegrityRejected &&
+    (Boolean(scan.cropMismatch) || status === "crop_mismatch");
+
+  return {
+    isIntegrityRejected,
+    isCropMismatch,
+    integrityCopy,
+  };
 }
 
 export type HistoryScanRecord = ScanRecord;

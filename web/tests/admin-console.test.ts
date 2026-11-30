@@ -518,6 +518,7 @@ describe("Auth Hardening & Admin Console API Routes", () => {
           OR: [
             { predictedCondition: { contains: "maria", mode: "insensitive" } },
             { predictedCrop: { contains: "maria", mode: "insensitive" } },
+            { rejectionReason: { contains: "maria", mode: "insensitive" } },
             { user: { is: { email: { contains: "maria", mode: "insensitive" } } } },
             { user: { is: { fullName: { contains: "maria", mode: "insensitive" } } } },
           ],

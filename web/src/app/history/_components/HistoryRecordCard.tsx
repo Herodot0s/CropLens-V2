@@ -18,6 +18,7 @@ import {
   ETIOLOGY_THEME,
   getConfidenceIndicatorClass,
   getCropTheme,
+  resolveHistoryGuardrailMeta,
   shouldShowVernacularSubtitle,
   withSanitizedCrop,
   type ScanRecord,
@@ -47,6 +48,18 @@ export function HistoryRecordCard({
 }: HistoryRecordCardProps) {
   const sanitizedScan = withSanitizedCrop(scan);
   const adv = resolveActiveAdvisory(sanitizedScan, diagnosticLanguage);
+  const { isIntegrityRejected, isCropMismatch, integrityCopy } =
+    resolveHistoryGuardrailMeta(scan, diagnosticLanguage);
+  const displayTitle = isIntegrityRejected
+    ? integrityCopy?.title ??
+      tDiag("integrity.statusLabel", "Specimen Integrity Rejected")
+    : isCropMismatch
+    ? tDiag("mismatch.title", "Crop Mismatch Detected")
+    : adv.conditionTitle;
+  const integrityBadgeLabel = isIntegrityRejected
+    ? integrityCopy?.badge ??
+      tDiag("integrity.statusLabel", "Specimen Integrity Rejected")
+    : null;
   const cropTheme = getCropTheme(sanitizedScan.predictedCrop);
   const etiologyTheme =
     ETIOLOGY_THEME[adv.etiologyCategory] ?? ETIOLOGY_THEME.Healthy;
@@ -56,13 +69,16 @@ export function HistoryRecordCard({
     adv.isHealthy,
     scan.isOod
   );
-  const showVernacular = shouldShowVernacularSubtitle(
-    adv.vernacularName,
-    adv.conditionTitle,
-    diagnosticLanguage,
-    Boolean(adv.displayTitle)
-  );
-  const detailsLabel = `${adv.conditionTitle} — ${tDiag("history.details", "Details")}`;
+  const showVernacular =
+    !isIntegrityRejected &&
+    !isCropMismatch &&
+    shouldShowVernacularSubtitle(
+      adv.vernacularName,
+      displayTitle,
+      diagnosticLanguage,
+      Boolean(adv.displayTitle)
+    );
+  const detailsLabel = `${displayTitle} — ${tDiag("history.details", "Details")}`;
   const deleteLabel = tDiag("history.delete", "Archive Scan");
 
   return (
@@ -88,7 +104,7 @@ export function HistoryRecordCard({
             {scan.imageUrl ? (
               <img
                 src={scan.imageUrl}
-                alt={`${adv.cropDisplay} — ${adv.conditionTitle}`}
+                alt={`${adv.cropDisplay} — ${displayTitle}`}
                 width={72}
                 height={72}
                 loading="lazy"
@@ -104,7 +120,7 @@ export function HistoryRecordCard({
 
           <div className="min-w-0 flex-1 space-y-1">
             <h3 className="font-serif text-base font-normal text-ink leading-snug line-clamp-1">
-              {adv.conditionTitle}
+              {displayTitle}
             </h3>
             <div className="flex flex-wrap items-center gap-1.5">
               <Badge
@@ -125,12 +141,21 @@ export function HistoryRecordCard({
                 />
                 <span>{adv.cropDisplay}</span>
               </Badge>
-              <Badge
-                variant="outline"
-                className="bg-canvas-soft text-ink border border-hairline rounded-xs font-sans text-xs font-medium px-1.5 py-0.5 shadow-none"
-              >
-                {adv.confidenceBandCopy.label}
-              </Badge>
+              {integrityBadgeLabel ? (
+                <Badge
+                  variant="destructive"
+                  className="bg-canvas text-error border border-error/40 rounded-xs font-mono text-xs px-1.5 py-0.5 shadow-none"
+                >
+                  {integrityBadgeLabel}
+                </Badge>
+              ) : (
+                <Badge
+                  variant="outline"
+                  className="bg-canvas-soft text-ink border border-hairline rounded-xs font-sans text-xs font-medium px-1.5 py-0.5 shadow-none"
+                >
+                  {adv.confidenceBandCopy.label}
+                </Badge>
+              )}
             </div>
             <p className="font-mono text-xs text-ink/70 truncate">
               {formatDate(scan.createdAt)}
@@ -164,7 +189,7 @@ export function HistoryRecordCard({
           {scan.imageUrl ? (
             <img
               src={scan.imageUrl}
-              alt={`${adv.cropDisplay} — ${adv.conditionTitle}`}
+              alt={`${adv.cropDisplay} — ${displayTitle}`}
               width={640}
               height={480}
               loading="lazy"
@@ -216,9 +241,18 @@ export function HistoryRecordCard({
               </div>
             </div>
 
-            <div className="min-w-0 space-y-1">
+            <div className="min-w-0 space-y-1.5">
+              {integrityBadgeLabel && (
+                <Badge
+                  data-testid="history-integrity-badge"
+                  variant="destructive"
+                  className="bg-canvas text-error border border-error/40 rounded-xs font-mono text-xs px-2 py-0.5 shadow-none w-fit max-w-full"
+                >
+                  {integrityBadgeLabel}
+                </Badge>
+              )}
               <h3 className="font-serif text-[20px] font-normal text-ink leading-[1.24] truncate">
-                {adv.conditionTitle}
+                {displayTitle}
               </h3>
               {showVernacular && (
                 <p className="font-sans text-xs text-ink/75 truncate">
