@@ -303,6 +303,7 @@ BEGIN
        OR NEW.remediation IS DISTINCT FROM OLD.remediation
        OR NEW.verifier_used IS DISTINCT FROM OLD.verifier_used
        OR NEW.verification_status IS DISTINCT FROM OLD.verification_status
+       OR NEW.rejection_reason IS DISTINCT FROM OLD.rejection_reason
        OR NEW.diagnostic_rationale IS DISTINCT FROM OLD.diagnostic_rationale
        OR NEW.specimen_advisory IS DISTINCT FROM OLD.specimen_advisory
        OR NEW.advisory_source IS DISTINCT FROM OLD.advisory_source

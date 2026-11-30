@@ -19,6 +19,7 @@ const baseScanSelect = {
   cropMismatch: true,
   verifierUsed: true,
   verificationStatus: true,
+  rejectionReason: true,
   inferenceLatencyMs: true,
   createdAt: true,
 } as const;

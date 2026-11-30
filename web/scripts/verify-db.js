@@ -173,6 +173,16 @@ async function verifyConstraintsAndForeignKeys(client) {
     'diagnostic_scans.user_id must be nullable (SET NULL on user deletion)'
   );
 
+  const rejectionReasonCol = await client.$queryRaw`
+    SELECT is_nullable FROM information_schema.columns
+    WHERE table_schema = 'public' AND table_name = 'diagnostic_scans' AND column_name = 'rejection_reason';
+  `;
+  assert.strictEqual(
+    rejectionReasonCol[0]?.is_nullable,
+    'YES',
+    'diagnostic_scans.rejection_reason must exist and be nullable'
+  );
+
   const invalidCropContexts = await client.$queryRaw`
     SELECT count(*)::int AS cnt
     FROM public.diagnostic_scans
@@ -206,6 +216,8 @@ async function verifyConstraintsAndForeignKeys(client) {
     ['diagnostic_scans', 'diagnostic_scans_crop_context_check', 'crop_context'],
     ['diagnostic_scans', 'diagnostic_scans_confidence_check', 'confidence'],
     ['diagnostic_scans', 'diagnostic_scans_verification_status_check', 'local_resolved'],
+    ['diagnostic_scans', 'diagnostic_scans_verification_status_check', 'integrity_rejected'],
+    ['diagnostic_scans', 'diagnostic_scans_rejection_reason_check', 'composite_or_collage'],
     ['diagnostic_scans', 'diagnostic_scans_advisory_source_check', 'advisory_source'],
     ['profiles', 'profiles_role_check', 'urban_farmer'],
     ['profiles', 'profiles_status_check', 'suspended'],
@@ -295,6 +307,10 @@ async function verifyRlsAndHelpers(client) {
   assert(
     !/is_admin\s*\(/i.test(scanImmutDef),
     'enforce_diagnostic_scan_immutability() must not exempt public.is_admin() from scan immutability'
+  );
+  assert(
+    /rejection_reason/i.test(scanImmutDef),
+    'enforce_diagnostic_scan_immutability() must protect rejection_reason from client mutation'
   );
 
   const policies = await client.$queryRaw`
@@ -515,6 +531,23 @@ async function verifyBehavioralSecurity(client) {
             EXCEPTION WHEN check_violation THEN NULL;
             END;
 
+            BEGIN
+              UPDATE public.diagnostic_scans SET rejection_reason = 'invalid_rejection_reason' WHERE id = v_scan_id;
+              RAISE EXCEPTION 'Expected rejection_reason CHECK violation';
+            EXCEPTION WHEN check_violation THEN NULL;
+            END;
+
+            INSERT INTO public.diagnostic_scans (
+              user_id, image_url, crop_context, predicted_crop, predicted_condition,
+              confidence, is_ood, top_diagnoses, remediation, verifier_used,
+              verification_status, rejection_reason, advisory_source
+            ) VALUES (
+              v_farmer_id, 'https://example.com/integrity-verify.jpg', 'tomato',
+              'Out of Distribution', 'Specimen Integrity Rejected',
+              0.91, true, '[]'::jsonb, '{}'::jsonb, true,
+              'integrity_rejected', 'composite_or_collage', 'none'
+            );
+
             -- 9b. updated_at triggers on profiles and admin_scan_reviews
             UPDATE public.profiles
             SET updated_at = '2020-01-01T00:00:00Z'::timestamptz
@@ -620,6 +653,14 @@ async function verifyBehavioralSecurity(client) {
             END;
 
             BEGIN
+              UPDATE public.diagnostic_scans
+              SET rejection_reason = CASE WHEN rejection_reason = 'multi_species_frame' THEN 'composite_or_collage' ELSE 'multi_species_frame' END
+              WHERE id = v_scan_id;
+              RAISE EXCEPTION 'Expected non-admin rejection_reason mutation on diagnostic_scans to be blocked';
+            EXCEPTION WHEN insufficient_privilege THEN NULL;
+            END;
+
+            BEGIN
               UPDATE public.profiles SET role = 'admin' WHERE id = v_farmer_id;
               RAISE EXCEPTION 'Expected self-escalation of profile role to be blocked';
             EXCEPTION WHEN insufficient_privilege THEN NULL;
@@ -676,6 +717,14 @@ async function verifyBehavioralSecurity(client) {
             BEGIN
               UPDATE public.diagnostic_scans SET predicted_condition = 'TamperedByAdmin' WHERE id = v_admin_scan_id;
               RAISE EXCEPTION 'Expected admin PostgREST column mutation on diagnostic_scans to be blocked';
+            EXCEPTION WHEN insufficient_privilege THEN NULL;
+            END;
+
+            BEGIN
+              UPDATE public.diagnostic_scans
+              SET rejection_reason = CASE WHEN rejection_reason = 'multi_species_frame' THEN 'composite_or_collage' ELSE 'multi_species_frame' END
+              WHERE id = v_admin_scan_id;
+              RAISE EXCEPTION 'Expected admin PostgREST rejection_reason mutation on diagnostic_scans to be blocked';
             EXCEPTION WHEN insufficient_privilege THEN NULL;
             END;
 

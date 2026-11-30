@@ -42,6 +42,7 @@ model DiagnosticScan {
   remediation         Json             // Cultural, Organic, Chemical remediation protocol
   verifierUsed        Boolean          @default(false) @map("verifier_used")
   verificationStatus  String           @default("local_resolved") @map("verification_status")
+  rejectionReason     String?          @map("rejection_reason")
   diagnosticRationale String?          @map("diagnostic_rationale")
   specimenAdvisory    Json?            @map("specimen_advisory")
   advisorySource      String?          @map("advisory_source")

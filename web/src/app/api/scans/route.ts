@@ -64,6 +64,7 @@ export async function GET(request: Request) {
         remediation: true,
         verifierUsed: true,
         verificationStatus: true,
+        rejectionReason: true,
         diagnosticRationale: true,
         advisorySource: true,
         specimenAdvisory: true,
@@ -85,6 +86,8 @@ export async function GET(request: Request) {
       return {
         ...scan,
         predictedCrop: sanitizedCrop,
+        rejectionReason: scan.rejectionReason ?? null,
+        rejection_reason: scan.rejectionReason ?? null,
         advisorySource: source,
         advisory_source: source,
         specimenAdvisory: specimenAdv,

@@ -108,6 +108,7 @@ export async function GET(request: Request) {
             detectedCrop: true,
             verifierUsed: true,
             verificationStatus: true,
+            rejectionReason: true,
             diagnosticRationale: true,
             advisorySource: true,
             verifierDissent: true,
