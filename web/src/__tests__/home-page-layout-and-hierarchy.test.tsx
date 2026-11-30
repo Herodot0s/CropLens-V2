@@ -175,11 +175,11 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
       expect(html).toContain("col-span-1 lg:col-span-5 lg:col-start-1 lg:row-start-2 order-3");
 
       // Mobile compact 1-line summary strip
-      expect(html).toContain('class="sm:hidden rounded-md border border-hairline bg-canvas-soft px-3.5 py-2.5 text-xs font-semibold text-ink"');
+      expect(html).toContain('class="sm:hidden rounded-[16px] ios-pill-surface px-3.5 py-2.5 text-xs font-semibold text-white"');
       expect(html).toContain("1. Snap Leaf → 2. Get Diagnosis → 3. Follow Care Steps");
 
       // Desktop / tablet 3-card stack
-      expect(html).toContain("hidden sm:block space-y-2.5");
+      expect(html).toContain("hidden sm:block ios-grouped-list");
       expect(html).toContain("01");
       expect(html).toContain("02");
       expect(html).toContain("03");
@@ -212,12 +212,11 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
   // 3. Dropzone Primary CTA Button & Click Dispatch
   // =========================================================================
   describe("3. Dropzone Primary CTA Button Rendering and Click Dispatch", () => {
-    it("renders authoritative solid Action Charcoal primary CTA button inside the dropzone", () => {
+    it("renders authoritative solid canopy iOS primary CTA button inside the dropzone", () => {
       const html = renderWithLanguage(<HeroIntakeConsole />, "en");
 
-      // Primary CTA button styling: Action Charcoal via semantic --primary token, white text, min-h-[44px]
-      expect(html).toContain("bg-primary");
-      expect(html).toContain("hover:bg-primary-pressed");
+      // Primary CTA button styling: Nature-green iOS canopy button, white text, min-h-[44px]
+      expect(html).toContain("ios-cta-canopy");
       expect(html).toContain("text-on-primary");
       expect(html).toContain("min-h-[44px]");
       expect(html).toContain("field-touch-target");
@@ -345,7 +344,8 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
       expect(html).toContain("py-5 sm:py-10");
       expect(heroSrc).toContain("onPaste={handlePaste}");
       expect(heroSrc).toContain('sessionStorage.removeItem("croplens_selected_crop")');
-      expect(heroSrc).toContain("bg-primary text-on-primary border-primary");
+      expect(heroSrc).toContain("ios-segmented-track");
+      expect(heroSrc).toContain("ios-segmented-thumb");
       expect(heroSrc).not.toContain("#144222");
       expect(heroSrc).not.toContain("#fef08a");
     });
@@ -354,7 +354,7 @@ describe("Home Page Layout, Viewport Proportions, and Redwood Botanical UI Hiera
       const html = renderWithLanguage(<HeroIntakeConsole />, "en");
 
       // 40x40px thumbnail container
-      expect(html).toContain("w-10 h-10 rounded-xs overflow-hidden shrink-0 border border-hairline bg-canvas");
+      expect(html).toContain("w-10 h-10 rounded-[10px] overflow-hidden shrink-0");
 
       // Balanced 3-crop quick demo row: Tomato, Eggplant, Okra without Latin binomials
       expect(html).toContain("Tomato Bacterial Spot");

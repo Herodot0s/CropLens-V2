@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useLanguage } from "@/components/language-provider";
+import { cn } from "@/lib/utils";
 import {
   Camera,
   Leaf,
@@ -13,7 +14,9 @@ import {
   HeroIntakeConsole,
   PhotographyDirectives,
   SupportedCropsRoster,
+  type HeroIntakeStage,
 } from "./_components";
+import { SunlitCanopyBackdrop } from "./_components/SunlitCanopyBackdrop";
 
 const WORKFLOW_STEPS = [
   { step: "01", icon: Camera, titleKey: "home.ribbon.step1Title", descKey: "home.ribbon.step1Desc" },
@@ -30,75 +33,110 @@ const GUARANTEE_CARDS = [
 
 export default function HomePage() {
   const { t } = useLanguage();
+  const [intakeStage, setIntakeStage] = useState<HeroIntakeStage>("idle");
+
+  const activeStep =
+    intakeStage === "processing"
+      ? "02"
+      : intakeStage === "dragging" ||
+        intakeStage === "hover-drop" ||
+        intakeStage === "crop-selected"
+      ? "01"
+      : null;
 
   return (
     <div className="relative min-h-screen bg-canvas text-ink antialiased overflow-x-hidden selection:bg-accent-gold-soft selection:text-ink">
       {/* =========================================================================
           BAND 1: Asymmetric 2-Column Hero & Field Diagnostic Intake (Above-the-fold)
-          Rung 4 on Botanical Neutral Ladder: bg-canvas-warm, py-5 sm:py-10 lg:py-14, border-b border-hairline
+          Sunlit Canopy Glass & iOS Spring Physics Overdrive
           ========================================================================= */}
-      <section aria-label="Field Diagnostic Intake" className="w-full bg-canvas-warm py-5 sm:py-10 lg:py-14 border-b border-hairline">
-        <div className="container max-w-[1140px] mx-auto px-6 sm:px-8">
+      <section aria-label="Field Diagnostic Intake" className="relative overflow-hidden w-full ios-canopy-hero py-5 sm:py-10 lg:py-14 border-t border-white/10 border-b border-hairline">
+        <SunlitCanopyBackdrop />
+        <div className="relative z-10 container max-w-[1140px] mx-auto px-6 sm:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_auto] gap-5 lg:gap-8 xl:gap-12 items-start">
             {/* Left Column Part 1: Headline Block (Row 1 on Desktop, 1st on Mobile) */}
             <div className="col-span-1 lg:col-span-5 lg:col-start-1 lg:row-start-1 order-1 space-y-3 sm:space-y-4 text-left min-w-0">
               {/* QCU Urban Agriculture Eyebrow */}
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-xs bg-canvas-soft border border-hairline text-ink text-xs font-mono font-medium shadow-none">
-                <Leaf className="h-3.5 w-3.5 text-brand-mark shrink-0" />
+              <div className="inline-flex items-center gap-2 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full ios-pill-surface text-white/95 text-xs font-mono font-medium">
+                <Leaf className="h-3.5 w-3.5 text-accent-gold shrink-0" />
                 <span>{t("home.badge")}</span>
               </div>
 
               {/* Georgia display serif headline */}
-              <h1 className="font-serif text-2xl sm:text-4xl lg:text-4xl xl:text-[42px] font-normal text-ink leading-[1.18]">
+              <h1 className="font-serif text-2xl sm:text-4xl lg:text-4xl xl:text-[42px] font-normal text-white leading-[1.16] tracking-[-0.01em]">
                 {t("home.headline")}
               </h1>
 
               {/* 40x4px Harvest Gold rule directly under the headline */}
               <div
-                className="w-10 h-1 bg-accent-gold rounded-none my-2.5 sm:my-4 hero-eyebrow-rule"
+                className="w-10 h-1 bg-accent-gold rounded-full my-2.5 sm:my-4 hero-eyebrow-rule"
                 aria-hidden="true"
               />
 
-              {/* Grounded subheadline in text-ink/80 */}
-              <p className="text-sm sm:text-base text-ink/80 leading-relaxed max-w-xl">
+              {/* Grounded subheadline */}
+              <p className="text-sm sm:text-base text-[#e6f0e9]/85 leading-relaxed max-w-xl">
                 {t("home.subheadline")}
               </p>
             </div>
 
             {/* Right Column: Hero Intake Console at eye level (Spans Rows 1 & 2 on Desktop, 2nd on Mobile) */}
             <div className="col-span-1 lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:row-span-2 order-2 w-full max-w-[640px] xl:max-w-[680px] lg:ml-auto min-w-0">
-              <HeroIntakeConsole />
+              <HeroIntakeConsole onStageChange={setIntakeStage} />
             </div>
 
-            {/* Left Column Part 2: Vertically Stacked 01 -> 02 -> 03 Diagnostic Pipeline Stepper */}
+            {/* Left Column Part 2: Reactive iOS Inset Grouped 01 -> 02 -> 03 Diagnostic Pipeline */}
             {/* Sits below headline in left column (Row 2 on Desktop, 3rd on Mobile) */}
             <div className="col-span-1 lg:col-span-5 lg:col-start-1 lg:row-start-2 order-3 space-y-3 pt-2 min-w-0">
-              <div className="text-xs font-mono uppercase text-ink/70 font-semibold mb-1">
+              <div className="text-xs font-mono uppercase tracking-[0.06em] text-[#f0cc71]/90 font-semibold mb-1.5">
                 Diagnostic Pipeline
               </div>
-              <div className="sm:hidden rounded-md border border-hairline bg-canvas-soft px-3.5 py-2.5 text-xs font-semibold text-ink">
+              <div className="sm:hidden rounded-[16px] ios-pill-surface px-3.5 py-2.5 text-xs font-semibold text-white">
                 1. Snap Leaf → 2. Get Diagnosis → 3. Follow Care Steps
               </div>
-              <div className="hidden sm:block space-y-2.5">
-                {WORKFLOW_STEPS.map(({ step, icon: Icon, titleKey, descKey }) => (
-                  <div
-                    key={step}
-                    className="p-3.5 sm:p-4 rounded-md border border-hairline bg-canvas-soft shadow-none flex items-start gap-3.5 transition-colors hover:bg-canvas-tint"
-                  >
-                    <div className="flex flex-col items-center shrink-0">
-                      <span className="text-xs font-mono font-bold text-ink/60 leading-none">{step}</span>
-                      <div className="mt-1.5 p-2 rounded-xs bg-canvas text-ink border border-hairline shadow-none">
-                        <Icon className="h-4 w-4 text-ink" />
+              <div className="hidden sm:block ios-grouped-list overflow-hidden">
+                {WORKFLOW_STEPS.map(({ step, icon: Icon, titleKey, descKey }, idx) => {
+                  const isHighlighted = activeStep === step;
+                  return (
+                    <div
+                      key={step}
+                      className={cn(
+                        "relative p-3.5 sm:p-4 flex items-start gap-3.5 transition-colors duration-300 hover:bg-white/[0.07]",
+                        isHighlighted && "bg-white/[0.12]"
+                      )}
+                    >
+                      {idx > 0 && (
+                        <div
+                          aria-hidden="true"
+                          className="absolute top-0 left-[68px] right-4 h-px bg-white/[0.12]"
+                        />
+                      )}
+                      <div className="flex flex-col items-center shrink-0">
+                        <span
+                          className={cn(
+                            "text-xs font-mono font-bold tabular-nums leading-none transition-colors duration-200",
+                            isHighlighted ? "text-[#f0cc71]" : "text-[#d6e5db]/70"
+                          )}
+                        >
+                          {step}
+                        </span>
+                        <div
+                          className={cn(
+                            "mt-1.5 w-9 h-9 flex items-center justify-center",
+                            isHighlighted ? "ios-step-squircle-active" : "ios-step-squircle"
+                          )}
+                        >
+                          <Icon className="h-4 w-4" />
+                        </div>
+                      </div>
+                      <div className="min-w-0 flex-1 pt-0.5">
+                        <h2 className="text-sm sm:text-base font-bold text-white mb-0.5">
+                          {t(titleKey).replace(/^\d+\.\s*/, "")}
+                        </h2>
+                        <p className="text-xs sm:text-sm text-[#e6f0e9]/85 leading-relaxed">{t(descKey)}</p>
                       </div>
                     </div>
-                    <div className="min-w-0 flex-1 pt-0.5">
-                      <h2 className="text-sm sm:text-base font-bold text-ink mb-1">
-                        {t(titleKey).replace(/^\d+\.\s*/, "")}
-                      </h2>
-                      <p className="text-xs sm:text-sm text-ink/75 leading-relaxed">{t(descKey)}</p>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>

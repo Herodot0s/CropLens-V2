@@ -2,6 +2,29 @@
 @tailwind components;
 @tailwind utilities;
 
+@property --vf-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes ios-vf-rotate {
+  to {
+    --vf-angle: 360deg;
+  }
+}
+
+@keyframes ios-hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @layer base {
   :root {
     --background: 120 15% 98%;
@@ -411,6 +434,443 @@
   .scrollbar-none {
     -ms-overflow-style: none;
     scrollbar-width: none;
+  }
+
+  /* =========================================================================
+   * Scoped Band 1 Hero: Sunlit Canopy Glass & iOS Spring Physics Overdrive
+   * Strictly scoped to .ios-* classes so the rest of CropLens stays flat-plate.
+   * ========================================================================= */
+  .ios-canopy-hero {
+    background-color: #2c4834;
+    background-image:
+      radial-gradient(58% 54% at 14% 10%, rgba(240, 204, 113, 0.14) 0%, rgba(240, 204, 113, 0) 68%),
+      radial-gradient(55% 60% at 76% 46%, rgba(82, 134, 96, 0.22) 0%, rgba(44, 72, 52, 0) 72%),
+      radial-gradient(60% 55% at 88% 92%, rgba(20, 42, 28, 0.34) 0%, rgba(20, 42, 28, 0) 70%),
+      linear-gradient(155deg, #2f4d38 0%, #2c4834 54%, #243d2b 100%);
+  }
+
+  .dark .ios-canopy-hero {
+    background-color: #2c4834;
+    background-image:
+      radial-gradient(58% 54% at 14% 10%, rgba(240, 204, 113, 0.14) 0%, rgba(240, 204, 113, 0) 68%),
+      radial-gradient(55% 60% at 76% 46%, rgba(82, 134, 96, 0.22) 0%, rgba(44, 72, 52, 0) 72%),
+      radial-gradient(60% 55% at 88% 92%, rgba(20, 42, 28, 0.34) 0%, rgba(20, 42, 28, 0) 70%),
+      linear-gradient(155deg, #2f4d38 0%, #2c4834 54%, #243d2b 100%);
+  }
+
+  .ios-glass-sheet {
+    --mx: 50%;
+    --my: 0%;
+    border-radius: 28px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(247, 251, 248, 0.92) 100%);
+    backdrop-filter: blur(28px) saturate(1.75);
+    -webkit-backdrop-filter: blur(28px) saturate(1.75);
+    box-shadow:
+      0 34px 72px -18px rgba(7, 20, 12, 0.48),
+      0 12px 28px -10px rgba(7, 20, 12, 0.28),
+      inset 0 1px 0 rgba(255, 255, 255, 1),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.65);
+    animation: ios-hero-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .ios-glass-sheet::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: radial-gradient(420px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.45), transparent 65%);
+    opacity: 0;
+    transition: opacity 260ms ease;
+    z-index: 0;
+  }
+
+  .ios-glass-sheet:hover::before {
+    opacity: 1;
+  }
+
+  .ios-glass-sheet > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  @supports not (backdrop-filter: blur(1px)) {
+    .ios-glass-sheet {
+      background: rgba(255, 255, 255, 0.96);
+    }
+  }
+
+  .ios-pill-surface {
+    background: rgba(255, 255, 255, 0.10);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow:
+      0 6px 18px -6px rgba(8, 22, 13, 0.32),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  }
+
+  @supports not (backdrop-filter: blur(1px)) {
+    .ios-pill-surface {
+      background: rgba(34, 58, 42, 0.94);
+    }
+  }
+
+  .ios-grouped-list {
+    border-radius: 22px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.105) 0%, rgba(255, 255, 255, 0.065) 100%);
+    backdrop-filter: blur(22px) saturate(1.45);
+    -webkit-backdrop-filter: blur(22px) saturate(1.45);
+    box-shadow:
+      0 18px 40px -16px rgba(8, 22, 13, 0.42),
+      0 4px 12px -4px rgba(8, 22, 13, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.20),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.11);
+    animation: ios-hero-rise 560ms cubic-bezier(0.22, 1, 0.36, 1) 60ms both;
+  }
+
+  @supports not (backdrop-filter: blur(1px)) {
+    .ios-grouped-list {
+      background: rgba(34, 58, 42, 0.94);
+    }
+  }
+
+  .ios-step-squircle {
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.08) 100%);
+    color: #f0cc71;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.24),
+      0 4px 10px -2px rgba(8, 22, 13, 0.26);
+    transition:
+      transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      background 220ms ease,
+      box-shadow 220ms ease,
+      color 180ms ease;
+  }
+
+  .ios-step-squircle-active {
+    border-radius: 12px;
+    background: linear-gradient(180deg, #f7e0a1 0%, #f0cc71 100%);
+    color: #16301f;
+    box-shadow:
+      0 8px 18px -4px rgba(240, 204, 113, 0.36),
+      inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    transform: scale(1.05);
+    transition:
+      transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      background 220ms ease,
+      box-shadow 220ms ease,
+      color 180ms ease;
+  }
+
+  .ios-segmented-track {
+    border-radius: 14px;
+    background: rgba(20, 83, 45, 0.075);
+    box-shadow: inset 0 1px 2px rgba(20, 66, 34, 0.09);
+  }
+
+  .ios-segmented-thumb {
+    border-radius: 10px;
+    background: #ffffff;
+    box-shadow:
+      0 3px 10px -2px rgba(20, 66, 34, 0.16),
+      0 1px 2px rgba(20, 66, 34, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 1);
+    transition:
+      transform 360ms cubic-bezier(0.34, 1.38, 0.64, 1),
+      opacity 200ms ease;
+  }
+
+  .ios-viewfinder-zone {
+    position: relative;
+    border-radius: 22px;
+    background: rgba(232, 243, 236, 0.58);
+    box-shadow:
+      inset 0 1px 3px rgba(20, 83, 45, 0.07),
+      inset 0 0 0 1.5px rgba(27, 110, 78, 0.18);
+    transition:
+      background-color 260ms ease,
+      box-shadow 260ms ease,
+      transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+
+  .ios-viewfinder-zone:hover {
+    background: rgba(232, 243, 236, 0.78);
+    box-shadow:
+      inset 0 1px 3px rgba(20, 83, 45, 0.07),
+      inset 0 0 0 1.5px rgba(21, 128, 61, 0.30);
+  }
+
+  .ios-viewfinder-zone[data-crop="tomato"] {
+    background: rgba(250, 234, 232, 0.54);
+    box-shadow:
+      inset 0 1px 3px rgba(153, 36, 27, 0.06),
+      inset 0 0 0 1.5px rgba(220, 160, 155, 0.55);
+  }
+
+  .ios-viewfinder-zone[data-crop="tomato"]:hover {
+    background: rgba(250, 234, 232, 0.72);
+  }
+
+  .ios-viewfinder-zone[data-crop="eggplant"] {
+    background: rgba(242, 234, 247, 0.54);
+    box-shadow:
+      inset 0 1px 3px rgba(81, 33, 105, 0.06),
+      inset 0 0 0 1.5px rgba(191, 163, 209, 0.55);
+  }
+
+  .ios-viewfinder-zone[data-crop="eggplant"]:hover {
+    background: rgba(242, 234, 247, 0.72);
+  }
+
+  .ios-viewfinder-zone[data-crop="okra"] {
+    background: rgba(230, 242, 237, 0.72);
+    box-shadow:
+      inset 0 1px 3px rgba(19, 92, 64, 0.07),
+      inset 0 0 0 1.5px rgba(142, 191, 176, 0.65);
+  }
+
+  .ios-viewfinder-zone[data-crop="okra"]:hover {
+    background: rgba(230, 242, 237, 0.88);
+  }
+
+  .ios-viewfinder-zone[data-dragging="true"] {
+    background: rgba(214, 229, 219, 0.86);
+    transform: scale(1.006);
+    box-shadow:
+      inset 0 2px 6px rgba(20, 83, 45, 0.12),
+      inset 0 0 0 2px rgba(21, 128, 61, 0.55);
+  }
+
+  .ios-viewfinder-zone::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    pointer-events: none;
+    background: conic-gradient(
+      from var(--vf-angle),
+      rgba(21, 128, 61, 0.05) 0deg,
+      rgba(21, 128, 61, 0.45) 75deg,
+      rgba(240, 204, 113, 0.55) 130deg,
+      rgba(21, 128, 61, 0.06) 210deg,
+      rgba(27, 110, 78, 0.35) 300deg,
+      rgba(21, 128, 61, 0.05) 360deg
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 240ms ease;
+    animation: ios-vf-rotate 7s linear infinite;
+    animation-play-state: paused;
+  }
+
+  .ios-viewfinder-zone:hover::after,
+  .ios-viewfinder-zone[data-dragging="true"]::after {
+    opacity: 1;
+    animation-play-state: running;
+  }
+
+  .ios-vf-bracket {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+    border-color: rgba(21, 128, 61, 0.42);
+    transition:
+      transform 340ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      border-color 200ms ease;
+  }
+
+  .ios-vf-bracket-tl {
+    top: 12px;
+    left: 12px;
+    border-top-width: 2px;
+    border-left-width: 2px;
+    border-top-left-radius: 6px;
+  }
+
+  .ios-vf-bracket-tr {
+    top: 12px;
+    right: 12px;
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-top-right-radius: 6px;
+  }
+
+  .ios-vf-bracket-bl {
+    bottom: 12px;
+    left: 12px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    border-bottom-left-radius: 6px;
+  }
+
+  .ios-vf-bracket-br {
+    bottom: 12px;
+    right: 12px;
+    border-bottom-width: 2px;
+    border-right-width: 2px;
+    border-bottom-right-radius: 6px;
+  }
+
+  .ios-viewfinder-zone:hover .ios-vf-bracket-tl {
+    transform: translate(4px, 4px);
+    border-color: rgba(21, 128, 61, 0.68);
+  }
+  .ios-viewfinder-zone:hover .ios-vf-bracket-tr {
+    transform: translate(-4px, 4px);
+    border-color: rgba(21, 128, 61, 0.68);
+  }
+  .ios-viewfinder-zone:hover .ios-vf-bracket-bl {
+    transform: translate(4px, -4px);
+    border-color: rgba(21, 128, 61, 0.68);
+  }
+  .ios-viewfinder-zone:hover .ios-vf-bracket-br {
+    transform: translate(-4px, -4px);
+    border-color: rgba(21, 128, 61, 0.68);
+  }
+
+  .ios-viewfinder-zone[data-dragging="true"] .ios-vf-bracket-tl {
+    transform: translate(7px, 7px);
+    border-color: #15803d;
+  }
+  .ios-viewfinder-zone[data-dragging="true"] .ios-vf-bracket-tr {
+    transform: translate(-7px, 7px);
+    border-color: #15803d;
+  }
+  .ios-viewfinder-zone[data-dragging="true"] .ios-vf-bracket-bl {
+    transform: translate(7px, -7px);
+    border-color: #15803d;
+  }
+  .ios-viewfinder-zone[data-dragging="true"] .ios-vf-bracket-br {
+    transform: translate(-7px, -7px);
+    border-color: #15803d;
+  }
+
+  .ios-icon-tile {
+    border-radius: 16px;
+    background: linear-gradient(180deg, #ffffff 0%, #f2f9f4 100%);
+    box-shadow:
+      0 8px 20px -6px rgba(20, 83, 45, 0.16),
+      0 2px 4px rgba(20, 83, 45, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 1);
+  }
+
+  .ios-cta-canopy {
+    border-radius: 14px;
+    background: linear-gradient(180deg, #2c4834 0%, #1d3525 100%);
+    box-shadow:
+      0 10px 24px -8px rgba(20, 50, 30, 0.45),
+      0 2px 6px rgba(20, 50, 30, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.24);
+    transition:
+      transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+      filter 180ms ease,
+      box-shadow 220ms ease;
+  }
+
+  .ios-cta-canopy:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+    box-shadow:
+      0 14px 28px -8px rgba(20, 83, 45, 0.50),
+      0 4px 10px rgba(20, 83, 45, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  }
+
+  .ios-cta-canopy:active:not(:disabled) {
+    transform: scale(0.97);
+    filter: brightness(0.96);
+  }
+
+  .ios-checklist-pill {
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.84);
+    box-shadow:
+      0 2px 6px -2px rgba(20, 83, 45, 0.10),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 0 0 1px rgba(20, 83, 45, 0.10);
+  }
+
+  .ios-sample-card {
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.80);
+    box-shadow:
+      0 4px 14px -6px rgba(20, 66, 34, 0.12),
+      0 1px 3px rgba(20, 83, 45, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 0 0 1px rgba(20, 83, 45, 0.08);
+    transition:
+      transform 260ms cubic-bezier(0.34, 1.4, 0.64, 1),
+      background-color 180ms ease,
+      box-shadow 220ms ease;
+  }
+
+  .ios-sample-card:hover:not(:disabled) {
+    transform: translateY(-1.5px);
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow:
+      0 10px 22px -8px rgba(20, 66, 34, 0.18),
+      0 2px 6px rgba(20, 83, 45, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 1),
+      inset 0 0 0 1px rgba(27, 110, 78, 0.24);
+  }
+
+  .ios-sample-card:active:not(:disabled) {
+    transform: scale(0.975);
+  }
+
+  .ios-sample-card[data-matched="true"] {
+    background: rgba(232, 243, 236, 0.92);
+    box-shadow:
+      0 6px 16px -6px rgba(20, 83, 45, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.96),
+      inset 0 0 0 1.5px rgba(21, 128, 61, 0.36);
+  }
+
+  .ios-sample-card[data-selected="true"] {
+    background: rgba(232, 243, 236, 0.98);
+    box-shadow:
+      0 8px 20px -6px rgba(20, 83, 45, 0.24),
+      inset 0 0 0 2px #15803d;
+  }
+}
+
+::view-transition-group(hero-sample-tomato-bacterial-spot),
+::view-transition-group(hero-sample-eggplant-phytophthora-blight),
+::view-transition-group(hero-sample-okra-alternaria-leaf-spot) {
+  animation-duration: 360ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ios-glass-sheet,
+  .ios-grouped-list {
+    animation: none;
+  }
+
+  .ios-viewfinder-zone::after {
+    animation: none !important;
+  }
+
+  .ios-segmented-thumb,
+  .ios-vf-bracket,
+  .ios-cta-canopy,
+  .ios-sample-card,
+  .ios-step-squircle,
+  .ios-step-squircle-active {
+    transition-duration: 0.01ms !important;
+  }
+
+  ::view-transition-group(hero-sample-tomato-bacterial-spot),
+  ::view-transition-group(hero-sample-eggplant-phytophthora-blight),
+  ::view-transition-group(hero-sample-okra-alternaria-leaf-spot) {
+    animation-duration: 0.01ms !important;
   }
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import { flushSync } from "react-dom";
 import { useRouter } from "next/navigation";
 import { toaster } from "@/components/ui/toast";
 import { useLanguage } from "@/components/language-provider";
@@ -103,25 +104,51 @@ export async function downsampleImage(
   });
 }
 
+export type HeroIntakeStage =
+  | "idle"
+  | "crop-selected"
+  | "hover-drop"
+  | "dragging"
+  | "processing";
+
 interface HeroIntakeConsoleProps {
   id?: string;
   className?: string;
+  onStageChange?: (stage: HeroIntakeStage) => void;
 }
 
 export function HeroIntakeConsole({
   id = "hero-intake-console",
   className,
+  onStageChange,
 }: HeroIntakeConsoleProps = {}) {
   const { t } = useLanguage();
   const router = useRouter();
 
   const [isDragging, setIsDragging] = useState(false);
+  const [isDropHovered, setIsDropHovered] = useState(false);
   const [activeDemoId, setActiveDemoId] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [failedSampleImages, setFailedSampleImages] = useState<Record<string, boolean>>({});
   const [selectedCrop, setSelectedCrop] = useState<string | null>(null);
   const [isTouchDevice, setIsTouchDevice] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!onStageChange) return;
+    if (isProcessing || activeDemoId !== null) {
+      onStageChange("processing");
+    } else if (isDragging) {
+      onStageChange("dragging");
+    } else if (isDropHovered) {
+      onStageChange("hover-drop");
+    } else if (selectedCrop) {
+      onStageChange("crop-selected");
+    } else {
+      onStageChange("idle");
+    }
+  }, [onStageChange, isProcessing, activeDemoId, isDragging, isDropHovered, selectedCrop]);
 
   // Sync active crop from sessionStorage & listen to custom crop selection events
   useEffect(() => {
@@ -156,7 +183,29 @@ export function HeroIntakeConsole({
   const handleBadgeClick = (crop: string) => {
     const nextCrop =
       selectedCrop?.toLowerCase() === crop.toLowerCase() ? null : crop;
-    setSelectedCrop(nextCrop);
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const docWithVT =
+      typeof document !== "undefined"
+        ? (document as Document & {
+            startViewTransition?: (cb: () => void) => unknown;
+          })
+        : null;
+
+    if (docWithVT?.startViewTransition && !prefersReducedMotion) {
+      docWithVT.startViewTransition(() => {
+        flushSync(() => {
+          setSelectedCrop(nextCrop);
+        });
+      });
+    } else {
+      setSelectedCrop(nextCrop);
+    }
+
     if (typeof window !== "undefined") {
       try {
         if (nextCrop) {
@@ -168,6 +217,16 @@ export function HeroIntakeConsole({
         console.warn("Unable to update selected crop in sessionStorage:", err);
       }
     }
+  };
+
+  const handleSheetPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = sheetRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = Math.round(e.clientX - rect.left);
+    const y = Math.round(e.clientY - rect.top);
+    el.style.setProperty("--mx", `${x}px`);
+    el.style.setProperty("--my", `${y}px`);
   };
 
   // Handle demo specimen selection
@@ -265,10 +324,14 @@ export function HeroIntakeConsole({
   };
 
   const cropScopeOptions = [
-    { crop: "Tomato", labelKey: "crop.tomato" },
-    { crop: "Eggplant", labelKey: "crop.eggplant" },
-    { crop: "Okra", labelKey: "crop.okra" },
+    { crop: "Tomato", labelKey: "crop.tomato", dotClass: "bg-[#99241b]" },
+    { crop: "Eggplant", labelKey: "crop.eggplant", dotClass: "bg-[#512169]" },
+    { crop: "Okra", labelKey: "crop.okra", dotClass: "bg-[#15803d]" },
   ] as const;
+
+  const activeCropIndex = cropScopeOptions.findIndex(
+    ({ crop }) => crop.toLowerCase() === selectedCrop?.toLowerCase()
+  );
 
   const orderedSamples = selectedCrop
     ? [
@@ -283,66 +346,86 @@ export function HeroIntakeConsole({
 
   return (
     <div
+      ref={sheetRef}
       id={id}
       onPaste={handlePaste}
+      onPointerMove={handleSheetPointerMove}
       className={cn(
-        "w-full scroll-mt-24 rounded-xl border border-hairline bg-canvas p-4 sm:p-7 text-ink shadow-none text-left",
+        "w-full scroll-mt-24 ios-glass-sheet p-4 sm:p-7 text-[#0f2a19] text-left relative overflow-hidden",
         className
       )}
     >
       {/* Simplified Header */}
-      <div className="flex items-center justify-between gap-2 pb-3 sm:pb-4 mb-3 sm:mb-4 border-b border-hairline">
-        <h2 className="text-base sm:text-lg font-bold text-ink">
+      <div className="flex items-center justify-between gap-2 pb-3 sm:pb-4 mb-3 sm:mb-4 border-b border-[#14532d]/10">
+        <h2 className="text-lg sm:text-[20px] font-bold text-[#0f2a19] tracking-[-0.015em]">
           {t("home.console.title")}
         </h2>
       </div>
 
-      {/* Subtitle & Toggleable Crop Scope Selector */}
+      {/* Subtitle & Spring-Sliding iOS Segmented Crop Scope Selector */}
       <div className="mb-4 sm:mb-5 space-y-2">
-        <p className="text-xs text-ink/75">
+        <p className="text-xs text-[#1c3b28]/75">
           {t("home.console.subtitle")}
         </p>
 
         <div className="space-y-1.5">
-          <span className="block text-xs font-mono uppercase text-ink/70">
+          <span className="block text-xs font-mono uppercase tracking-[0.04em] text-[#14532d]/70">
             {t("home.console.cropScope")}
           </span>
-          <div className="grid grid-cols-3 gap-2 w-full">
-            {cropScopeOptions.map(({ crop, labelKey }) => {
-              const isActive = selectedCrop?.toLowerCase() === crop.toLowerCase();
-              return (
-                <button
-                  key={crop}
-                  type="button"
-                  onClick={() => handleBadgeClick(crop)}
-                  aria-pressed={isActive}
-                  className={cn(
-                    "inline-flex items-center justify-center gap-1.5 min-h-[44px] rounded-xs px-2.5 py-2 text-xs font-mono transition-colors duration-150 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus border min-w-0",
-                    isActive
-                      ? "bg-primary text-on-primary border-primary font-semibold"
-                      : "bg-canvas-soft border-hairline text-ink font-medium hover:border-ink/60"
-                  )}
-                >
-                  <span
+          <div className="ios-segmented-track p-1 sm:p-1.5">
+            <div className="relative grid grid-cols-3 gap-2 w-full">
+              <div
+                aria-hidden="true"
+                className="ios-segmented-thumb pointer-events-none absolute inset-y-0 left-0"
+                style={{
+                  width: "calc((100% - 16px) / 3)",
+                  transform:
+                    activeCropIndex >= 0
+                      ? `translateX(calc(${activeCropIndex * 100}% + ${activeCropIndex * 8}px))`
+                      : "translateX(0) scale(0.94)",
+                  opacity: activeCropIndex >= 0 ? 1 : 0,
+                }}
+              />
+              {cropScopeOptions.map(({ crop, labelKey, dotClass }) => {
+                const isActive = selectedCrop?.toLowerCase() === crop.toLowerCase();
+                return (
+                  <button
+                    key={crop}
+                    type="button"
+                    onClick={() => handleBadgeClick(crop)}
+                    aria-pressed={isActive}
                     className={cn(
-                      "h-1.5 w-1.5 rounded-full shrink-0",
-                      isActive ? "bg-on-primary" : "bg-ink/40"
+                      "relative z-10 inline-flex items-center justify-center gap-1 sm:gap-1.5 min-h-[44px] rounded-[10px] px-1 sm:px-2.5 py-2 text-xs font-mono transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus min-w-0",
+                      isActive
+                        ? "text-[#0f2a19] font-semibold"
+                        : "text-[#14532d]/75 hover:text-[#0f2a19] font-medium"
                     )}
-                    aria-hidden="true"
-                  />
-                  <span className="truncate">{t(labelKey, crop)}</span>
-                </button>
-              );
-            })}
+                  >
+                    <span
+                      className={cn(
+                        "h-2 w-2 rounded-full shrink-0 transition-transform duration-200",
+                        isActive ? cn(dotClass, "scale-110") : "bg-[#14532d]/30"
+                      )}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate">{t(labelKey, crop)}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Enlarged Unified Diagnostic Dropzone */}
+      {/* Enlarged Optical iOS Viewfinder Dropzone */}
       <div
+        data-crop={selectedCrop?.toLowerCase() || "default"}
+        data-dragging={isDragging && !isProcessing ? "true" : "false"}
         onDrop={isProcessing ? undefined : handleDrop}
         onDragOver={isProcessing ? undefined : handleDragOver}
         onDragLeave={isProcessing ? undefined : handleDragLeave}
+        onMouseEnter={() => setIsDropHovered(true)}
+        onMouseLeave={() => setIsDropHovered(false)}
         onPaste={handlePaste}
         onClick={() => {
           if (!isProcessing) {
@@ -350,11 +433,16 @@ export function HeroIntakeConsole({
           }
         }}
         className={cn(
-          "w-full rounded-xs border-2 border-dashed border-field-border bg-canvas-soft hover:bg-canvas-tint hover:border-ink py-5 sm:py-10 px-5 sm:px-8 text-center transition-all duration-200 cursor-pointer shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus group flex flex-col items-center justify-center mb-4 sm:mb-6",
-          isDragging && !isProcessing && "border-ink bg-canvas-tint scale-[1.005] ring-2 ring-ink/10",
+          "w-full ios-viewfinder-zone py-5 sm:py-10 px-5 sm:px-8 text-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus group flex flex-col items-center justify-center mb-4 sm:mb-6",
           isProcessing && "opacity-60 cursor-not-allowed pointer-events-none"
         )}
       >
+        {/* Optical Corner Focus Brackets */}
+        <span aria-hidden="true" className="ios-vf-bracket ios-vf-bracket-tl" />
+        <span aria-hidden="true" className="ios-vf-bracket ios-vf-bracket-tr" />
+        <span aria-hidden="true" className="ios-vf-bracket ios-vf-bracket-bl" />
+        <span aria-hidden="true" className="ios-vf-bracket ios-vf-bracket-br" />
+
         <input
           type="file"
           ref={fileInputRef}
@@ -364,24 +452,24 @@ export function HeroIntakeConsole({
           className="hidden"
           aria-label={t("home.console.unifiedDropPrompt")}
         />
-        <div className="w-12 h-12 rounded-xs bg-canvas border border-hairline flex items-center justify-center text-ink shrink-0 group-hover:scale-105 transition-transform shadow-none mb-3">
+        <div className="w-12 h-12 ios-icon-tile flex items-center justify-center text-[#15803d] shrink-0 group-hover:scale-105 group-hover:-translate-y-0.5 transition-transform duration-300 mb-3">
           {isProcessing ? (
-            <Loader2 className="h-6 w-6 animate-spin text-ink" />
+            <Loader2 className="h-6 w-6 animate-spin text-[#15803d]" />
           ) : (
-            <Upload className="h-6 w-6 text-ink" />
+            <Upload className="h-6 w-6 text-[#15803d]" />
           )}
         </div>
         <div className="space-y-1 max-w-md mx-auto">
-          <p className="text-base sm:text-lg font-bold text-ink">
+          <p className="text-base sm:text-lg font-bold text-[#0f2a19]">
             {isProcessing
               ? t("home.console.loading", "Loading Field Specimen...")
               : selectedCrop
               ? `Drop ${selectedCrop} leaf photo here, or click to browse`
               : t("home.console.unifiedDropPrompt")}
           </p>
-          <p className="text-xs text-ink/70">
+          <p className="text-xs text-[#1c3b28]/75">
             {t("home.console.unifiedDropSub")} &bull;{" "}
-            <span className="underline-offset-2 hover:underline">
+            <span className="underline-offset-2 hover:underline text-[#1b6e4e] font-medium">
               {t("home.console.browseOrLink")}
             </span>
           </p>
@@ -406,7 +494,7 @@ export function HeroIntakeConsole({
               }
             }
           }}
-          className="mt-4 inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-xs bg-primary hover:bg-primary-pressed text-on-primary text-sm font-semibold min-h-[44px] transition-colors shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed field-touch-target"
+          className="ios-cta-canopy mt-4 inline-flex items-center justify-center gap-2 px-6 py-2.5 text-on-primary text-sm font-semibold min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed field-touch-target"
         >
           {isTouchDevice ? (
             <Camera className="h-4 w-4 shrink-0 text-on-primary" />
@@ -426,28 +514,28 @@ export function HeroIntakeConsole({
 
         {/* Inline Photography Checklist */}
         <div className="flex flex-wrap items-center justify-center gap-2 mt-4 pt-1">
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xs bg-canvas border border-hairline text-ink text-xs font-mono">
-            <Leaf className="h-3 w-3 text-ink/75" />
+          <span className="ios-checklist-pill inline-flex items-center gap-1.5 px-3 py-1 text-[#14532d] text-xs font-mono">
+            <Leaf className="h-3 w-3 text-[#1b6e4e]" />
             <span>{t("home.console.checklistLeaf")}</span>
           </span>
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xs bg-canvas border border-hairline text-ink text-xs font-mono">
-            <Sun className="h-3 w-3 text-ink/75" />
+          <span className="ios-checklist-pill inline-flex items-center gap-1.5 px-3 py-1 text-[#14532d] text-xs font-mono">
+            <Sun className="h-3 w-3 text-[#1b6e4e]" />
             <span>{t("home.console.checklistLight")}</span>
           </span>
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xs bg-canvas border border-hairline text-ink text-xs font-mono">
-            <Maximize2 className="h-3 w-3 text-ink/75" />
+          <span className="ios-checklist-pill inline-flex items-center gap-1.5 px-3 py-1 text-[#14532d] text-xs font-mono">
+            <Maximize2 className="h-3 w-3 text-[#1b6e4e]" />
             <span>{t("home.console.checklistFrame")}</span>
           </span>
         </div>
       </div>
 
       {/* Instant Sample Trigger Bar: Quick-pick demonstration specimen row */}
-      <div className="pt-4 border-t border-hairline">
+      <div className="pt-4 border-t border-[#14532d]/10">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2.5">
-          <span className="text-xs font-semibold text-ink">
+          <span className="text-xs font-semibold text-[#0f2a19]">
             {t("home.console.quickSamplePrompt")}
           </span>
-          <span className="text-xs text-ink/65 hidden sm:inline">
+          <span className="text-xs text-[#1c3b28]/70 hidden sm:inline">
             {t("home.console.quickSampleSub")}
           </span>
         </div>
@@ -464,24 +552,23 @@ export function HeroIntakeConsole({
                 key={`quick-${sample.id}`}
                 type="button"
                 disabled={isProcessing}
+                data-matched={isMatchingCrop ? "true" : "false"}
+                data-selected={isSelected ? "true" : "false"}
+                style={{ viewTransitionName: `hero-sample-${sample.id}` }}
                 onClick={() => handleSelectDemo(sample)}
-                className={cn(
-                  "w-full min-h-[48px] p-2 rounded-xs border border-hairline bg-canvas-soft hover:bg-canvas-tint hover:border-ink text-left transition-colors flex items-center gap-2.5 shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed group field-touch-target",
-                  isMatchingCrop && "border-ink/60 bg-canvas-tint",
-                  isSelected && "border-ink bg-canvas-tint ring-1 ring-ink/20"
-                )}
+                className="ios-sample-card w-full min-h-[48px] p-2 text-left flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed group field-touch-target"
               >
                 {/* Enlarged 40x40px (w-10 h-10) Thumbnail */}
-                <div className="w-10 h-10 rounded-xs overflow-hidden shrink-0 border border-hairline bg-canvas flex items-center justify-center">
+                <div className="w-10 h-10 rounded-[10px] overflow-hidden shrink-0 ring-1 ring-[#14532d]/12 bg-white flex items-center justify-center">
                   {isSelected ? (
-                    <Loader2 className="h-5 w-5 animate-spin text-ink" />
+                    <Loader2 className="h-5 w-5 animate-spin text-[#15803d]" />
                   ) : hasImageError ? (
-                    <Leaf className="h-5 w-5 text-ink/60" />
+                    <Leaf className="h-5 w-5 text-[#1b6e4e]" />
                   ) : (
                     <img
                       src={sample.image_url}
                       alt=""
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                       onError={() => setFailedSampleImages((prev) => ({ ...prev, [sample.id]: true }))}
                     />
                   )}
@@ -490,11 +577,11 @@ export function HeroIntakeConsole({
                 {/* Crop Badge & Condition Title */}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1">
-                    <span className="text-xs font-mono font-semibold text-ink/70 uppercase">
+                    <span className="text-xs font-mono font-semibold text-[#1b6e4e] uppercase">
                       {sample.crop}
                     </span>
                   </div>
-                  <p className="text-xs font-semibold text-ink truncate group-hover:text-ink">
+                  <p className="text-xs font-semibold text-[#0f2a19] truncate">
                     {sample.title}
                   </p>
                 </div>
